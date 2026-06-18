@@ -730,3 +730,34 @@ constitutive effector seed `null -> V_T.CD8` (doesn't touch Tpex, can't re-break
 un-gate / floor a small vascularization-independent component of the existing q_CD8_T_in trafficking
 (most mechanistic); (C) restore a thin Tpex-reservoir floor (risk: re-decouples cd8exh, the exact
 thing 2026-06-17 fixed). Recommendation: (A) or (B), magnitude ~1e5 cell/day (cold ~ few /mm^2).
+
+## 2026-06-18 v24 CD8 effector floor: trafficking ruled out, baseline-immunosurveillance seed is the topology fix
+
+Resolved the open structural choice (user push: "if the topology is so delicate, that might be
+something we should change" -- the fragility IS the diagnosis, fix the topology not a band-aid).
+
+KEY TRACES (gvax_nivo d21, split-by V_T.CD8):
+- V_C.CD8 (circulating reservoir) is ROCK-STABLE: 74.6 (filled) vs 78.8 (collapsed), sep_z ~0.
+  So a stable external CD8 supply EXISTS; the in-tumor collapse is NOT a supply problem.
+- H_vasc ~1.0 in BOTH groups (sep_z +0.12) -> the trafficking gate is OPEN, not the culprit
+  (kills the "hypovascular shuts off the floor" hypothesis).
+- q_CD8_T_in sweep x1/x10/x100/x1000: collapse tail (p05 V_T.CD8) only 6 -> 44 -> 160 -> 230 cells.
+  Even x1000 the trafficking can't floor the pool (needs ~2.6e6 -> would require ~x400,000, absurd).
+  WHY: trafficking delivers a trickle, but when the in-tumor net rate is negative those delivered
+  cells exhaust too. The in-tumor effector+Tpex block is effectively a CLOSED proportional cascade,
+  numerically DISCONNECTED (~5 orders) from its own stable reservoir -> structurally bistable.
+
+DIAGNOSIS (sharper): the model has NO baseline tumor immunosurveillance -- no minimum TIL inflow
+present just because a tumor + circulating CD8 exist. Real cold PDAC always has 5-30 CD8/mm^2; the
+model's cold branch goes to literal 0. That missing inflow term is the load-bearing defect, not a
+"sensitivity."
+
+FIX (v24, NOT a band-aid): add the missing baseline-immunosurveillance inflow -- a small constitutive,
+cancer-gated CD8 seed into the tumor (k_CD8_seed * V_T * C_total^2/(C_total^2+K_C2_recruit)) that
+reconnects the stable reservoir to the in-tumor pool. Seeds the EFFECTOR (not the Tpex reservoir), so
+the exhaustion cascade follows naturally and the cd8exh coupling (2026-06-17 reformulation) stays
+intact. Cancer-gated so it switches OFF post-eradication (k_cell_clear then drains CD8 to the healthy
+attractor -- no spurious floor in cured tumors). k_CD8_seed is an SBI knob (CSV prior median 1e4
+cell/(mL*day), sigma 1.5) so the data sets the floor magnitude. Toy: ~1e5 cell/day floor -> collapsed
+draws land ~3 /mm^2 (realistic cold) while +4% on the filled branch. New param assembled clean
+(make export-sbml passed dim-check). refresh-cpp + parity + SBI v24 next.

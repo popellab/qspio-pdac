@@ -967,6 +967,10 @@
     "units": "1/day",
     "description": "Tumor-local CD8 proliferation rate (antigen-gated, PD-1-suppressed)"
   },
+  "k_CD8_seed": {
+    "units": "cell/(milliliter*day)",
+    "description": "Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated floor)"
+  },
   "rho_CD8_max": {
     "units": "cell/milliliter",
     "description": "Max CD8 density in tumor (carrying capacity for local proliferation)"
