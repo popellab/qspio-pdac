@@ -191,13 +191,18 @@ r = addreaction(model, 'V_T.CD8_TLA_act -> V_T.CD8_TLA');
 r = addreaction(model, 'V_T.CD8_TLA_act -> V_T.CD8');
     set(r, 'ReactionRate', 'k_TLA_egress*V_T.CD8_TLA_act');
     set(r, 'Notes', 'Activated within-TLA CD8 migration out to the bulk tumor (Fig 5d vicinity)');
-% (11,12) Death of the niche pools, mirroring bulk CD8 turnover (k_CD8_death from Teff_module).
-r = addreaction(model, 'V_T.CD8_TLA -> null');
-    set(r, 'ReactionRate', 'k_CD8_death*V_T.CD8_TLA');
-    set(r, 'Notes', 'Within-TLA resting CD8 death (mirrors bulk CD8 turnover)');
-r = addreaction(model, 'V_T.CD8_TLA_act -> null');
-    set(r, 'ReactionRate', 'k_CD8_death*V_T.CD8_TLA_act');
-    set(r, 'Notes', 'Within-TLA activated CD8 death (mirrors bulk CD8 turnover)');
+% (11,12) NOTE (2026-06-18, CD8 Proposal 1): the within-TLA CD8 deaths
+%   V_T.CD8_TLA -> null     : k_CD8_death*V_T.CD8_TLA
+%   V_T.CD8_TLA_act -> null : k_CD8_death*V_T.CD8_TLA_act
+% were REMOVED alongside the bulk tumoral CD8 death in Teff_module.m. These
+% pools are relabeled bulk CD8 (sequestered/released, not new cells), so they
+% explicitly mirrored bulk turnover; with the bulk homeostatic death folded into
+% the CD8_T_tot logistic saturation (the bulk source above self-limits on
+% CD8_T_tot = V_T.CD8 + CD8_TLA + CD8_TLA_act), keeping a linear k_CD8_death on
+% the TLA relabels would leave the sequestered fraction on the net-rate
+% knife-edge and stop CD8_T_tot from cleanly pinning to rho_CD8_max. Tumoral CD8
+% turnover is now entirely in the logistic; circulating CD8 death (Teff_module
+% V_C/V_P/V_LN) is unchanged. See notes/calibration/d21_composition_tension_diagnosis.md.
 
 end
 

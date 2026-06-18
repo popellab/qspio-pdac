@@ -239,9 +239,26 @@ reaction = addreaction(model,'V_P.CD8 -> null');
 reaction = addreaction(model,'V_LN.CD8 -> null');
     set(reaction,'ReactionRate','k_CD8_death*V_LN.CD8');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-reaction = addreaction(model,'V_T.CD8 -> null');
-    set(reaction,'ReactionRate','k_CD8_death*V_T.CD8');
-    set(reaction,'Notes','T cell death in the tumor compartment');
+% NOTE (2026-06-18, CD8 Proposal 1 — mirrors the Treg fix 7024a16): the tumoral
+% CD8 linear death
+%   V_T.CD8 -> null : k_CD8_death*V_T.CD8
+% was REMOVED to de-degenerate the in-tumor live-CD8 level. With it, the live-CD8
+% net per-cell rate was k_CD8_T_pro*(1-occ) - k_CD8_death - (exhaustion drains),
+% a near-cancellation that put the level on an E_ss=influx/(L-P) knife-edge: at
+% the posterior k_CD8_T_pro it filled to ~94% of rho_CD8_max*V_T (cd8_pct ~0.17
+% vs obs 0.082), and a 2x drop in k_CD8_T_pro collapsed live CD8 ~3000x (sweep
+% 0.18->0.09 : 1.16e8 -> 3.5e4). Folding the homeostatic tumoral death into the
+% logistic saturation below makes the niche cap rho_CD8_max bind: without the
+% linear death the net rate is k_CD8_T_pro*(1-occ) - exhaustion, which is
+% positive at low occupancy (k_CD8_T_pro > exhaustion) so CD8 grows smoothly to
+% the cap — no collapse branch. The level is then set by (and identifiable via)
+% rho_CD8_max, pulled by the full-model cd8_density targets, instead of a
+% degenerate net rate. Circulating-compartment CD8 death (V_C/V_P/V_LN above) is
+% unchanged and keeps the k_CD8_death (De Boer & Perelson 1995) anchor;
+% k_CD8_T_pro becomes the net renewal rate (approach speed) and keeps its Blessin
+% Ki67 anchor. Mechanism-specific losses stay explicit: exhaustion partitioning
+% to CD8_pex/CD8_exh and the post-eradication k_cell_clear funnel below.
+% See notes/calibration/d21_composition_tension_diagnosis.md (2026-06-18 section).
 % Tumor-local CD8 proliferation (PDAC TME-driven, capped by rho_CD8_max).
 % Captures in-tumor TIL clonal expansion. Rate k_CD8_T_pro is anchored by the
 % Blessin 2021 PDAC Ki67=12% submodel target — a *realized* in-vivo proliferation
