@@ -761,3 +761,31 @@ attractor -- no spurious floor in cured tumors). k_CD8_seed is an SBI knob (CSV 
 cell/(mL*day), sigma 1.5) so the data sets the floor magnitude. Toy: ~1e5 cell/day floor -> collapsed
 draws land ~3 /mm^2 (realistic cold) while +4% on the filled branch. New param assembled clean
 (make export-sbml passed dim-check). refresh-cpp + parity + SBI v24 next.
+
+## 2026-06-18 v24 RESULT: CD8 seed = NEW BEST (mean 2.026, was 2.145 at v20). Over-dispersion KILLED.
+
+Recorded v24_cd8_seed (commit 732b9f6). mean W 2.525 -> 2.026 (NEW BEST, beats old v20 2.145);
+median 1.606 -> 1.588; #>=2sig 21 (flat). Config hash db671126 (structural -> fresh pool).
+
+- OVER-DISPERSION cluster (15 CD8/CD4): 5.58 -> 3.96 (delta-sum -24.3). cd8_pct_gvax_nivo 9.82->3.15,
+  cd8exh_gvax 11.87->5.91, cd8exh_gvax_nivo 9.29->3.49, cd8_density_pooled 10.07->4.51, cd8_pct_gvax
+  6.68->2.23, m2tam_gvax 6.99->4.02 (helped via denom). The seed killed the near-zero CD8 tail:
+  cd8_density q05 3e-5 -> 2.83 (q05/median 1e-7 -> 0.012). EXACTLY as designed.
+- 47 "normal" targets: 1.55 -> 1.41 (net improved too).
+- k_CD8_seed posterior 7954 ~ prior 1e4 (NOT pushed extreme -> seed is a floor, not an inflator).
+
+TWO FOLLOW-ONS (the v24 costs):
+1. cd4_pct REGRESSED (gvax 9.41->12.05, gvax_nivo 7.61->9.67) = SAME knife-edge one compartment over.
+   Th is still collapsed (cd4_helper_density median 0.107 vs obs 17; q05 5e-6, q95 1671 -> multimodal),
+   and the CD8 seed adds CD8 to nucleated_total -> dilutes the already-low cd4_pct further. The v20 Th
+   gateway fixed Th_exh but NOT live-Th collapse. FIX = analog Th seed (v25), mirrors the CD8 seed
+   (baseline CD4 TIL immunosurveillance). Same proportional-cascade knife-edge.
+2. cd8_density median 86 -> 229 (3.7x over target 62): flooring the cold draws exposed that the FILLED
+   branch (rho_CD8_max post 2.65e7 -> ~291/mm^2) is too high; was masked when ~1/3 collapsed to 0.
+   rho_CD8_max is a free placeholder (no anchor) -> trim its prior toward the cd8_density_pooled target
+   (~62/mm^2 -> ~6e6 cell/mL), same logic as rho_Treg_max v23. ABSOLUTE density, independent of Th.
+
+PATTERN (now fully general): in-tumor T-cell pools collapse via the proportional-cascade knife-edge.
+Treg = cap-bound/supply-fed (no collapse; v23 fixed its cap). CD8 = seeded (v24). Th = needs the
+same seed (v25). Each is the missing baseline-immunosurveillance inflow that reconnects the in-tumor
+pool to its stable circulating reservoir.
