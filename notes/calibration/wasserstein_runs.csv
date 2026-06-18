@@ -20,3 +20,4 @@ v21_taucohort05,2026-06-18,tau-cohort 0.5 absorbs inter-cohort offsets,64,1.561,
 v22_cd8density_pooled,2026-06-18,pooled CD8-density target replaces 3 conflicting cohorts,62,1.579,2.34
 v23_rhoTreg_recenter,2026-06-18,,62,1.606,2.525
 v24_cd8_seed,2026-06-18,,62,1.588,2.026
+v25_th_seed,2026-06-18,,62,1.368,1.839

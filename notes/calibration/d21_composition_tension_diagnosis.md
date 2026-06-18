@@ -789,3 +789,23 @@ PATTERN (now fully general): in-tumor T-cell pools collapse via the proportional
 Treg = cap-bound/supply-fed (no collapse; v23 fixed its cap). CD8 = seeded (v24). Th = needs the
 same seed (v25). Each is the missing baseline-immunosurveillance inflow that reconnects the in-tumor
 pool to its stable circulating reservoir.
+
+## 2026-06-18 v25 RESULT: Th seed = NEW BEST (mean 1.839, first mean < 2sig). Residual = CD8-cap denominator.
+
+v25_th_seed (commit 0d51eea). mean 2.026 -> 1.839 (NEW BEST); median 1.588 -> 1.368; #>=2sig 21 -> 19.
+- cd4_helper_density 5.65 -> 1.10 (Th collapse FIXED, absolute Th now ~12.8 vs 17, in CI).
+- cd4_pct_gvax 12.05 -> 7.96; cd4_pct_gvax_nivo 9.67 -> 6.56 (recovered, still the worst targets).
+- th_exhausted 3.45->2.41, treg_pct/treg_fraction/hiraoka all down.
+- Re-balance regressions: cdc1_density 2.47->4.08, cdc2 0.79->1.63, m2tam_gvax 4.02->4.84, collagen 3.29->3.90.
+
+RESIDUAL DIAGNOSIS (v25 PPC): absolute Th is now correct (cd4_helper 0.75x) but cd4_pct (FRACTION) is
+still LOW (0.45x gvax / 0.34x nivo) -> the DENOMINATOR (nucleated_total) is inflated by OVER-abundant
+pools: cd8exh_pct 4x, m2tam_pct 3.2-4.5x, treg_pct 2.45x (gvax), cd8_density 2.7x, cd8_pct 1.4x. The
+v24 CD8 seed OVER-corrected CD8 upward (cd8_pct was LOW pre-seed, now 1.4x OVER), and CD8/cd8exh/
+cd8_density are all capped by rho_CD8_max (free PLACEHOLDER, posterior 2.65e7 -> ~291/mm2, no anchor).
+
+NEXT (v26, cheap CSV-only): trim rho_CD8_max prior 1e7 -> 5e6 toward the cd8_density_pooled target
+(62/mm2). UNAMBIGUOUS multi-target win -- cd8_density (2.7x), cd8_pct (1.4x), cd8exh (4x) ALL want
+LESS CD8, and shrinking the denominator LIFTS cd4_pct. Same legit placeholder-re-center as rho_Treg_max
+v23 (free param, live density target, passes lit-anchor gates). The seed floor prevents re-collapse.
+Then: m2tam (macrophage arm, separate/known) + cdc1/cdc2 re-balance + collagen (ECM).
