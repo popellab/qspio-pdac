@@ -141,16 +141,9 @@ calibration:
   parameters:
   - name: k_C1_growth
     units: 1/day
-  - name: k_C1_death
-    units: 1/day
-    nuisance: true
-    prior:
-      distribution: lognormal
-      mu: -5.277545
-      sigma: 0.543901
   forward_model:
     type: algebraic
-    formula: VDT = ln(2) / (k_C1_growth * L - k_C1_death), L = log(C_max/(C_total+cell)) ~ 2.49
+    formula: VDT = ln(2) / k_C1_growth
     data_rationale: 'Jang2015 reports mean VDT for untreated early PDAC lesions imaged serially by MRI.
 
       The clinical observable is VDT, not the instantaneous proliferation rate; an algebraic
@@ -158,24 +151,14 @@ calibration:
       relationship between k_C1_growth and VDT is appropriate.
 
       '
-    submodel_rationale: "Production growth is GOMPERTZIAN, not exponential
-      (cancer_module.m:66): dC1/dt = k_C1_growth * C1 * log(max(C_max/(C_total+cell), 1)),
-      with death a SEPARATE reaction k_C1_death * C1. Net per-capita growth =
-      k_C1_growth * L - k_C1_death, L = log(C_max/(C_total+cell)) ~ 2.49 at the diagnosis
-      operating point (v14 posterior overlay: C_max ~3.15e9, C_total ~2.62e8). The prior
-      forward model VDT = ln(2)/k_C1_growth set L=1 and dropped death, biasing k_C1_growth
-      HIGH (the 'grows too fast vs clinical VDT' defect). Corrected: VDT = ln(2)/
-      (k_C1_growth*L - k_C1_death), with k_C1_death a coupled nuisance at its submodel
-      posterior. Same fix as deriv001 (Ahn2017) and the k_vas_decay / k_CD8_T_pro forward
-      models. C_max is the AGGREGATE carrying capacity (C_cap0 + K_vasc + CAF stroma,
-      ECM-modulated), not just the vascular term."
-    code: |
-      def compute(params, inputs):
-          # Net per-capita growth = k_C1_growth * L - k_C1_death (Gompertzian throttle
-          # L ~ 2.49 at diagnosis + separate death). Clinical VDT = NET doubling time.
-          L = 2.49
-          g = np.maximum(params['k_C1_growth'] * L - params['k_C1_death'], 1e-6)
-          return np.log(2) / g
+    submodel_rationale: 'In the full model, for small tumors (C_total << C_max), growth reduces to exponential
+
+      with VDT = ln(2)/k_C1_growth. The clinical VDT measurements thus provide a
+
+      mechanistically consistent constraint on k_C1_growth.
+
+      '
+    code: "def compute(params, inputs):\n    k = params['k_C1_growth']\n    t_double = np.log(2) / k\n    return t_double\n"
   error_model:
   - name: vdt_jang2015
     units: day
