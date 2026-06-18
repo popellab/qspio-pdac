@@ -1703,6 +1703,14 @@
     "units": "1/day",
     "description": "Baseline Th exhaustion rate from chronic TCR stimulation (mirrors k_CD8_basal_exh)"
   },
+  "rho_Thexh_max": {
+    "units": "cell/milliliter",
+    "description": "Niche carrying-capacity density for the exhausted-Th reservoir (caps Th->Th_exh inflow; mirrors CD8 rho_pex_max)"
+  },
+  "k_Th_reflux": {
+    "units": "1/day",
+    "description": "Constitutive exhausted-Th -> functional-Th reflux rate (CD4 analog of k_pex_reflux)"
+  },
   "k_TGFb_Th_exh": {
     "units": "1/day",
     "description": "Maximal Th exhaustion rate driven by TGF\u03b2 (chronic immunosuppression)"

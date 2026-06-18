@@ -300,6 +300,33 @@ params.k_pex_reflux.Units = '1/day';
 params.k_pex_reflux.Notes = 'Constitutive Tpex -> effector reflux rate (homeostatic stem-like replenishment, Siddiqui 2019); capped by rho_CD8_max; SBI-calibrated.';
 params.k_pex_reflux.derivedFrom = {};
 
+% === Exhausted-Th (Th_exh) reservoir: CD4 analog of the CD8 Tpex gateway ===
+% The tumoral Th pool was bistable (collapse vs saturate) because its three
+% Th->Th_exh exhaustion routes are unbounded linear drains with no reservoir-
+% fullness throttle and no reflux -- so once the (TGFb-saturated) drain exceeds
+% k_Th_pro_tumor the live Th pool drains to ~0 and treg_fraction_cd4 -> 1. CD8
+% escapes this exact pathology via its gateway: exhaustion INFLOW is niche-capped
+% (shuts off as the reservoir fills) and a constitutive reflux replenishes the
+% functional pool. We mirror that for Th: (1) rho_Thexh_max niche-caps the three
+% Th->Th_exh inflows in Th_module, (2) k_Th_reflux returns Th_exh -> Th. Toy ODE
+% (notes/calibration/d21_composition_tension_diagnosis.md, 2026-06-18) shows the
+% niche-cap ALONE fails (reservoir cannot fill from a collapsed Th, throttle stays
+% ~1) but cap+reflux together are MONO-STABLE: Th rides its rho_Th_max cap instead
+% of the collapse, eliminating the bistability. Biological basis: CD4 exhaustion is
+% partially reversible; Tfh/Th1 progenitors are a CD4 analog of CD8 Tpex. Both rates
+% are SBI knobs with sibling-informed priors (CD8 analogs rho_pex_max, k_pex_reflux).
+% Niche carrying-capacity density for the exhausted-Th reservoir (= rho_Th_max scale).
+params.rho_Thexh_max.Value = 8.5e6;
+params.rho_Thexh_max.Units = 'cell/milliliter';
+params.rho_Thexh_max.Notes = 'Niche carrying-capacity density for the exhausted-Th (Th_exh) reservoir; caps the Th->Th_exh exhaustion inflow (mirrors CD8 rho_pex_max). Default = rho_Th_max scale; SBI-calibrated.';
+params.rho_Thexh_max.derivedFrom = {};
+% Constitutive Th_exh -> Th reflux (CD4 analog of k_pex_reflux). Breaks the Th
+% collapse so the rho_Th_max niche cap binds (mono-stable). SBI-calibrated.
+params.k_Th_reflux.Value = 0.01;
+params.k_Th_reflux.Units = '1/day';
+params.k_Th_reflux.Notes = 'Constitutive exhausted-Th -> functional-Th reflux rate (partial reversibility of CD4 exhaustion; CD4 analog of CD8 k_pex_reflux); capped by rho_Th_max; SBI-calibrated.';
+params.k_Th_reflux.derivedFrom = {};
+
 % === Mechanistic T Cell Activation Parameters ===
 % Rate of naive T cell activation per mature APC
 params.k_T_activation_per_APC.Value =  1e-6;  % Calibrated: 5× from baseline (1e-7)

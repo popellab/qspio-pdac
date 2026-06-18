@@ -154,22 +154,44 @@ reaction = addreaction(model,'V_LN.Th -> null');
 p = addparameter(model,'k_Th_basal_exh',params.k_Th_basal_exh.Value,'ValueUnits',params.k_Th_basal_exh.Units, 'Notes','Baseline Th exhaustion rate from chronic TCR stimulation (mirrors k_CD8_basal_exh)');
 p.UserData.Source = params.k_Th_basal_exh.Notes;
     p.UserData.derivedFrom = params.k_Th_basal_exh.derivedFrom;
+
+% Exhausted-Th (Th_exh) reservoir gateway params (CD4 analog of the CD8 Tpex
+% gateway in Teff_module). rho_Thexh_max niche-caps the three Th->Th_exh inflows
+% below; k_Th_reflux returns Th_exh -> Th. Cap+reflux together make the Th pool
+% mono-stable (rides its rho_Th_max cap) instead of bistable-collapsing. The
+% niche-cap ALONE fails (toy ODE: reservoir cannot fill from a collapsed Th).
+p = addparameter(model,'rho_Thexh_max',params.rho_Thexh_max.Value,'ValueUnits',params.rho_Thexh_max.Units, 'Notes','Niche carrying-capacity density for the exhausted-Th reservoir (caps Th->Th_exh inflow; mirrors CD8 rho_pex_max)');
+p.UserData.Source = params.rho_Thexh_max.Notes;
+    p.UserData.derivedFrom = params.rho_Thexh_max.derivedFrom;
+p = addparameter(model,'k_Th_reflux',params.k_Th_reflux.Value,'ValueUnits',params.k_Th_reflux.Units, 'Notes','Constitutive exhausted-Th -> functional-Th reflux rate (CD4 analog of k_pex_reflux)');
+p.UserData.Source = params.k_Th_reflux.Notes;
+    p.UserData.derivedFrom = params.k_Th_reflux.derivedFrom;
+
 reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
-    set(reaction,'ReactionRate','k_Th_basal_exh*V_T.Th*C_total/(C_total+K_C_exh+cell)');
-    set(reaction,'Notes','Baseline Th exhaustion from chronic antigen exposure');
+    set(reaction,'ReactionRate','k_Th_basal_exh*V_T.Th*C_total/(C_total+K_C_exh+cell)*(1 - V_T.Th_exh/(rho_Thexh_max*V_T + cell))');
+    set(reaction,'Notes','Baseline Th exhaustion from chronic antigen exposure (niche-capped inflow: shuts off as Th_exh reservoir fills, mirrors CD8 gateway)');
 
 % TGFβ-driven Th exhaustion (chronic immunosuppression)
 p = addparameter(model,'k_TGFb_Th_exh',params.k_TGFb_Th_exh.Value,'ValueUnits',params.k_TGFb_Th_exh.Units, 'Notes','Maximal Th exhaustion rate driven by TGFβ (chronic immunosuppression)');
 p.UserData.Source = params.k_TGFb_Th_exh.Notes;
     p.UserData.derivedFrom = params.k_TGFb_Th_exh.derivedFrom;
 reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
-    set(reaction,'ReactionRate','k_TGFb_Th_exh*V_T.Th*H_TGFb_Th_exh');
-    set(reaction,'Notes','Th exhaustion driven by TGFβ (cell-specific EC50 via H_TGFb_Th_exh)');
+    set(reaction,'ReactionRate','k_TGFb_Th_exh*V_T.Th*H_TGFb_Th_exh*(1 - V_T.Th_exh/(rho_Thexh_max*V_T + cell))');
+    set(reaction,'Notes','Th exhaustion driven by TGFβ (cell-specific EC50 via H_TGFb_Th_exh; niche-capped inflow, mirrors CD8 gateway)');
 
 % Th clearance upon antigen clearance (post-tumor-eradication funneling)
 reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.Th*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
-    set(reaction,'Notes','Th clearance upon antigen clearance');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.Th*(K_C2_recruit/(C_total^2 + K_C2_recruit))*(1 - V_T.Th_exh/(rho_Thexh_max*V_T + cell))');
+    set(reaction,'Notes','Th clearance upon antigen clearance (niche-capped inflow)');
+
+% Constitutive Th_exh -> Th reflux (CD4 analog of CD8 k_pex_reflux). Partial
+% reversibility of CD4 exhaustion homeostatically replenishes the functional Th
+% pool. With the niche-capped inflows above, this makes Th mono-stable (rides its
+% rho_Th_max cap) rather than bistable-collapsing to ~0 (toy ODE 2026-06-18).
+% Bounded by the Th renewal cap (rho_Th_max), so it cannot run away.
+reaction = addreaction(model,'V_T.Th_exh -> V_T.Th');
+    set(reaction,'ReactionRate','k_Th_reflux*V_T.Th_exh');
+    set(reaction,'Notes','Constitutive exhausted-Th -> functional-Th reflux (homeostatic replenishment; breaks the Th collapse so rho_Th_max binds)');
 
 % T cell transport
 % Central & Peripheral

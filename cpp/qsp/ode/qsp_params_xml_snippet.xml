@@ -455,6 +455,8 @@
       <p1_II_50>1e-11</p1_II_50>
       <H_P1_II>1.0</H_P1_II>
       <k_Th_basal_exh>0.05</k_Th_basal_exh>
+      <rho_Thexh_max>8500000.0</rho_Thexh_max>
+      <k_Th_reflux>0.01</k_Th_reflux>
       <k_TGFb_Th_exh>0.3</k_TGFb_Th_exh>
       <k_Th_pro_tumor>0.15</k_Th_pro_tumor>
       <rho_Th_max>5000000.0</rho_Th_max>
