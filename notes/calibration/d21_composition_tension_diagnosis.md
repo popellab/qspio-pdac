@@ -608,3 +608,79 @@ reduction -- structural, likely the carrying-capacity/cellularity redesign (HAND
 PDAC TME should be cancer/stroma-dominated with sparse suppressive immune; (c) keep reconciliation
 either way (methodologically correct; reverting = re-gaming via cohort conflict). Session: 2
 structural wins (v19 rho_CD8_max, v20 Th gateway) + correct CD8-density reconciliation (v22).
+
+## 2026-06-18 v23 rho_Treg_max re-center: Treg over-abundance was a STALE-PRIOR bug, not structural
+
+Phase 0 of HANDOFF_immune_overabundance.md. The v22 root claim ("suppressive over-abundance
+needs a carrying-capacity redesign") was HALF right: M2 is a separate arm, but the **Treg 3.5x
+over-prediction is a stale-prior bug with a clean fix** -- no redesign needed.
+
+DIAGNOSTIC (trace_at_posterior_overlay, baseline + gvax_nivo d21, figures/sbi_multi):
+- In-tumor Treg has NO loss term at diagnosis (linear death removed 2026-06-17; post-Ag
+  clearance ~0 when C_total large). Sources (logistic renewal + V_T-trafficking + Th->Treg)
+  are balanced ONLY by the logistic cap turning renewal negative -> Treg pins to
+  rho_Treg_max*V_T*(1+eps), eps~0.09 (small). So **rho_Treg_max IS the binding lever** and the
+  area-density observable is proportional to rho_Treg_max (V_T cancels).
+- Budget at cloud median: V_T 4.73 mL (~2.1 cm tumor -- realistic, NOT inflated; kills the
+  "V_T-inflated shared root" hypothesis). Treg per-mL 4.4e6 ~ cap 4.04e6 (confirms cap binds).
+- Sweep rho_Treg_max down: Treg drops proportionally; **in-tumor CD8 and cancer C1 UNCHANGED**
+  at both diagnosis and gvax_nivo d21. Treg is supply/cap-set, NOT load-bearing for CD8
+  suppression or tumor control. So lowering it is SAFE for the growth (B) and CD8 (v19/v22) wins.
+
+ROOT: rho_Treg_max prior median 9.12e6 was a STALE residue of the EXCLUDED Brouwer2022 submodel
+anchor (submodel_targets/excluded/rho_Treg_max_PDAC_deriv001) carrying a PROJECTION BUG --
+Brouwer mapped 36.5 cells/mm^2 -> 9.12e6 cell/mL via a thickness-only (4 um) projection, but the
+full-model treg_density observable uses the Abercrombie (thickness+diameter = 11 um) projection,
+so 9.12e6 reads back as ~100 cells/mm^2 in-model (2.75x inflated even on Brouwer's own data).
+rho_Treg_max is NOT submodel-anchored (Brouwer excluded), so SBI could not overcome the high
+prior median (posterior 3.95e6 -> density 48.6 vs Sivagnanam target 14; cd8:treg ratio ~1 vs
+target 9.8-23.8). Three Treg targets AGREE Treg is ~3.5x over (Sivagnanam density, Kiryu
+Foxp3/CD3 ratio, CD8:Treg ratio) -- not a cohort conflict like CD8, a genuine over-prediction
+with a stale-prior cause.
+
+FIX (v23, commit e894a17): re-center rho_Treg_max prior 9.12e6 -> 1.3e6 cell/mL = Sivagnanam
+14 cells/mm^2 / 1.1e-5 (the model's own 11-um projection). sigma=1.5 keeps Brouwer/Kiryu/densest
+tumors reachable in the tail. Passes all 3 lit-anchor gates (not submodel-anchored; wrong
+projection/cohort; re-anchored to the LIVE literature target, not observable-fit). Same pattern
+as rho_CD8_max v19. Predicted: Treg cluster (treg_density/treg_fraction/cd8_treg_ratio/treg_pct)
+improves; cd8_pct helped via the shrinking Treg in the denominator; tumor + CD8 untouched. M2
+over-abundance (m2tam_pct/m1_m2_ratio) is a SEPARATE arm, not addressed here.
+
+## 2026-06-18 v23 RESULT: Treg fix worked; mean driver is CD8/CD4 OVER-DISPERSION, not abundance
+
+Recorded v23 (commit e894a17). rho_Treg_max posterior 3.95e6 -> 1.97e6 (the joint pulled it
+slightly above the 1.3e6 prior). Authoritative: figures/sbi_multi/diagnostics/posterior_predictive.csv
++ wasserstein_history v22->v23 (CONFIRMED NOT stale this time -- prior change bumped config_hash
+05a2c2ba -> 6a5db35c, fresh pool written 15:23; W tool reads newest-by-mtime = v23; cd8_density 86
+& treg_density 28 match the parquet exactly).
+
+TREG CLUSTER IMPROVED as predicted: treg_density 48.6->28.1 (3.5x->2.0x, W 1.03->0.67),
+treg_fraction_baseline W 1.58->1.31, treg_pct_gvax W 3.51->2.79, treg_pct/treg_fraction_gvax_nivo
+ON target. cd8_pct median nudged up (0.047->0.052). Tumor + cd8_density median untouched (86, in CI).
+
+BUT aggregate mean WORSENED 2.340 -> 2.525 (median 1.579 -> 1.606; #>=2sig 22->21). Cluster split:
+- 47 "normal" targets: mean 1.57 -> 1.55 (net IMPROVED, delta-sum -0.73).
+- 15 over-dispersed CD8/CD4 targets (cd8_pct, cd8exh_pct, cd4_pct, cd8_density, cd8_fc, cd8gzmb,
+  cd8cd137): mean 4.76 -> 5.58 (delta-sum +12.19). THIS CLUSTER ALONE drives the mean regression.
+
+KEY REFRAME (corrects the v22 handoff): these CD8/CD4 targets sit at 5-12 sigma NOT because the
+median is wrong (medians are in the 90% CI) but because the predictive is HIDEOUSLY OVER-DISPERSED
+-- e.g. cd8_density spans q05=3e-5 to q95=883 cell/mm^2 with 23% of draws BELOW 1 cell/mm^2. The
+standardized W (obs-sigma units) punishes that near-zero-to-saturation spread. This is the BISTABLE
+CD8/CD4 COLLAPSE (some posterior draws collapse the in-tumor pool to ~0, others saturate). The v20
+Th gateway did NOT fully resolve it (cd4_helper_density still collapsed at median 0.06 vs 17, q95
+1313). cd8_density shares NO denominator with Treg, yet regressed via more near-zero draws -> this
+is joint-NPE re-balance + retraining variance on already-broken multimodal targets, NOT denominator
+coupling and NOT caused by the Treg level.
+
+ALSO CORRECTS THE HANDOFF's STALE-POOL CLAIM: the v22 "cd8_density_pooled W=8.33 is bogus, true
+~0.3" was a MISDIAGNOSIS -- it conflated median-closeness with the distributional Wasserstein. W
+IS ~8-10 because of the over-dispersion; the recording was correct. The stale-pool hazard is real
+ONLY for cal-target-only changes (config_hash unchanged); prior/structural changes bump the hash
+and record correctly.
+
+VERDICT: KEEP v23 (correctness fix: stale prior + 2.75x projection bug; reverting reinstates a known
+bug; improved Treg cluster + the other 47 targets net; removes a confound so the denominator is right
+when CD8 is fixed). DECISION: the mean-W frontier is now the CD8/CD4 predictive OVER-DISPERSION
+(bistable collapse), NOT Treg or M2 abundance. Next: localize what splits the collapsed vs saturated
+CD8/Th draws (--split-by V_T.CD8 / V_T.Th on the posterior cloud).
