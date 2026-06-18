@@ -183,11 +183,11 @@
       "description": "Number of cancer cells in tumor"
     },
     {
-      "name": "V_T.K",
+      "name": "V_T.K_vasc",
       "compartment": "V_T",
-      "base_name": "K",
+      "base_name": "K_vasc",
       "units": "cell",
-      "description": "Tumor carrying capacity (vasculature-dependent)"
+      "description": "Vascular carrying capacity (Hahnfeldt angiogenesis). This is ONLY the vasculature term; the aggregate tumor carrying capacity C_max = (C_cap0 + K_vasc + CAF stromal support) * collagen barrier (see fibroblast_module_enhanced). K_vasc also gates immune access via vasc_ratio = K_vasc/V_T (H_vasc, Teff_module)."
     },
     {
       "name": "V_T.VEGF",
@@ -1433,7 +1433,7 @@
       "name": "C_max",
       "value": 27000,
       "units": "cell",
-      "description": "Current tumor carrying capacity"
+      "description": "Aggregate tumor carrying capacity (Gompertzian denominator). Initialized = K_vasc here, then RE-DEFINED in fibroblast_module_enhanced to (C_cap0 + K_vasc + CAF stromal support) * collagen barrier."
     },
     {
       "name": "k_C1_therapy",
@@ -1461,7 +1461,7 @@
     },
     {
       "name": "k_vas_decay",
-      "value": 0.004,
+      "value": 0.0001,
       "units": "1/day",
       "description": "Tumor vasculature inhibition rate"
     },
@@ -1847,7 +1847,7 @@
       "name": "K50_vasc",
       "value": 1.0E+7,
       "units": "cell/milliliter",
-      "description": "EC50 for vascular-access gating of extravasation (V_T.K/V_T)"
+      "description": "EC50 for vascular-access gating of extravasation (V_T.K_vasc/V_T)"
     },
     {
       "name": "n_vasc",
@@ -1859,7 +1859,7 @@
       "name": "vasc_ratio",
       "value": 0,
       "units": "dimensionless",
-      "description": "Vascular density (V_T.K/V_T) normalized by K50_vasc (dimensionless intermediate)"
+      "description": "Vascular density (V_T.K_vasc/V_T) normalized by K50_vasc (dimensionless intermediate)"
     },
     {
       "name": "H_vasc",
@@ -4429,7 +4429,7 @@
       "name": "Reaction_7",
       "reactants": [],
       "products": [
-        "V_T.K"
+        "V_T.K_vasc"
       ],
       "rate_law": "k_vas_growth*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)",
       "parameters": [
@@ -4441,10 +4441,10 @@
     {
       "name": "Reaction_8",
       "reactants": [
-        "V_T.K"
+        "V_T.K_vasc"
       ],
       "products": [],
-      "rate_law": "k_vas_decay*V_T.K*(max(C_total,0)/cell*vas_inhib_vol_scale)^(2/3)",
+      "rate_law": "k_vas_decay*V_T.K_vasc*(max(C_total,0)/cell*vas_inhib_vol_scale)^(2/3)",
       "parameters": [
         "cell",
         "C_total",

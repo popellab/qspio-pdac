@@ -52,7 +52,7 @@
       <V_T_CD8_pex>0.0</V_T_CD8_pex>
       <V_T_Th_exh>0.0</V_T_Th_exh>
       <V_T_C1>1.0</V_T_C1>
-      <V_T_K>10300.0</V_T_K>
+      <V_T_K_vasc>10300.0</V_T_K_vasc>
       <V_T_VEGF>0.0</V_T_VEGF>
       <V_T_Treg>0.0</V_T_Treg>
       <V_T_CCL5>0.0</V_T_CCL5>
@@ -231,7 +231,7 @@
       <initial_tumour_diameter>3.2</initial_tumour_diameter>
       <K_initial>10300.0</K_initial>
       <k_vas_growth>0.15</k_vas_growth>
-      <k_vas_decay>0.004</k_vas_decay>
+      <k_vas_decay>0.0001</k_vas_decay>
       <vas_inhib_vol_scale>2.57e-06</vas_inhib_vol_scale>
       <k_vas_Csec>0.1</k_vas_Csec>
       <k_vas_deg>16.6</k_vas_deg>

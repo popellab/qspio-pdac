@@ -1105,8 +1105,8 @@ bool ODE_system::eventEvaluate(int i){
 bool ODE_system::eventExecution(int i, bool, realtype&){
     switch (i) {
     case 0:  // Event_1
-        _species_var[SP_V_T_K] = 0.01 * PARAM(P_cell);
-        NV_DATA_S(_y)[SP_V_T_K] = _species_var[SP_V_T_K];
+        _species_var[SP_V_T_K_vasc] = 0.01 * PARAM(P_cell);
+        NV_DATA_S(_y)[SP_V_T_K_vasc] = _species_var[SP_V_T_K_vasc];
         break;
     case 1:  // Event_2
         _species_var[SP_V_T_C1] = 0.0 * PARAM(P_cell);
@@ -1144,7 +1144,7 @@ realtype ODE_system::get_unit_conversion_species(int i) const {
         1.66053872801495e-24, // V_T.CD8_pex
         1.66053872801495e-24, // V_T.Th_exh
         1.66053872801495e-24, // V_T.C1
-        1.66053872801495e-24, // V_T.K
+        1.66053872801495e-24, // V_T.K_vasc
         1e-15, // V_T.VEGF
         1.66053872801495e-24, // V_T.Treg
         1e-12, // V_T.CCL5
@@ -1656,7 +1656,7 @@ realtype ODE_system::get_assignment_rule_value(const std::string& name) const {
         realtype AUX_VAR_M_total = _species_var[SP_V_T_Mac_M1] + _species_var[SP_V_T_Mac_M2];
         realtype AUX_VAR_T_total = 0.0 * PARAM(P_cell) + _species_var[SP_V_T_Treg] + _species_var[SP_V_T_CD8] + _species_var[SP_V_T_Th];
         realtype AUX_VAR_phi_collagen = _species_var[SP_V_T_collagen] / PARAM(P_rho_collagen) / (_species_var[SP_V_T_collagen] / PARAM(P_rho_collagen) + ((((_species_var[SP_V_T_C_x] + AUX_VAR_C_total) * PARAM(P_vol_cell)) + ((_species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_CD8_pex] + _species_var[SP_V_T_Th_exh] + AUX_VAR_T_total) * PARAM(P_vol_Tcell)) + AUX_VAR_M_total * PARAM(P_vol_Mcell) + _species_var[SP_V_T_qPSC] * PARAM(P_vol_qPSCcell) + _species_var[SP_V_T_iCAF] * PARAM(P_vol_iCAFcell) + _species_var[SP_V_T_myCAF] * PARAM(P_vol_myCAFcell) + _species_var[SP_V_T_apCAF] * PARAM(P_vol_apCAFcell)) / PARAM(P_Ve_T)) + PARAM(P_V_Tmin));
-        realtype AUX_VAR_C_max = (PARAM(P_C_cap0) + _species_var[SP_V_T_K] + (PARAM(P_k_stroma_support) * (PARAM(P_k_stroma_myCAF) * _species_var[SP_V_T_myCAF] + PARAM(P_k_stroma_iCAF) * _species_var[SP_V_T_iCAF] + PARAM(P_k_stroma_apCAF) * _species_var[SP_V_T_apCAF]))) * ((1.0 - AUX_VAR_phi_collagen / (AUX_VAR_phi_collagen + PARAM(P_phi_col_50_Kmax))));
+        realtype AUX_VAR_C_max = (PARAM(P_C_cap0) + _species_var[SP_V_T_K_vasc] + (PARAM(P_k_stroma_support) * (PARAM(P_k_stroma_myCAF) * _species_var[SP_V_T_myCAF] + PARAM(P_k_stroma_iCAF) * _species_var[SP_V_T_iCAF] + PARAM(P_k_stroma_apCAF) * _species_var[SP_V_T_apCAF]))) * ((1.0 - AUX_VAR_phi_collagen / (AUX_VAR_phi_collagen + PARAM(P_phi_col_50_Kmax))));
         return AUX_VAR_C_max / 1.66053872801495e-24;
     }
     if (name == "Tregs_") {
@@ -1676,7 +1676,7 @@ realtype ODE_system::get_assignment_rule_value(const std::string& name) const {
         realtype AUX_VAR_M_total = _species_var[SP_V_T_Mac_M1] + _species_var[SP_V_T_Mac_M2];
         realtype AUX_VAR_T_total = 0.0 * PARAM(P_cell) + _species_var[SP_V_T_Treg] + _species_var[SP_V_T_CD8] + _species_var[SP_V_T_Th];
         realtype AUX_VAR_V_T = PARAM(P_V_Tmin) + ((((_species_var[SP_V_T_C_x] + AUX_VAR_C_total) * PARAM(P_vol_cell)) + ((_species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_CD8_pex] + _species_var[SP_V_T_Th_exh] + AUX_VAR_T_total) * PARAM(P_vol_Tcell)) + AUX_VAR_M_total * PARAM(P_vol_Mcell) + _species_var[SP_V_T_qPSC] * PARAM(P_vol_qPSCcell) + _species_var[SP_V_T_iCAF] * PARAM(P_vol_iCAFcell) + _species_var[SP_V_T_myCAF] * PARAM(P_vol_myCAFcell) + _species_var[SP_V_T_apCAF] * PARAM(P_vol_apCAFcell)) / PARAM(P_Ve_T)) + _species_var[SP_V_T_collagen] / PARAM(P_rho_collagen);
-        realtype AUX_VAR_vasc_ratio = _species_var[SP_V_T_K] / AUX_VAR_V_T / PARAM(P_K50_vasc);
+        realtype AUX_VAR_vasc_ratio = _species_var[SP_V_T_K_vasc] / AUX_VAR_V_T / PARAM(P_K50_vasc);
         return AUX_VAR_vasc_ratio / 1;
     }
     if (name == "H_vasc") {
@@ -1684,7 +1684,7 @@ realtype ODE_system::get_assignment_rule_value(const std::string& name) const {
         realtype AUX_VAR_M_total = _species_var[SP_V_T_Mac_M1] + _species_var[SP_V_T_Mac_M2];
         realtype AUX_VAR_T_total = 0.0 * PARAM(P_cell) + _species_var[SP_V_T_Treg] + _species_var[SP_V_T_CD8] + _species_var[SP_V_T_Th];
         realtype AUX_VAR_V_T = PARAM(P_V_Tmin) + ((((_species_var[SP_V_T_C_x] + AUX_VAR_C_total) * PARAM(P_vol_cell)) + ((_species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_CD8_pex] + _species_var[SP_V_T_Th_exh] + AUX_VAR_T_total) * PARAM(P_vol_Tcell)) + AUX_VAR_M_total * PARAM(P_vol_Mcell) + _species_var[SP_V_T_qPSC] * PARAM(P_vol_qPSCcell) + _species_var[SP_V_T_iCAF] * PARAM(P_vol_iCAFcell) + _species_var[SP_V_T_myCAF] * PARAM(P_vol_myCAFcell) + _species_var[SP_V_T_apCAF] * PARAM(P_vol_apCAFcell)) / PARAM(P_Ve_T)) + _species_var[SP_V_T_collagen] / PARAM(P_rho_collagen);
-        realtype AUX_VAR_vasc_ratio = _species_var[SP_V_T_K] / AUX_VAR_V_T / PARAM(P_K50_vasc);
+        realtype AUX_VAR_vasc_ratio = _species_var[SP_V_T_K_vasc] / AUX_VAR_V_T / PARAM(P_K50_vasc);
         realtype AUX_VAR_H_vasc = std::pow(AUX_VAR_vasc_ratio, PARAM(P_n_vasc)) / (1.0 + std::pow(AUX_VAR_vasc_ratio, PARAM(P_n_vasc)));
         return AUX_VAR_H_vasc / 1;
     }
@@ -2346,8 +2346,8 @@ void ODE_system::setup_instance_variables(QSPParam& param){
     _species_var[SP_V_T_Th_exh] = PFILE(QSP_V_T_Th_exh) * 1.66053872801495e-24;
     //V_T.C1, index: 25, units: MWUSERUNIT_cell
     _species_var[SP_V_T_C1] = PFILE(QSP_V_T_C1) * 1.66053872801495e-24;
-    //V_T.K, index: 26, units: MWUSERUNIT_cell
-    _species_var[SP_V_T_K] = PFILE(QSP_V_T_K) * 1.66053872801495e-24;
+    //V_T.K_vasc, index: 26, units: MWUSERUNIT_cell
+    _species_var[SP_V_T_K_vasc] = PFILE(QSP_V_T_K_vasc) * 1.66053872801495e-24;
     //V_T.VEGF, index: 27, units: MWDERIVEDUNIT_picogram__milliliter_milliliter
     _species_var[SP_V_T_VEGF] = PFILE(QSP_V_T_VEGF) * PFILE(QSP_V_T) * 1e-15;
     //V_T.Treg, index: 28, units: MWUSERUNIT_cell
@@ -2653,7 +2653,7 @@ void ODE_system::setup_instance_variables(QSPParam& param){
 }
 
 std::string ODE_system::getHeader(){
-    return "V_C.nCD4,V_C.Treg,V_C.nCD8,V_C.CD8,V_C.aPD1,V_C.aPDL1,V_C.aCTLA4,V_C.aCD137,V_C.Th,V_C.Cy,V_C.Cy_eff,V_P.nCD4,V_P.Treg,V_P.nCD8,V_P.CD8,V_P.aPD1,V_P.aPDL1,V_P.aCTLA4,V_P.aCD137,V_P.Th,V_P.NK,V_T.C_x,V_T.CD8_exh,V_T.CD8_pex,V_T.Th_exh,V_T.C1,V_T.K,V_T.VEGF,V_T.Treg,V_T.CCL5,V_T.CD8,V_T.cDC1,V_T.cDC2,V_T.mcDC1,V_T.mcDC2,V_T.P0,V_T.P1,V_T.aPD1,V_T.aPDL1,V_T.aCTLA4,V_T.aCD137,V_T.Th,V_T.IFNg,V_T.TGFb,V_T.MDSC,V_T.NO,V_T.ArgI,V_T.CCL2,V_T.Mac_M1,V_T.Mac_M2,V_T.IL12,V_T.IL10,V_T.qPSC,V_T.iCAF,V_T.myCAF,V_T.apCAF,V_T.collagen,V_T.CXCL12,V_T.IL6,V_T.IL1,V_T.NK,V_T.XCL1,V_T.CXCL9,V_T.CD8_TLA,V_T.CD8_TLA_act,V_LN.nCD4,V_LN.aTreg,V_LN.Treg,V_LN.nCD8,V_LN.aCD8,V_LN.CD8,V_LN.cDC1,V_LN.cDC2,V_LN.mcDC1,V_LN.mcDC2,V_LN.aPD1,V_LN.aPDL1,V_LN.aCTLA4,V_LN.aCD137,V_LN.aTh,V_LN.Th,V_LN.IL2,V_LN.IFNg,V_e.P0,V_e.p0,V_e.P1,V_e.p1,A_e.M1,A_e.M1p0,A_e.M1p1,A_s.M1,A_s.M1p0,A_s.M1p1,syn_CD8_C1.PD1_PDL1,syn_CD8_C1.PD1_PDL2,syn_CD8_C1.PD1,syn_CD8_C1.PDL1,syn_CD8_C1.PDL2,syn_CD8_C1.PD1_aPD1,syn_CD8_C1.PD1_aPD1_PD1,syn_CD8_C1.PDL1_aPDL1,syn_CD8_C1.PDL1_aPDL1_PDL1,syn_CD8_C1.TPDL1,syn_CD8_C1.TPDL1_aPDL1,syn_CD8_C1.TPDL1_aPDL1_TPDL1,syn_CD8_C1.CD28_CD80,syn_CD8_C1.CD28_CD80_CD28,syn_CD8_C1.CD28_CD86,syn_CD8_C1.CD80_CTLA4,syn_CD8_C1.CD80_CTLA4_CD80,syn_CD8_C1.CTLA4_CD80_CTLA4,syn_CD8_C1.CD80_CTLA4_CD80_CTLA4,syn_CD8_C1.CD86_CTLA4,syn_CD8_C1.CD86_CTLA4_CD86,syn_CD8_C1.PDL1_CD80,syn_CD8_C1.PDL1_CD80_CD28,syn_CD8_C1.PDL1_CD80_CTLA4,syn_CD8_C1.CD28,syn_CD8_C1.CTLA4,syn_CD8_C1.CD80,syn_CD8_C1.CD80m,syn_CD8_C1.CD86,syn_CD8_C1.CTLA4_aCTLA4,syn_CD8_C1.CTLA4_aCTLA4_CTLA4,syn_CD8_APC.PD1_PDL1,syn_CD8_APC.PD1_PDL2,syn_CD8_APC.PD1,syn_CD8_APC.PDL1,syn_CD8_APC.PDL2,syn_CD8_APC.PD1_aPD1,syn_CD8_APC.PD1_aPD1_PD1,syn_CD8_APC.PDL1_aPDL1,syn_CD8_APC.PDL1_aPDL1_PDL1,syn_CD8_APC.TPDL1,syn_CD8_APC.TPDL1_aPDL1,syn_CD8_APC.TPDL1_aPDL1_TPDL1,syn_CD8_APC.CD28_CD80,syn_CD8_APC.CD28_CD80_CD28,syn_CD8_APC.CD28_CD86,syn_CD8_APC.CD80_CTLA4,syn_CD8_APC.CD80_CTLA4_CD80,syn_CD8_APC.CTLA4_CD80_CTLA4,syn_CD8_APC.CD80_CTLA4_CD80_CTLA4,syn_CD8_APC.CD86_CTLA4,syn_CD8_APC.CD86_CTLA4_CD86,syn_CD8_APC.PDL1_CD80,syn_CD8_APC.PDL1_CD80_CD28,syn_CD8_APC.PDL1_CD80_CTLA4,syn_CD8_APC.CD28,syn_CD8_APC.CTLA4,syn_CD8_APC.CD80,syn_CD8_APC.CD80m,syn_CD8_APC.CD86,syn_CD8_APC.CTLA4_aCTLA4,syn_CD8_APC.CTLA4_aCTLA4_CTLA4,syn_M_C.CD47,syn_M_C.SIRPa,syn_M_C.CD47_SIRPa,syn_M_C.PDL1_total,syn_M_C.PDL2_total,syn_M_C.PD1_PDL1,syn_M_C.PD1_PDL2,syn_M_C.PD1,syn_M_C.PDL1,syn_M_C.PDL2,syn_M_C.PD1_aPD1,syn_M_C.PD1_aPD1_PD1,syn_M_C.PDL1_aPDL1,syn_M_C.PDL1_aPDL1_PDL1,syn_M_C.PDL1_CD80,syn_M_C.CD80,syn_M_C.CD80m,V_ID.GVAX_cells,V_ID.APC,V_ID.mAPC,V_ID.GMCSF,V_ID.P1_GVAX,TLA";
+    return "V_C.nCD4,V_C.Treg,V_C.nCD8,V_C.CD8,V_C.aPD1,V_C.aPDL1,V_C.aCTLA4,V_C.aCD137,V_C.Th,V_C.Cy,V_C.Cy_eff,V_P.nCD4,V_P.Treg,V_P.nCD8,V_P.CD8,V_P.aPD1,V_P.aPDL1,V_P.aCTLA4,V_P.aCD137,V_P.Th,V_P.NK,V_T.C_x,V_T.CD8_exh,V_T.CD8_pex,V_T.Th_exh,V_T.C1,V_T.K_vasc,V_T.VEGF,V_T.Treg,V_T.CCL5,V_T.CD8,V_T.cDC1,V_T.cDC2,V_T.mcDC1,V_T.mcDC2,V_T.P0,V_T.P1,V_T.aPD1,V_T.aPDL1,V_T.aCTLA4,V_T.aCD137,V_T.Th,V_T.IFNg,V_T.TGFb,V_T.MDSC,V_T.NO,V_T.ArgI,V_T.CCL2,V_T.Mac_M1,V_T.Mac_M2,V_T.IL12,V_T.IL10,V_T.qPSC,V_T.iCAF,V_T.myCAF,V_T.apCAF,V_T.collagen,V_T.CXCL12,V_T.IL6,V_T.IL1,V_T.NK,V_T.XCL1,V_T.CXCL9,V_T.CD8_TLA,V_T.CD8_TLA_act,V_LN.nCD4,V_LN.aTreg,V_LN.Treg,V_LN.nCD8,V_LN.aCD8,V_LN.CD8,V_LN.cDC1,V_LN.cDC2,V_LN.mcDC1,V_LN.mcDC2,V_LN.aPD1,V_LN.aPDL1,V_LN.aCTLA4,V_LN.aCD137,V_LN.aTh,V_LN.Th,V_LN.IL2,V_LN.IFNg,V_e.P0,V_e.p0,V_e.P1,V_e.p1,A_e.M1,A_e.M1p0,A_e.M1p1,A_s.M1,A_s.M1p0,A_s.M1p1,syn_CD8_C1.PD1_PDL1,syn_CD8_C1.PD1_PDL2,syn_CD8_C1.PD1,syn_CD8_C1.PDL1,syn_CD8_C1.PDL2,syn_CD8_C1.PD1_aPD1,syn_CD8_C1.PD1_aPD1_PD1,syn_CD8_C1.PDL1_aPDL1,syn_CD8_C1.PDL1_aPDL1_PDL1,syn_CD8_C1.TPDL1,syn_CD8_C1.TPDL1_aPDL1,syn_CD8_C1.TPDL1_aPDL1_TPDL1,syn_CD8_C1.CD28_CD80,syn_CD8_C1.CD28_CD80_CD28,syn_CD8_C1.CD28_CD86,syn_CD8_C1.CD80_CTLA4,syn_CD8_C1.CD80_CTLA4_CD80,syn_CD8_C1.CTLA4_CD80_CTLA4,syn_CD8_C1.CD80_CTLA4_CD80_CTLA4,syn_CD8_C1.CD86_CTLA4,syn_CD8_C1.CD86_CTLA4_CD86,syn_CD8_C1.PDL1_CD80,syn_CD8_C1.PDL1_CD80_CD28,syn_CD8_C1.PDL1_CD80_CTLA4,syn_CD8_C1.CD28,syn_CD8_C1.CTLA4,syn_CD8_C1.CD80,syn_CD8_C1.CD80m,syn_CD8_C1.CD86,syn_CD8_C1.CTLA4_aCTLA4,syn_CD8_C1.CTLA4_aCTLA4_CTLA4,syn_CD8_APC.PD1_PDL1,syn_CD8_APC.PD1_PDL2,syn_CD8_APC.PD1,syn_CD8_APC.PDL1,syn_CD8_APC.PDL2,syn_CD8_APC.PD1_aPD1,syn_CD8_APC.PD1_aPD1_PD1,syn_CD8_APC.PDL1_aPDL1,syn_CD8_APC.PDL1_aPDL1_PDL1,syn_CD8_APC.TPDL1,syn_CD8_APC.TPDL1_aPDL1,syn_CD8_APC.TPDL1_aPDL1_TPDL1,syn_CD8_APC.CD28_CD80,syn_CD8_APC.CD28_CD80_CD28,syn_CD8_APC.CD28_CD86,syn_CD8_APC.CD80_CTLA4,syn_CD8_APC.CD80_CTLA4_CD80,syn_CD8_APC.CTLA4_CD80_CTLA4,syn_CD8_APC.CD80_CTLA4_CD80_CTLA4,syn_CD8_APC.CD86_CTLA4,syn_CD8_APC.CD86_CTLA4_CD86,syn_CD8_APC.PDL1_CD80,syn_CD8_APC.PDL1_CD80_CD28,syn_CD8_APC.PDL1_CD80_CTLA4,syn_CD8_APC.CD28,syn_CD8_APC.CTLA4,syn_CD8_APC.CD80,syn_CD8_APC.CD80m,syn_CD8_APC.CD86,syn_CD8_APC.CTLA4_aCTLA4,syn_CD8_APC.CTLA4_aCTLA4_CTLA4,syn_M_C.CD47,syn_M_C.SIRPa,syn_M_C.CD47_SIRPa,syn_M_C.PDL1_total,syn_M_C.PDL2_total,syn_M_C.PD1_PDL1,syn_M_C.PD1_PDL2,syn_M_C.PD1,syn_M_C.PDL1,syn_M_C.PDL2,syn_M_C.PD1_aPD1,syn_M_C.PD1_aPD1_PD1,syn_M_C.PDL1_aPDL1,syn_M_C.PDL1_aPDL1_PDL1,syn_M_C.PDL1_CD80,syn_M_C.CD80,syn_M_C.CD80m,V_ID.GVAX_cells,V_ID.APC,V_ID.mAPC,V_ID.GMCSF,V_ID.P1_GVAX,TLA";
 }
 
 void ODE_system::eval_init_assignment(void){
@@ -2887,7 +2887,7 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
 
     realtype AUX_VAR_phi_collagen = SPVAR(SP_V_T_collagen) / PARAM(P_rho_collagen) / (SPVAR(SP_V_T_collagen) / PARAM(P_rho_collagen) + ((((SPVAR(SP_V_T_C_x) + AUX_VAR_C_total) * PARAM(P_vol_cell)) + ((SPVAR(SP_V_T_CD8_exh) + SPVAR(SP_V_T_CD8_pex) + SPVAR(SP_V_T_Th_exh) + AUX_VAR_T_total) * PARAM(P_vol_Tcell)) + AUX_VAR_M_total * PARAM(P_vol_Mcell) + SPVAR(SP_V_T_qPSC) * PARAM(P_vol_qPSCcell) + SPVAR(SP_V_T_iCAF) * PARAM(P_vol_iCAFcell) + SPVAR(SP_V_T_myCAF) * PARAM(P_vol_myCAFcell) + SPVAR(SP_V_T_apCAF) * PARAM(P_vol_apCAFcell)) / PARAM(P_Ve_T)) + PARAM(P_V_Tmin));
 
-    realtype AUX_VAR_C_max = (PARAM(P_C_cap0) + SPVAR(SP_V_T_K) + (PARAM(P_k_stroma_support) * (PARAM(P_k_stroma_myCAF) * SPVAR(SP_V_T_myCAF) + PARAM(P_k_stroma_iCAF) * SPVAR(SP_V_T_iCAF) + PARAM(P_k_stroma_apCAF) * SPVAR(SP_V_T_apCAF)))) * ((1.0 - AUX_VAR_phi_collagen / (AUX_VAR_phi_collagen + PARAM(P_phi_col_50_Kmax))));
+    realtype AUX_VAR_C_max = (PARAM(P_C_cap0) + SPVAR(SP_V_T_K_vasc) + (PARAM(P_k_stroma_support) * (PARAM(P_k_stroma_myCAF) * SPVAR(SP_V_T_myCAF) + PARAM(P_k_stroma_iCAF) * SPVAR(SP_V_T_iCAF) + PARAM(P_k_stroma_apCAF) * SPVAR(SP_V_T_apCAF)))) * ((1.0 - AUX_VAR_phi_collagen / (AUX_VAR_phi_collagen + PARAM(P_phi_col_50_Kmax))));
 
     realtype AUX_VAR_d_pore = PARAM(P_d_pore_ref) * (std::pow(PARAM(P_phi_col_ref) / (AUX_VAR_phi_collagen + 1e-6), 0.5));
 
@@ -2923,7 +2923,7 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
     realtype AUX_VAR_syn_M_C_PDL2_total = (SPVAR(SP_syn_M_C_PD1_PDL2) / PARAM(P_syn_M_C)) + (SPVAR(SP_syn_M_C_PDL2) / PARAM(P_syn_M_C));
     ptrOde->_species_var[SP_syn_M_C_PDL2_total] = AUX_VAR_syn_M_C_PDL2_total * PARAM(P_syn_M_C);
 
-    realtype AUX_VAR_vasc_ratio = SPVAR(SP_V_T_K) / AUX_VAR_V_T / PARAM(P_K50_vasc);
+    realtype AUX_VAR_vasc_ratio = SPVAR(SP_V_T_K_vasc) / AUX_VAR_V_T / PARAM(P_K50_vasc);
 
     realtype AUX_VAR_H_vasc = std::pow(AUX_VAR_vasc_ratio, PARAM(P_n_vasc)) / (1.0 + std::pow(AUX_VAR_vasc_ratio, PARAM(P_n_vasc)));
 
@@ -2943,7 +2943,7 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
 
     realtype ReactionFlux7 = PARAM(P_k_vas_growth) * AUX_VAR_C_total * (SPVAR(SP_V_T_VEGF) / AUX_VAR_V_T) / ((SPVAR(SP_V_T_VEGF) / AUX_VAR_V_T) + PARAM(P_VEGF_50));
 
-    realtype ReactionFlux8 = PARAM(P_k_vas_decay) * SPVAR(SP_V_T_K) * std::pow(std::max(AUX_VAR_C_total, 0.0) / PARAM(P_cell) * PARAM(P_vas_inhib_vol_scale), 2.0 / 3.0);
+    realtype ReactionFlux8 = PARAM(P_k_vas_decay) * SPVAR(SP_V_T_K_vasc) * std::pow(std::max(AUX_VAR_C_total, 0.0) / PARAM(P_cell) * PARAM(P_vas_inhib_vol_scale), 2.0 / 3.0);
 
     realtype ReactionFlux9 = PARAM(P_Q_nCD4_thym) / PARAM(P_div_Treg);
 
@@ -3619,7 +3619,7 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
     NV_DATA_S(ydot)[SP_V_T_CD8_pex] = ReactionFlux56 + ReactionFlux58 + ReactionFlux59 + ReactionFlux60 - ReactionFlux62 - ReactionFlux63 - ReactionFlux64 - ReactionFlux65;
     NV_DATA_S(ydot)[SP_V_T_Th_exh] = - ReactionFlux2 + ReactionFlux197 + ReactionFlux198 + ReactionFlux199;
     NV_DATA_S(ydot)[SP_V_T_C1] = ReactionFlux3 - ReactionFlux4 - ReactionFlux70 - ReactionFlux259 - ReactionFlux301;
-    NV_DATA_S(ydot)[SP_V_T_K] = ReactionFlux7 - ReactionFlux8;
+    NV_DATA_S(ydot)[SP_V_T_K_vasc] = ReactionFlux7 - ReactionFlux8;
     NV_DATA_S(ydot)[SP_V_T_VEGF] = ReactionFlux5 - ReactionFlux6 + ReactionFlux228 + ReactionFlux292;
     NV_DATA_S(ydot)[SP_V_T_Treg] = - ReactionFlux28 + ReactionFlux29 + ReactionFlux32 + ReactionFlux36 + ReactionFlux193 + ReactionFlux291 - ReactionFlux323;
     NV_DATA_S(ydot)[SP_V_T_CCL5] = ReactionFlux34 - ReactionFlux35 + ReactionFlux289;
@@ -3927,7 +3927,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     realtype x6 = SPVAR(SP_V_T_qPSC)*PARAM(P_vol_qPSCcell);
     realtype x7 = PARAM(P_V_Tmin) + x1 + x2*(PARAM(P_vol_Mcell)*(SPVAR(SP_V_T_Mac_M1) + SPVAR(SP_V_T_Mac_M2)) + PARAM(P_vol_Tcell)*(SPVAR(SP_V_T_CD8) + SPVAR(SP_V_T_CD8_exh) + SPVAR(SP_V_T_CD8_pex) + SPVAR(SP_V_T_Th) + SPVAR(SP_V_T_Th_exh) + SPVAR(SP_V_T_Treg)) + PARAM(P_vol_cell)*(SPVAR(SP_V_T_C1) + SPVAR(SP_V_T_C_x)) + x3 + x4 + x5 + x6);
     realtype x8 = 1.0/x7;
-    realtype x9 = SPVAR(SP_V_T_K)*x8/PARAM(P_K50_vasc);
+    realtype x9 = SPVAR(SP_V_T_K_vasc)*x8/PARAM(P_K50_vasc);
     realtype x10 = std::pow(x9, PARAM(P_n_vasc));
     realtype x11 = x10 + 1.0;
     realtype x12 = 1.0/x11;
@@ -4279,7 +4279,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     realtype x358 = SPVAR(SP_V_T_Th)*x357;
     realtype x359 = x258*x358;
     realtype x360 = 1.0/x299;
-    realtype x361 = PARAM(P_C_cap0) + SPVAR(SP_V_T_K) + PARAM(P_k_stroma_support)*(SPVAR(SP_V_T_apCAF)*PARAM(P_k_stroma_apCAF) + SPVAR(SP_V_T_iCAF)*PARAM(P_k_stroma_iCAF) + SPVAR(SP_V_T_myCAF)*PARAM(P_k_stroma_myCAF));
+    realtype x361 = PARAM(P_C_cap0) + SPVAR(SP_V_T_K_vasc) + PARAM(P_k_stroma_support)*(SPVAR(SP_V_T_apCAF)*PARAM(P_k_stroma_apCAF) + SPVAR(SP_V_T_iCAF)*PARAM(P_k_stroma_iCAF) + SPVAR(SP_V_T_myCAF)*PARAM(P_k_stroma_myCAF));
     realtype x362 = PARAM(P_phi_col_50_Kmax) + x205;
     realtype x363 = 1.0/x362;
     realtype x364 = -x205*x363 + 1.0;
@@ -4961,7 +4961,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     realtype x1024 = x680*x989;
     realtype x1025 = PARAM(P_k_CXCR3_NK_rec)*x36;
     realtype x1026 = x529*x696;
-    realtype x1027 = 1.0/SPVAR(SP_V_T_K);
+    realtype x1027 = 1.0/SPVAR(SP_V_T_K_vasc);
     realtype x1028 = PARAM(P_n_vasc)*x1027;
     realtype x1029 = SPVAR(SP_V_C_Treg)*x1028;
     realtype x1030 = x1029*x93;
@@ -6528,7 +6528,7 @@ int ODE_system::jac(realtype t, N_Vector y, N_Vector fy,
     data[318] = x1000 + x1001 - x1004 + x1007 + x350;
     data[319] = -x1009;
     data[320] = SPVAR(SP_V_T_C1)*PARAM(P_k_C1_growth)*x365*x368*(x366*x372 - x361*x364/std::pow(x299, 2)) + PARAM(P_k_C1_growth)*std::log(x367) - x997;
-    data[321] = -0.66666666666666663*SPVAR(SP_V_T_K)*std::pow(x1010, -0.33333333333333337)*x1011*(((SPVAR(SP_V_T_C1) < 0) ? (
+    data[321] = -0.66666666666666663*SPVAR(SP_V_T_K_vasc)*std::pow(x1010, -0.33333333333333337)*x1011*(((SPVAR(SP_V_T_C1) < 0) ? (
    0
 )
 : ((SPVAR(SP_V_T_C1) == 0) ? (

@@ -352,7 +352,7 @@ p.UserData.Source = params.C_cap0.Notes;
 % myCAFs dominate the structural carrying capacity; iCAFs/apCAFs contribute little.
 % k_stroma_support is the aggregate scale (Hwang 2008 / Xu 2010 submodel anchors).
 % C_cap0 is the C-independent floor that gives the small/slow tumor headroom.
-cmaxRuleTxt = 'C_max = (C_cap0 + V_T.K + k_stroma_support * (k_stroma_myCAF*V_T.myCAF + k_stroma_iCAF*V_T.iCAF + k_stroma_apCAF*V_T.apCAF)) * (1 - phi_collagen/(phi_collagen + phi_col_50_Kmax))';
+cmaxRuleTxt = 'C_max = (C_cap0 + V_T.K_vasc + k_stroma_support * (k_stroma_myCAF*V_T.myCAF + k_stroma_iCAF*V_T.iCAF + k_stroma_apCAF*V_T.apCAF)) * (1 - phi_collagen/(phi_collagen + phi_col_50_Kmax))';
 R = sbioselect(model,'Type','rule');
 didReplaceCmax = false;
 for k = 1:numel(R)

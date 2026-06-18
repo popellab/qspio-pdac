@@ -91,7 +91,7 @@ if ismember('tumor', plot_selection)
     
     % Plot carrying capacity if available
     try
-        simbio_plot_time(simData, 'K', time_data, 'Color', colors(end,:), 'LineWidth', 1, 'LineStyle', '--');
+        simbio_plot_time(simData, 'K_vasc', time_data, 'Color', colors(end,:), 'LineWidth', 1, 'LineStyle', '--');
         legend_entries{end+1} = 'K (Capacity)';
     catch
         % K might not be available

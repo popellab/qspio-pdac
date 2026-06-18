@@ -155,20 +155,20 @@ p.UserData.Source = params.k_pex_reflux.Notes;
 H_CXCL12_Texcl = addparameter(model,'H_CXCL12_Texcl',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for CXCL12-mediated T cell exclusion');
 
 % Vascular-access gating of blood->tumor extravasation (PDAC hypovascularity).
-% V_T.K (vasculature-dependent carrying capacity, from cancer_module) grows
-% slower than V_T as the tumor progresses, so vascular density V_T.K/V_T falls.
+% V_T.K_vasc (vasculature-dependent carrying capacity, from cancer_module) grows
+% slower than V_T as the tumor progresses, so vascular density V_T.K_vasc/V_T falls.
 % H_vasc multiplies the per-volume extravasation rate of every blood->tumor
 % recruitment reaction (CD8 baseline here; CD8/Th/NK CXCR3 routes in
 % chemotaxis_module). vasc_ratio is a dimensionless intermediate so the ^n_vasc
 % term doesn't trip SimBiology dimensional analysis (same pattern as pO2_ratio).
-p = addparameter(model,'K50_vasc',params.K50_vasc.Value,'ValueUnits',params.K50_vasc.Units, 'Notes', 'EC50 for vascular-access gating of extravasation (V_T.K/V_T)');
+p = addparameter(model,'K50_vasc',params.K50_vasc.Value,'ValueUnits',params.K50_vasc.Units, 'Notes', 'EC50 for vascular-access gating of extravasation (V_T.K_vasc/V_T)');
 p.UserData.Source = params.K50_vasc.Notes;
     p.UserData.derivedFrom = params.K50_vasc.derivedFrom;
 p = addparameter(model,'n_vasc',params.n_vasc.Value,'ValueUnits',params.n_vasc.Units, 'Notes', 'Hill coefficient for vascular-access gating of extravasation');
 p.UserData.Source = params.n_vasc.Notes;
     p.UserData.derivedFrom = params.n_vasc.derivedFrom;
-addparameter(model,'vasc_ratio',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Vascular density (V_T.K/V_T) normalized by K50_vasc (dimensionless intermediate)');
-addrule(model,'vasc_ratio = (V_T.K/V_T)/K50_vasc','repeatedAssignment');
+addparameter(model,'vasc_ratio',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Vascular density (V_T.K_vasc/V_T) normalized by K50_vasc (dimensionless intermediate)');
+addrule(model,'vasc_ratio = (V_T.K_vasc/V_T)/K50_vasc','repeatedAssignment');
 H_vasc = addparameter(model,'H_vasc',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Vascular-access Hill: per-volume extravasation efficiency, falls as the tumor outgrows its vasculature');
 addrule(model,'H_vasc = vasc_ratio^n_vasc/(1 + vasc_ratio^n_vasc)','repeatedAssignment');
 

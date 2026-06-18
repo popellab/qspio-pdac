@@ -40,7 +40,7 @@ function model = cancer_module(model, species_name, params, varargin)
 
 		% Add carrying capacity
 		try
-				C_max = addparameter(model, 'C_max', params.C_max.Value, 'ValueUnits', params.C_max.Units, 'ConstantValue', false, 'Notes', 'Current tumor carrying capacity');
+				C_max = addparameter(model, 'C_max', params.C_max.Value, 'ValueUnits', params.C_max.Units, 'ConstantValue', false, 'Notes', 'Aggregate tumor carrying capacity (Gompertzian denominator). Initialized = K_vasc here, then RE-DEFINED in fibroblast_module_enhanced to (C_cap0 + K_vasc + CAF stromal support) * collagen barrier.');
 				C_max.UserData.Source = params.C_max.Notes;
 				C_max.UserData.derivedFrom = params.C_max.derivedFrom;
 				first_call = true;
@@ -79,7 +79,7 @@ function model = cancer_module(model, species_name, params, varargin)
 				p.UserData.Source = params.K_initial.Notes;
 				p.UserData.derivedFrom = params.K_initial.derivedFrom;
 
-				addspecies(comp, 'K', params.K_initial.Value, 'InitialAmountUnits', params.K_initial.Units, 'Notes', 'Tumor carrying capacity (vasculature-dependent)');
+				addspecies(comp, 'K_vasc', params.K_initial.Value, 'InitialAmountUnits', params.K_initial.Units, 'Notes', 'Vascular carrying capacity (Hahnfeldt angiogenesis). This is ONLY the vasculature term; the aggregate tumor carrying capacity C_max = (C_cap0 + K_vasc + CAF stromal support) * collagen barrier (see fibroblast_module_enhanced). K_vasc also gates immune access via vasc_ratio = K_vasc/V_T (H_vasc, Teff_module).');
 				addspecies(comp, 'VEGF', 0, 'InitialAmountUnits', 'picogram/milliliter', 'Notes', 'VEGF concentration in tumor');
 
 				p = addparameter(model, 'k_vas_growth', params.k_vas_growth.Value, 'ValueUnits', params.k_vas_growth.Units, 'ConstantValue', true, 'Notes', 'Tumor vasculature growth rate');
@@ -102,12 +102,12 @@ function model = cancer_module(model, species_name, params, varargin)
 				p.UserData.Source = params.VEGF_50.Notes;
 				p.UserData.derivedFrom = params.VEGF_50.derivedFrom;
 
-				addrule(model, 'C_max = V_T.K', 'repeatedAssignment');
+				addrule(model, 'C_max = V_T.K_vasc', 'repeatedAssignment');
 				addreaction(model, 'null -> V_T.VEGF', 'ReactionRate', 'k_vas_Csec*C_total', 'Notes', 'VEGF secretion by cancer cells');
 				addreaction(model, 'V_T.VEGF -> null', 'ReactionRate', 'k_vas_deg*V_T.VEGF', 'Notes', 'VEGF degradation');
-				addreaction(model, 'null -> V_T.K', 'ReactionRate', 'k_vas_growth*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)', 'Notes', 'Vascular growth');
-				addreaction(model, 'V_T.K -> null', 'ReactionRate', 'k_vas_decay*V_T.K*(max(C_total,0)/cell*vas_inhib_vol_scale)^(2/3)', 'Notes', 'Vascular inhibition (Hahnfeldt 1999 endogenous-inhibition surface term; vas_inhib_vol_scale = per-cell tumor volume in mm^3)');
-				addevent(model, 'C_total < 0.5*cell', 'V_T.K = 0.01*cell');
+				addreaction(model, 'null -> V_T.K_vasc', 'ReactionRate', 'k_vas_growth*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)', 'Notes', 'Vascular growth');
+				addreaction(model, 'V_T.K_vasc -> null', 'ReactionRate', 'k_vas_decay*V_T.K_vasc*(max(C_total,0)/cell*vas_inhib_vol_scale)^(2/3)', 'Notes', 'Vascular inhibition (Hahnfeldt 1999 endogenous-inhibition surface term; vas_inhib_vol_scale = per-cell tumor volume in mm^3)');
+				addevent(model, 'C_total < 0.5*cell', 'V_T.K_vasc = 0.01*cell');
 		end
 
 		% Eradication threshold: ABSORBING. Below ~half a cell the population is

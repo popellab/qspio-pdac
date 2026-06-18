@@ -104,3 +104,40 @@ bare-exponential forward model vs production Gompertzian log-throttle → ~3× t
 → wrong tumor growth / carrying capacity → wrong denominator. Same fix pattern as
 k_vas_decay. Then C_cap0. Regressions to watch: cd8cd137_inTLA_urelumab (1.0→3.2,
 newly failing) and treg_pct_gvax (3.1→3.8).
+
+---
+
+## C_max is the AGGREGATE carrying capacity, not just K (2026-06-17)
+
+While renaming the cryptic species `K` → `K_vasc`, found that `C_max` (the
+Gompertzian denominator) is NOT `V_T.K`. cancer_module.m:105 initializes
+`C_max = V_T.K`, but **fibroblast_module_enhanced.m:355 RE-DEFINES it** at
+assembly time:
+
+```
+C_max = (C_cap0 + K_vasc + k_stroma_support*(k_stroma_myCAF*myCAF
+         + k_stroma_iCAF*iCAF + k_stroma_apCAF*apCAF))
+        * (1 - phi_collagen/(phi_collagen + phi_col_50_Kmax))
+```
+
+So the cancer carrying capacity = (C_cap0 floor + **vascular K_vasc** + CAF
+stromal support) × collagen-barrier factor. `K_vasc` is only the vascular term.
+
+**Three roles `K_vasc` plays** (why k_vas_decay had such reach):
+1. Vascular carrying capacity (own Hahnfeldt dynamics).
+2. A term inside the aggregate `C_max` (Gompertzian denominator).
+3. The immune-access gate: `vasc_ratio = K_vasc/V_T` → `H_vasc`, which gates
+   T-cell extravasation AND macrophage/MDSC recruitment (Teff_module). So
+   k_vas_decay also changed how many immune cells get INTO the tumor, not just
+   the %-denominator.
+
+**Implications for k_C1_growth:** L = log(C_max/(C+cell)) must use the FULL
+aggregate C_max (C_cap0 + K_vasc + CAF stroma, ECM-modulated), traced from the
+model at the operating point — NOT K_vasc alone. Pin via a qsp_sim trace dumping
+the computed `C_max` and `C_total` at diagnosis.
+
+**Stale rationale flagged (not yet fixed):** k_stroma_support_hwang2008 YAML
+still describes `C_max = (V_T.K + k_stroma_support*aPSC_total)*(1-phi/...)` —
+references the RETIRED `aPSC_total` species and the pre-C_cap0 / pre-CAF-subtype
+C_max form. Descriptive only (the submodel forward model is standalone), but
+should be refreshed to the current aggregate form.

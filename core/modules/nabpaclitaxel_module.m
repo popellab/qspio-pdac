@@ -173,10 +173,10 @@ p.UserData.Source = params.k_K_nabp.Notes;
 reaction = addreaction(model,'null -> V_T.VEGF');
     set(reaction,'ReactionRate','k_vas_nabp*C_total*V_T.NabP/(V_T.NabP+IC50_nabp_vas)');
     set(reaction,'Notes','Angiogenic factor release in response to nab-paclitaxel ');
-reaction = addreaction(model,'V_T.K -> null');
-    set(reaction,'ReactionRate','k_K_nabp*V_T.K*V_T.NabP');
+reaction = addreaction(model,'V_T.K_vasc -> null');
+    set(reaction,'ReactionRate','k_K_nabp*V_T.K_vasc*V_T.NabP');
     set(reaction,'Notes','Inhibition of tumor vasculature due to endothelial cell death by nab-paclitaxel ');
 
 % Update vasculature by Nab-Paclitaxel
 p = addparameter(model,'k_K_therapy_nabp',0,'ValueUnits','cell/day','ConstantValue',false, 'Notes', 'nab-paxlitaxel theraputic effect of vasculature');
-addrule(model,'k_K_therapy_nabp = k_K_nabp*V_T.K*V_T.NabP','repeatedAssignment');
+addrule(model,'k_K_therapy_nabp = k_K_nabp*V_T.K_vasc*V_T.NabP','repeatedAssignment');

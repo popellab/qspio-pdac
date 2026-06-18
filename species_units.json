@@ -103,9 +103,9 @@
     "units": "cell",
     "description": "Number of cancer cells in tumor"
   },
-  "V_T.K": {
+  "V_T.K_vasc": {
     "units": "cell",
-    "description": "Tumor carrying capacity (vasculature-dependent)"
+    "description": "Vascular carrying capacity (Hahnfeldt angiogenesis). This is ONLY the vasculature term; the aggregate tumor carrying capacity C_max = (C_cap0 + K_vasc + CAF stromal support) * collagen barrier (see fibroblast_module_enhanced). K_vasc also gates immune access via vasc_ratio = K_vasc/V_T (H_vasc, Teff_module)."
   },
   "V_T.VEGF": {
     "units": "picogram/milliliter",
@@ -789,7 +789,7 @@
   },
   "C_max": {
     "units": "cell",
-    "description": "Current tumor carrying capacity"
+    "description": "Aggregate tumor carrying capacity (Gompertzian denominator). Initialized = K_vasc here, then RE-DEFINED in fibroblast_module_enhanced to (C_cap0 + K_vasc + CAF stromal support) * collagen barrier."
   },
   "k_C1_therapy": {
     "units": "1/day",
@@ -1065,7 +1065,7 @@
   },
   "K50_vasc": {
     "units": "cell/milliliter",
-    "description": "EC50 for vascular-access gating of extravasation (V_T.K/V_T)"
+    "description": "EC50 for vascular-access gating of extravasation (V_T.K_vasc/V_T)"
   },
   "n_vasc": {
     "units": "dimensionless",
@@ -1073,7 +1073,7 @@
   },
   "vasc_ratio": {
     "units": "dimensionless",
-    "description": "Vascular density (V_T.K/V_T) normalized by K50_vasc (dimensionless intermediate)"
+    "description": "Vascular density (V_T.K_vasc/V_T) normalized by K50_vasc (dimensionless intermediate)"
   },
   "H_vasc": {
     "units": "dimensionless",

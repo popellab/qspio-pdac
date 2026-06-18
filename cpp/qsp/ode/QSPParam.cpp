@@ -46,7 +46,7 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Species.V_T_CD8_pex",
     "Param.QSP.init_value.Species.V_T_Th_exh",
     "Param.QSP.init_value.Species.V_T_C1",
-    "Param.QSP.init_value.Species.V_T_K",
+    "Param.QSP.init_value.Species.V_T_K_vasc",
     "Param.QSP.init_value.Species.V_T_VEGF",
     "Param.QSP.init_value.Species.V_T_Treg",
     "Param.QSP.init_value.Species.V_T_CCL5",
