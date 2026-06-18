@@ -512,3 +512,33 @@ were high). Single-cell-type numerator levers (rho_CD8_max done, Th gateway done
 exhausted. Need a DENOMINATOR/total-cellularity move at d21 -- trace the nucleated_total
 composition (cancer + each immune pool) vs the implied target totals; the cd8_pct/m2tam/treg_pct
 fractions all share the same too-small (or mis-proportioned) denominator. Revisit with a trace.
+
+---
+
+## 2026-06-18 NEXT-FRONTIER diagnostic: residual wall = BROAD IMMUNE OVER-ABUNDANCE (not denominator)
+
+v20 PPC cloud decomposition (diagnostics/posterior_predictive.csv, model/obs ratios):
+- IMMUNE ABSOLUTE densities too HIGH: treg_density 4.32x, cd8_density 1.6x(manual)/3.6x(liu)/
+  8.9x(golesworthy), mdsc 1.43x. m2tam_pct 3.5-4.7x (M2 over-abundant, known arm). m1tam_pct
+  0.59x + m1_m2_ratio 0.23-0.40x (M1 too low rel M2).
+- FRACTIONS too high: cd8_pct 1.5x, cd8exh_pct 2.16x, treg_pct 2-5x, treg_fraction 2.55x.
+- CANCER is FINE/slightly high: tumor_fold 1.34-1.42x. So the immune fractions are high because
+  IMMUNE NUMERATORS are over-abundant, NOT because the cancer denominator is too small.
+  REVISES the v19/v20 "denominator-bound" framing: it's numerator over-abundance ACROSS pools.
+
+Treg sub-finding (biggest single offender, most-connected): rho_Treg_max posterior 4.04e6 cell/mL
+(~16 cells/mm2, NEAR the treg_density obs 13.85), but PPC Treg density ~60 cells/mm2 (1.5e7 cell/mL)
+-> Treg sits ~3.7x OVER its renewal cap. So Treg is sustained by EXTERNAL FEED (Th->Treg
+conversion k_Th_to_Treg + trafficking/LN supply), NOT by the cap. Lowering rho_Treg_max is a
+NO-OP (Treg already exceeds it). NOTE v20 increased Th->Treg (more live Th -> treg_pct regressed):
+part of the Treg over-abundance is the gateway side-effect. Lever candidates: k_Th_to_Treg
+(conversion), Treg trafficking inflow (q_Treg_T_in/LN supply), Treg death. M2 over-abundance is a
+separate arm (k_Mac_death, memory). CD8 still 1.6-3.6x (rho_CD8_max re-scope helped, not fully).
+
+This is the deep BROAD immune-over-abundance / cellularity problem (multiple pools: Treg, M2, CD8,
+MDSC over-supplied; possibly a shared recruitment driver -- trafficking gate C^2/(C^2+K_C2)*
+(1-H_CXCL12)*H_vasc, but H_vasc pinned 1.0/exhausted v14). NOT a single clean lever like
+rho_CD8_max/Th-gateway. See notes/HANDOFF_growth_carrying_capacity_redesign.md. NEXT: sweep the
+Treg feeds (k_Th_to_Treg vs q_Treg_T_in vs Treg death) to find if a clean Treg-supply lever exists;
+in parallel the M2 arm (k_Mac_death). Toy/sweep BEFORE building. Genuine multi-target tension and
+cohort disagreements remain (accept where targets conflict).
