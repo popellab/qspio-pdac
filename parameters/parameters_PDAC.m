@@ -1701,11 +1701,18 @@ params.k_vas_growth.Value = 0.15;
 params.k_vas_growth.Units = '1/day';
 params.k_vas_growth.Notes = 'Reduced ~50x from HCC value (Xiang 2014) for PDAC hypo-vascularity. PDAC MVD 5-10x lower than HCC.';
 % Tumour vasculature inhibition rate
-% Original HCC value: 4e-5 (Xiang 2014). Increased for PDAC where desmoplastic
-% stroma compresses vessels, increasing vascular regression (Provenzano 2012, Jacobetz 2013).
-params.k_vas_decay.Value =  0.004;
+% Original HCC value: 4e-5 (Xiang 2014). This is the INTRINSIC (size-independent)
+% rate: production applies the Hahnfeldt surface term (C_total*vas_inhib_vol_scale)^(2/3)
+% on top, which is ~50x at the ~9 mm Cao2014 xenograft and ~580x at a 3 cm tumour.
+% The former 0.004 value double-counted that geometric amplification (it was the
+% macroscopic EFFECTIVE rate, which production then re-multiplied by ^(2/3) → an
+% implausible ~2/day vascular collapse at diagnosis size). The corrected intrinsic
+% rate is re-derived from the Cao2014 control Fp time course with the surface term
+% carried in the forward model (k_vas_decay_PDAC_deriv001.yaml): ~9e-5/day, i.e. only
+% ~2x above the HCC baseline, consistent with modestly increased PDAC vessel regression.
+params.k_vas_decay.Value =  0.0001;
 params.k_vas_decay.Units = '1/day';
-params.k_vas_decay.Notes = 'Increased 10x from HCC value for PDAC stromal vessel compression (Provenzano 2012, Jacobetz 2013).';
+params.k_vas_decay.Notes = 'Intrinsic vascular-decay rate; production applies Hahnfeldt (C)^(2/3) surface term on top. Re-derived from Cao2014 with surface term carried in the submodel forward model (was 0.004, which double-counted the geometric factor). ~2x HCC baseline (Xiang 2014).';
 % Per-cell tumor-volume scaling for the Hahnfeldt 1999 endogenous-inhibition
 % surface term in the vascular-decay reaction: k_vas_decay*V_T.K*(C_total/cell *
 % vas_inhib_vol_scale)^(2/3) (cancer_module.m). C_total/cell * vas_inhib_vol_scale

@@ -469,13 +469,13 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_690ca4c42afd950d:
-      content_hash: 946ee60110f98a138b40ab0b0ef5ae3a878d1f915dec8559051ff9b39a4a72b7
+      content_hash: d0999edfc99140e32b159503f4f06a2fd4037b7f38fd1ca84da659a4ac6a228f
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_vas_decay_PDAC_deriv001.yaml: c435e569be1e5f37ba61ac152a5c22f7d44d1fc73ab36423d1d39eea79e21a05
+          k_vas_decay_PDAC_deriv001.yaml: 2b656740795869896d6416b75cbce048854a91ab0aaddfe17ad1b0441fc14978
         prior_rows:
-          k_vas_decay: aa578bd39a0e23a76f59f9f68d9de64542df0ee4a33491963f24bf20b0c73ca6
+          k_vas_decay: ee7ffdf6859f9d6a3e255d140fcb4184ec4a4a55b227ee6d5c8e4e00ddee9982
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_6ad1171dc9a723ba:
@@ -2631,10 +2631,10 @@ parameters:
 - name: k_vas_decay
   marginal:
     distribution: lognormal
-    mu: -5.566469
-    sigma: 0.946188
-    median: 0.003824
-    cv: 1.20333
+    mu: -9.306448
+    sigma: 0.946453
+    median: 9.1e-05
+    cv: 1.20384
   source_targets:
   - k_vas_decay
 - name: k_vas_growth
