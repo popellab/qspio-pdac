@@ -12,3 +12,4 @@ v13_cd8_throttle,2026-06-17,"v13: k_CD8_T_pro logistic-throttle forward-model fi
 v14_vas_decay,2026-06-17,"v14: k_vas_decay carries Hahnfeldt surface term in submodel forward model (intrinsic ~9e-5/day, was 3.8e-3 effective); production collapse at 3cm 0.055/day vs 2.2/day. Metric-neutral (median 1.52->1.47, within NPE reseed noise; baseline targets jitter +-0.5). CD8/CD4 cluster untouched (structural).",64,1.47,2.312
 v15_c1growth,2026-06-18,v15: K_vasc rename (no-op) + k_C1_growth Gompertzian throttle fix (0.00726->0.00591),64,1.563,2.893
 v16_cd8_noTdeath,2026-06-18,"CD8 Proposal 1: removed in-tumor CD8 linear death (bulk+TLA); cap binds, knife-edge killed",64,1.54,2.233
+v17_th_decouple,2026-06-18,Th niche cap coupled to CD8_total_T (stable) instead of live V_T.CD8,64,1.58,2.443

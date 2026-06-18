@@ -253,3 +253,39 @@ cd8cd137_inTLA gvax_nivo 2.12→4.23 (+2.11) — netting the mean to only −0.0
 
 The CD8 structural fix is correct and stays (kills a real formulation defect, net
 mean improvement, targeted cluster down 1.4–2σ). cd4_pct is the next problem.
+
+---
+
+## 2026-06-18 — v17 (Th-niche decoupling) FAILED + reverted; the CD8↔CD4 coupling is the wall
+
+Hypothesis: v16's cd4_pct regression came from the Th niche cap being tied to the
+unstable LIVE V_T.CD8 (which sits on a residual exhaustion-drain knife-edge).
+Fix tried: couple the cap to CD8_total_T (= live + exh + pex, stable). Commit
+b795c1f, model-version multi_scenario_v17_th_decouple.
+
+**Result: net-negative, REVERTED (b4b93e2).** mean W 2.23 → 2.44.
+- cd4_pct did NOT recover (gvax 9.51→10.15, gvax_nivo 7.67→7.68 flat) → the
+  coupling-to-live-CD8 was NOT the cause of the cd4_pct regression.
+- The CD8 cluster that v16 improved REGRESSED back up: cd8_pct gvax_nivo
+  6.88→9.18 (+2.30), cd8_density liu2015 7.33→9.03 (+1.70), cd8exh gvax
+  10.17→11.43 (+1.26). Coupling the Th cap to the exh-inflated total perturbed
+  the joint posterior unfavorably and pushed CD8 up.
+- cd4_helper_density (5.74→4.20) and cd8cd137_inTLA (gvax/gvax_nivo) improved,
+  but not enough to offset.
+
+**Lesson (reinforces feedback_trace_before_proposing_fix):** the Th-decoupling
+was built on a plausible mechanism without a confirming trace (the rule change
+needs a rebuild to test, so it was build-to-test either way — but the hypothesis
+should have been pressure-tested harder first).
+
+**The wall = CD8↔CD4 coupling.** CD8 too high (cd8_pct/cd8exh/cd8_density, 4–10σ),
+CD4 too low (cd4_pct 9.5σ), Th niche tracks CD8 → any single lever that moves CD8
+drags CD4 the opposite way. Swapping WHICH CD8 pool the niche reads does not cut
+the conflict.
+
+**Next (joint niche re-scope, not a coupling swap):** set each niche to its own
+operating density independently — rho_CD8_max DOWN (~1e7, Bernard operating
+density) for the CD8 cluster AND rho_Th_max UP (CD4 operating density) for
+cd4_pct. Both submodel-anchored (CSV edits no-op). Needs real operating-density
+values for both (no fabrication). Best state remains v16 (mean 2.23, commit
+40d8443 + the revert b4b93e2 restoring the v16 model).
