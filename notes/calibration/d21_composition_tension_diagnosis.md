@@ -80,3 +80,27 @@ routes, in order of cleanliness:
    half-life may exceed the BrdU-implied turnover). If death is genuinely faster
    than the current anchor, abundance drops, denominator shrinks, cd4/cd8 rise.
 2. **C_cap0 denominator** — the carrying-capacity floor work already in flight.
+
+---
+
+## CORRECTION (v14 result, 2026-06-17)
+
+The "structural wall / audit exhausted" conclusion above was **WRONG**. v14
+(k_vas_decay) improved the entire CD8/CD4/m2tam composition cluster by 1–5σ
+(cd8_pct gvax_nivo 13.6→8.9, cd8exh gvax 16.4→11.9, m2tam gvax 9.2→6.4,
+cd4_pct gvax 8.6→6.7; mean W 2.86→2.31, 22 failing vs 24). Coherent across the
+whole cluster → signal, not reseed noise.
+
+**Mechanism:** k_vas_decay is a hidden **carrying-capacity / denominator lever**.
+The old value (0.004) collapsed vasculature → K crashed during evolve_to_diagnosis
+and the 21-day window → C_total (the %-denominator) too small → suppressive
+fractions (m2tam/treg/cd8exh) inflated. Restoring k_vas_decay restores K → the
+denominator → fractions fall toward data. This is the "check the C_cap0 denominator
+first" intuition — k_vas_decay was a major denominator driver in disguise.
+
+**Revised strategy:** the composition cluster IS movable via carrying-capacity /
+denominator levers. Keep pulling them. Next = **k_C1_growth** (audit HIGH flag #1):
+bare-exponential forward model vs production Gompertzian log-throttle → ~3× too HIGH
+→ wrong tumor growth / carrying capacity → wrong denominator. Same fix pattern as
+k_vas_decay. Then C_cap0. Regressions to watch: cd8cd137_inTLA_urelumab (1.0→3.2,
+newly failing) and treg_pct_gvax (3.1→3.8).
