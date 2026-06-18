@@ -419,3 +419,31 @@ prior-WIDTH change triggers a whole-posterior re-balance the univariate sweep ca
    to zero. -> OPTION B: mirror the CD8 gateway for Th (niche-cap the Th exhaustion
    inflow +/- Th_exh->Th reflux). Heavier structural design; toy-model the Th
    steady-state with the new topology BEFORE building. Do AFTER option C.
+
+---
+
+## 2026-06-18 v19 rho_CD8_max retire-and-widen -- NET WIN (new best)
+
+**mean W 2.23->2.162, median 1.60->1.448** (commit 5350f86). Retired the Bernard
+submodel anchor (bad provenance: Tang2018 PMID 30090929 is the real cells/mm2 source,
+CD8 median 0.23 range 0.05-0.69; the "~200 cells/mm2" was misattributed and on a
+mislabeled x10^3 scale where ~200 = the cohort MEDIAN not a tail). Widened CSV sigma
+1.0->1.5; 3 full-model cd8_density targets (golesworthy 25/liu2015 63/manual 139) now
+pin the cap. Cohort disagreement is real: golesworthy 25 vs Tang/Bernard ~230 cells/mm2
+(~10x span) -- why CD8 density has been hard.
+
+Coherent improvements: cd4_pct gvax 9.51->8.49 / gvax_nivo 7.67->6.68 (BONUS via
+denominator -- lowering CD8 shrinks nucleated_total, lifts the under-predicted cd4
+fraction), cd8cd137_urelumab 2.29->1.46, cd4_helper 5.74->5.12, cd8exh_gvax 10.17->9.56,
+cd8_density liu2015 7.33->6.75 / golesworthy 3.02->2.63, collagen/IL10/IL6 down.
+
+Predicted tension materialized (small): cd8_pct gvax_nivo 6.88->7.21 / gvax 4.71->5.03,
+m2tam_gvax 4.55->5.34. CONFIRMS denominator-bound: at v16 cd8_pct median was on-target
+(0.087 vs 0.082) only because BOTH CD8 numerator and total cellularity were high; moving
+CD8 alone fixes absolute density but drops the fraction below target. The residual
+composition-fraction wall (cd8_pct, m2tam, treg_pct) is total-cellularity/C_total-bound,
+NOT a single-cell-type numerator problem. The CD8 numerator lever is now exhausted.
+
+Still failing big: cd4_pct (8.49/6.68 -- Th collapse, treg_fraction_cd4->~1), cd8exh_pct
+(9.56/7.11), cd8_pct (5.03/7.21), m2tam. NEXT=option B (Th collapse/gateway), the cd4
+prize. After that, the composition fractions likely need a DENOMINATOR/cellularity move.
