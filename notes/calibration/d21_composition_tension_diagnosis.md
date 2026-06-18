@@ -208,3 +208,48 @@ occupancy assumption (the typical tumor is far below cap; Bernard is bimodal).
 This is a Teff_module.m structural change + rho_CD8_max/k_CD8_T_pro re-anchor +
 full regen + SBI run, NOT a prior tweak. v14 (mean W 2.31) remains the baseline
 (the k_C1_growth fix was reverted, 27e085b).
+
+---
+
+## 2026-06-18 — v16 result (CD8 knife-edge fix) + the CD8↔CD4 coupling it exposed
+
+Structural fix shipped (commit 40d8443): removed in-tumor CD8 linear death (bulk
+V_T.CD8 + both TLA relabel pools). **v16: mean W 2.31→2.23, median 1.47→1.54.**
+
+**The CD8 cluster improved coherently 1.4–2.1σ** (exactly the targeted set):
+cd8_pct_nonLA gvax_nivo 8.93→6.88, m2tam gvax 6.37→4.55, cd8exh gvax 11.93→10.17,
+cd8_density liu2015 8.99→7.33, cd8exh gvax_nivo 8.92→7.36, cd8_pct gvax 6.13→4.71,
++ treg_pct/cd8_density_baseline/ratios 0.4–0.96. The knife-edge fix works.
+
+**But cd4_pct REGRESSED** (gvax 6.71→9.51 +2.80; gvax_nivo 5.20→7.67 +2.47) and
+cd8cd137_inTLA gvax_nivo 2.12→4.23 (+2.11) — netting the mean to only −0.08.
+
+### Two findings that set the next moves
+
+1. **rho_CD8_max is over-pinned** — the v16 posterior median is 2.8e7 (≈ unchanged
+   from v14's 3.0e7). The cap now BINDS (knife-edge gone) but the submodel anchor
+   (Bernard P95-of-CD8-high → 3.2e7, σ=0.47) held it against the full-model
+   cd8_density pull (which wants ~40–50 cells/mm² ≈ 1e7). So the CD8 targets are
+   still 4–10σ. **Next: re-scope rho_CD8_max to the operating/median CD8 density
+   (~1e7), mirroring the Treg second commit 87cc975** (the cap now binds → the
+   anchored quantity must be the typical density, not the inflamed P95-of-high).
+
+2. **CD8↔CD4 niche coupling** — cd4_pct = (Th + Th_exh + Treg)/nucleated. In v16
+   V_T.Th collapsed to ~3.4e3 (median; huge spread → bimodal), so CD4 is almost
+   all Treg (2.78e7) → cd4_pct 0.015 vs target 0.055 (3.6× low). The in-tumor Th
+   linear death was ALREADY removed (Th-niche fix 2026-06-17), but Th retains a
+   RESIDUAL knife-edge: its renewal competes with a linear exhaustion/conversion
+   drain stack (TGFb-exh ~0.12 > the removed death 0.086), and the Th niche cap is
+   tied to CD8 via alpha_Th_cap (cap = rho_Th_max·V_T·(1+alpha_Th_cap·CD8/(CD8+CD8_50))).
+   The CD8 fix lowered/destabilized CD8 → shrank the Th cap → tipped Th over.
+
+   **This couples the two clusters: lowering CD8 (to fix cd8_pct) shrinks the Th
+   niche (worsening cd4_pct).** A clean fix needs a JOINT move — re-scope
+   rho_CD8_max down AND raise rho_Th_max (both submodel-anchored) to hold the Th
+   niche at the lower CD8 — or stabilize CD8 at a fixed lower level (the re-scope)
+   so the coupling stops injecting bimodal noise into Th. Decide after the
+   rho_CD8_max re-scope: if cd4_pct still fails with a stabilized CD8, raise the Th
+   niche / revisit the residual Th exhaustion-drain knife-edge.
+
+The CD8 structural fix is correct and stays (kills a real formulation defect, net
+mean improvement, targeted cluster down 1.4–2σ). cd4_pct is the next problem.
