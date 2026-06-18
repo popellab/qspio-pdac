@@ -141,3 +141,70 @@ still describes `C_max = (V_T.K + k_stroma_support*aPSC_total)*(1-phi/...)` —
 references the RETIRED `aPSC_total` species and the pre-C_cap0 / pre-CAF-subtype
 C_max form. Descriptive only (the submodel forward model is standalone), but
 should be refreshed to the current aggregate form.
+
+---
+
+## 2026-06-18 update — C_cap0 ruled out; the residual miss is the CD8 NUMERATOR (net-rate knife-edge)
+
+After v14 (k_vas_decay) shipped, the plan was C_cap0 as the next denominator
+lever. Traced it at the gvax_nivo d21 operating point (`figures/sbi_multi`,
+8 posterior overlays, `scripts/trace_at_posterior_overlay.py`). Two results
+overturn the denominator framing for the residual cluster:
+
+### C_cap0 is NOT a working denominator lever
+- C_cap0 is a **fixed constant** (1.7e9 cell), not in `pdac_priors.csv` — SBI
+  never touches it. Hand-tuned tumor_fold handle, `derivedFrom={}`, no anchor.
+- Sweeping it ×0.1→×30 (absolute 1.7e8…5.1e10): **C_total at d21 is flat**
+  (3.77e8 → 4.24e8 → 3.74e8). The tumor does not grow into the expanded
+  headroom over the 21-day window, so the floor is inert as a denominator lever.
+- Worse, raising C_cap0 *raises* the immune numerators (CD8 1.72e8→3.3e8) via
+  larger V_T → more volume-scaled recruitment, pushing fractions the WRONG way.
+- **Do not pursue C_cap0.** (Same class of mistake as the reverted k_C1_growth:
+  a structurally-plausible lever that moves the d21 composition the wrong way.)
+
+### Where v14's win actually came from — and why it's exhausted
+Sweeping k_vas_decay back toward its old v13 value (×40 ≈ 0.0042):
+- C_total 3.77e8 → 2.87e8 (denominator genuinely moves with the **vascular** cap,
+  unlike the inert C_cap0 floor — K_vasc gates growth dynamics + vascular supply).
+- H_vasc 1.0 → 0.48 (immune-access gate). In the v14 regime H_vasc is **pinned
+  at 1.0**, so neither lowering k_vas_decay further nor any C_max term helps more.
+
+### The residual miss is the CD8 numerator, not the denominator
+Observable: `cd8_pct = CD8_total_T / nucleated_total_T` (denominator = cancer +
+all immune + all CAFs/qPSC). At d21 gvax_nivo: model **0.17** vs observed
+**0.082** (2.1× high). Denominator breakdown: CAF 44%, cancer 24%, **CD8 17%**,
+rest ~15%. The baseline `cd8_density` targets (absolute cells, not fractions)
+ALSO fail → this is CD8 over-set, not a denominator artifact.
+
+### Root cause: net-rate knife-edge in in-tumor CD8 self-renewal
+`rho_CD8_max` (cap) and `k_CD8_T_pro` (expansion) are **both submodel-anchored**;
+the joint posterior sits on the submodel anchors (rho_CD8_max 3.0e7 ≈ anchor
+3.2e7; k_CD8_T_pro 0.18–0.245). Editing the CSV priors is a no-op (shadowed).
+
+In-tumor CD8 production is logistic
+`k_CD8_T_pro·CD8·(1 − CD8/(rho_CD8_max·V_T))` against linear death
+`k_CD8_death·CD8` (=0.1) + exhaustion drains (Teff_module.m:242,263). Net per-cell
+rate `k_CD8_T_pro·(1−occ) − losses` is either positive (CD8 → ~94% of cap;
+cd8_pct↑) or negative (CD8 collapses). Sweep confirms a **knife-edge**:
+k_CD8_T_pro 0.18 → 0.09 drops CD8_total 1.16e8 → 3.5e4 (≈3000×). There is **no
+smooth intermediate operating density** — the cd8_pct=0.082 level is not reachable
+by tuning k_CD8_T_pro. This is the SAME pathology the recent
+`Treg niche fix (Proposal 1)` eliminated for Treg (commit 7024a16:
+"make rho_Treg_max bind, kill the net-rate knife-edge").
+
+Contributing data defect: the `k_CD8_T_pro_PDAC_deriv001` forward model assumes
+the Blessin2021 cohort (mean 288 cells/mm²) sits at ~80% of carrying capacity,
+applying only a 0.20 throttle → re-centers k_CD8_T_pro ~5× HIGH (0.245), pushing
+posterior draws into the saturating regime. And Blessin's mean (288) *exceeds*
+Bernard2020's P95-of-CD8-high (200) used to anchor `rho_CD8_max` — the two CD8
+targets use mutually inconsistent cohorts.
+
+### The fix (next build cycle — structural, mirrors Treg Proposal 1)
+Make `rho_CD8_max` bind smoothly as the operating density (re-scoped to the
+cohort **median**, not the P95-of-high), restructuring the in-tumor CD8
+self-renewal/death so the steady state is the cap rather than the knife-edge net
+rate — eliminating the bistability. Then re-examine `k_CD8_T_pro`'s near-capacity
+occupancy assumption (the typical tumor is far below cap; Bernard is bimodal).
+This is a Teff_module.m structural change + rho_CD8_max/k_CD8_T_pro re-anchor +
+full regen + SBI run, NOT a prior tweak. v14 (mean W 2.31) remains the baseline
+(the k_C1_growth fix was reverted, 27e085b).
