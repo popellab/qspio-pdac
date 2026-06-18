@@ -571,3 +571,40 @@ STRATEGIC FORK (needs user steer): (a) accept irreducible composition misses (co
 calibration targets to keep when cohorts conflict (e.g. multi-source / drop the outlier cohort);
 (d) M2-abundance arm despite the ratio caveat. Mechanism-lever line is exhausted; mean 2.23->2.145
 this session via 2 structural wins (v19 rho_CD8_max, v20 Th gateway).
+
+---
+
+## 2026-06-18 v22 CD8-density reconciliation: WORKED for density, PROVED denominator-coupling
+
+Consolidated 3 conflicting CD8-density cohorts -> 1 pooled target (61.8 [32.4,118], commit
+7286a47). AUTHORITATIVE result (figures/sbi_multi/diagnostics/posterior_predictive.csv, NOT
+the W-history column -- see caveat): the clean single signal pulled model CD8 density
+188->87.8 (1.42x, INSIDE CI) -- the SBI finally pinned CD8 once the 3-way conflict was gone.
+The v19 retire-and-widen strategy is now COMPLETE (full-model pins decisively).
+
+BUT lowering the CD8 numerator SHRANK the shared nucleated_total denominator -> every other
+composition fraction moved AWAY from target: cd8_pct 1.1x->0.59x (overshot below), m2tam_pct
+->4.3-5.8x, treg_pct ->4.2x, cd4_pct ->0.46-0.64x (Treg/M2 absolute counts UNCHANGED; their
+FRACTIONS rose as the denominator shrank). DEFINITIVE: the composition fractions are a rigidly
+COUPLED system through nucleated_total -- cannot satisfy absolute CD8 density AND the fractions
+simultaneously with the current cellularity. Net composition-cluster regression.
+
+ROOT (precisely characterized): the model's SUPPRESSIVE-IMMUNE compartment is OVER-ABUNDANT in
+absolute terms (treg_density 3.5x, M2 ~5x / m2tam_pct 4.3-5.8x) for a cancer/stroma-dominated
+PDAC TME. Once CD8 is correctly pinned low, the inflated Treg+M2 denominator distorts all
+fractions. Fix REQUIRES reducing Treg AND M2 together (absolute) -> NO clean single lever
+(Treg supply inert/cap-bound, M2 k_Mac_death hits M1 too which is already low). This is the
+coordinated-immune-cellularity problem; lever-tuning is exhausted.
+
+CAVEAT (stale-pool recording bug, PR #187 hazard): cal-target-only change leaves config_hash
+unchanged (05a2c2ba baseline), so ppc_wasserstein_diff.py --record auto-discovery read an OLD
+CD8=188 pool for the new pooled target -> bogus 8.33sigma; the v22_cd8density_pooled W-history
+column is UNRELIABLE. Trust diagnostics/posterior_predictive.csv. Need explicit-pool recording
+or a config_hash bump for cal-target changes.
+
+STRATEGIC FORK (user): (a) accept the honest setup + composition-fraction misses (they're now
+correctly attributed to immune over-abundance, not CD8); (b) coordinated Treg+M2 absolute
+reduction -- structural, likely the carrying-capacity/cellularity redesign (HANDOFF doc); the
+PDAC TME should be cancer/stroma-dominated with sparse suppressive immune; (c) keep reconciliation
+either way (methodologically correct; reverting = re-gaming via cohort conflict). Session: 2
+structural wins (v19 rho_CD8_max, v20 Th gateway) + correct CD8-density reconciliation (v22).
