@@ -202,9 +202,16 @@ calibration:
   parameters:
   - name: k_C1_growth
     units: 1/day
+  - name: k_C1_death
+    units: 1/day
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: -5.277545
+      sigma: 0.543901
   forward_model:
     type: algebraic
-    formula: VDT = ln(2) / k_C1_growth
+    formula: VDT = ln(2) / (k_C1_growth * L - k_C1_death), L = log(C_max/(C_total+cell)) ~ 2.49
     data_rationale: 'Ahn et al. followed 100 patients with untreated PDAC using serial multi-detector CT
 
       and computed tumor volume doubling times (VDT) assuming exponential tumor growth.
@@ -212,16 +219,33 @@ calibration:
       The published mean +/- SD VDT directly characterizes net tumor expansion kinetics.
 
       '
-    submodel_rationale: 'In the full model, viable cancer cells grow via dC1/dt = k_C1_growth * C1 * (1 - C_total/C_max).
-
-      For small tumors (C_total << C_max), this reduces to exponential growth with
-
-      VDT = ln(2) / k_C1_growth. The clinical VDT measurements thus provide a mechanistically
-
-      consistent way to infer k_C1_growth during early-to-intermediate tumor growth.
-
-      '
-    code: "def compute(params, inputs):\n    k = params['k_C1_growth']\n    vdt = np.log(2) / k\n    return vdt\n"
+    submodel_rationale: "Production growth is GOMPERTZIAN, not exponential
+      (cancer_module.m:66): dC1/dt = k_C1_growth * C1 * log(max(C_max/(C_total+cell), 1)),
+      with death a SEPARATE reaction k_C1_death * C1. The net per-capita growth rate is
+      therefore k_C1_growth * L - k_C1_death, where L = log(C_max/(C_total+cell)) is the
+      Gompertzian log-throttle. The prior forward model VDT = ln(2)/k_C1_growth set L=1
+      and dropped k_C1_death, mapping the clinical NET doubling time onto the intrinsic
+      growth-rate constant as if growth were bare-exponential at unit throttle. At the
+      QSP operating point the throttle is a ~2.5x AMPLIFIER (sub-capacity tumour), so this
+      biased k_C1_growth HIGH and is the documented 'model grows too fast vs clinical VDT'
+      defect (model VDT ~53 d vs clinical 132-152 d). C_max is the AGGREGATE carrying
+      capacity (C_cap0 + K_vasc + CAF stromal support, ECM-modulated), re-defined in
+      fibroblast_module_enhanced -- NOT just the vascular term. L is pinned from a
+      posterior-overlay trace of the v14 model at diagnosis (C_max ~3.15e9, C_total ~2.62e8
+      -> L = ln(3.15e9/2.62e8) = 2.49; matches the audit estimate). The corrected forward
+      model carries the throttle and the death subtraction: VDT = ln(2)/(k_C1_growth*L -
+      k_C1_death). k_C1_death enters as a coupled nuisance at its own submodel posterior so
+      its uncertainty propagates into k_C1_growth. Direct analog of the k_CD8_T_pro and
+      k_vas_decay forward-model fixes (carry the production nonlinearity)."
+    code: |
+      def compute(params, inputs):
+          # Net per-capita growth = k_C1_growth * L - k_C1_death (Gompertzian throttle
+          # L ~ 2.49 at diagnosis + separate death). Clinical VDT measures the NET
+          # doubling time. Branch-free positive floor keeps the JAX trace finite for
+          # tail draws where death would exceed throttled growth.
+          L = 2.49
+          g = np.maximum(params['k_C1_growth'] * L - params['k_C1_death'], 1e-6)
+          return np.log(2) / g
   error_model:
   - name: vdt_observation
     units: day
