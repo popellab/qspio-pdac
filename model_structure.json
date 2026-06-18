@@ -7120,13 +7120,14 @@
       "products": [
         "V_T.Th"
       ],
-      "rate_law": "k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T*(1 + alpha_Th_cap*V_T.CD8/(V_T.CD8 + CD8_50_Tcap)) + cell))",
+      "rate_law": "k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T*(1 + alpha_Th_cap*CD8_total_T/(CD8_total_T + CD8_50_Tcap)) + cell))",
       "parameters": [
         "cell",
         "CD8_50_Tcap",
         "k_Th_pro_tumor",
         "rho_Th_max",
-        "alpha_Th_cap"
+        "alpha_Th_cap",
+        "CD8_total_T"
       ]
     },
     {
