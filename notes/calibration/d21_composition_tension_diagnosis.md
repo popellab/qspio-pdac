@@ -542,3 +542,32 @@ rho_CD8_max/Th-gateway. See notes/HANDOFF_growth_carrying_capacity_redesign.md. 
 Treg feeds (k_Th_to_Treg vs q_Treg_T_in vs Treg death) to find if a clean Treg-supply lever exists;
 in parallel the M2 arm (k_Mac_death). Toy/sweep BEFORE building. Genuine multi-target tension and
 cohort disagreements remain (accept where targets conflict).
+
+---
+
+## 2026-06-18 v21 tau-cohort 0.5 -- NOT A KEEPER; composition wall is degeneracy/cohort-limited
+
+mean 2.145->2.124 (within noise), median 1.427->1.561 (WORSE), targets >=2sigma 22->26 (WORSE).
+tau-cohort pulled the big multi-cohort CD8 misses down (cd8_density_liu2015 6.61->5.37, cd8exh_gvax
+9.06->8.06, cd4_pct down) but smeared the rest over the line (apcaf +1.21, m2tam +0.95, cdc1 +0.89,
+collagen +0.66, treg_pct/fraction up). Net: more targets fail. Posterior-widening to absorb cohort
+offsets trades a few big misses for many new ones. Revert to tau=0 (v20 stays best, mean 2.145).
+
+CONCLUSION -- composition-fraction wall is DEGENERACY + GENUINE COHORT-CONFLICT limited, NOT
+mechanism-lever-addressable. Clean levers EXHAUSTED this session:
+- single-cell numerators: rho_CD8_max re-scope (v19, DONE) + Th gateway (v20, DONE).
+- Treg over-supply: NO lever (conversion weak -17%, trafficking inert, cap at target). DISTRIBUTIONAL.
+- cohort absorption: tau-cohort 0.5 trades misses (more targets fail). NOT a fix.
+- M2 arm: k_Mac_death lowers BOTH M1+M2 but m1_m2_ratio is already 0.23-0.40x (M1 too LOW) so death
+  worsens the ratio; "don't re-chase k_M2_pol" (memory). Not clean either.
+The irreducible core: golesworthy 25 vs liu 63 vs Tang 230 cells/mm2 CD8 (~10x) and treg_fraction_cd4
+0.44 vs th_exhausted_fraction 0.78 are GENUINELY CONFLICTING -- one theta cannot hit both. NPE
+capacity sweep already showed R2 flat across NN size -> degeneracy, not network. tumor_fold 1.4x =>
+cancer denominator fine, so the carrying-capacity redesign is NOT indicated (problem is immune
+numerators/distribution, not cancer denominator).
+
+STRATEGIC FORK (needs user steer): (a) accept irreducible composition misses (conflicting cohorts);
+(b) add more/better OBSERVABLES to break degeneracy (data work, not modeling); (c) revisit which
+calibration targets to keep when cohorts conflict (e.g. multi-source / drop the outlier cohort);
+(d) M2-abundance arm despite the ratio caveat. Mechanism-lever line is exhausted; mean 2.23->2.145
+this session via 2 structural wins (v19 rho_CD8_max, v20 Th gateway).
