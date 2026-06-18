@@ -481,3 +481,34 @@ but Karakhanova Th-density wants Th~3e7/mL and Treg-density pins Treg -> implied
 Cohort disagreement again. The fix's PRIMARY value is killing the bistable collapse (which
 dominates cd4_helper_density/cd4_pct/treg_fraction_cd4); exact frac is a joint-fit outcome.
 Structural change -> refresh-cpp + MODEL_VERSION bump + fresh SBI pool.
+
+---
+
+## 2026-06-18 v20 Th_exh gateway -- NET WIN (new best), Th collapse BROKEN
+
+**mean W 2.162->2.145, median 1.448->1.427** (commit f34d780). The structural goal is
+achieved: the bistable Th collapse is GONE. cd4_helper_density pp_median 0.006->2.05
+(340x up from the collapsed state; obs 17). cd4_pct median now near-target (0.050 vs obs
+0.055 gvax). treg_fraction_cd4 pp_median 0.999->0.949 (dropping). Per-target gains:
+cd8_pct gvax_nivo 7.21->6.19 / gvax 5.03->4.16 (reversed the v19 regression, now below v16),
+cd8exh gvax_nivo 7.11->6.46, cd4_pct gvax_nivo 6.68->6.06 / gvax 8.49->7.91,
+treg_fraction_cd4_hiraoka 2.60->2.12, cd4_helper 5.12->4.72, nk_fraction/collagen/cd8_density down.
+
+**Cost = the predicted multi-target tension (NOT a bug):** th_exhausted_fraction 0.85->3.39
+regressed -- obs 0.78 (most Th exhausted in chronic PDAC) but model pp_median now 0.445
+(reflux brought live Th back, lowering the exhausted fraction). This DIRECTLY conflicts with
+cd4_pct/treg_fraction_cd4 (which need live Th present): the reflux strength that rescues cd4
+necessarily lowers th_exhausted_fraction. SBI found the compromise (k_Th_reflux post 0.0081;
+it PULLED rho_Thexh_max UP 8.5e6->2.28e7 trying to raise the exhausted fraction). Also
+treg_pct gvax 3.07->3.97 / gvax_nivo 1.35->1.88 up (more Th -> more Th->Treg conversion),
+cd8cd137_urelumab 1.46->2.69. The cohort/target conflict (treg_fraction_cd4 0.44 vs
+th_exhausted_fraction 0.78 vs Th-density vs Treg-density) is genuine; joint SBI balances it.
+Hand-tuning k_Th_reflux/rho_Thexh_max would just trade cd4 for th_exh -- DON'T.
+
+Still failing big: cd8exh_pct (9.06/6.46), cd4_pct (7.91/6.06), cd8_pct (4.16/6.19), m2tam,
+treg_pct. **NEXT FRONTIER: the composition-FRACTION wall is TOTAL-CELLULARITY/C_total-bound**
+(established v19: cd8_pct median was on-target only because BOTH numerator and nucleated_total
+were high). Single-cell-type numerator levers (rho_CD8_max done, Th gateway done) are largely
+exhausted. Need a DENOMINATOR/total-cellularity move at d21 -- trace the nucleated_total
+composition (cancer + each immune pool) vs the implied target totals; the cd8_pct/m2tam/treg_pct
+fractions all share the same too-small (or mis-proportioned) denominator. Revisit with a trace.
