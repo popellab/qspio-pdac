@@ -251,9 +251,9 @@ params.k_CD8_T_pro.derivedFrom = {};
 % Maximum CD8 density in tumor (carrying capacity for in-tumor proliferation).
 % Set to match rho_Treg_max (1e7 cell/mL) as a default scale; allows inflamed-tumor TIL
 % densities of order 100-200 cells/mm^2 without unbounded growth. Not separately anchored.
-params.rho_CD8_max.Value = 1e7;
+params.rho_CD8_max.Value = 5e6;
 params.rho_CD8_max.Units = 'cell/milliliter';
-params.rho_CD8_max.Notes = 'PLACEHOLDER: max CD8 density in tumor (carrying cap). Set equal to rho_Treg_max as default; not separately literature-anchored.';
+params.rho_CD8_max.Notes = 'Max CD8 density in tumor (carrying cap). Re-centered 1e7 -> 5e6 on 2026-06-18 (v26) toward the live cd8_density_baseline_pooled target (61.8 cells/mm^2 via the model 11um Abercrombie projection -> ~5.6e6 cell/mL). Free placeholder (NOT submodel-anchored); once the v24 CD8 seed floored the cold-tumor collapse, the realized cd8_density was dominated by the filled branch at rho_CD8_max*V_T (~291/mm^2 at the old posterior 2.65e7 -> 2.7x over the pooled 62). Lowering the cap is an unambiguous multi-target win: cd8_density, cd8_pct (was 1.4x over post-seed) and cd8exh_pct (4x over) ALL want less CD8, and the shrunk nucleated_total LIFTS cd4_pct (Th absolute is correct but its fraction was diluted). Same placeholder-re-center as rho_Treg_max v23; the seed floor prevents re-collapse. sigma 1.5 keeps the densest tumors reachable.';
 params.rho_CD8_max.derivedFrom = {};
 
 % Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; v24, 2026-06-18).
