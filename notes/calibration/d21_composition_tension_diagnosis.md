@@ -1,0 +1,82 @@
+# d21 immune-composition tension — why the CD8/CD4 cluster won't drop below 2σ
+
+**Date:** 2026-06-17 (after k_vas_decay fix, v14 launched)
+
+## The finding
+
+After the v13 CD8 throttle and the v14 k_vas_decay surface-term fix, the
+forward-model audit queue is **exhausted** for the remaining failing targets.
+The dominant failing cluster (~18 of 24 targets ≥2σ) is a single coherent
+**multi-way immune-composition tension**, not a set of independent misfits.
+
+gvax_neoadjuvant d21 fractions (v13 posterior-predictive median vs target median):
+
+| fraction        | model PP | target | model is        |
+|-----------------|----------|--------|-----------------|
+| cd8_pct_nonLA   | 0.055    | 0.080  | LOW             |
+| cd4_pct_nonLA   | 0.028    | 0.055  | **2× LOW**      |
+| cd8exh_pct_nonLA| 0.012    | 0.006  | 2× HIGH         |
+| treg_pct_nonLA  | 0.019    | 0.006  | 3× HIGH         |
+| m2tam_pct_nonLA | 0.035    | 0.007  | **5× HIGH**     |
+| cd8cd137_inTLA  | 0.045    | 0.015  | 3× HIGH         |
+
+The model's infiltrate is **over-weighted to suppressive/exhausted cells**
+(M2 TAM, Treg, exhausted CD8) and **under-weighted to conventional CD4/CD8**.
+The 5× m2tam over-abundance with simultaneously LOW cd4/cd8 is the classic
+**denominator signature**: too many TAMs inflate the %-of-total denominator and
+deflate every lymphocyte fraction (see `project_macrophage_abundance_arm`).
+
+## Why there is no clean forward-model fix
+
+Lever analysis on the abundance/composition drivers:
+
+- **k_Mac_death** (the abundance lever): audit verdict **CLEAN** — production and
+  the BrdU assay are both bare first-order; `1−exp(−kT)` is the correct integral.
+  No omitted nonlinearity. The only caveat is a turnover-balance *quantity
+  identity* (BrdU proliferation ↦ death assumes in=out), not a forward-model
+  defect. Re-anchoring it higher (to shrink TAM abundance) needs **new
+  BMDM-survival data** — the queued P1 extraction in
+  `notes/calibration/m2_m1_bottleneck_flux_analysis.md`, not a code edit.
+- **k_Mac_rec**: has a real omission (drops the `H_vasc` vascular-access gate),
+  but biased **LOW** → "correcting" it would recruit *more* TAMs, the wrong
+  direction for a 5× over-abundance.
+- **k_M2_pol**: known non-lever (the m2tam miss is abundance, not the M1/M2
+  split). `phi_M2_skew ÷3` is a real audit flag but doesn't move m2tam.
+- **collagen (k_col_deg / f_col_basal)**: audit said biased toward collagen-LOW,
+  but the prior-predictive q50 (18.2) is already **above** the target (9.84) at
+  the operating point → the fix is wrong-direction. Skipped.
+- **k_Treg_pro_tumor / k_Th_pro_tumor**: occupancy at the data point is only
+  0.14–0.18 → bias ~1.2×, negligible (downgraded in the audit).
+
+So the suppressive-skew + denominator inflation is genuinely **structural**. It
+maps onto known, already-scoped workstreams:
+
+1. **TAM over-abundance** → `project_macrophage_abundance_arm` /
+   `project_ccap0_carrying_capacity_floor` (C_cap0 denominator) and the queued
+   **k_Mac_death BMDM-survival extraction** (`project_il10_il6_tissue_targets`).
+2. **Treg/Th skew** (treg too high, conventional CD4 too low) →
+   the CD4/Treg-niche balance (v9 line; treg_pct still 3× high).
+
+These are larger than a forward-model audit fix and were deliberately parked as
+projects. Fixing the TAM denominator alone would help cd4/cd8 but *worsen* the
+treg/cd8exh fractions (which are high in absolute terms too) — confirming it is a
+true multi-way tension requiring a coordinated structural change, not one lever.
+
+## What v14 banks
+
+k_vas_decay (Hahnfeldt surface-term forward-model fix) — touches the clinical /
+vasculature axis (clinical_progression cd8_density_declines, treg_cd8_ratio_rises,
+and the long-horizon scenarios), not the d21 composition. Expected to move a few
+mid-σ mechanistic-trend targets; will NOT dent the CD8/CD4 cluster (different
+mechanism). v14 also refreshes the current-prior pool for further structural
+diagnosis.
+
+## Next structural angle (for v15)
+
+The highest-leverage shared driver is the TAM denominator. The two tractable
+routes, in order of cleanliness:
+1. **k_Mac_death re-anchor** — extract a BMDM/TAM half-life submodel target that
+   challenges the turnover-balance assumption (TAMs accumulate in PDAC; in-vivo
+   half-life may exceed the BrdU-implied turnover). If death is genuinely faster
+   than the current anchor, abundance drops, denominator shrinks, cd4/cd8 rise.
+2. **C_cap0 denominator** — the carrying-capacity floor work already in flight.
