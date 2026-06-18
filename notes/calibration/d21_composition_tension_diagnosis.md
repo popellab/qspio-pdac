@@ -337,3 +337,45 @@ target).** So the fix is NOT a CSV knob. Two candidate next moves:
 
 Do the data check (1) FIRST — cheaper, and a submodel target is data: question it
 before adding mechanism. Best state remains v16 (mean 2.23).
+
+---
+
+## 2026-06-18 — data-check: the Th exhaustion drain is saturated by OVER-PREDICTED bioactive TGFb (root cause upstream of cd4_pct)
+
+Followed the disciplined path (question the submodel data before structural). The
+Park2016 k_TGFb_Th_exh/TGFb_50_Th_exh anchor checks out for what it is:
+- Fitted EC50 TGFb_50_Th_exh = 0.158 nM is reasonable for the in-vitro PD-1 MFI
+  dose-response (doses 0.0002–2.0 nM; PD-1 ~doubles by 0.2 nM).
+- pg/mL→nM conversion uses 25 kDa (dimeric) — no obvious dimer/monomer 2× error.
+
+**The real problem is the OPERATING POINT, not the anchor.** Model bioactive tumor
+TGFb is **2.48 nM ≈ 62 ng/mL** (baseline AND gvax d21), so it sits ~15× above the
+EC50 → H_TGFb_Th_exh pinned at ~0.94 (drain runs at near-maximal k_TGFb_Th_exh).
+Realistic *active* TGFb1 in PDAC tissue is ~1–10 ng/mL (0.04–0.4 nM) → the model
+over-predicts bioactive TGFb by ~6–60×. This is NOT a latent/active bookkeeping
+mismatch: `f_active_TGFb` (cytokine_tcell_module.m) already scales secretion to the
+bioactive level the EC50s expect, so V_T.TGFb is genuinely the active pool — the
+model just makes too much of it (k_TGFb_Msec/Tsec, f_active_TGFb, or k_TGFb_deg).
+
+**Implication:** TGFb over-prediction is an UPSTREAM, BROAD lever — it saturates the
+Th exhaustion Hill (the cd4_pct knife-edge) AND likely every other TGFb-gated Hill
+(Teff exhaustion, collagen secretion, CAF activation, IL-1R1 repression). TGFb level
+is currently UNCALIBRATED (deferred cytokine target — published as IHC/RNA, not nM).
+Fixing the cd4 knife-edge by lowering k_TGFb_Th_exh would be treating a symptom; the
+root is the TGFb level.
+
+### Decision fork (handed to user)
+A. **TGFb over-prediction** (root cause, high-leverage, broad): audit/lower bioactive
+   TGFb production (k_TGFb_Msec ~M2-secretion, k_TGFb_Tsec ~Treg, f_active_TGFb,
+   k_TGFb_deg) toward ~1–10 ng/mL active. Touches many mechanisms — bigger scope,
+   needs a TGFb-level anchor or production audit. Likely helps cd4 + others at once.
+B. **Structural Th_exh→Th reflux** (mirror CD8 pex buffer) — localized cd4 fix,
+   speculative.
+C. **CD8 cluster instead** (rho_CD8_max operating-density re-scope): note the Th cap
+   is INERT, so lowering CD8 does NOT penalize cd4 via the coupling — the rho_CD8_max
+   re-scope is now cleaner/unblocked. Well-supported (cap binds for CD8, verified
+   sweep cd8_pct→0.06-0.08 at ~1e7). Needs a defensible Bernard operating-density.
+D. Accept cd4 miss for now.
+
+Best state: v16 (mean 2.23). Recommendation: A is the true root cause but broad;
+C is the cleanest next autonomous win for the largest failing cluster.
