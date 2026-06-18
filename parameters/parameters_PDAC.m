@@ -3179,6 +3179,21 @@ params.rho_Th_max.Units = 'cell/milliliter';
 params.rho_Th_max.Notes = 'Maximum Th density in tumor. Lower than Treg carrying capacity (2e7) reflecting that Th cells are less abundant than Tregs in PDAC TME. Estimated from IHC Th densities (50-200 cells/mm^2 ~ 1e6-1e7 cells/mL volumetrically).';
 params.rho_Th_max.derivedFrom = {};
 
+% Baseline tumor-immunosurveillance CD4 Th seeding (cancer-gated floor; v25, 2026-06-18).
+% Direct analog of k_CD8_seed (v24, Teff_module.m). The in-tumor Th renewal is logistic
+% (proportional to V_T.Th -> V_T.Th=0 is a fixed point), so live Th bistable-collapses for
+% draws where k_Th_pro_tumor < its drain stack -- the v20 Th_exh gateway floored Th_exh but
+% NOT live Th (cd4_helper_density median 0.1 vs obs 17, q95 1671 = multimodal). Flux =
+% k_Th_seed * V_T(mL) * C_total^2/(C_total^2+K_C2_recruit) (cell/day). Restores the missing
+% baseline CD4 TIL inflow so cold tumors keep a realistic Th floor and cd4_pct / cd4_helper
+% stop cratering (the v24 CD8 seed diluted cd4_pct further by adding CD8 to nucleated_total).
+% Default 3e4 (Th target density ~17/mm^2 > CD8 cold floor, so a touch above k_CD8_seed=1e4);
+% SBI knob (wide prior) -> data sets the floor.
+params.k_Th_seed.Value = 3e4;
+params.k_Th_seed.Units = 'cell/(milliliter*day)';
+params.k_Th_seed.Notes = 'Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated effector floor; analog of k_CD8_seed). SBI-tunable; default 3e4 gives a realistic cold-tumor Th floor that removes the unphysical live-Th zero-collapse.';
+params.k_Th_seed.derivedFrom = {};
+
 %% Inflammation-scaled carrying capacity
 % The logistic cap on V_T.Th is scaled by a CD8-inflammation Hill so the
 % Th pool's cap follows the T-cell-inflamed phenotype:

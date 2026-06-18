@@ -461,6 +461,7 @@
       <k_TGFb_Th_exh>0.3</k_TGFb_Th_exh>
       <k_Th_pro_tumor>0.15</k_Th_pro_tumor>
       <rho_Th_max>5000000.0</rho_Th_max>
+      <k_Th_seed>30000.0</k_Th_seed>
       <alpha_Th_cap>5.0</alpha_Th_cap>
       <k_IL2_deg>0.0907984488525718</k_IL2_deg>
       <k_IL2_sec>1e-11</k_IL2_sec>

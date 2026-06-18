@@ -222,6 +222,11 @@ rho_Th_max = addparameter(model,'rho_Th_max',params.rho_Th_max.Value,...
     'Notes', 'Max Th density in tumor (carrying capacity for local proliferation)');
 rho_Th_max.UserData.Source = params.rho_Th_max.Notes;
     rho_Th_max.UserData.derivedFrom = params.rho_Th_max.derivedFrom;
+k_Th_seed = addparameter(model,'k_Th_seed',params.k_Th_seed.Value,...
+    'ValueUnits',params.k_Th_seed.Units,...
+    'Notes', 'Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated floor)');
+k_Th_seed.UserData.Source = params.k_Th_seed.Notes;
+    k_Th_seed.UserData.derivedFrom = params.k_Th_seed.derivedFrom;
 
 % Inflammation-scaled carrying-capacity parameter (Fix 2).
 % CD8_50_Tcap is already registered by Treg_module (runs earlier).
@@ -239,6 +244,21 @@ reaction = addreaction(model,'null -> V_T.Th');
     set(reaction,'ReactionRate',...
         'k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T*(1 + alpha_Th_cap*V_T.CD8/(V_T.CD8 + CD8_50_Tcap)) + cell))');
     set(reaction,'Notes','Tumor-local Th renewal with CD8-scaled niche carrying capacity. As of 2026-06-17 (Th-niche fix) this is the sole intrinsic tumoral Th birth/death balance: the separate linear k_CD4_death*V_T.Th death was removed (see note above), so the cap rho_Th_max BINDS and sets the Th-lineage level (was inert when the level rode the renewal-vs-drain knife-edge). k_Th_pro_tumor is the net renewal rate (keeps its Ki67 anchor); the CD8 coupling (alpha_Th_cap) lets the Th niche expand with the effector-CD8 pool. Mechanism-specific losses remain explicit: Th->Treg conversion, Th->Th_exh exhaustion (internal to the CD4 count), and Th_exh death via k_cell_clear.');
+% Baseline tumor-immunosurveillance CD4 Th seeding (cancer-gated effector FLOOR; v25, 2026-06-18).
+% Direct analog of the v24 CD8 seed (Teff_module.m): the in-tumor Th renewal above is logistic
+% (proportional to V_T.Th), so V_T.Th=0 is a fixed point and live Th still bistable-collapses for
+% draws where k_Th_pro_tumor falls below its drain stack -- the v20 Th_exh gateway (niche-cap +
+% reflux) stabilized the Th_exh pool but did NOT floor LIVE Th, which still craters at the median
+% (cd4_helper_density median 0.1 vs obs 17; q95 1671 -> multimodal). The v24 CD8 seed then ADDED
+% CD8 to nucleated_total, diluting the already-low cd4_pct further (gvax 9.4->12.1 sigma). This
+% restores the missing baseline CD4 TIL immunosurveillance: a minimum Th homing whenever a tumor is
+% present, cancer-gated by C_total^2/(C_total^2+K_C2_recruit) (matches the trafficking / Th_exh
+% clearance gate, so it switches OFF once antigen is cleared). Seeds LIVE Th, so the Th->Treg /
+% Th->Th_exh cascade and the v20 reflux follow naturally. k_Th_seed is an SBI knob (data sets the
+% floor). See Teff_module.m k_CD8_seed (v24) and notes/calibration/d21_composition_tension_diagnosis.md.
+reaction = addreaction(model,'null -> V_T.Th');
+    set(reaction,'ReactionRate','k_Th_seed*V_T*(C_total^2/(C_total^2 + K_C2_recruit))');
+    set(reaction,'Notes','Baseline tumor-immunosurveillance CD4 Th seeding (cancer-gated effector floor; analog of k_CD8_seed; prevents unphysical live-Th zero-collapse so cd4_helper_density / cd4_pct stop cratering)');
 
 % Get Model Rules for Updating
 model_rules = get(model,'Rules');

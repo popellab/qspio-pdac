@@ -1727,6 +1727,10 @@
     "units": "cell/milliliter",
     "description": "Max Th density in tumor (carrying capacity for local proliferation)"
   },
+  "k_Th_seed": {
+    "units": "cell/(milliliter*day)",
+    "description": "Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated floor)"
+  },
   "alpha_Th_cap": {
     "units": "dimensionless",
     "description": "Max fold-increase of Th cap under CD8 inflammation"
