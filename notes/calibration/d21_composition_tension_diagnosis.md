@@ -379,3 +379,43 @@ D. Accept cd4 miss for now.
 
 Best state: v16 (mean 2.23). Recommendation: A is the true root cause but broad;
 C is the cleanest next autonomous win for the largest failing cluster.
+
+---
+
+## 2026-06-18 v18 TGFb audit (f_active) FAILED + PPC two-problem split
+
+**v18 (f_active_TGFb sigma 0.7->1.5) = net regression, REVERTED** (commits f7b6281, 6947fed).
+mean W 2.23->2.60. Whole composition cluster worse (cd8_pct gvax_nivo 6.88->10.03,
+m2tam_gvax 4.55->7.08, cd8exh_gvax 10.17->12.66, cd8_density_liu2015 7.33->9.28);
+cd4_pct did NOT recover (gvax 9.51->10.58, gvax_nivo 7.67->8.58). Only improvements:
+collagen/mycaf_frac/CCL2/IL6 (~0.2-0.3 down) -> confirms TGFb IS over-predicted but the
+global f_active lever is the wrong tool. Lowering TGFb de-exhausts Teff (H_TGFb_Teff
+0.95->0.66) -> inflates immune numerators -> composition FRACTIONS worse. Composition is
+DENOMINATOR/numerator-bound, not TGFb-bound. The median sweep misled (3rd time): a
+prior-WIDTH change triggers a whole-posterior re-balance the univariate sweep can't see.
+
+**PPC cloud (diagnostics/posterior_predictive.csv) reveals TWO distinct problems:**
+
+1. **CD8 absolute density biased HIGH** -- pp_median 188 cells/mm2 vs golesworthy 25
+   (7.5x), liu2015 63 (3.0x), manual cd8_density_baseline 139 (1.36x). The cd8_pct
+   *median* is on-target (0.087 vs 0.082, 1.08x) -- its high W is driven by absurd
+   posterior WIDTH (q05 7e-8 -> q95 0.33), i.e. non-identification. A tighter binding
+   cap (lower rho_CD8_max) lowers the CD8 median toward data AND tightens the spread.
+   -> OPTION C: rho_CD8_max operating-density re-scope. The target's own
+   identifiability_notes say it's "an approximate UPPER BOUND" (P95-of-CD8-high
+   ~200 cells/mm2 -> 5e7); v16 made the cap BIND, so the upper-bound anchor now pins
+   operating CD8 at the upper tail. Re-anchor to cohort MEDIAN + median->q75 spread
+   (Treg 87cc975 pattern). rho_CD8_max sweep CONFIRMED a smooth lever (no knife-edge
+   collapse post-v16). Bernard2020 cohort-median CD8 density extraction dispatched.
+
+2. **Th collapsed to ~0** -- cd4_helper_density pp_median 0.006 vs obs 17 (0.0003x!),
+   cd4_pct 0.27-0.38x, treg_fraction_cd4 -> 0.999 (CD4 pool is essentially ALL Treg
+   because Th cratered). This is the Th exhaustion knife-edge, a SEPARATE structural
+   problem the TGFb lever cannot touch. Root cause (topology): CD8 is buffered by a
+   gateway -- 4 CD8->CD8_pex routes each niche-capped on inflow (1 - CD8_pex/
+   (rho_pex_max*V_T)) so exhaustion shuts off as the Tpex reservoir fills, + a
+   k_pex_reflux CD8_pex->CD8 return. Th has NEITHER: its TGFb drain k_TGFb_Th_exh*Th*H
+   is unbounded (no reservoir-fullness throttle, no reflux), so saturated H drains Th
+   to zero. -> OPTION B: mirror the CD8 gateway for Th (niche-cap the Th exhaustion
+   inflow +/- Th_exh->Th reflux). Heavier structural design; toy-model the Th
+   steady-state with the new topology BEFORE building. Do AFTER option C.
