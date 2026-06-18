@@ -45,12 +45,19 @@ them independently.
 ## Cross-cutting themes
 
 **Theme 1 — the in-tumor proliferation-throttle class (#2, #4, #6).** Every "Ki67 → rate"
-submodel (`k_CD8_T_pro`, `k_Treg_pro_tumor`, `k_Th_pro_tumor`) maps a near-capacity
-steady-state labelling index to the *un-throttled* intrinsic rate via `f_Ki67 =
-1−exp(−k·tau)`, omitting the production logistic `(1−X/cap)`. Since the tumoral linear
-death terms were removed (2026-06-17) the caps now bind, so the throttle sits near 0 →
-all three are biased LOW. **Fix as a class:** carry the occupancy into the forward model
-(`k·(1−D/cap)·tau`), computed from the same source's density + the cap param.
+submodel (`k_CD8_T_pro`, `k_Treg_pro_tumor`, `k_Th_pro_tumor`) maps a steady-state
+labelling index to the *un-throttled* intrinsic rate via `f_Ki67 = 1−exp(−k·tau)`,
+omitting the production logistic `(1−X/cap)`. The correction `k·(1−occ)·tau` with
+`occ = D_source/cap` must be evaluated at the **data operating point** (the density where
+Ki67 was measured), NOT the model's (possibly over-abundant) state — the agents' Treg/Th
+"rides at cap" reasoning used the model state and over-rated severity.
+
+- **`k_CD8_T_pro` — FIXED (commit 26c868a).** Blessin CD8 density 288 cell/mm² → occ 0.81
+  → bias ~5.3×. Real, large, worth it. Validated: cd8_pct reachability 3.2%→13.6%.
+- **`k_Treg_pro_tumor` / `k_Th_pro_tumor` — NOT worth fixing.** At observed in-vivo
+  densities (Treg ~14, CD4 ~17 cell/mm²) vs caps (~9e6, ~8.7e6 cell/mL), occ is only
+  0.14–0.18 → bias ~1.2×, within noise. Copying the template would add fat-tail/CVODE
+  risk for ~no gain. The defect exists but is negligible at the data point. Downgraded to LOW.
 
 **Theme 2 — tumor growth & vasculature (#1, #3).** `k_C1_growth` forward model is bare
 exponential while production is Gompertzian → ~3× too HIGH; this IS the documented
