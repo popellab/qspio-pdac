@@ -289,3 +289,51 @@ density) for the CD8 cluster AND rho_Th_max UP (CD4 operating density) for
 cd4_pct. Both submodel-anchored (CSV edits no-op). Needs real operating-density
 values for both (no fabrication). Best state remains v16 (mean 2.23, commit
 40d8443 + the revert b4b93e2 restoring the v16 model).
+
+---
+
+## 2026-06-18 — TOY-MODEL / SWEEP session: the cd4_pct lever is the Th TGFb-exhaustion knife-edge, NOT rho_Th_max
+
+Prompted to "play with toy models" before building. Ran counterfactual sweeps on
+the v16 binary (gvax d21, 8 overlays) instead of jumping to a re-scope. Two results
+KILLED the planned rho_Th_max re-scope and found the real lever:
+
+**rho_Th_max is INERT (cap does not bind for Th).** V_T≈17.8 mL → cap =
+rho_Th_max·V_T·(1+α·CD8/(CD8+CD8_50)) ≈ 1e9 cells, but Th sits at 1.8e7 (~2% of
+cap). Sweeping rho_Th_max ×1→×7 moves median Th only +23% (p95 scales 6× — bimodal:
+cap binds only in the high-renewal tail). **Re-scoping rho_Th_max would NOT fix
+cd4_pct** — exactly the dead-end the toy-first discipline was meant to catch
+(cf. the reverted v17 and k_C1_growth).
+
+**The cd4_pct lever is k_TGFb_Th_exh (TGFb-driven Th exhaustion).** Lever sweep:
+| lever (×0.3 / ×1 / ×3) | cd4 effect |
+|---|---|
+| k_TGFb_Th_exh 0.04/0.13/0.40 | cd4_pct 0.082 / 0.007 / collapse — STRONG, ×0.3 hits target |
+| k_Th_pro_tumor 0.06/0.21/0.61 | Th 1e5 / 2e7 / 7.6e8 — strong (the knife-edge partner) |
+| k_cell_clear (Th_exh death) | INERT (cd4 flat) |
+| rho_Th_max ×1/×3.5/×7 | INERT (cd4 flat) |
+
+Mechanism: effective Th drain k_TGFb_Th_exh·H_TGFb_Th_exh ≈ 0.132·0.94 ≈ 0.124 vs
+renewal k_Th_pro_tumor ≈ 0.205. Across the posterior this net rate straddles zero
+(knife-edge): when TGFb-exhaustion wins, LIVE Th collapses, renewal (∝ live Th)
+dies, and cd4 craters (Th_exh/Treg can't make up the count). The Th-niche death
+removal (2026-06-17) did NOT cure this — the exhaustion drain stack is the residual
+knife-edge, dominated by k_TGFb_Th_exh.
+
+**Structural asymmetry vs CD8:** CD8's exhausted-progenitor pool (CD8_pex) REFLUXES
+to live CD8 (k_pex_reflux + k_reinvig), buffering the renewal engine against
+exhaustion collapse. Th_exh is a DEAD END (Th_exh→null via k_cell_clear, no
+reflux). So Th is more knife-edge-prone than CD8 by construction.
+
+**Both k_TGFb_Th_exh and TGFb_50_Th_exh are submodel-anchored (Park 2016 joint
+target).** So the fix is NOT a CSV knob. Two candidate next moves:
+1. **Data/forward-model check of the Park 2016 anchor** — the sweep says the
+   effective drain needs ~0.04 (anchored 0.132, ~3.3× higher). Is k_TGFb_Th_exh
+   over-anchored (maximal-vs-operating, unit, or omitted-nonlinearity pattern like
+   k_vas_decay/rho_CD8_max)? Check before touching.
+2. **Structural Th_exh→Th reflux** (mirror CD8 pex reflux) so TGFb-exhaustion does
+   not collapse the renewal engine. Cleaner mechanistically but speculative
+   (CD4 Tpex less characterized; risk of self-filling overshoot).
+
+Do the data check (1) FIRST — cheaper, and a submodel target is data: question it
+before adding mechanism. Best state remains v16 (mean 2.23).
