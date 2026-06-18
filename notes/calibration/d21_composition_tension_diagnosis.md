@@ -809,3 +809,36 @@ NEXT (v26, cheap CSV-only): trim rho_CD8_max prior 1e7 -> 5e6 toward the cd8_den
 LESS CD8, and shrinking the denominator LIFTS cd4_pct. Same legit placeholder-re-center as rho_Treg_max
 v23 (free param, live density target, passes lit-anchor gates). The seed floor prevents re-collapse.
 Then: m2tam (macrophage arm, separate/known) + cdc1/cdc2 re-balance + collagen (ECM).
+
+## 2026-06-18 v26 RESULT + cd4_pct residual = denominator-coupling trap (end of clean structural levers)
+
+v26_rhocd8_trim (commit 5caf91d): mean 1.839 -> 1.621 (NEW BEST); median 1.368 -> 1.180; #>=2sig 19 -> 16.
+CD8 cluster came down as predicted: cdc1_density 4.08->1.20 (v25 regression reversed), cd8_density
+4.39->3.05, cd8_pct_nivo 3.48->2.15, cd8exh 5.65->4.44 & 3.68->2.45, cd8cd137_urelumab 3.09->1.61.
+
+SESSION ARC (structural immunosurveillance-seed insight): mean 2.145 (v20) -> 1.621 (v26), median 1.18,
+#>=2sig 22->16. v23 rho_Treg_max re-center, v24 CD8 seed, v25 Th seed, v26 rho_CD8_max trim. Every
+in-tumor T pool was on a proportional-cascade knife-edge disconnected from its stable circulating
+reservoir -> ~1/3 collapsed to unphysical 0 -> the near-zero tail drove the 5-12sig W. Seeds fixed it.
+
+cd4_pct RESIDUAL (8.1/6.5sig, now the dominant outlier) -- DENOMINATOR-COUPLING TRAP, NOT a clean lever:
+- nucleated_total_T decomp (gvax_nivo d21, median): cancer C1 3.83e8 + CAF 4.8e8 (myCAF 4.07e8 ALONE >
+  cancer!) = 72% of nucleated; immune 28%. cd4_pct = (Th+Th_exh+Treg)/nucleated.
+- cd4_pct is LOW (0.34-0.45x) while cd8_pct/cd8exh/m2tam/treg are HIGH (1.4-4.5x). So lowering the
+  cancer/CAF denominator would LIFT cd4_pct but INFLATE the already-over fractions -> coupled, no clean
+  denominator move. And cd4_pct numerator is the Th+Th_exh+Treg SUM, so redistributing within CD4
+  (Th<->Th_exh, the th_exhausted 0.78 tension) doesn't change it. Raising total CD4 overshoots
+  cd4_helper (Th already 0.75x, ~at target). => cd4_pct is largely IRREDUCIBLE here: a genuine
+  multi-target tension (cd4_pct vs cd8/m2/treg fractions vs cd4_helper absolute vs th_exhausted).
+
+REMAINING >=2sig (16) are now HETEROGENEOUS & harder (no shared structural lever):
+- CD4 sub-composition conflict: cd4_pct (8.1/6.5), th_exhausted (2.2), treg_fraction_cd4 (2.2),
+  treg_pct (2.1) -- over-constrained, partly irreducible.
+- Macrophage arm (m2tam 4.9/2.3): known separate, k_Mac rates anchored ([[project_macrophage_abundance_arm]]).
+- CD8 cytotoxic FUNCTION (cd8_fc 4.2, cd8gzmb 3.1, cd8cd137 2.4): fold-change/effector-function axis,
+  different from abundance.
+- ECM/fibroblast (collagen1 3.4; myCAF over-abundance also inflates the cd4_pct denominator).
+- Residual CD8 abundance (cd8_density 3.05, cd8exh 4.4/2.5, cd8_pct 2.1): seed/cap balance, partly the
+  cd8exh-too-high downstream of the seed.
+END OF CLEAN STRUCTURAL LEVERS for the composition cluster -- remaining work is per-mechanism (CAF/myCAF
+abundance, CD8 effector function, macrophage arm) or accept-the-conflict (CD4 sub-composition).
