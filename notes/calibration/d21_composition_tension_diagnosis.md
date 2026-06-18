@@ -447,3 +447,37 @@ NOT a single-cell-type numerator problem. The CD8 numerator lever is now exhaust
 Still failing big: cd4_pct (8.49/6.68 -- Th collapse, treg_fraction_cd4->~1), cd8exh_pct
 (9.56/7.11), cd8_pct (5.03/7.21), m2tam. NEXT=option B (Th collapse/gateway), the cd4
 prize. After that, the composition fractions likely need a DENOMINATOR/cellularity move.
+
+---
+
+## 2026-06-18 Option B toy-model: Th collapse fix design (PRE-BUILD)
+
+Toy ODE for V_T.Th / V_T.Th_exh at gvax_nivo d21 medians (k_Th_pro_tumor=0.172,
+cap=4.97e8 [Th rides ~4%, not binding], drains: Th->Treg 0.0189*0.89 + basal
+0.0172*0.80 + TGFb 0.170*0.94=0.153 + funnel~0; trafficking inflow ~4 cells/day,
+negligible). Net per-capita renewal ~ -0.02 (TGFb drain tips it sub-zero).
+
+Results (Th rescued from collapsed start Th0=1e5):
+- **CURRENT**: Th->216 cells, treg_frac_cd4=1.000 (bistable: posterior p05 collapse /
+  p95 saturate; collapsed mode drives the cd4 misses). CONFIRMED.
+- **B1 niche-cap exhaustion inflow ALONE -> FAILS** (Th->216). Chicken-and-egg: once Th
+  collapses, drain inflow to Th_exh is tiny, Th_exh never fills its niche -> throttle~1 ->
+  drains stay full. CD8 escapes this via trafficking sustaining its reservoir; Th has none.
+- **B2 Th_exh->Th reflux ALONE -> breaks collapse** but has a SHARP threshold (kr=0.005
+  collapse / kr=0.010 rescue) i.e. a relocated knife-edge, and Th_exh balloons to ~2.5e8.
+- **B1+B2 COMBINED -> MONO-STABLE** (rescues from collapse for ALL k_reflux; Th rides cap
+  ~4.4e8; Th_exh bounded by rho_Thexh_max). Eliminates the bistability. THE FIX.
+
+DESIGN (mirror CD8 gateway in Teff_module): (1) add reflux `k_Th_reflux*V_T.Th_exh ->
+V_T.Th`; (2) niche-cap each of the 3 Th->Th_exh routes by `(1 - V_T.Th_exh/
+(rho_Thexh_max*V_T + cell))`. New params k_Th_reflux, rho_Thexh_max with sibling-informed
+priors (CD8 analogs k_pex_reflux, rho_pex_max; defensible, not fabricated). Biological
+basis: CD4 exhaustion is partially reversible; Tfh/Th1 progenitor analog of CD8 Tpex.
+
+KNOWN RESIDUAL TENSION (SBI to arbitrate, not toy-resolvable): once mono-stable, Th rides
+its cap so rho_Th_max/alpha_Th_cap set the level; toy overshoots (treg_frac 0.045 vs target
+0.44). The targets themselves may conflict: treg_fraction_cd4=0.44 wants Th~Treg(~2.4e7),
+but Karakhanova Th-density wants Th~3e7/mL and Treg-density pins Treg -> implied frac ~0.08.
+Cohort disagreement again. The fix's PRIMARY value is killing the bistable collapse (which
+dominates cd4_helper_density/cd4_pct/treg_fraction_cd4); exact frac is a joint-fit outcome.
+Structural change -> refresh-cpp + MODEL_VERSION bump + fresh SBI pool.
