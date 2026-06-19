@@ -1939,6 +1939,10 @@
     "units": "1/day",
     "description": "Death rate of macrophages into tumor compartment "
   },
+  "rho_Mac_max": {
+    "units": "cell/milliliter",
+    "description": "Macrophage niche density ceiling (finite stromal niche) "
+  },
   "k_TGFb_Msec": {
     "units": "nanomole/cell/day",
     "description": "Secretion rate of TGFb by macrophage in tumor compartment "

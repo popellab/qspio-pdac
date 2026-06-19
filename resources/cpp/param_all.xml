@@ -274,7 +274,7 @@
       <k_CD8_pro>1.0</k_CD8_pro>
       <k_CD8_T_pro>0.05</k_CD8_T_pro>
       <k_CD8_seed>10000.0</k_CD8_seed>
-      <rho_CD8_max>10000000.0</rho_CD8_max>
+      <rho_CD8_max>5000000.0</rho_CD8_max>
       <k_T_activation_per_APC>1e-06</k_T_activation_per_APC>
       <H_CD4_help>1.0</H_CD4_help>
       <k_CD8_death>0.1</k_CD8_death>
@@ -516,6 +516,7 @@
       <Emax_ArgI_Treg>0.75</Emax_ArgI_Treg>
       <k_Mac_rec>450000.0</k_Mac_rec>
       <k_Mac_death>0.05</k_Mac_death>
+      <rho_Mac_max>1500000.0</rho_Mac_max>
       <k_TGFb_Msec>2e-11</k_TGFb_Msec>
       <k_vas_Msec>0.05</k_vas_Msec>
       <k_IL12_sec>8.5e-12</k_IL12_sec>

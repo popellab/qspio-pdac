@@ -1841,6 +1841,15 @@ params.k_Mac_rec.Notes = '(Ren 2017, PMID: 28656201)';
 params.k_Mac_death.Value = 0.05;
 params.k_Mac_death.Units = '1/day';
 params.k_Mac_death.Notes = '(Ginhoux 2016, PMID: 26982352)';
+% Macrophage niche carrying capacity (density ceiling on TAM recruitment).
+% Finite stromal/spatial niche: TAMs saturate rather than accumulate without
+% bound. Sized from the v26 d21 trace (total TAM ~3.2x over target -> ceiling
+% ~0.31x current total TAM density); SBI-calibrated. See
+% notes/calibration/d21_composition_tension_diagnosis.md (macrophage trace+toy).
+params.rho_Mac_max.Value = 1.5e6;
+params.rho_Mac_max.Units = 'cell/milliliter';
+params.rho_Mac_max.Notes = 'Macrophage niche density ceiling (finite stromal niche); sized from d21 TAM over-abundance trace';
+params.rho_Mac_max.derivedFrom = {};
 % Secretion rate of TGFb by M2 macrophage
 params.k_TGFb_Msec.Value = 2e-11;
 params.k_TGFb_Msec.Units = 'nanomole/cell/day';

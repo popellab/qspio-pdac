@@ -34,6 +34,9 @@ k_Mac_rec.UserData.Source = params.k_Mac_rec.Notes;
 k_Mac_death = addparameter(model,'k_Mac_death',params.k_Mac_death.Value,'ValueUnits',params.k_Mac_death.Units, 'Notes', 'Death rate of macrophages into tumor compartment ');
 k_Mac_death.UserData.Source = params.k_Mac_death.Notes;
     k_Mac_death.UserData.derivedFrom = params.k_Mac_death.derivedFrom;
+rho_Mac_max = addparameter(model,'rho_Mac_max',params.rho_Mac_max.Value,'ValueUnits',params.rho_Mac_max.Units, 'Notes', 'Macrophage niche density ceiling (finite stromal niche) ');
+rho_Mac_max.UserData.Source = params.rho_Mac_max.Notes;
+    rho_Mac_max.UserData.derivedFrom = params.rho_Mac_max.derivedFrom;
 k_TGFb_Msec = addparameter(model,'k_TGFb_Msec',params.k_TGFb_Msec.Value,'ValueUnits',params.k_TGFb_Msec.Units, 'Notes', 'Secretion rate of TGFb by macrophage in tumor compartment ');
 k_TGFb_Msec.UserData.Source = params.k_TGFb_Msec.Notes;
     k_TGFb_Msec.UserData.derivedFrom = params.k_TGFb_Msec.derivedFrom;
@@ -136,23 +139,24 @@ end
 
 % Add Reactions
 % Recruitment of monocyte-derived macrophages from blood (CCL2/CCR2 axis,
-% vascular-access gated H_vasc). Monocytes split between M1 and M2 fates AT
-% ENTRY by the local milieu: in a suppressive tumor (phi_M2_skew -> 1) most
-% differentiate DIRECTLY to M2-like TAMs without ever transiting an M1 state
-% (Movahedi 2010 PMID 20424128, Franklin 2014 PMID 24812208); in an inflamed
-% tumor (phi_M2_skew -> 0) they arrive M1 (recovers the prior single-door form).
-% The two branches sum to the total recruitment flux
-%   k_Mac_rec*V_T*H_CCL2*H_vasc,
-% so the Chen-2015 k_Mac_rec anchor (total CD68+ TAM = k_Mac_rec*H_CCL2/k_Mac_death,
-% pan-macrophage) is preserved exactly. phi_M2_skew is the SAME averaged M2-skewing
-% Hill that drives M1->M2 polarization below (declared with the Hill rules), so the
-% direct-recruitment fraction and the polarization drive can never drift apart.
+% vascular-access gated H_vasc). Monocytes extravasate and seed the tumor as
+% M1-like (classically-activated) macrophages; the M2-like TAM pool is built
+% downstream by in-tissue M1->M2 polarization (k_M2_pol*phi_M2_skew, below).
+% The earlier formulation also split monocytes M1/M2 AT ENTRY by phi_M2_skew --
+% the SAME averaged Hill that drives polarization -- so the M2 drive was applied
+% twice and front-loaded the M2/M1 ratio (v26 d21 trace: 11.5 vs obs ~1.4).
+% Direct monocyte->M2 differentiation in a suppressive milieu (Movahedi 2010
+% PMID 20424128, Franklin 2014 PMID 24812208) is retained as fast POST-ENTRY
+% polarization rather than a separate entry channel, so phi_M2_skew governs the
+% split through one pathway. Recruitment is gated by a density-dependent niche
+% carrying cap (1 - M_total/(rho_Mac_max*V_T)): TAMs saturate a finite stromal
+% niche rather than accumulating unboundedly (v26 total TAM ~3.2x high, no cap).
+% Total TAM still tends to R/k_Mac_death at the ceiling, preserving the Ren-2017
+% pan-macrophage k_Mac_rec anchor. See
+% notes/calibration/d21_composition_tension_diagnosis.md (macrophage trace+toy).
 reaction = addreaction(model,'null -> V_T.Mac_M1');
-    set(reaction,'ReactionRate','k_Mac_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*H_vasc*(1 - phi_M2_skew)');
-    set(reaction,'Notes','Recruitment of monocytes differentiating to M1 (vascular-access gated H_vasc; (1-phi_M2_skew) fraction arriving in an inflamed milieu)');
-reaction = addreaction(model,'null -> V_T.Mac_M2');
-    set(reaction,'ReactionRate','k_Mac_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*H_vasc*phi_M2_skew');
-    set(reaction,'Notes','Recruitment of monocytes differentiating DIRECTLY to M2-like TAM, bypassing the M1 state (vascular-access gated H_vasc; phi_M2_skew fraction arriving in a suppressive milieu)');
+    set(reaction,'ReactionRate','k_Mac_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*H_vasc*(1 - (V_T.Mac_M1 + V_T.Mac_M2)/(rho_Mac_max*V_T + cell))');
+    set(reaction,'Notes','Recruitment of CCL2-attracted monocytes seeding as M1 (vascular-access gated H_vasc; density-capped at the rho_Mac_max niche ceiling). M2-like TAMs form downstream via M1->M2 polarization.');
 % Macrophage death upon tumor eradication
 reaction = addreaction(model,'V_T.Mac_M1 -> null');
     set(reaction,'ReactionRate','k_cell_clear*V_T.Mac_M1*(K_C2_recruit/(C_total^2 + K_C2_recruit))');

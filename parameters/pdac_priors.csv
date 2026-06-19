@@ -75,6 +75,7 @@ k_IL6_sec_iCAF,2e-11,nanomolarity*liter/(cell*day),lognormal,-24.635288842374557
 k_IL6_sec_C,5e-12,nanomolarity*liter/(cell*day),lognormal,-26.02153674692195,1.0,,
 k_IL6_sec_TAM,1e-11,nanomolarity*liter/(cell*day),lognormal,-25.328436022934504,1.0,,
 k_Mac_death,0.05,1/day,lognormal,-2.995732273553991,0.7,,
+rho_Mac_max,1500000.0,cell/milliliter,lognormal,14.22097566607244,0.7,,
 k_Treg_act,5.0,1/day,lognormal,1.6094379124341005,1.0,,
 CCL2_50,0.23,nanomolarity,lognormal,-1.4696759700589417,0.7,,
 TGFb_50_Th2Treg,0.07,nanomolarity,lognormal,-2.659260036932778,0.7,,
