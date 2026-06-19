@@ -987,6 +987,10 @@
     "units": "dimensionless",
     "description": "Cooperative (n=2) Hill of the synaptic IL-2 niche gating the CD8 carrying-capacity boost "
   },
+  "f_IL2cap_basal": {
+    "units": "dimensionless",
+    "description": "Nivo-independent floor fraction of the IL-2 CD8-cap boost "
+  },
   "k_T_activation_per_APC": {
     "units": "1/(day*cell)",
     "description": "Rate of naive T cell activation per mature APC"

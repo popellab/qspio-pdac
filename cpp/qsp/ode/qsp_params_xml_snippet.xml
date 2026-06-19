@@ -276,6 +276,7 @@
       <alpha_IL2_cap>2.4</alpha_IL2_cap>
       <IL2_cap_50>0.0195</IL2_cap_50>
       <H_IL2_cap>0.0</H_IL2_cap>
+      <f_IL2cap_basal>0.35</f_IL2cap_basal>
       <k_T_activation_per_APC>1e-06</k_T_activation_per_APC>
       <H_CD4_help>1.0</H_CD4_help>
       <k_CD8_death>0.1</k_CD8_death>

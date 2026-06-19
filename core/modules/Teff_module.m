@@ -75,6 +75,16 @@ IL2_cap_50.UserData.Source = params.IL2_cap_50.Notes;
     IL2_cap_50.UserData.derivedFrom = params.IL2_cap_50.derivedFrom;
 H_IL2_cap = addparameter(model,'H_IL2_cap',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Cooperative (n=2) Hill of the synaptic IL-2 niche gating the CD8 carrying-capacity boost ');
 addrule(model,'H_IL2_cap = (f_IL2_synaptic*V_LN.IL2/IL2_cap_50)^2 / ((f_IL2_synaptic*V_LN.IL2/IL2_cap_50)^2 + 1)','repeatedAssignment');
+% Nivo-awareness floor for the IL-2 cap boost (v30): the boost scales by
+% (f_IL2cap_basal + (1-f_IL2cap_basal)*(1-H_PD1_C1)) so the anti-PD-1 (nivo) arm
+% gets the full niche expansion (1-H_PD1_C1 ~ 0.999) while gvax/baseline get only
+% the f_IL2cap_basal floor (1-H_PD1_C1 ~ 0.49) -- the extra effector CD8 the IL-2
+% niche can host is only sustainable where nivo has relieved PD-1 exhaustion. This
+% relieves the v29 gvax-arm cd8exh overshoot while finishing cd8_fc_nivo;
+% f_IL2cap_basal=1 recovers the v29 shared gate. SBI-calibrated.
+f_IL2cap_basal = addparameter(model,'f_IL2cap_basal',params.f_IL2cap_basal.Value,'ValueUnits',params.f_IL2cap_basal.Units, 'Notes', 'Nivo-independent floor fraction of the IL-2 CD8-cap boost ');
+f_IL2cap_basal.UserData.Source = params.f_IL2cap_basal.Notes;
+    f_IL2cap_basal.UserData.derivedFrom = params.f_IL2cap_basal.derivedFrom;
 % Mechanistic T cell activation parameters
 p = addparameter(model,'k_T_activation_per_APC',params.k_T_activation_per_APC.Value,'ValueUnits',params.k_T_activation_per_APC.Units, 'Notes', 'Rate of naive T cell activation per mature APC');
 p.UserData.Source = params.k_T_activation_per_APC.Notes;
@@ -295,8 +305,8 @@ reaction = addreaction(model,'V_LN.CD8 -> null');
 % Post-antigen-clearance, the k_cell_clear × K_C2_recruit/(C^2+K_C2_recruit)
 % route drains V_T.CD8 — that, not H_P1, is the correct healthy-state attractor.
 reaction = addreaction(model,'null -> V_T.CD8');
-    set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*(1 + alpha_IL2_cap*H_IL2_cap)*V_T + cell))');
-    set(reaction,'Notes','Tumor-local CD8 proliferation (logistic; Blessin-anchored k_pro). Effector carrying capacity is IL-2-niche-responsive: rho_CD8_max*(1+alpha_IL2_cap*H_IL2_cap), where H_IL2_cap is a cooperative (n=2) Hill of the f_IL2_synaptic*V_LN.IL2 niche. Baseline V_LN.IL2 is ~8x below treated (the only signal asymmetric AND equal across gvax/gvax+nivo), so the cap lifts ~2x under treatment without inflating the untreated baseline (cd8_density). This opens the in-tumor headroom for the f_IL2_synaptic division-destiny boost, which was otherwise clipped by a fixed cap -- the cd8_fc fold miss. Same IL-2 niche drives both more divisions and a bigger niche.');
+    set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*(1 + alpha_IL2_cap*H_IL2_cap*(f_IL2cap_basal + (1 - f_IL2cap_basal)*(1 - H_PD1_C1)))*V_T + cell))');
+    set(reaction,'Notes','Tumor-local CD8 proliferation (logistic; Blessin-anchored k_pro). Effector carrying capacity is IL-2-niche-responsive AND nivo-aware: rho_CD8_max*(1+alpha_IL2_cap*H_IL2_cap*(f_IL2cap_basal+(1-f_IL2cap_basal)*(1-H_PD1_C1))). H_IL2_cap (cooperative n=2 Hill of f_IL2_synaptic*V_LN.IL2) gates the boost on the GVAX-driven IL-2 niche (equal in both gvax arms). The de-exhaustion factor (f_IL2cap_basal+(1-f_IL2cap_basal)*(1-H_PD1_C1)) makes the boost STRONGER under anti-PD-1: (1-H_PD1_C1) is ~0.49 at baseline/gvax but ~0.999 under nivo, so the nivo arm gets the full niche expansion while the gvax arm gets only the f_IL2cap_basal floor -- the extra effector CD8 the IL-2 niche can host is only sustainable where nivo has relieved PD-1 exhaustion. Resolves the v29 gvax-arm overshoot (cd8exh) while finishing cd8_fc_nivo; f_IL2cap_basal=1 recovers the v29 shared gate.');
 % Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector FLOOR).
 % Rationale (2026-06-18, v24): the in-tumor effector+Tpex block is a proportional
 % cascade (every birth/death/exhaustion term scales with its own pool), so V_T.CD8=0

@@ -270,6 +270,16 @@ params.IL2_cap_50.Value = 0.0195;
 params.IL2_cap_50.Units = 'nanomolarity';
 params.IL2_cap_50.Notes = 'Synaptic IL-2 niche EC50 (f_IL2_synaptic*V_LN.IL2) for the CD8 carrying-capacity boost; ~treated niche concentration (cd8_fc fix)';
 params.IL2_cap_50.derivedFrom = {};
+% Nivo-awareness floor for the IL-2 CD8-cap boost (v30). The boost scales by
+% (f_IL2cap_basal + (1-f_IL2cap_basal)*(1-H_PD1_C1)): nivo arm gets the full niche
+% expansion, gvax/baseline only the floor f_IL2cap_basal (toy_cd8fc_nivo_gate.py:
+% f_basal~0.35 holds the nivo boost while dropping gvax to ~0.67x of v29, relieving
+% the cd8exh_gvax overshoot without re-breaking cd8gzmb/cd8_pct_gvax). f=1 recovers
+% the v29 shared gate. SBI-calibrated.
+params.f_IL2cap_basal.Value = 0.35;
+params.f_IL2cap_basal.Units = 'dimensionless';
+params.f_IL2cap_basal.Notes = 'Nivo-independent floor fraction of the IL-2 CD8-cap boost (v30 nivo-aware gate)';
+params.f_IL2cap_basal.derivedFrom = {};
 
 % Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; v24, 2026-06-18).
 % Density-rate of constitutive CD8 homing into a tumor that is present (gated by

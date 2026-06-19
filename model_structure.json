@@ -1730,6 +1730,12 @@
       "description": "Cooperative (n=2) Hill of the synaptic IL-2 niche gating the CD8 carrying-capacity boost "
     },
     {
+      "name": "f_IL2cap_basal",
+      "value": 0.35,
+      "units": "dimensionless",
+      "description": "Nivo-independent floor fraction of the IL-2 CD8-cap boost "
+    },
+    {
       "name": "k_T_activation_per_APC",
       "value": 1E-6,
       "units": "1/(day*cell)",
@@ -5069,13 +5075,15 @@
       "products": [
         "V_T.CD8"
       ],
-      "rate_law": "k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*(1 + alpha_IL2_cap*H_IL2_cap)*V_T + cell))",
+      "rate_law": "k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*(1 + alpha_IL2_cap*H_IL2_cap*(f_IL2cap_basal + (1 - f_IL2cap_basal)*(1 - H_PD1_C1)))*V_T + cell))",
       "parameters": [
         "cell",
+        "H_PD1_C1",
         "k_CD8_T_pro",
         "rho_CD8_max",
         "alpha_IL2_cap",
-        "H_IL2_cap"
+        "H_IL2_cap",
+        "f_IL2cap_basal"
       ]
     },
     {
