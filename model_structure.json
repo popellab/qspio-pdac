@@ -1712,6 +1712,24 @@
       "description": "Max CD8 density in tumor (carrying capacity for local proliferation)"
     },
     {
+      "name": "alpha_IL2_cap",
+      "value": 2.4,
+      "units": "dimensionless",
+      "description": "Max fractional IL-2-niche expansion of the CD8 effector carrying capacity "
+    },
+    {
+      "name": "IL2_cap_50",
+      "value": 0.0195,
+      "units": "nanomolarity",
+      "description": "Synaptic IL-2 niche EC50 for the CD8 carrying-capacity boost "
+    },
+    {
+      "name": "H_IL2_cap",
+      "value": 0,
+      "units": "dimensionless",
+      "description": "Cooperative (n=2) Hill of the synaptic IL-2 niche gating the CD8 carrying-capacity boost "
+    },
+    {
       "name": "k_T_activation_per_APC",
       "value": 1E-6,
       "units": "1/(day*cell)",
@@ -5051,12 +5069,13 @@
       "products": [
         "V_T.CD8"
       ],
-      "rate_law": "k_CD8_T_pro*V_T.CD8*(1 - CD8_T_tot/(rho_CD8_max*V_T + cell))",
+      "rate_law": "k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*(1 + alpha_IL2_cap*H_IL2_cap)*V_T + cell))",
       "parameters": [
         "cell",
         "k_CD8_T_pro",
         "rho_CD8_max",
-        "CD8_T_tot"
+        "alpha_IL2_cap",
+        "H_IL2_cap"
       ]
     },
     {
