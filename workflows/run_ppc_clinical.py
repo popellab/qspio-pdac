@@ -109,7 +109,6 @@ def build_simulator(
         calibration_targets=REPO_ROOT / scen_cfg["calibration_targets"],
         model_structure_file=REPO_ROOT / run_cfg["model_structure_file"],
         t_end_days=T_END_DAYS,
-        dt_days=DT_DAYS,
         seed=run_cfg.get("seed", 2025),
         cache_dir=cache_dir,
         verbose=True,
