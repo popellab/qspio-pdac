@@ -842,3 +842,40 @@ REMAINING >=2sig (16) are now HETEROGENEOUS & harder (no shared structural lever
   cd8exh-too-high downstream of the seed.
 END OF CLEAN STRUCTURAL LEVERS for the composition cluster -- remaining work is per-mechanism (CAF/myCAF
 abundance, CD8 effector function, macrophage arm) or accept-the-conflict (CD4 sub-composition).
+
+---
+MACROPHAGE ARM TRACE (2026-06-19, v26 parquet fractions) -- OVERTURNS the "abundance-only, don't touch
+the split" diagnosis ([[project_macrophage_abundance_arm]], 2026-06-02). Model vs target at d21:
+  m1tam_pct: model 0.0031 vs target 0.0053 (slightly LOW); m2tam_pct: model 0.0376 vs target 0.0074 (5x HIGH).
+  => model M2/M1 ratio ~11.5 vs observed ~1.4 (m1tam/m2tam targets) / ~3.4 (m1_m2_ratio_gvax_nivo target 0.296).
+  total TAM pct: model 0.0407 vs target 0.0127 (~3.2x high).
+So it is BOTH: (a) total TAM ~3x over-abundant (no carrying cap on free k_Mac_rec recruitment), AND
+(b) the d21 split is ~3-8x too M2-skewed (M1 is actually a touch low). A carrying cap ALONE does not fix it
+(capping total at the 11.5 ratio overshoots m1tam low and leaves m2tam high); polarization rebalance alone
+does not fix it (total still 3x high). BOTH moves land both targets: cap total ~3.2x AND shift M2/M1 11.5->1.4.
+m1_m2_ratio targets (baseline 0.518, gvax_nivo 0.296) sit at ~0.24sig because their bootstrap CI95 is huge
+(non-informative, like tam_density CI [27.6,~250]); the tight constraint is m2tam_pct. NEXT: check whether
+GM-CSF (GVAX) -> M1 repolarization exists in the model -- if missing, the d21 M2-skew is a missing-mechanism
+(GVAX is GM-CSF-secreting, classically myelopoietic/M1-inflammatory), not just a phi_M2_skew parameter. Then
+toy/size rho_Mac_max niche cap. Held-out lock in calibration_targets/heldout_lock.yaml is in effect first.
+
+---
+MACROPHAGE FIX — TOY + SWEEP (2026-06-19, scripts/toy_macrophage_cap.py + k_Mac_rec posterior sweep):
+TOY (rigorous): summing the M1/M2 ODEs, polarization cancels -> total TAM = R/k_death, SPLIT-INDEPENDENT.
+A logistic recruitment cap rho_Mac_max sets the abundance ceiling: to cut total 3.2x, rho ~ 0.31*M*.
+SWEEP (ground truth, gvax d21, k_Mac_rec x1.0/x0.3/x0.1):
+  M2/M1   10.6 -> 8.9 -> 7.0      (10x recruitment cut only improves split 1.5x)
+  phi     0.88 -> 0.83 -> 0.79    (barely moves)
+  IL10    0.067-> 0.023-> 0.012   (strongly M2-coupled)
+  TGFb    0.72 -> 0.64 -> 0.64    (myCAF-dominated, NOT M2 -> phi stays high)
+=> The M2->TGFb/IL10->phi feedback is WEAK (TGFb is myCAF-sourced). Cap fixes abundance but NOT the split,
+and cap-alone WORSENS m1tam (M1 already 0.58x; cutting total 3.2x at ratio ~7 drops M1 further). The 11.5
+ratio is driven by the ENTRY-SPLIT (monocytes recruited directly to M2 at fraction phi~0.88, macrophage_module
+line 154 "bypassing the M1 state"). FIX = TWO levers, both in macrophage_module.m, ONE build:
+  (1) rho_Mac_max niche carrying cap on recruitment (abundance ~3.2x; prior ~1.5e6 cell/mL, SBI-calibrated).
+  (2) recruit monocytes to M1, M2 forms via M1->M2 polarization (removes the entry-split front-loading;
+      standard QSP-IO topology; preserves Chen-2015 total-TAM anchor since total=R/k_death either way).
+Then refresh-cpp + parity + trace_at_posterior_overlay to verify m1tam->0.0053 / m2tam->0.0074, then SBI
+(--drop-observables gvax_nivo_urelumab per heldout_lock). OVERTURNS project_macrophage_abundance_arm
+("not the split, dont re-chase k_M2_pol") — the split IS the dominant lever; it's the entry-split structure,
+not k_M2_pol per se. GM-CSF confirmed out-of-compartment (V_ID depot only) so NOT the missing arm.
