@@ -931,3 +931,25 @@ This is the principled WALL: every next move is an overfit-risk trade (tune CD8 
 accept-the-miss. Per the model-form-uncertainty methodology (notes/calibration/model_form_uncertainty.md) DON'T add flexibility
 to chase these. DECISION GATE for the user: (a) accept v27 + move to writeup/PR; (b) invest in NEW OBSERVABLES to break the
 cd4_pct cellularity conflict; (c) knowingly accept overfit-risk to shave the CD8 over-dispersion residuals. Recommend (a)+(b).
+
+---
+v29 cd8_fc IL-2-GATED CAP = NEW BEST (2026-06-19, commit 74cf69e, KEPT after LOO-gate):
+Mean W 1.573 -> 1.396, median 1.201 -> 0.995, #>=2sig 14 -> 12 (62 targets, urelumab conditioned).
+FIX: V_T CD8 cap made IL-2-niche-responsive rho_CD8_max*(1+alpha_IL2_cap*H_IL2_cap), H_IL2_cap a cooperative
+(n=2) Hill of f_IL2_synaptic*V_LN.IL2 (the only signal 8x-asymmetric AND equal across gvax/gvax+nivo; same niche
+f_IL2_synaptic uses for division destiny). alpha_IL2_cap=2.4, IL2_cap_50=0.0195nM SBI-cal. Diagnosis: treated CD8
+was CAP-limited (Spearman +0.56, trafficking inert) and barely rose (1.07x) -> cd8_fc ~1.3 vs target ~6; both
+treated targets wanted more CD8 (conflict-free). Toy scripts/toy_cd8fc_il2gate.py (n=2 -> <5% baseline leak).
+RESULTS: cd8gzmb_gvax 3.26->1.89 (cleared), cd8_fc_nivo 4.24->3.20 (partial, still >2sig), cd8_fc_gvax 1.76->1.35.
+Coupled (both treated targets wanted more CD8): cd8_pct_nivo 3.26->1.82, cd8exh_nivo 2.75->1.94, cd8_pct_gvax
+2.19->1.38, cd8cd137_nivo 2.59->1.59, cdc1 3.10->1.37 (all cleared). LEAK GUARD PASSED: cd8_density 2.07->1.36 (NOT
+inflated -- gate H=0.009 at baseline). Regressions (overshoot): cd8exh_gvax 3.00->3.75 (gate fires in gvax arm too,
+extra CD8->exhaustion, no nivo to relieve), treg_pct_gvax 1.40->2.65, cdc2_gvax 1.35->2.15.
+LOO-GATE (cluster-LOO, IN_SAMPLE=v29): cd8_function cluster gap +1.49 BUT decomposed: cd8_fc/cd8gzmb/checkpoint
+ALL generalize (gaps +0.06..+0.39, -0.19) = the fix is REAL not propped. The +1.49 is ENTIRELY the cd8cd137 targets
+(gvax +1.27, nivo +2.90, urelumab +6.99) = the SEPARATE CD137-agonist mechanism problem (urelumab tension), which is
+PROPPED -> confirms CD137 needs its own mechanism fix (the v29 cd8cd137_nivo 2.59->1.59 "win" is conditioning-propped,
+not real). cd8_abundance cluster gap +0.59 (coupled side-effect, moderate). VERDICT: KEEP -- cd8_fc fix verified.
+REMAINING for cd8_fc: cd8_fc_nivo 3.20 still >2sig + cd8exh_gvax overshoot 3.75. NEXT v30 = make the cap gate
+NIVO-AWARE: add the de-exhaustion signal (H_PD1_C1 0.51->0.001 ONLY under nivo) so the nivo arm gets MORE cap boost
+and gvax LESS -> finishes cd8_fc_nivo + removes the gvax-exhaustion overshoot. Then CD137 mechanism (cd8cd137 propped).
