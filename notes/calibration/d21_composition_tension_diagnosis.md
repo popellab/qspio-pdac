@@ -896,3 +896,20 @@ CONDITIONED targets (61, excl held-out urelumab lock): mean W 1.621 -> 1.437 (-0
   over-abundance, NOT TAM. NEXT STRUCTURAL TARGET = CAF/myCAF abundance (also drives collagen1 3.00 + the cd4_pct denominator).
 Remaining >=2sig (10): cd4_pct gvax 7.87 / nivo 6.84 (CAF denominator), cd8_fc 4.08 + cd8gzmb 3.09 (CD8 effector FUNCTION axis),
 collagen1 3.00 (myCAF), cd8exh 2.98/2.31, cd8_pct_nivo 2.57, cd8_density_declines 2.13, cd8_density 2.02.
+
+---
+v27 CAF/cd4_pct RE-SCOPE (2026-06-19, trace + target audit) — cd4_pct CONFIRMED IRREDUCIBLE; CAF not a lever:
+- CAF trace (baseline, v27 overlay): CAF:cancer = 1.17 (myCAF:cancer 0.90), BELOW the f_stroma_max cap 2.43 (cap NOT
+  binding) and f_stroma_max is submodel-anchored (Torphy/Ogawa). stromal_fraction W=0.56, mycaf/icaf/apcaf fractions
+  0.40/0.59/1.09 ALL FIT -> CAF abundance + subtype split match data. Lowering CAF would BREAK stromal_fraction. NOT a lever.
+- cd4_pct denominator audit: source (Li/Zheng 2022 Cancer Cell Fig S3H) measured CD4 as "% of all nucleated cells" =
+  SAME denominator as the model (nucleated_total). NOT a definition mismatch. (And the note says model should slightly
+  OVER-estimate since B cells absent from denom -> opposite of the 0.45x miss.)
+- So: stromal_fraction + CAF subtypes + cancer (tumor_fold) + absolute CD4 (cd4_helper 1.11) ALL FIT, yet cd4_pct 2x low.
+  => GENUINE multi-target/cellularity CONFLICT (can't fit all those AND a high CD4 fraction). IRREDUCIBLE by clean levers.
+  Confirmed 3 ways: not TAM (v27), not CAF (this trace), not denominator-definition (this audit). ACCEPT-THE-MISS /
+  needs-new-observable or a cellularity reconciliation; do NOT chase (would overfit or break a fit target).
+- REMAINING CLEAN LEVERS (re-scoped): (1) collagen1 3.0 = collagen OVER-SECRETION (cross-model audit flagged ~10x high;
+  k_col_sec / collagen reaction fibroblast_module_enhanced.m:649; independent of CAF count -> won't break stromal_fraction).
+  (2) CD8 effector-FUNCTION axis cd8_fc 4.08 + cd8gzmb 3.09 (check project_cd8fc_resolved_accept history first).
+  (3) residual CD8 abundance cd8exh 2.98/2.31, cd8_pct_nivo 2.57, cd8_density 2.02/2.13 (seed/cap balance).
