@@ -20,7 +20,12 @@ targets (overfit).
 | cd8_abundance | 9 | 2.08 | 2.48 | **+0.40** | cd8_pct_nivo (+2.0) |
 | ecm_caf | 7 | 1.16 | 1.57 | +0.40 | collagen1 (+2.0) |
 | cytokine | 6 | 1.06 | 1.39 | +0.33 | IL10 (+2.0) |
+| **cd8_function** | 8 | 1.96 | 2.06 | **+0.10** | (re-run with empty-scenario guard) |
 | tumor | 6 | 1.06 | 1.17 | **+0.11** | tumor_no_regression (+0.3) |
+
+(cd8_function — cd8_fc/cd8gzmb/cd8cd137 effector-function fold-changes — was added after
+the workflow guard; it generalizes essentially as well as tumor, so the CD8 *function* axis
+is predictive too, not just abundance.)
 
 Overall: in-sample 1.571 → held-out 2.535, mean gap **+0.96**. 34/54 targets gap ≤ 0.5.
 

@@ -133,7 +133,13 @@ def main():
 
     import re
     groups = groups_for_level(args.level, only)
+    # Seed `rows` with any existing groups we are NOT re-running, so incremental
+    # writes never clobber prior folds (the --only/--force re-run bug).
     rows = []
+    if out_csv.exists():
+        prior = pd.read_csv(out_csv)
+        rerun = {lbl for lbl, _, _ in groups}
+        rows = prior[~prior.group.isin(rerun)].to_dict("records")
     for label, drop_rx, mem_rx in groups:
         if label in done:
             print(f"[skip] {label} (already in {out_csv.name})")
