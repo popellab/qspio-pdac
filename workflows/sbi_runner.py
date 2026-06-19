@@ -2192,9 +2192,19 @@ def run_inference(cfg: RunConfig) -> dict:
             if isinstance(pp_result, tuple):
                 _, pp_table = pp_result
                 obs_names_scen = scenario_meta[scen_name]['observable_names']
-                pp_raw_per_scenario[scen_name] = np.column_stack([
-                    pp_table.column(f"ts:{name}").to_numpy() for name in obs_names_scen
-                ])
+                if obs_names_scen:
+                    pp_raw_per_scenario[scen_name] = np.column_stack([
+                        pp_table.column(f"ts:{name}").to_numpy() for name in obs_names_scen
+                    ])
+                else:
+                    # All of this scenario's observables were dropped from NPE
+                    # conditioning (e.g. leave-one-scenario-out via
+                    # --drop-observables "^<scen>/"). The scenario is still
+                    # simulated (its predictive parquet is written above for
+                    # held-out scoring), but it contributes no columns to the
+                    # joint PPC tensor. Use an empty (n_draws, 0) block so the
+                    # finite-mask / clean-slice below are no-ops for it.
+                    pp_raw_per_scenario[scen_name] = np.empty((pp_table.num_rows, 0))
             else:
                 pp_raw_per_scenario[scen_name] = pp_result
             print(f"    {scen_name}: {pp_raw_per_scenario[scen_name].shape}")
