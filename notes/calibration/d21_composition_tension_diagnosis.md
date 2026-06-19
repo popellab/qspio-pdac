@@ -913,3 +913,21 @@ v27 CAF/cd4_pct RE-SCOPE (2026-06-19, trace + target audit) — cd4_pct CONFIRME
   k_col_sec / collagen reaction fibroblast_module_enhanced.m:649; independent of CAF count -> won't break stromal_fraction).
   (2) CD8 effector-FUNCTION axis cd8_fc 4.08 + cd8gzmb 3.09 (check project_cd8fc_resolved_accept history first).
   (3) residual CD8 abundance cd8exh 2.98/2.31, cd8_pct_nivo 2.57, cd8_density 2.02/2.13 (seed/cap balance).
+
+---
+v27 CONVERGENCE ASSESSMENT (2026-06-19) — CLEAN STRUCTURAL LEVERS EXHAUSTED at mean 1.437 / #>=2sig 10.
+Each remaining >=2sig target classified (NONE is a clean hands-off structural lever):
+- cd4_pct 7.87/6.84 = IRREDUCIBLE cellularity/multi-target conflict (CAF+cancer+absolute-CD4 all fit, denom matches
+  Li/Zheng2022; can't also give a 2x-higher CD4 FRACTION). Accept-the-miss or needs-new-observable.
+- cd8_fc 4.08 + cd8gzmb 3.09 = CD8 effector-FUNCTION; already deep-dived (structural-outlier loop iters 3-6, 2026-06-08)
+  and given a structural fix (f_IL2_synaptic, commit 16b1239); residual ACCEPTED as near-miss. Re-treading not warranted.
+- collagen1 3.0 = secretion (k_col_myCAF_sec, Illsley) AND degradation (k_col_deg) both submodel-ANCHORED; the "10x
+  secretion" audit flag was REFUTED (max-vs-basal, 2026-06-03). Residual = data/target abundance tension, not a rate bug.
+- cd8exh 2.98/2.31 + cd8_pct_nivo 2.57 + cd8_density 2.02/2.13 = OVER-DISPERSION tails of the RESOLVED CD8 cluster
+  (all 12 CD8 obs in posterior 90% CI since 2026-05-18); spread reflects real Blessin Ki67 cold/hot heterogeneity (cv->INF),
+  not a defect. Narrowing = misrepresenting biology.
+=> Session arc: v20 2.145/22 -> v26 1.621/16 -> v27 1.437/10 via the immunosurveillance SEEDs + the macrophage two-lever fix.
+This is the principled WALL: every next move is an overfit-risk trade (tune CD8 seed/cap balance), an anchored no-op, or
+accept-the-miss. Per the model-form-uncertainty methodology (notes/calibration/model_form_uncertainty.md) DON'T add flexibility
+to chase these. DECISION GATE for the user: (a) accept v27 + move to writeup/PR; (b) invest in NEW OBSERVABLES to break the
+cd4_pct cellularity conflict; (c) knowingly accept overfit-risk to shave the CD8 over-dispersion residuals. Recommend (a)+(b).
