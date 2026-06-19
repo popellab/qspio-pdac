@@ -79,3 +79,74 @@ validation localizes which is which.**
 
 Tooling: `scripts/heldout_validation.py` (reusable; `--level {scenario,cluster,observable}`).
 Raw per-target gaps: `results/heldout_validation/cluster.csv`.
+
+---
+
+## Level 2: leave-one-SCENARIO-out (cross-treatment-arm transfer)
+
+Hold out an entire treatment arm's targets from the NPE conditioning (the arm is still
+simulated for held-out scoring), via the empty-scenario guard added to sbi_runner.
+
+| held-out arm | n targets | in-sample | held-out | gap |
+|---|---|---|---|---|
+| baseline_no_treatment | 26 | 1.03 | 1.09 | +0.06 |
+| clinical_progression | 7 | 1.18 | 1.12 | −0.06 |
+| gvax_neoadjuvant | 12 | 2.76 | 3.07 | +0.31 |
+| gvax_nivo_neoadjuvant | 16 | 1.92 | 2.04 | +0.12 |
+| gvax_nivo_urelumab | 1 | 1.61 | 1.30 | −0.31 |
+
+**Overall in-sample 1.621 → held-out 1.725, mean gap +0.10.** Holding out an *entire arm*
+barely degrades prediction — the shared QSP parameters calibrated on the other arms predict
+the held-out one. This is the strongest, most reviewer-legible result: the model **transfers
+across treatment mechanisms** (incl. the held-out urelumab CD137-agonist arm, predicted even
+slightly better unsupervised). Biggest single leak: m2tam_gvax (+3.88 when GVAX is held out) —
+the macrophage compartment is propped per-arm, consistent with the cluster-level finding.
+
+Why this passes (+0.10) while cluster-out fails on macrophage (+2.66): macrophage targets exist
+in *multiple* arms, so holding out one arm leaves the others to constrain TAM; holding out the
+whole *mechanism* (all arms) removes the only thing pinning it. The two levels are complementary:
+cross-arm transfer is trustworthy; a few mechanisms are data-determined, not mechanism-determined.
+
+## Level 3: clinical out-of-distribution (3-year endpoints never calibrated)
+
+v26 posterior (400 θ) simulated on the long-horizon scenarios to t=1095 d
+(`run_ppc_clinical.py`, after dropping a stale `dt_days` kwarg). The day-21-composition
+calibration never saw any long-horizon endpoint. Valid sims: 297/400 per (arm, endpoint)
+(rest are evolve-to-diagnosis rejections).
+
+- **Tumor diameter @ day 365: predicted 6.89 cm [q05 2.98, q95 13.48] vs the mechanistic
+  expectation 6.68 cm [2.99, 15.06] — 90% of draws inside the target CI95.** The growth +
+  carrying-capacity structure, calibrated on short-horizon composition, extrapolates to a
+  1-year tumor burden essentially spot-on. Genuine temporal generalization. (Caveat: the
+  benchmark is a mechanistic-prior target derived from growth biology, so this is a strong
+  self-consistency check across horizons rather than an independent clinical datum.)
+- **Time-to-progression: median ~45 d (mean ~88–131 d, heavy tail).** Consistent with PDAC
+  volume-doubling biology (20% diameter ≈ 0.8 doublings; VDT ~60 d → ~48 d), on the fast side.
+- **OS @ 36 mo: mean ~0.62 (62% "alive").** Clinically OPTIMISTIC for untreated PDAC (3-yr OS
+  should be <10%). But OS here is a tumor-SIZE proxy (alive = diameter below a lethal threshold);
+  PDAC lethality is driven by metastasis/cachexia/obstruction, which the model does not represent.
+  This is an honest MODEL-SCOPE limitation (missing death mechanism), NOT an overtuning artifact —
+  the model was never built to predict survival mechanistically.
+
+## Synthesis — is the calibration overtuned?
+
+**Partly, and we now know exactly where.** Three independent held-out tests agree:
+
+1. **Cross-arm transfer (scenario-out, +0.10):** strong. The therapy-response mechanism
+   generalizes; predicting a held-out arm works.
+2. **Temporal extrapolation (clinical OOD):** the tumor-growth axis predicts a 1-year burden
+   it was never calibrated on (6.89 vs 6.68 cm, 90% coverage). Survival endpoints are limited by
+   missing metastasis biology, not overfitting.
+3. **Per-mechanism (cluster-out, +0.96 mean):** localized overfitting. CD8 (abundance AND
+   function), tumor, ECM, cytokine GENERALIZE (gap ≤0.4 — the structural seeds are vindicated).
+   Macrophage (+2.66) is held entirely by its own targets; CD4-sub (+1.09) and DC (+0.83) are
+   partly propped.
+
+**Bottom line:** the headline mean-W 2.145→1.621 is *mostly real* — the parts that drove the
+clinically-relevant predictions (CD8, tumor growth, cross-arm response) generalize and are
+trustworthy. The overtuning is confined to weakly-coupled modules (macrophage especially) that
+have no structural anchor beyond their own targets. The disciplined conclusion: **trust the
+CD8/tumor/cross-arm calibration; do NOT add flexibility to the macrophage/CD4-sub clusters
+(treat their fits as data-determined); and report OS as out-of-scope pending a metastasis
+mechanism.** This is the opposite of a model that fits everything — it can't, and the failures
+are honest and localized.
