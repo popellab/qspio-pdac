@@ -971,3 +971,16 @@ implementation netted worse because the extra param's re-fit cost DC > the CD8 g
 CD8-cap <-> DC(cdc1/cdc2) coupling (more CD8 freedom shifted the priming/DC params). cd8_fc is now at the practical
 limit of the IL-2-cap line: cd8_fc_nivo 3.20 (v29) is the accepted residual unless (a) works. NEXT: CD137 mechanism
 (cd8cd137 propped, urelumab tension) + rho_Mac_max 1.5e6->2.5e6 (tam_density). BEST stays v29 (mean 1.396/#>=2sig 12).
+
+---
+CD137 MECHANISM = NOT A LEVER (2026-06-19, diagnosed, no build): the cd8cd137_pct targets (CD137+ within-TLA CD8
+fraction; tla_module.m CD8_TLA -> CD8_TLA_act gated by H_CD137_T=aCD137/(aCD137+CD137_50), f_act_base floor) are
+ALL FIT at v29 in-sample (gvax 0.66, nivo 1.59, urelumab 1.32, all <2sig). Target asymmetry is huge (gvax 0.015,
+nivo 0.006, urelumab 0.827 -- the agonist drives 82.7% CD137+). The LOO-propping is INHERENT not a defect: urelumab
+is the ONLY arm with the CD137 agonist, so it is the only data constraining k_CD137_act; held-out, nothing predicts
+an 82.7% activation only that drug produces. Single-arm-data limitation, conditioned-and-fit. NOTHING TO FIX.
+v29 CONVERGENCE STATE (mean 1.396, #>=2sig 12): no fresh clean structural lever remains. The 12 are: cd4_pct x2
+(irreducible cellularity), collagen1 (both rates anchored), th_exhausted + PDAC_IL10 (established conflict/accept),
+cd8exh_gvax + cd8_fc_nivo (cd8_fc IL-2-cap line at its limit, v30 reverted), treg_pct_gvax + cdc2_exceeds (v29
+cd8_fc-fix re-balance costs), treg_fraction_hiraoka + cd8_density_declines + treg_cd8_ratio (Treg/temporal mechanistic,
+likely the cd4-sub multi-target conflict). Session arc 2.145 -> 1.396. Near the practical wall again, at a better point.
