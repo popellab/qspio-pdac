@@ -879,3 +879,20 @@ Then refresh-cpp + parity + trace_at_posterior_overlay to verify m1tam->0.0053 /
 (--drop-observables gvax_nivo_urelumab per heldout_lock). OVERTURNS project_macrophage_abundance_arm
 ("not the split, dont re-chase k_M2_pol") — the split IS the dominant lever; it's the entry-split structure,
 not k_M2_pol per se. GM-CSF confirmed out-of-compartment (V_ID depot only) so NOT the missing arm.
+
+---
+v27 RESULT (2026-06-19, macrophage two-lever fix, 20k HPC, --drop-observables gvax_nivo_urelumab):
+CONDITIONED targets (61, excl held-out urelumab lock): mean W 1.621 -> 1.437 (-0.184), #>=2sig 16 -> 10. NEW BEST.
+- m2tam FIXED: gvax 4.94->0.66, nivo 2.30->0.61 (the headline 4.9sig outlier gone). M2/M1 11.5->~2.5 as the trace predicted.
+- COUPLED payoff (suppression/denominator shrink): cd8exh_gvax 4.44->2.98, cd8_density 3.05->2.02, cd8cd137_nivo 2.41->1.33,
+  icaf 1.35->0.59, treg_nivo 1.05->0.49, cdc2 improvements.
+- Minor regressions: tam_density 0.15->1.63 (cap slightly AGGRESSIVE -> total TAM now a touch LOW; rho_Mac_max 1.5e6->~2.5e6
+  would recover it + m1tam, m2tam 0.66 has headroom — deferred, <2sig), treg_fraction_baseline 0.57->1.23, cd8_pct_nivo 2.15->2.57.
+- Held-out urelumab cd8cd137 1.61->11.59: the LOCK working as designed (now a held-out PREDICTION, not a fit). The mean
+  including it is 1.601 (misleading); report the 61-conditioned mean 1.437. Earlier scenario-out had urelumab gap -0.31 at v26;
+  under v27 it does NOT generalize unsupervised -> worth noting but it's held-out info, not a regression.
+- cd4_pct did NOT improve (gvax 8.14->7.87, nivo 6.51->6.84): the ~3x TAM cut barely moved the denominator because it is
+  CAF/CANCER-dominated (72%), TAM is a small slice of the 28% immune. CONFIRMS cd4_pct's denominator problem is the myCAF/CAF
+  over-abundance, NOT TAM. NEXT STRUCTURAL TARGET = CAF/myCAF abundance (also drives collagen1 3.00 + the cd4_pct denominator).
+Remaining >=2sig (10): cd4_pct gvax 7.87 / nivo 6.84 (CAF denominator), cd8_fc 4.08 + cd8gzmb 3.09 (CD8 effector FUNCTION axis),
+collagen1 3.00 (myCAF), cd8exh 2.98/2.31, cd8_pct_nivo 2.57, cd8_density_declines 2.13, cd8_density 2.02.
