@@ -51,3 +51,26 @@ already below prior 0.05). gvax_nivo is n=7/bimodal/tight-CI whose feasible floo
 overlaps gvax. => Accept the 3.46σ knife-edge residual. Corrects commit 89aecd5's
 "fit in-sample" framing: gvax+urelumab ARE fit; gvax_nivo is the shared-floor
 concentration miss, NOT propping.
+
+---
+
+## DC pair (cdc2_exceeds + cdc1_density) — OPENED, aligned not zero-sum, 2026-06-19
+
+Two ≥2σ DC targets, **different compartments** (earlier zero-sum worry was wrong):
+- `cdc2_exceeds_cdc1_gvax` (3.11σ, mechanistic): V_LN mcDC2/mcDC1 ratio. Data 3.16
+  CI[1,10]. **Predictive median 18.9** (spread 2.0–261) — model OVER-shoots the
+  mature LN ratio ~6× AND with ~130× variance.
+- `cdc1_density_baseline` (2.39σ): V_T cDC1 density (cells/mm²). Data 7.82
+  CI[2.1,29.2]. **Predictive median 1.48** — model UNDER-shoots tumor cDC1 ~5×.
+
+**Both misses point the SAME way: cDC1 too low.** More LN cDC1 → more mcDC1 → ratio
+down toward 3.16; more tumor cDC1 → density up toward 7.82. NOT a zero-sum ordering
+constraint. Knobs: APC0_cDC1_LN free (post 2.6e5); APC0_cDC1_T submodel-anchored
+(k_Mac_rec). k_APC_mat_cDC1 2.9 > k_APC_mat_cDC2 1.5 (cDC1 matures faster already).
+GVAX routes matured APCs to mcDC2 (CLAUDE.md) → inflates the LN ratio under GVAX.
+
+OPEN QUESTIONS (next, trace-first): (1) is the 130× ratio variance a structural/
+conditioning issue (ratio of two small mature pools, GVAX-routing instability) =
+legit fix, or just wide priors? (2) does raising LN cDC1 via APC0_cDC1_LN move BOTH
+without prior-tuning, or is it observable-fitting like CD137's f_act_base? Trace LN
+mcDC1/mcDC2 dynamics in gvax arm before deciding build-vs-accept.
