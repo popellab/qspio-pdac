@@ -953,3 +953,21 @@ not real). cd8_abundance cluster gap +0.59 (coupled side-effect, moderate). VERD
 REMAINING for cd8_fc: cd8_fc_nivo 3.20 still >2sig + cd8exh_gvax overshoot 3.75. NEXT v30 = make the cap gate
 NIVO-AWARE: add the de-exhaustion signal (H_PD1_C1 0.51->0.001 ONLY under nivo) so the nivo arm gets MORE cap boost
 and gvax LESS -> finishes cd8_fc_nivo + removes the gvax-exhaustion overshoot. Then CD137 mechanism (cd8cd137 propped).
+
+---
+v30 NIVO-AWARE GATE = TRIED + REVERTED (2026-06-19, build a71134b -> revert db4280b; v29 stays BEST):
+Made the IL-2 CD8-cap boost scale by (f_IL2cap_basal + (1-f_IL2cap_basal)*(1-H_PD1_C1)) so the nivo arm
+(H_PD1_C1->0.001) gets full niche expansion, gvax (H_PD1_C1~0.51) only the floor. Trace-verified the de-coupling
+(nivo CD8 3.7e8 > gvax 3.09e8; equal at v29), parity 5/5. THE GOALS WERE ACHIEVED: cd8_fc_nivo 3.20->2.83,
+cd8exh_gvax 3.75->3.09 (overshoot recovered), no gvax re-break (cd8gzmb 1.89->1.76, cd8_pct 1.38->1.27), no leak
+(cd8_density 1.36->1.07). BUT NET WORSE: mean 1.396->1.430, #>=2sig 12->13 (mean diff within reseed noise ~0.06,
+but the count went UP and cd8_fc_nivo did NOT clear 2sig). The new f_IL2cap_basal param gave the SBI re-balance
+freedom that TRADED composition elsewhere: cdc1_density 1.37->2.39, cdc2_gvax 2.15->3.11, cdc2_density 0.59->1.28
+(real DC re-balance), th_exhausted 2.14->2.70. (cd8cd137_nivo 1.59->3.46 is the PROPPED CD137 target UN-propping,
+not a real loss -- its v29 1.59 was conditioning-fake per the LOO; held-out 4.49.) VERDICT: REVERT per protocol
+(not a net new best). The nivo-aware MECHANISM is sound (de-couples the arms, improves the whole CD8 axis) but the
+implementation netted worse because the extra param's re-fit cost DC > the CD8 gain. RETRY PATHS if revisited:
+(a) tighter f_IL2cap_basal prior (sigma 0.5->0.2, center near 0.5) to constrain the re-balance; (b) understand the
+CD8-cap <-> DC(cdc1/cdc2) coupling (more CD8 freedom shifted the priming/DC params). cd8_fc is now at the practical
+limit of the IL-2-cap line: cd8_fc_nivo 3.20 (v29) is the accepted residual unless (a) works. NEXT: CD137 mechanism
+(cd8cd137 propped, urelumab tension) + rho_Mac_max 1.5e6->2.5e6 (tam_density). BEST stays v29 (mean 1.396/#>=2sig 12).
