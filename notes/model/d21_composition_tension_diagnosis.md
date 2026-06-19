@@ -74,3 +74,34 @@ conditioning issue (ratio of two small mature pools, GVAX-routing instability) =
 legit fix, or just wide priors? (2) does raising LN cDC1 via APC0_cDC1_LN move BOTH
 without prior-tuning, or is it observable-fitting like CD137's f_act_base? Trace LN
 mcDC1/mcDC2 dynamics in gvax arm before deciding build-vs-accept.
+
+## DC pair — DIAGNOSED (accept), 2026-06-19
+
+Traced gvax + baseline LN/tumor DC at posterior overlay (figures/sbi_multi).
+
+**cdc2_exceeds_cdc1_gvax (3.11σ) — accept.** The observable is NOT an absolute
+ratio — it's a **fold-change ratio** [mcDC2(21)/mcDC2(0)]/[mcDC1(21)/mcDC1(0)]. It's
+a `mechanistic-prior` target (CI[1,10]) whose stated *robust* claim is the ORDERING
+(GVAX/GM-CSF expands cDC2 more than cDC1, ratio>1) — NOT the magnitude. The model
+SATISFIES the ordering (pred 18.9 > 1); it overshoots the soft 3.16 magnitude guess.
+Root: baseline (no-GVAX) LN has mcDC1≈5.6e3 vs mcDC2≈360 (15:1) because cDC2 matures
+2× slower (k_APC_mat_cDC2 1.5 < k_APC_mat_cDC1 2.9, the latter submodel-anchored).
+Tiny mcDC2(0) → GVAX flooding mcDC2 gives an explosive fold-change → ratio overshoots
+with ~130× variance (ill-conditioned ratio-of-fold-changes of small pools). Absolute
+LN mature ratio is 1.46 (well inside [1,10]). Closing the fold-ratio = raising baseline
+mcDC2 via k_APC_mat_cDC2 = tuning one mechanistic prior to satisfy another. The robust
+claim holds → ACCEPT (the magnitude/CI is a soft expectation; could be widened, user's
+call — not a unilateral observable redefinition).
+
+**cdc1_density_baseline (2.39σ) — accept.** Tumor cDC1 density too low (pred 1.48 vs
+7.82) but REACHABLE (V_T.cDC1 p95 5e6 → density ~7.8). The only knob is APC0_cDC1_T,
+which is a FIXED model constant (not in priors CSV, not SBI-varied) embedded in the
+k_Mac_rec macrophage submodel forward model. Raising it to fit is circular (fitting a
+homeostatic-density constant to its own density observable) AND risks destabilizing the
+macrophage cluster (guard). Not worth it for a 2.39σ marginal miss → ACCEPT.
+
+### Convergence note
+With CD137 + DC closed, ALL 12 remaining ≥2σ targets are now individually diagnosed as
+accept/anchored/conflicted/ill-conditioned (no clean structural lever, only prior-tuning
+would close them). v29 (mean W 1.396, #≥2σ 12) is the practical terminus of the
+hands-off structural loop. Session arc 2.145 → 1.396.
