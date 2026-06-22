@@ -295,6 +295,15 @@ class RunConfig:
         # fill at the legacy default (0.3) keeps the fixture usable until next regen.
         # Structurally inert — the parameter no longer exists in the model.
         "p_pex_renew": 0.3,
+        # alpha_Th_cap + CD8_50_Tcap retired 2026-06-22 (route-2 Th cap fix):
+        # the CD8-inflammation Hill on the Th carrying cap was dead (H_CD8~1 in
+        # 94% of draws) and only inflated the data-anchored rho_Th_max cap, so
+        # the Hill was retired and the cap is now rho_Th_max*V_T. Classifier was
+        # trained with both as features; fill at legacy defaults (alpha_Th_cap=5,
+        # CD8_50_Tcap=1e5) to keep the fixture usable until next regen.
+        # Structurally inert — neither parameter exists in the model anymore.
+        "alpha_Th_cap": 5.0,
+        "CD8_50_Tcap": 1e5,
     })
 
     # --- PRCC tiers ---
