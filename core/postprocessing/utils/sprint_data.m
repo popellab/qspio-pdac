@@ -91,7 +91,7 @@ for i = 1:n_PSA.(name)
     [~,temp37,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'syn_T_C1.PD1_PDL2');
     [~,temp38,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'H_PD1_C1');
 
-    [~,temp39,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_LN.IL2');
+    [~,temp39,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'IL2_niche');
     [~,temp40,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.IL10');
     [~,temp41,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.IL12');
     [~,temp42,~] = selectbyname(simDataPSA(index.(name)(i)).simData, 'V_T.IFNg');

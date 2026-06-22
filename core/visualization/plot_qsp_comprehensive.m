@@ -392,10 +392,10 @@ if ismember('immune', plot_selection)
     end
     clear legend_entries;
     
-    % IL-2 concentration
+    % IL-2 niche concentration (local QSS, replaces the bulk V_LN.IL2 species)
     subplot(2,4,6); hold on; box on;
     try
-        selected_data = select(simData, {'Type', 'species', 'Compartment', 'V_LN', 'Name', 'IL2'});
+        selected_data = select(simData, {'Type', 'parameter', 'Name', 'IL2_niche'});
         IL2 = selected_data.Data;
         semilogy(time_data, IL2, 'Color', [0.6, 0.2, 0.8], 'LineWidth', 2);
         xlabel(sprintf('Time (%s)', time_units));

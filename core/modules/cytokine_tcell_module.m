@@ -26,8 +26,11 @@
 function model = cytokine_tcell_module(model, params)
 
 %% Species
-IL2 = addspecies(model.Compartment(4), 'IL2', 1.9e-4, 'InitialAmountUnits', 'nanomolarity');
-    set(IL2, 'Notes', 'Concentration of IL2 in the lymph node compartment');
+% IL-2 is no longer a bulk dynamic species. It is represented as a LOCAL niche
+% concentration (IL2_niche) computed at quasi-steady-state from the priming-cluster
+% secretion/uptake/clearance balance — see the Rules section below. The old bulk
+% V_LN.IL2 pool was degradation-limited (~1e-7 nM), which starved both the
+% division-destiny IL-2 channel and left Treg IL-2 competition inert.
 IFNg = addspecies(model.Compartment(3), 'IFNg', 0, 'InitialAmountUnits', 'nanomolarity');
     set(IFNg, 'Notes', 'IFNg in the tumor compartment');
 % LN-local IFNg milieu (mechanism #9, m1-A23). The tumor-draining LN has its own
@@ -54,13 +57,6 @@ p.UserData.Source = params.k_IL2_cons.Notes;
 p = addparameter(model, 'IL2_50', params.IL2_50.Value, 'ValueUnits', params.IL2_50.Units, 'Notes', 'T cell activation half-maximal IL2 concentration ');
 p.UserData.Source = params.IL2_50.Notes;
     p.UserData.derivedFrom = params.IL2_50.derivedFrom;
-p = addparameter(model, 'IL2_50_Treg', params.IL2_50_Treg.Value, 'ValueUnits', params.IL2_50_Treg.Units, 'Notes', 'Treg activation half-maximal IL2 concentration ');
-p.UserData.Source = params.IL2_50_Treg.Notes;
-    p.UserData.derivedFrom = params.IL2_50_Treg.derivedFrom;
-p = addparameter(model, 'w_IL2_CD8', params.w_IL2_CD8.Value, 'ValueUnits', params.w_IL2_CD8.Units, 'Notes', 'IL-2 consumption weight for CD8 cells ');
-    p.UserData.derivedFrom = params.w_IL2_CD8.derivedFrom;
-p = addparameter(model, 'w_IL2_Treg', params.w_IL2_Treg.Value, 'ValueUnits', params.w_IL2_Treg.Units, 'Notes', 'IL-2 consumption weight for Treg cells ');
-    p.UserData.derivedFrom = params.w_IL2_Treg.derivedFrom;
 
 %% Parameters — Activation generations
 p = addparameter(model, 'N_div_base', params.N_div_base.Value, 'ValueUnits', params.N_div_base.Units, 'Notes', 'number of activated T cell generations by TCR signaling only');
@@ -75,14 +71,27 @@ p.UserData.Source = params.N_IL2_CD8.Notes;
 p = addparameter(model, 'N_IL2_CD4', params.N_IL2_CD4.Value, 'ValueUnits', params.N_IL2_CD4.Units, 'Notes', 'maximum number of activated T cell generations due to IL2 (CD4) ');
 p.UserData.Source = params.N_IL2_CD4.Notes;
     p.UserData.derivedFrom = params.N_IL2_CD4.derivedFrom;
-% Synaptic/niche-to-bulk IL-2 enhancement: the division-destiny EC50 (IL2_50) is a
-% sensed-concentration value (de Jong 1998), but V_LN.IL2 is a bulk well-mixed pool
-% ~1e2-1e4x below the local niche (Busse 2010, Oyler-Yaniv 2017). Multiplies V_LN.IL2
-% in the division-destiny Hills only (N_aT, N_aTh) — NOT the bulk-calibrated IL-2
-% consumption reactions below.
-p = addparameter(model, 'f_IL2_synaptic', params.f_IL2_synaptic.Value, 'ValueUnits', params.f_IL2_synaptic.Units, 'Notes', 'synaptic/niche-to-bulk IL-2 enhancement for division destiny ');
-p.UserData.Source = params.f_IL2_synaptic.Notes;
-    p.UserData.derivedFrom = params.f_IL2_synaptic.derivedFrom;
+% Local IL-2 niche params (quasi-steady-state supply/demand). IL2_niche is computed
+% from the priming-cluster balance: secretion (autocrine CD8 + paracrine CD4-helper)
+% over local uptake (priming CD8 + competing Tregs) + clearance. This REPLACES the
+% bulk V_LN.IL2 pool x f_IL2_synaptic enhancement. See the IL2_niche rule below.
+%   w_IL2_help    -- paracrine CD4-helper IL-2 weight vs CD8 autocrine (incl. the
+%                    higher per-cell CD4 secretion). Paracrine dominates primary CD8
+%                    expansion (Cell Reports 2022 PMID 35417701).
+%   kappa_IL2_Treg-- Treg IL-2 uptake weight in the niche demand (Tregs are CD25-high
+%                    and out-compete; local IL-2 restriction is the dominant Treg
+%                    suppression of CD8, J Immunol 2011 PMID 21849684).
+%   V_niche       -- aggregate priming-niche volume (<< V_LN). Shrinking the clearance
+%                    volume from V_LN to V_niche moves IL-2 out of the bulk
+%                    degradation-limited regime into the competition-limited regime
+%                    (this is the physical replacement for f_IL2_synaptic; Busse 2010
+%                    PMID 20133667, Oyler-Yaniv 2017 PMID 28389069).
+p = addparameter(model, 'w_IL2_help', params.w_IL2_help.Value, 'ValueUnits', params.w_IL2_help.Units, 'Notes', 'paracrine weight of CD4-helper IL-2 vs CD8 autocrine in the IL-2 niche supply');
+    p.UserData.derivedFrom = params.w_IL2_help.derivedFrom;
+p = addparameter(model, 'kappa_IL2_Treg', params.kappa_IL2_Treg.Value, 'ValueUnits', params.kappa_IL2_Treg.Units, 'Notes', 'Treg IL-2 uptake weight in the niche demand (local IL-2 restriction)');
+    p.UserData.derivedFrom = params.kappa_IL2_Treg.derivedFrom;
+p = addparameter(model, 'V_niche', params.V_niche.Value, 'ValueUnits', params.V_niche.Units, 'Notes', 'aggregate priming-niche volume for the local IL-2 QSS (<< V_LN)');
+    p.UserData.derivedFrom = params.V_niche.derivedFrom;
 % CD137 / 4-1BB agonist (urelumab): division-destiny costim RETIRED. The
 % N_div_CD137*H_CD137 term and CD137_50 moved to tla_module.m — urelumab's
 % effect is now a TLA-local CD8 activation-state conversion, not LN division
@@ -140,16 +149,47 @@ p = addparameter(model, 'f_active_TGFb', params.f_active_TGFb.Value, 'ValueUnits
 p.UserData.Source = params.f_active_TGFb.Notes;
     p.UserData.derivedFrom = params.f_active_TGFb.derivedFrom;
 
+%% Rules — Local IL-2 niche (quasi-steady-state)
+% IL-2 is fast (free t1/2 ~minutes; receptor uptake by CD25-high cells faster
+% still) relative to the ~day division-programming window and the cell-population
+% timescale it feeds, so it is slaved to the (slow) cell counts at QSS — carried
+% as an algebraic niche concentration rather than a stiff dynamic species.
+%
+% Priming-cluster balance: secretion = local uptake + clearance, with uptake
+% LINEARIZED via the receptor Km (valid while IL2_niche <~ IL2_50; upgrade to full
+% Michaelis-Menten if the niche runs hot). At low occupancy the per-cell uptake is
+% (Vmax/Km)*C = (k_IL2_cons/IL2_50)*IL2_niche, so:
+%     k_IL2_sec*(w_IL2_help*aTh + aCD8)
+%        =  (k_IL2_cons/IL2_50)*(aCD8 + kappa_IL2_Treg*Treg)*IL2_niche
+%           + k_IL2_deg*V_niche*IL2_niche
+% =>  IL2_niche = k_IL2_sec*supply / ( (k_IL2_cons/IL2_50)*demand + k_IL2_deg*V_niche ).
+% Both denominator terms are now volume/time (uptake: nmol/cell/hr / nM * cell =
+% L/hr; clearance: 1/min * mL), so IL2_niche resolves to a concentration. Supply =
+% autocrine CD8 + paracrine CD4-helper IL-2 (paracrine dominates primary CD8
+% expansion, Cell Reports 2022 PMID 35417701); demand = priming CD8 + Tregs
+% competing for it (local IL-2 restriction is the dominant Treg suppression of CD8,
+% J Immunol 2011 PMID 21849684). The V_niche clearance volume (<< V_LN) is the
+% physical replacement for the old f_IL2_synaptic*V_LN.IL2 bulk-niche estimate. When
+% V_niche is small enough that uptake dominates clearance, V_niche drops out and
+% IL2_niche -> (k_IL2_sec/k_IL2_cons)*IL2_50*(supply/demand) -- the anchored
+% competition-ratio limit (Treg competition fully active).
+p = addparameter(model, 'IL2_supply', 1, 'ValueUnits', 'cell', 'ConstantValue', false, 'Notes', 'IL-2 niche supply: autocrine CD8 + paracrine CD4-helper (weighted cell count)');
+addrule(model, 'IL2_supply = w_IL2_help*V_LN.aTh + V_LN.aCD8', 'repeatedAssignment');
+p = addparameter(model, 'IL2_demand', 1, 'ValueUnits', 'cell', 'ConstantValue', false, 'Notes', 'IL-2 niche demand: priming CD8 + competing Tregs (weighted cell count)');
+addrule(model, 'IL2_demand = V_LN.aCD8 + kappa_IL2_Treg*V_LN.Treg', 'repeatedAssignment');
+p = addparameter(model, 'IL2_niche', 1, 'ValueUnits', 'nanomolarity', 'ConstantValue', false, 'Notes', 'Local priming-niche IL-2 concentration at QSS (drives division destiny + H_IL2_cap)');
+addrule(model, 'IL2_niche = k_IL2_sec*IL2_supply/(k_IL2_cons*IL2_demand/IL2_50 + k_IL2_deg*V_niche)', 'repeatedAssignment');
+
 %% Rules — Activation generations
 % Division destiny integrates additive costim signals (Marchingo 2014): TCR
-% baseline + CD28 + IL-2. The 4-1BB/urelumab term (formerly +N_div_CD137*H_CD137)
-% was RETIRED — urelumab now acts as a TLA-local CD8 activation-state conversion
-% in tla_module.m, not on LN division destiny.
+% baseline + CD28 + IL-2. The IL-2 contribution is a Hill of the local niche
+% concentration IL2_niche against the sensed-concentration EC50 IL2_50 (de Jong
+% 1998). The 4-1BB/urelumab term was RETIRED (TLA-local, tla_module).
 p = addparameter(model, 'N_aT', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated CD8+ T Cell Generations (see Rules)');
-addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*f_IL2_synaptic*V_LN.IL2/(IL2_50+f_IL2_synaptic*V_LN.IL2)', 'repeatedAssignment');
+addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD8*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
 
 p = addparameter(model, 'N_aTh', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated T Helper Cell Generations (see Rules)');
-addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*f_IL2_synaptic*V_LN.IL2/(IL2_50+f_IL2_synaptic*V_LN.IL2)', 'repeatedAssignment');
+addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
 
 %% Rules — TGFb Hill functions
 % Context-specific TGFb Hills (mid-tier #13). M1->M2 polarization inlines its
@@ -174,14 +214,8 @@ addrule(model, 'H_TGFb_Th_exh = V_T.TGFb/(V_T.TGFb+TGFb_50_Th_exh)', 'repeatedAs
 %  clone-level species counts directly — no diversity scaling.
 %  ========================================================================
 
-% IL2 secretion by activated CD8 T cells (tumor-antigen-specific clone)
-reaction = addreaction(model, 'null -> V_LN.IL2');
-    set(reaction, 'ReactionRate', 'k_IL2_sec*V_LN.aCD8');
-    set(reaction, 'Notes', 'IL2 secretion from activated CD8 T cells (clone-specific, TCR-triggered)');
-% IL2 secretion by activated Th cells (tumor-antigen-specific clone)
-reaction = addreaction(model, 'null -> V_LN.IL2');
-    set(reaction, 'ReactionRate', 'k_IL2_sec*V_LN.aTh');
-    set(reaction, 'Notes', 'IL2 secretion from activated Th cells (clone-specific, TCR-triggered)');
+% IL-2 secretion is no longer a reaction into a bulk pool — it is folded into the
+% IL2_niche QSS (k_IL2_sec*IL2_supply in the niche rule above).
 % IFNg secretion by CD8 T cells in tumor (tumor-reactive effectors)
 reaction = addreaction(model, 'null -> V_T.IFNg');
     set(reaction, 'ReactionRate', 'k_IFNg_Tsec*V_T.CD8');
@@ -211,18 +245,8 @@ reaction = addreaction(model, 'null -> V_LN.IFNg');
 %  rescaling to maintain behavioral equivalence.
 %  ========================================================================
 
-% IL2 degradation (concentration-dependent, no cell counts)
-reaction = addreaction(model, 'V_LN.IL2 -> null');
-    set(reaction, 'ReactionRate', 'k_IL2_deg*V_LN.IL2*V_LN');
-    set(reaction, 'Notes', 'IL2 degradation');
-% IL2 consumption by CD8 T cells
-reaction = addreaction(model, 'V_LN.IL2 -> null');
-    set(reaction, 'ReactionRate', 'w_IL2_CD8*k_IL2_cons*V_LN.CD8*V_LN.IL2/(IL2_50+V_LN.IL2)');
-    set(reaction, 'Notes', 'IL2 consumption by CD8 T cells');
-% IL2 consumption by Tregs
-reaction = addreaction(model, 'V_LN.IL2 -> null');
-    set(reaction, 'ReactionRate', 'w_IL2_Treg*k_IL2_cons*V_LN.Treg*V_LN.IL2/(IL2_50_Treg+V_LN.IL2)');
-    set(reaction, 'Notes', 'IL2 consumption by Tregs');
+% IL-2 degradation and consumption are folded into the IL2_niche QSS denominator
+% (k_IL2_deg*V_niche clearance + k_IL2_cons*IL2_demand uptake in the niche rule above).
 % IFNg degradation (concentration-dependent, no cell counts)
 reaction = addreaction(model, 'V_T.IFNg -> null');
     set(reaction, 'ReactionRate', 'k_IFNg_deg*V_T.IFNg');

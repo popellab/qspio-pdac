@@ -544,10 +544,8 @@ params.k_IL2_sec.Notes = '(Han 2012, PMID: 22160692; Thurley 2015, PMID: 2592370
 params.IL2_50.Value = 0.32;
 params.IL2_50.Units = 'nanomolarity';
 params.IL2_50.Notes = '(Marchingo 2014, PMID: 25430770)';
-% IL2 Concentration for Half-Maximal Treg Proliferation
-params.IL2_50_Treg.Value = 0.01; % 0.0032
-params.IL2_50_Treg.Units = 'nanomolarity';
-params.IL2_50_Treg.Notes = '(Wang and Smith 1987, PMID: 3116143)';
+% (IL2_50_Treg retired: bulk IL-2 consumption removed in the IL2_niche QSS
+% reformulation; Treg IL-2 competition is now carried by kappa_IL2_Treg.)
 % Baseline Number of Activated T Cell Generations
 params.N_div_base.Value = 2;
 params.N_div_base.Units = 'dimensionless';
@@ -661,24 +659,41 @@ params.k_TLA_egress.Units = '1/day';
 params.k_TLA_egress.Notes = 'Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the bulk tumor (the 2-4% CD137+ vicinity outside TLA, Fig 5d). ESTIMATED; pinned by the vicinity target. Used in tla_module.';
 params.k_TLA_egress.derivedFrom = {'estimated'};
 % ---------------------------------------------------------------------------
-% Synaptic-to-bulk IL-2 enhancement for the division-destiny Hill.
-% IL-2 acts over only tens of micrometres and self-assembles into sharp local
-% niches whose concentration far exceeds the lymph-node bulk average (avid CD25
-% consumption; Oyler-Yaniv 2017 PMID 28389069, Busse 2010 PMID 20133667). The
-% division-destiny EC50 (IL2_50, de Jong 1998 PMID 9607589) was measured against
-% the concentration a cell actually SENSES (Busse: 0.1-1 nM near secreting cells,
-% which brackets IL2_50), but the model stores a well-mixed bulk V_LN.IL2 ~1e2-1e4x
-% lower. Applying a sensed-concentration EC50 to a bulk-average species leaves the
-% N_IL2 division channel dead (H_IL2 ~ 1e-4). f_IL2_synaptic = (local sensed)/(bulk)
-% restores the niche concentration for the convex division-destiny readout only;
-% it does NOT touch the mass-balance IL-2 consumption (which is correctly bulk).
-% Range from Busse local/supernatant ratio (>=~1e2) to (0.1-1 nM)/(bulk ~5e-5 nM)
-% ~ 1e3-2e4. Applied identically to N_aT (CD8) and N_aTh (CD4): one IL-2 field,
-% one spatial structure; cell-type difference is carried by N_IL2_CD8 vs N_IL2_CD4.
-params.f_IL2_synaptic.Value = 3000;
-params.f_IL2_synaptic.Units = 'dimensionless';
-params.f_IL2_synaptic.Notes = 'Synaptic/niche-to-bulk IL-2 enhancement for division destiny (spatial-averaging correction). Busse 2010 PMID 20133667 (local 0.1-1 nM vs pM supernatant), Oyler-Yaniv 2017 PMID 28389069 (tens-of-um IL-2 niches), de Jong 1998 PMID 9607589 (sensed-concentration EC50).';
-params.f_IL2_synaptic.derivedFrom = {'Busse 2010 PMID: 20133667', 'Oyler-Yaniv 2017 PMID: 28389069', 'de Jong 1998 PMID: 9607589'};
+% Local IL-2 niche params (quasi-steady-state supply/demand reformulation).
+% IL-2 is no longer a bulk dynamic species. The bulk V_LN.IL2 pool was
+% degradation-limited (~1e-7 nM, ~1e2-1e4x below the local niche), which left the
+% division-destiny IL-2 channel dead (H_IL2 ~ 1e-4) and Treg IL-2 competition
+% inert. IL-2 is now an algebraic niche concentration at QSS (it equilibrates in
+% minutes vs the ~day division-programming window):
+%   IL2_niche = k_IL2_sec*(w_IL2_help*aTh + aCD8)
+%               / ( k_IL2_cons*(aCD8 + kappa_IL2_Treg*Treg) + k_IL2_deg*V_niche )
+% then N_aT += N_IL2_CD8 * IL2_niche/(IL2_50 + IL2_niche). Supply = autocrine CD8
+% + paracrine CD4-helper IL-2 (paracrine dominant for primary expansion, Cell
+% Reports 2022); demand = priming CD8 + competing Tregs (local IL-2 restriction =
+% dominant Treg suppression, J Immunol 2011); clearance volume V_niche << V_LN is
+% the physical replacement for the old f_IL2_synaptic enhancement. This keeps the
+% k_IL2_sec / k_IL2_cons / k_IL2_deg / IL2_50 submodel anchors all live.
+params.w_IL2_help.Value = 5;
+params.w_IL2_help.Units = 'dimensionless';
+params.w_IL2_help.Notes = 'Paracrine CD4-helper IL-2 weight vs CD8 autocrine in the niche supply (paracrine dominates primary CD8 expansion + higher per-cell CD4 secretion, Cell Reports 2022 PMID 35417701); estimated.';
+params.w_IL2_help.derivedFrom = {};
+params.kappa_IL2_Treg.Value = 1;
+params.kappa_IL2_Treg.Units = 'dimensionless';
+params.kappa_IL2_Treg.Notes = 'Treg IL-2 uptake weight in the niche demand (Tregs are CD25-high and out-compete; local IL-2 restriction is the dominant Treg suppression of CD8, J Immunol 2011 PMID 21849684); estimated.';
+params.kappa_IL2_Treg.derivedFrom = {};
+% V_niche: aggregate priming-niche clearance volume. Seeded at ~1e-6 mL (= V_LN/~1e6).
+% Back-calc through the dimensionally-correct QSS: with the receptor-Km uptake
+% coefficient (k_IL2_cons/IL2_50), V_niche must be <~3e-6 mL for local uptake to
+% dominate degradation -- otherwise the niche is degradation-limited and dead
+% (~1e-3 nM, the old bulk-pool failure mode). 1e-6 mL puts the niche in the
+% uptake/competition-dominated regime (~0.1-0.2 nM, Treg competition active) and
+% recovers the ~5e5 niche-to-bulk enhancement flagged in the doc. Physically ~tens
+% of priming clusters' aggregate volume (a (30um)^3 cluster ~ 2.7e-8 mL). SBI fits
+% it over a wide prior; in the uptake limit V_niche partly drops out of IL2_niche.
+params.V_niche.Value = 1e-6;
+params.V_niche.Units = 'milliliter';
+params.V_niche.Notes = 'Aggregate priming-niche volume for the local IL-2 QSS (<< V_LN). Seeded ~1e-6 mL = V_LN/~1e6 (uptake-dominated niche regime; physical replacement for f_IL2_synaptic; Busse 2010 PMID 20133667, Oyler-Yaniv 2017 PMID 28389069); estimated.';
+params.V_niche.derivedFrom = {};
 
 %% Naive T Cell Parameters
 % Naive CD8+ T Cell Density in Blood
@@ -2973,13 +2988,9 @@ params.f_nTreg.Units = 'dimensionless';
 params.f_nTreg.Notes = 'Fraction of Tregs that are naturally-occurring (antigen-independent) vs induced (antigen-dependent)';
 
 
-% IL2 Consumption Weighting Factors
-params.w_IL2_CD8.Value = 1.0;
-params.w_IL2_CD8.Units = 'dimensionless';
-params.w_IL2_CD8.Notes = 'IL-2 consumption weight for CD8 cells (CD8 << Treg)';
-params.w_IL2_Treg.Value = 1.0;
-params.w_IL2_Treg.Units = 'dimensionless';
-params.w_IL2_Treg.Notes = 'IL-2 consumption weight for Treg cells (Treg dominant)';
+% (w_IL2_CD8 / w_IL2_Treg retired: the bulk IL-2 consumption reactions they
+% weighted were removed in the IL2_niche QSS reformulation. The CD8-vs-Treg uptake
+% asymmetry is now carried by kappa_IL2_Treg in the niche demand term.)
 
 %% GVAX Parameters
 params.k_GVAX_clearance.Value = 0.1;

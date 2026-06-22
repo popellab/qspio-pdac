@@ -44,6 +44,12 @@ RETIRED_ALLOWLIST: set[str] = {
     # stage-2 run is re-promoted against the post-retirement training.
     "alpha_Th_cap",
     "CD8_50_Tcap",
+    # IL2_niche QSS reformulation (2026-06-22): bulk V_LN.IL2 pool removed; IL-2
+    # is now a local QSS niche concentration. The bulk-consumption Treg EC50 and
+    # the bulk->niche enhancement factor were orphaned (replaced by kappa_IL2_Treg
+    # and V_niche). Drop these once stage-2 is re-promoted against the new training.
+    "IL2_50_Treg",
+    "f_IL2_synaptic",
 }
 
 

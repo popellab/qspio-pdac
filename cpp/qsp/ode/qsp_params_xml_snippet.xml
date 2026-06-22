@@ -107,7 +107,6 @@
       <V_LN_aCD137>0.0</V_LN_aCD137>
       <V_LN_aTh>0.0</V_LN_aTh>
       <V_LN_Th>0.0</V_LN_Th>
-      <V_LN_IL2>0.00019</V_LN_IL2>
       <V_LN_IFNg>0.0</V_LN_IFNg>
       <V_e_P0>1e-18</V_e_P0>
       <V_e_p0>1e-18</V_e_p0>
@@ -468,14 +467,13 @@
       <k_IL2_sec>1e-11</k_IL2_sec>
       <k_IL2_cons>5e-11</k_IL2_cons>
       <IL2_50>0.32</IL2_50>
-      <IL2_50_Treg>0.01</IL2_50_Treg>
-      <w_IL2_CD8>1.0</w_IL2_CD8>
-      <w_IL2_Treg>1.0</w_IL2_Treg>
       <N_div_base>2.0</N_div_base>
       <N_div_costim>3.0</N_div_costim>
       <N_IL2_CD8>11.0</N_IL2_CD8>
       <N_IL2_CD4>8.5</N_IL2_CD4>
-      <f_IL2_synaptic>3000.0</f_IL2_synaptic>
+      <w_IL2_help>5.0</w_IL2_help>
+      <kappa_IL2_Treg>1.0</kappa_IL2_Treg>
+      <V_niche>1e-06</V_niche>
       <k_IFNg_Tsec>2e-13</k_IFNg_Tsec>
       <k_IFNg_Thsec>40.1476057133333</k_IFNg_Thsec>
       <k_IFNg_deg>7.68</k_IFNg_deg>
@@ -489,6 +487,9 @@
       <TGFb_50_Teff>0.14</TGFb_50_Teff>
       <TGFb_50_Th_exh>0.14</TGFb_50_Th_exh>
       <f_active_TGFb>0.1</f_active_TGFb>
+      <IL2_supply>1.0</IL2_supply>
+      <IL2_demand>1.0</IL2_demand>
+      <IL2_niche>1.0</IL2_niche>
       <N_aT>1.0</N_aT>
       <N_aTh>1.0</N_aTh>
       <H_TGFb_Th2Treg>1.0</H_TGFb_Th2Treg>

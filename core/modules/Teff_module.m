@@ -62,19 +62,19 @@ p.UserData.Source = params.rho_CD8_max.Notes;
     p.UserData.derivedFrom = params.rho_CD8_max.derivedFrom;
 % IL-2-niche-responsive boost to the CD8 effector carrying capacity (cd8_fc fix).
 % The cap rho_CD8_max is scaled by (1 + alpha_IL2_cap*H_IL2_cap) in the V_T CD8
-% proliferation reaction; H_IL2_cap is a cooperative (n=2) Hill of the synaptic IL-2
-% niche f_IL2_synaptic*V_LN.IL2 (the same niche concentration f_IL2_synaptic applies to
-% division destiny in cytokine_tcell_module). V_LN.IL2 is ~8x higher under GVAX (equal
-% across gvax / gvax+nivo) and near-zero at the untreated baseline; n=2 sharpens that
-% asymmetry so the treated cap lifts ~2x with <5% baseline leak (toy_cd8fc_il2gate.py).
+% proliferation reaction; H_IL2_cap is a cooperative (n=2) Hill of the local IL-2
+% niche concentration IL2_niche (the same QSS niche that drives division destiny in
+% cytokine_tcell_module). IL2_niche is higher under GVAX (more activated CD4 help)
+% and near-baseline untreated; n=2 sharpens that asymmetry so the treated cap lifts
+% ~2x with <5% baseline leak (toy_cd8fc_il2gate.py).
 alpha_IL2_cap = addparameter(model,'alpha_IL2_cap',params.alpha_IL2_cap.Value,'ValueUnits',params.alpha_IL2_cap.Units, 'Notes', 'Max fractional IL-2-niche expansion of the CD8 effector carrying capacity ');
 alpha_IL2_cap.UserData.Source = params.alpha_IL2_cap.Notes;
     alpha_IL2_cap.UserData.derivedFrom = params.alpha_IL2_cap.derivedFrom;
-IL2_cap_50 = addparameter(model,'IL2_cap_50',params.IL2_cap_50.Value,'ValueUnits',params.IL2_cap_50.Units, 'Notes', 'Synaptic IL-2 niche EC50 for the CD8 carrying-capacity boost ');
+IL2_cap_50 = addparameter(model,'IL2_cap_50',params.IL2_cap_50.Value,'ValueUnits',params.IL2_cap_50.Units, 'Notes', 'Local IL-2 niche EC50 for the CD8 carrying-capacity boost ');
 IL2_cap_50.UserData.Source = params.IL2_cap_50.Notes;
     IL2_cap_50.UserData.derivedFrom = params.IL2_cap_50.derivedFrom;
-H_IL2_cap = addparameter(model,'H_IL2_cap',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Cooperative (n=2) Hill of the synaptic IL-2 niche gating the CD8 carrying-capacity boost ');
-addrule(model,'H_IL2_cap = (f_IL2_synaptic*V_LN.IL2/IL2_cap_50)^2 / ((f_IL2_synaptic*V_LN.IL2/IL2_cap_50)^2 + 1)','repeatedAssignment');
+H_IL2_cap = addparameter(model,'H_IL2_cap',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Cooperative (n=2) Hill of the local IL-2 niche gating the CD8 carrying-capacity boost ');
+addrule(model,'H_IL2_cap = (IL2_niche/IL2_cap_50)^2 / ((IL2_niche/IL2_cap_50)^2 + 1)','repeatedAssignment');
 % Mechanistic T cell activation parameters
 p = addparameter(model,'k_T_activation_per_APC',params.k_T_activation_per_APC.Value,'ValueUnits',params.k_T_activation_per_APC.Units, 'Notes', 'Rate of naive T cell activation per mature APC');
 p.UserData.Source = params.k_T_activation_per_APC.Notes;
@@ -296,7 +296,7 @@ reaction = addreaction(model,'V_LN.CD8 -> null');
 % route drains V_T.CD8 — that, not H_P1, is the correct healthy-state attractor.
 reaction = addreaction(model,'null -> V_T.CD8');
     set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*(1 + alpha_IL2_cap*H_IL2_cap)*V_T + cell))');
-    set(reaction,'Notes','Tumor-local CD8 proliferation (logistic; Blessin-anchored k_pro). Effector carrying capacity is IL-2-niche-responsive: rho_CD8_max*(1+alpha_IL2_cap*H_IL2_cap), where H_IL2_cap is a cooperative (n=2) Hill of the f_IL2_synaptic*V_LN.IL2 niche. Baseline V_LN.IL2 is ~8x below treated (the only signal asymmetric AND equal across gvax/gvax+nivo), so the cap lifts ~2x under treatment without inflating the untreated baseline (cd8_density). This opens the in-tumor headroom for the f_IL2_synaptic division-destiny boost, which was otherwise clipped by a fixed cap -- the cd8_fc fold miss. Same IL-2 niche drives both more divisions and a bigger niche.');
+    set(reaction,'Notes','Tumor-local CD8 proliferation (logistic; Blessin-anchored k_pro). Effector carrying capacity is IL-2-niche-responsive: rho_CD8_max*(1+alpha_IL2_cap*H_IL2_cap), where H_IL2_cap is a cooperative (n=2) Hill of the local IL2_niche QSS concentration. IL2_niche is higher under treatment (more activated CD4 help in the priming niche) and near-baseline untreated, so the cap lifts ~2x under treatment without inflating the untreated baseline (cd8_density). This opens the in-tumor headroom for the IL2_niche division-destiny boost, which was otherwise clipped by a fixed cap -- the cd8_fc fold miss. Same IL-2 niche drives both more divisions and a bigger cap.');
 % Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector FLOOR).
 % Rationale (2026-06-18, v24): the in-tumor effector+Tpex block is a proportional
 % cascade (every birth/death/exhaustion term scales with its own pool), so V_T.CD8=0

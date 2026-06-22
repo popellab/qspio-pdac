@@ -323,10 +323,6 @@
     "units": "cell",
     "description": "Number of Th cells in the lymph node compartment"
   },
-  "V_LN.IL2": {
-    "units": "nanomolarity",
-    "description": "Concentration of IL2 in the lymph node compartment"
-  },
   "V_LN.IFNg": {
     "units": "nanomolarity",
     "description": "IFNg in the lymph node compartment (local priming milieu)"
@@ -977,11 +973,11 @@
   },
   "IL2_cap_50": {
     "units": "nanomolarity",
-    "description": "Synaptic IL-2 niche EC50 for the CD8 carrying-capacity boost "
+    "description": "Local IL-2 niche EC50 for the CD8 carrying-capacity boost "
   },
   "H_IL2_cap": {
     "units": "dimensionless",
-    "description": "Cooperative (n=2) Hill of the synaptic IL-2 niche gating the CD8 carrying-capacity boost "
+    "description": "Cooperative (n=2) Hill of the local IL-2 niche gating the CD8 carrying-capacity boost "
   },
   "k_T_activation_per_APC": {
     "units": "1/(day*cell)",
@@ -1755,18 +1751,6 @@
     "units": "nanomolarity",
     "description": "T cell activation half-maximal IL2 concentration "
   },
-  "IL2_50_Treg": {
-    "units": "nanomolarity",
-    "description": "Treg activation half-maximal IL2 concentration "
-  },
-  "w_IL2_CD8": {
-    "units": "dimensionless",
-    "description": "IL-2 consumption weight for CD8 cells "
-  },
-  "w_IL2_Treg": {
-    "units": "dimensionless",
-    "description": "IL-2 consumption weight for Treg cells "
-  },
   "N_div_base": {
     "units": "dimensionless",
     "description": "number of activated T cell generations by TCR signaling only"
@@ -1783,9 +1767,17 @@
     "units": "dimensionless",
     "description": "maximum number of activated T cell generations due to IL2 (CD4) "
   },
-  "f_IL2_synaptic": {
+  "w_IL2_help": {
     "units": "dimensionless",
-    "description": "synaptic/niche-to-bulk IL-2 enhancement for division destiny "
+    "description": "paracrine weight of CD4-helper IL-2 vs CD8 autocrine in the IL-2 niche supply"
+  },
+  "kappa_IL2_Treg": {
+    "units": "dimensionless",
+    "description": "Treg IL-2 uptake weight in the niche demand (local IL-2 restriction)"
+  },
+  "V_niche": {
+    "units": "milliliter",
+    "description": "aggregate priming-niche volume for the local IL-2 QSS (<< V_LN)"
   },
   "k_IFNg_Tsec": {
     "units": "nanomole/cell/day",
@@ -1838,6 +1830,18 @@
   "f_active_TGFb": {
     "units": "dimensionless",
     "description": "Bioactive fraction of secreted TGFb"
+  },
+  "IL2_supply": {
+    "units": "cell",
+    "description": "IL-2 niche supply: autocrine CD8 + paracrine CD4-helper (weighted cell count)"
+  },
+  "IL2_demand": {
+    "units": "cell",
+    "description": "IL-2 niche demand: priming CD8 + competing Tregs (weighted cell count)"
+  },
+  "IL2_niche": {
+    "units": "nanomolarity",
+    "description": "Local priming-niche IL-2 concentration at QSS (drives division destiny + H_IL2_cap)"
   },
   "N_aT": {
     "units": "dimensionless",

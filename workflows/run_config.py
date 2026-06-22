@@ -304,6 +304,18 @@ class RunConfig:
         # Structurally inert — neither parameter exists in the model anymore.
         "alpha_Th_cap": 5.0,
         "CD8_50_Tcap": 1e5,
+        # f_IL2_synaptic + IL2_50_Treg retired 2026-06-22 (IL2_niche QSS
+        # reformulation): the bulk V_LN.IL2 pool was removed and IL-2 is now a
+        # local QSS niche concentration. The bulk->niche enhancement factor and
+        # the bulk-consumption Treg EC50 were orphaned (replaced by V_niche and
+        # kappa_IL2_Treg). Classifier was trained with both as features; fill at
+        # legacy defaults (f_IL2_synaptic=3000, IL2_50_Treg=0.01) to keep the
+        # fixture usable until next regen. Structurally inert — neither parameter
+        # exists in the model anymore. (The new niche params w_IL2_help,
+        # kappa_IL2_Treg, V_niche are outside the classifier's feature_order and
+        # are simply ignored until retraining.)
+        "f_IL2_synaptic": 3000.0,
+        "IL2_50_Treg": 0.01,
     })
 
     # --- PRCC tiers ---
