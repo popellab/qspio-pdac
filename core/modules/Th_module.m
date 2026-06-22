@@ -228,22 +228,14 @@ k_Th_seed = addparameter(model,'k_Th_seed',params.k_Th_seed.Value,...
 k_Th_seed.UserData.Source = params.k_Th_seed.Notes;
     k_Th_seed.UserData.derivedFrom = params.k_Th_seed.derivedFrom;
 
-% Inflammation-scaled carrying-capacity parameter (Fix 2).
-% CD8_50_Tcap is already registered by Treg_module (runs earlier).
-alpha_Th_cap = addparameter(model,'alpha_Th_cap',params.alpha_Th_cap.Value,...
-    'ValueUnits',params.alpha_Th_cap.Units,...
-    'Notes','Max fold-increase of Th cap under CD8 inflammation');
-alpha_Th_cap.UserData.Source = params.alpha_Th_cap.Notes;
-    alpha_Th_cap.UserData.derivedFrom = params.alpha_Th_cap.derivedFrom;
-
-% Carrying capacity scales with CD8 infiltration (Fix 2): inflamed tumors
-% sustain higher T-cell densities. CD8 is used (not IFNg) to avoid a
-% circular Th->IFNg->Th-cap coupling: the Th pool dominates IFNg production,
-% so an IFNg-scaled cap cannot respond to GVAX when Th itself is capped.
+% ROUTE-2 FIX 2026-06-22: the CD8-inflammation cap-scaling (alpha_Th_cap +
+% CD8_50_Tcap) was RETIRED. The Hill was dead (H_CD8~1 in 94% of posterior
+% draws), so it only inflated the data-anchored rho_Th_max cap and injected
+% unidentified variance. The Th cap is now the clean rho_Th_max*V_T.
 reaction = addreaction(model,'null -> V_T.Th');
     set(reaction,'ReactionRate',...
-        'k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T*(1 + alpha_Th_cap*V_T.CD8/(V_T.CD8 + CD8_50_Tcap)) + cell))');
-    set(reaction,'Notes','Tumor-local Th renewal with CD8-scaled niche carrying capacity. As of 2026-06-17 (Th-niche fix) this is the sole intrinsic tumoral Th birth/death balance: the separate linear k_CD4_death*V_T.Th death was removed (see note above), so the cap rho_Th_max BINDS and sets the Th-lineage level (was inert when the level rode the renewal-vs-drain knife-edge). k_Th_pro_tumor is the net renewal rate (keeps its Ki67 anchor); the CD8 coupling (alpha_Th_cap) lets the Th niche expand with the effector-CD8 pool. Mechanism-specific losses remain explicit: Th->Treg conversion, Th->Th_exh exhaustion (internal to the CD4 count), and Th_exh death via k_cell_clear.');
+        'k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local Th renewal, logistic with a clean data-anchored cap rho_Th_max*V_T (mirrors the CD8 base cap). ROUTE-2 FIX 2026-06-22: the CD8-inflammation Hill factor (1+alpha_Th_cap*V_T.CD8/(V_T.CD8+CD8_50_Tcap)) was RETIRED. It was dead -- realized V_T.CD8 (1e6-1e9) >> CD8_50_Tcap (1e5), so H_CD8~0.998 in 94% of posterior draws (verified at overlay), pinning (1+alpha_Th_cap*H_CD8) -> (1+alpha_Th_cap) with no hot/cold contrast. That turned alpha_Th_cap into an unidentified raw multiplier inflating the effective cap ~6x above the Karakhanova-anchored rho_Th_max and injecting the dominant variance behind the cd4_pct 8sigma over-dispersion. The cap is now the clean data-anchored rho_Th_max. k_Th_pro_tumor stays the net renewal rate (Ki67 anchor); k_CD4_death*V_T.Th death stays removed so the cap binds. Mechanism-specific losses remain explicit: Th->Treg conversion, Th->Th_exh exhaustion (internal to the CD4 count), and Th_exh death via k_cell_clear.');
 % Baseline tumor-immunosurveillance CD4 Th seeding (cancer-gated effector FLOOR; v25, 2026-06-18).
 % Direct analog of the v24 CD8 seed (Teff_module.m): the in-tumor Th renewal above is logistic
 % (proportional to V_T.Th), so V_T.Th=0 is a fixed point and live Th still bistable-collapses for

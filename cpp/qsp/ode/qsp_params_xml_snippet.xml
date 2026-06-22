@@ -246,7 +246,6 @@
       <k_Treg_death>0.1</k_Treg_death>
       <k_Treg_pro_tumor>0.2</k_Treg_pro_tumor>
       <rho_Treg_max>1300000.0</rho_Treg_max>
-      <CD8_50_Tcap>100000.0</CD8_50_Tcap>
       <q_Treg_P_in>2.436</q_Treg_P_in>
       <q_Treg_P_out>24.0</q_Treg_P_out>
       <q_Treg_T_in>5.8e-05</q_Treg_T_in>
@@ -464,8 +463,7 @@
       <k_TGFb_Th_exh>0.3</k_TGFb_Th_exh>
       <k_Th_pro_tumor>0.15</k_Th_pro_tumor>
       <rho_Th_max>5000000.0</rho_Th_max>
-      <k_Th_seed>30000.0</k_Th_seed>
-      <alpha_Th_cap>5.0</alpha_Th_cap>
+      <k_Th_seed>100000.0</k_Th_seed>
       <k_IL2_deg>0.0907984488525718</k_IL2_deg>
       <k_IL2_sec>1e-11</k_IL2_sec>
       <k_IL2_cons>5e-11</k_IL2_cons>

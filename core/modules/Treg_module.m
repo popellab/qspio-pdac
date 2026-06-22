@@ -70,19 +70,14 @@ p = addparameter(model,'rho_Treg_max',params.rho_Treg_max.Value,...
 p.UserData.Source = params.rho_Treg_max.Notes;
     p.UserData.derivedFrom = params.rho_Treg_max.derivedFrom;
 
-% Inflammation-scaled carrying-capacity parameters.
-% CD8_50_Tcap is shared with Th_module; register here since Treg_module runs first.
 % apCAF→Treg-cap pathway retired 2026-05-01: counterfactual SBI (apCAF rate
 % pinned at ~0) showed the data prefers the apCAF-driven additional Treg
 % carrying capacity off — D²_post/D²_prior improved 0.91 → 0.85, treg_density
 % reachability rose, cd4_helper dropped out of LIKELY_MISSPECIFIED. The
 % direct Th→Treg conversion via k_apCAF_Treg (in fibroblast_module_enhanced)
 % remains and provides the small biologically-supported apCAF→Treg coupling.
-p = addparameter(model,'CD8_50_Tcap',params.CD8_50_Tcap.Value,...
-    'ValueUnits',params.CD8_50_Tcap.Units,...
-    'Notes','Half-maximal V_T.CD8 for Th-cap inflammation Hill');
-p.UserData.Source = params.CD8_50_Tcap.Notes;
-    p.UserData.derivedFrom = params.CD8_50_Tcap.derivedFrom;
+% CD8_50_Tcap (formerly registered here for the Th inflammation Hill) was
+% RETIRED 2026-06-22 with that Hill — see Th_module route-2 fix.
 p = addparameter(model,'q_Treg_P_in',params.q_CD4_P_in.Value,'ValueUnits',params.q_CD4_P_in.Units, 'Notes', 'rate of Treg transport into the peripheral compartment ');
 p.UserData.Source = params.q_CD4_P_in.Notes;
     p.UserData.derivedFrom = params.q_CD4_P_in.derivedFrom;

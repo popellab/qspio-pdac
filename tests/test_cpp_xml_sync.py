@@ -39,6 +39,11 @@ STAGE2_SNAPSHOT = REPO_ROOT / "figures/sbi_stage2_current/delta_analysis/input/p
 # snapshot is re-promoted against a post-retirement training.
 RETIRED_ALLOWLIST: set[str] = {
     "IFNg_50",  # replaced by k_IFNg_response in the averaged-polarization refresh
+    # Route-2 Th cap fix (2026-06-22): the dead CD8-inflammation Hill on the Th
+    # carrying cap was retired, orphaning both its params. Drop these once the
+    # stage-2 run is re-promoted against the post-retirement training.
+    "alpha_Th_cap",
+    "CD8_50_Tcap",
 }
 
 

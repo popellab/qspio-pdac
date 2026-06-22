@@ -1550,12 +1550,6 @@
       "description": "Max Treg density in tumor (carrying capacity for local proliferation)"
     },
     {
-      "name": "CD8_50_Tcap",
-      "value": 100000,
-      "units": "cell",
-      "description": "Half-maximal V_T.CD8 for Th-cap inflammation Hill"
-    },
-    {
       "name": "q_Treg_P_in",
       "value": 2.436,
       "units": "1/minute",
@@ -2859,15 +2853,9 @@
     },
     {
       "name": "k_Th_seed",
-      "value": 30000,
+      "value": 100000,
       "units": "cell/(milliliter*day)",
       "description": "Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated floor)"
-    },
-    {
-      "name": "alpha_Th_cap",
-      "value": 5,
-      "units": "dimensionless",
-      "description": "Max fold-increase of Th cap under CD8 inflammation"
     },
     {
       "name": "k_IL2_deg",
@@ -7200,13 +7188,11 @@
       "products": [
         "V_T.Th"
       ],
-      "rate_law": "k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T*(1 + alpha_Th_cap*V_T.CD8/(V_T.CD8 + CD8_50_Tcap)) + cell))",
+      "rate_law": "k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T + cell))",
       "parameters": [
         "cell",
-        "CD8_50_Tcap",
         "k_Th_pro_tumor",
-        "rho_Th_max",
-        "alpha_Th_cap"
+        "rho_Th_max"
       ]
     },
     {

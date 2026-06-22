@@ -3211,25 +3211,28 @@ params.rho_Th_max.derivedFrom = {};
 % k_Th_seed * V_T(mL) * C_total^2/(C_total^2+K_C2_recruit) (cell/day). Restores the missing
 % baseline CD4 TIL inflow so cold tumors keep a realistic Th floor and cd4_pct / cd4_helper
 % stop cratering (the v24 CD8 seed diluted cd4_pct further by adding CD8 to nucleated_total).
-% Default 3e4 (Th target density ~17/mm^2 > CD8 cold floor, so a touch above k_CD8_seed=1e4);
-% SBI knob (wide prior) -> data sets the floor.
-params.k_Th_seed.Value = 3e4;
+% ROUTE-2 FIX 2026-06-22: FIRMED 3e4 -> 1e5 (and prior sigma 1.5 -> 0.5 in
+% pdac_priors.csv). Retiring the inflation Hill bounded the cap and killed the
+% saturation (right) tail, but the collapse (left) tail persists: for draws where
+% k_Th_pro_tumor < drain stack the renewal-vs-drain net rate goes negative and the
+% attractor drops to seed/|net| -- a too-weak seed lets it crater. A 2-compartment
+% toy on the real posterior (Th+Th_exh steady state) gives q95/q05: old inflated cap
+% 797x -> Hill-retired alone 144x -> Hill-retired + this ~1e5 floor 18x (CD8 family is
+% 14-15x). Mirrors the CD8 v24 seed + v26 cap recipe. Still an SBI knob (sigma 0.5 keeps
+% it firm but not pinned); the data sets the final floor. See cd4_pct_bistability_formulation.md.
+params.k_Th_seed.Value = 1e5;
 params.k_Th_seed.Units = 'cell/(milliliter*day)';
-params.k_Th_seed.Notes = 'Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated effector floor; analog of k_CD8_seed). SBI-tunable; default 3e4 gives a realistic cold-tumor Th floor that removes the unphysical live-Th zero-collapse.';
+params.k_Th_seed.Notes = 'Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated effector floor; analog of k_CD8_seed). Route-2 firmed to 1e5 (2026-06-22) so the collapse branch lands at a physical cold level after the inflation-Hill cap fix; SBI-tunable (sigma 0.5).';
 params.k_Th_seed.derivedFrom = {};
 
-%% Inflammation-scaled carrying capacity
-% The logistic cap on V_T.Th is scaled by a CD8-inflammation Hill so the
-% Th pool's cap follows the T-cell-inflamed phenotype:
-%
-%   V_T.Th cap *= (1 + alpha_Th_cap * H_CD8_Tcap)
-%       with H_CD8_Tcap = V_T.CD8 / (V_T.CD8 + CD8_50_Tcap)
-%
-% Th cap scales with effector CD8 infiltration (T-cell-inflamed TME →
-%   chemokine/adhesion-molecule upregulation → higher effector Th density;
-%   Peng 2012 PMID: 22437871, Spranger 2015 Nature PMID: 25970248). CD8 is
-%   not dominated by the Th pool itself, so this avoids a circular
-%   Th → IFNg → Th-cap coupling.
+%% Th carrying capacity (route-2 fix, 2026-06-22)
+% The CD8-inflammation Hill cap-scaling (alpha_Th_cap, CD8_50_Tcap) was RETIRED.
+% It was dead: realized V_T.CD8 (1e6-1e9) >> CD8_50_Tcap (1e5), so the Hill sat
+% pinned at ~1 in 94% of posterior draws (verified at overlay), turning
+% alpha_Th_cap into an unidentified multiplier that inflated the
+% Karakhanova-anchored rho_Th_max cap ~6x and drove the cd4_pct over-dispersion.
+% The Th cap is now the clean data-anchored rho_Th_max*V_T (mirrors the CD8 base
+% cap). V_T.Treg cap is likewise rho_Treg_max*V_T.
 %
 % V_T.Treg cap = rho_Treg_max * V_T (no apCAF-driven additive term).
 %   The apCAF-driven extra Treg cap (rho_Treg_apCAF_extra * H_apCAF) was
@@ -3241,14 +3244,10 @@ params.k_Th_seed.derivedFrom = {};
 %   formulation introduced in the 2026-05-01 PR was rolled back to the
 %   simpler logistic. The remaining apCAF→Treg coupling is the direct
 %   Th→Treg conversion via k_apCAF_Treg in fibroblast_module_enhanced.
-params.alpha_Th_cap.Value = 5;
-params.alpha_Th_cap.Units = 'dimensionless';
-params.alpha_Th_cap.Notes = 'Max fold-increase of Th carrying cap under full CD8 saturation. Supports ~6x baseline cap when tumor is fully T-cell-inflamed.';
-params.alpha_Th_cap.derivedFrom = {};
-params.CD8_50_Tcap.Value = 1e5;
-params.CD8_50_Tcap.Units = 'cell';
-params.CD8_50_Tcap.Notes = 'Half-maximal V_T.CD8 count for scaling Th carrying capacity. Chosen between baseline (~5e4) and GVAX-driven (~8e5) values so Hill is responsive in the treatment regime.';
-params.CD8_50_Tcap.derivedFrom = {};
+% alpha_Th_cap and CD8_50_Tcap RETIRED 2026-06-22 (route-2 Th cap fix): the
+% CD8-inflammation Hill they parameterized was dead (H_CD8~1 everywhere) and
+% only inflated the data-anchored rho_Th_max cap. Removed from Th_module +
+% Treg_module + pdac_priors.csv. See notes/calibration/cd4_pct_bistability_formulation.md.
 % Retired 2026-05-01: rho_Treg_apCAF_extra (additive Treg-cap apCAF
 % pathway) and apCAF_50_Tcap (Hill EC50 for that pathway) removed after
 % counterfactual SBI showed the data prefers the pathway off. See the
