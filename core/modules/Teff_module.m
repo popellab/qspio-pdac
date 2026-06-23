@@ -60,21 +60,16 @@ p.UserData.Source = params.k_CD8_seed.Notes;
 p = addparameter(model,'rho_CD8_max',params.rho_CD8_max.Value,'ValueUnits',params.rho_CD8_max.Units, 'Notes', 'Max CD8 density in tumor (carrying capacity for local proliferation)');
 p.UserData.Source = params.rho_CD8_max.Notes;
     p.UserData.derivedFrom = params.rho_CD8_max.derivedFrom;
-% IL-2-niche-responsive boost to the CD8 effector carrying capacity (cd8_fc fix).
-% The cap rho_CD8_max is scaled by (1 + alpha_IL2_cap*H_IL2_cap) in the V_T CD8
-% proliferation reaction; H_IL2_cap is a cooperative (n=2) Hill of the local IL-2
-% niche concentration IL2_niche (the same QSS niche that drives division destiny in
-% cytokine_tcell_module). IL2_niche is higher under GVAX (more activated CD4 help)
-% and near-baseline untreated; n=2 sharpens that asymmetry so the treated cap lifts
-% ~2x with <5% baseline leak (toy_cd8fc_il2gate.py).
-alpha_IL2_cap = addparameter(model,'alpha_IL2_cap',params.alpha_IL2_cap.Value,'ValueUnits',params.alpha_IL2_cap.Units, 'Notes', 'Max fractional IL-2-niche expansion of the CD8 effector carrying capacity ');
-alpha_IL2_cap.UserData.Source = params.alpha_IL2_cap.Notes;
-    alpha_IL2_cap.UserData.derivedFrom = params.alpha_IL2_cap.derivedFrom;
-IL2_cap_50 = addparameter(model,'IL2_cap_50',params.IL2_cap_50.Value,'ValueUnits',params.IL2_cap_50.Units, 'Notes', 'Local IL-2 niche EC50 for the CD8 carrying-capacity boost ');
-IL2_cap_50.UserData.Source = params.IL2_cap_50.Notes;
-    IL2_cap_50.UserData.derivedFrom = params.IL2_cap_50.derivedFrom;
-H_IL2_cap = addparameter(model,'H_IL2_cap',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Cooperative (n=2) Hill of the local IL-2 niche gating the CD8 carrying-capacity boost ');
-addrule(model,'H_IL2_cap = (IL2_niche/IL2_cap_50)^2 / ((IL2_niche/IL2_cap_50)^2 + 1)','repeatedAssignment');
+% IL-2-niche cap boost RETIRED 2026-06-22 (in-tumor restructure). The cd8_fc fix
+% (alpha_IL2_cap*H_IL2_cap scaling of rho_CD8_max) was a workaround for dead division
+% destiny: when N_aT was stuck ~4.7 the treated CD8 fold-change had no source, so the
+% CAP was made treatment-responsive to manufacture it. Now the IL2_niche QSS fires
+% division destiny (N_aT ~12) and fills the reservoir, so the treated fold comes from
+% the real mechanism (more help -> more divisions -> more reservoir -> more influx).
+% A trace confirmed CD8 sits at <9% of even the physical cap in both arms and the 3.8x
+% treated fold occurred with H_IL2_cap saturated flat -- the cap contributes nothing.
+% Cap reverts to the physical rho_CD8_max*V_T (a far safety ceiling for the
+% super-critical k_CD8_T_pro tail). H_IL2_cap, alpha_IL2_cap, IL2_cap_50 removed.
 % Mechanistic T cell activation parameters
 p = addparameter(model,'k_T_activation_per_APC',params.k_T_activation_per_APC.Value,'ValueUnits',params.k_T_activation_per_APC.Units, 'Notes', 'Rate of naive T cell activation per mature APC');
 p.UserData.Source = params.k_T_activation_per_APC.Notes;
@@ -257,26 +252,22 @@ reaction = addreaction(model,'V_P.CD8 -> null');
 reaction = addreaction(model,'V_LN.CD8 -> null');
     set(reaction,'ReactionRate','k_CD8_death*V_LN.CD8');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-% NOTE (2026-06-18, CD8 Proposal 1 — mirrors the Treg fix 7024a16): the tumoral
-% CD8 linear death
-%   V_T.CD8 -> null : k_CD8_death*V_T.CD8
-% was REMOVED to de-degenerate the in-tumor live-CD8 level. With it, the live-CD8
-% net per-cell rate was k_CD8_T_pro*(1-occ) - k_CD8_death - (exhaustion drains),
-% a near-cancellation that put the level on an E_ss=influx/(L-P) knife-edge: at
-% the posterior k_CD8_T_pro it filled to ~94% of rho_CD8_max*V_T (cd8_pct ~0.17
-% vs obs 0.082), and a 2x drop in k_CD8_T_pro collapsed live CD8 ~3000x (sweep
-% 0.18->0.09 : 1.16e8 -> 3.5e4). Folding the homeostatic tumoral death into the
-% logistic saturation below makes the niche cap rho_CD8_max bind: without the
-% linear death the net rate is k_CD8_T_pro*(1-occ) - exhaustion, which is
-% positive at low occupancy (k_CD8_T_pro > exhaustion) so CD8 grows smoothly to
-% the cap — no collapse branch. The level is then set by (and identifiable via)
-% rho_CD8_max, pulled by the full-model cd8_density targets, instead of a
-% degenerate net rate. Circulating-compartment CD8 death (V_C/V_P/V_LN above) is
-% unchanged and keeps the k_CD8_death (De Boer & Perelson 1995) anchor;
-% k_CD8_T_pro becomes the net renewal rate (approach speed) and keeps its Blessin
-% Ki67 anchor. Mechanism-specific losses stay explicit: exhaustion partitioning
-% to CD8_pex/CD8_exh and the post-eradication k_cell_clear funnel below.
-% See notes/calibration/d21_composition_tension_diagnosis.md (2026-06-18 section).
+% NOTE (2026-06-22, in-tumor restructure): tumoral CD8 linear death is RESTORED
+% (it was removed 2026-06-18 to make the cap bind). The June removal was a numerical
+% convenience, not biology: death and exhaustion are distinct fates (a live effector
+% can die OR go dysfunctional), so both belong. Restoring death converts the level
+% from cap-set (rho_CD8_max-pinned, over-dispersed because the sigma=2 k_CD8_T_pro
+% prior straddles the prolif=exhaustion bifurcation and X* diverges as prolif->exh)
+% to an INFLUX/TURNOVER balance X* = influx/(k_CD8_death + exhaustion - prolif).
+% Restoring death raises the bifurcation threshold from exhaustion (~0.13/day,
+% backed out of the baseline trace) to k_CD8_death+exhaustion (~0.23/day), cutting
+% the cap-slam tail ~32%->22% of draws, AND keeps the balance denominator safely
+% off zero (~0.18 vs ~0.08) so X* no longer diverges near the bifurcation -- that is
+% the cd8_pct/cd4_pct over-dispersion fix. The physical cap rho_CD8_max*V_T is kept
+% as a far safety ceiling for the residual super-critical tail (CD8 sits <9% of it).
+% COUPLING: death ~2.3x lowers X*, so the influx side (door via V_C.CD8 / q_CD8_T_in,
+% seed) must rise in step to hold cd8_density -- tracked in the restructure plan.
+% k_CD8_death keeps its De Boer & Perelson 1995 anchor; k_CD8_T_pro keeps Blessin.
 % Tumor-local CD8 proliferation (PDAC TME-driven, capped by rho_CD8_max).
 % Captures in-tumor TIL clonal expansion. Rate k_CD8_T_pro is anchored by the
 % Blessin 2021 PDAC Ki67=12% submodel target — a *realized* in-vivo proliferation
@@ -295,8 +286,16 @@ reaction = addreaction(model,'V_LN.CD8 -> null');
 % Post-antigen-clearance, the k_cell_clear × K_C2_recruit/(C^2+K_C2_recruit)
 % route drains V_T.CD8 — that, not H_P1, is the correct healthy-state attractor.
 reaction = addreaction(model,'null -> V_T.CD8');
-    set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*(1 + alpha_IL2_cap*H_IL2_cap)*V_T + cell))');
-    set(reaction,'Notes','Tumor-local CD8 proliferation (logistic; Blessin-anchored k_pro). Effector carrying capacity is IL-2-niche-responsive: rho_CD8_max*(1+alpha_IL2_cap*H_IL2_cap), where H_IL2_cap is a cooperative (n=2) Hill of the local IL2_niche QSS concentration. IL2_niche is higher under treatment (more activated CD4 help in the priming niche) and near-baseline untreated, so the cap lifts ~2x under treatment without inflating the untreated baseline (cd8_density). This opens the in-tumor headroom for the IL2_niche division-destiny boost, which was otherwise clipped by a fixed cap -- the cd8_fc fold miss. Same IL-2 niche drives both more divisions and a bigger cap.');
+    set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local CD8 proliferation (logistic; Blessin-anchored k_pro). Carrying capacity is the physical rho_CD8_max*V_T (IL-2-niche cap boost retired 2026-06-22 -- division destiny now fires via IL2_niche, so the treated CD8 fold comes from influx/expansion, not a treatment-responsive cap). With in-tumor death restored, the cap is non-binding at the median (CD8 << cap) and only catches the super-critical k_CD8_T_pro tail; the level is set by the influx/turnover balance.');
+% Tumor-local CD8 homeostatic death (RESTORED 2026-06-22 in-tumor restructure).
+% Ordinary effector apoptosis/AICD, distinct from exhaustion (which is a separate
+% fate routing to CD8_pex/CD8_exh). Mirrors the circulating-compartment CD8 death
+% (V_C/V_P/V_LN) and shares the k_CD8_death De Boer & Perelson 1995 anchor. This is
+% the +k_CD8_death term in the influx/turnover balance that sets the in-tumor level.
+reaction = addreaction(model,'V_T.CD8 -> null');
+    set(reaction,'ReactionRate','k_CD8_death*V_T.CD8');
+    set(reaction,'Notes','Tumor-local homeostatic CD8 death (apoptosis/AICD; restored 2026-06-22). Distinct from exhaustion routing; sets the influx/turnover balance level with the trafficking + seed influx.');
 % Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector FLOOR).
 % Rationale (2026-06-18, v24): the in-tumor effector+Tpex block is a proportional
 % cascade (every birth/death/exhaustion term scales with its own pool), so V_T.CD8=0

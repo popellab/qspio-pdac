@@ -255,21 +255,11 @@ params.rho_CD8_max.Value = 5e6;
 params.rho_CD8_max.Units = 'cell/milliliter';
 params.rho_CD8_max.Notes = 'Max CD8 density in tumor (carrying cap). Re-centered 1e7 -> 5e6 on 2026-06-18 (v26) toward the live cd8_density_baseline_pooled target (61.8 cells/mm^2 via the model 11um Abercrombie projection -> ~5.6e6 cell/mL). Free placeholder (NOT submodel-anchored); once the v24 CD8 seed floored the cold-tumor collapse, the realized cd8_density was dominated by the filled branch at rho_CD8_max*V_T (~291/mm^2 at the old posterior 2.65e7 -> 2.7x over the pooled 62). Lowering the cap is an unambiguous multi-target win: cd8_density, cd8_pct (was 1.4x over post-seed) and cd8exh_pct (4x over) ALL want less CD8, and the shrunk nucleated_total LIFTS cd4_pct (Th absolute is correct but its fraction was diluted). Same placeholder-re-center as rho_Treg_max v23; the seed floor prevents re-collapse. sigma 1.5 keeps the densest tumors reachable.';
 params.rho_CD8_max.derivedFrom = {};
-% IL-2-niche-responsive CD8 carrying-capacity boost (cd8_fc fix, 2026-06-19). The V_T
-% CD8 cap is scaled by (1 + alpha_IL2_cap*H_IL2_cap), H_IL2_cap a cooperative (n=2) Hill
-% of the f_IL2_synaptic*V_LN.IL2 synaptic niche. Sized from toy_cd8fc_il2gate.py:
-% alpha~2.4 lifts the treated cap ~2x (cd8_pct_nivo 0.04->0.08, cd8_fc 1.3->~2.7);
-% IL2_cap_50~0.0195 nM is the treated niche conc; n=2 keeps untreated baseline cap leak
-% <5% (so cd8_density is not inflated). Treated CD8 is cap-limited (Spearman +0.56) and
-% both treated targets want more CD8 -- conflict-free. Both SBI-calibrated.
-params.alpha_IL2_cap.Value = 2.4;
-params.alpha_IL2_cap.Units = 'dimensionless';
-params.alpha_IL2_cap.Notes = 'Max fractional IL-2-niche expansion of the CD8 effector carrying capacity (cd8_fc fix); sized from toy_cd8fc_il2gate.py';
-params.alpha_IL2_cap.derivedFrom = {};
-params.IL2_cap_50.Value = 0.0195;
-params.IL2_cap_50.Units = 'nanomolarity';
-params.IL2_cap_50.Notes = 'Synaptic IL-2 niche EC50 (f_IL2_synaptic*V_LN.IL2) for the CD8 carrying-capacity boost; ~treated niche concentration (cd8_fc fix)';
-params.IL2_cap_50.derivedFrom = {};
+% (alpha_IL2_cap / IL2_cap_50 retired 2026-06-22, in-tumor restructure: the
+% IL-2-niche cap boost was a workaround for dead division destiny. Now IL2_niche
+% fires N_aT, the treated CD8 fold comes from influx/expansion, and a trace showed
+% CD8 at <9% of the physical cap with H_IL2_cap saturated flat -- the boost is inert.
+% Cap reverts to the physical rho_CD8_max*V_T.)
 
 % Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; v24, 2026-06-18).
 % Density-rate of constitutive CD8 homing into a tumor that is present (gated by

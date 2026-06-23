@@ -177,7 +177,7 @@ p = addparameter(model, 'IL2_supply', 1, 'ValueUnits', 'cell', 'ConstantValue', 
 addrule(model, 'IL2_supply = w_IL2_help*V_LN.aTh + V_LN.aCD8', 'repeatedAssignment');
 p = addparameter(model, 'IL2_demand', 1, 'ValueUnits', 'cell', 'ConstantValue', false, 'Notes', 'IL-2 niche demand: priming CD8 + competing Tregs (weighted cell count)');
 addrule(model, 'IL2_demand = V_LN.aCD8 + kappa_IL2_Treg*V_LN.Treg', 'repeatedAssignment');
-p = addparameter(model, 'IL2_niche', 1, 'ValueUnits', 'nanomolarity', 'ConstantValue', false, 'Notes', 'Local priming-niche IL-2 concentration at QSS (drives division destiny + H_IL2_cap)');
+p = addparameter(model, 'IL2_niche', 1, 'ValueUnits', 'nanomolarity', 'ConstantValue', false, 'Notes', 'Local priming-niche IL-2 concentration at QSS (drives division destiny N_aT/N_aTh)');
 addrule(model, 'IL2_niche = k_IL2_sec*IL2_supply/(k_IL2_cons*IL2_demand/IL2_50 + k_IL2_deg*V_niche)', 'repeatedAssignment');
 
 %% Rules — Activation generations

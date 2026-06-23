@@ -967,18 +967,6 @@
     "units": "cell/milliliter",
     "description": "Max CD8 density in tumor (carrying capacity for local proliferation)"
   },
-  "alpha_IL2_cap": {
-    "units": "dimensionless",
-    "description": "Max fractional IL-2-niche expansion of the CD8 effector carrying capacity "
-  },
-  "IL2_cap_50": {
-    "units": "nanomolarity",
-    "description": "Local IL-2 niche EC50 for the CD8 carrying-capacity boost "
-  },
-  "H_IL2_cap": {
-    "units": "dimensionless",
-    "description": "Cooperative (n=2) Hill of the local IL-2 niche gating the CD8 carrying-capacity boost "
-  },
   "k_T_activation_per_APC": {
     "units": "1/(day*cell)",
     "description": "Rate of naive T cell activation per mature APC"
@@ -1841,7 +1829,7 @@
   },
   "IL2_niche": {
     "units": "nanomolarity",
-    "description": "Local priming-niche IL-2 concentration at QSS (drives division destiny + H_IL2_cap)"
+    "description": "Local priming-niche IL-2 concentration at QSS (drives division destiny N_aT/N_aTh)"
   },
   "N_aT": {
     "units": "dimensionless",

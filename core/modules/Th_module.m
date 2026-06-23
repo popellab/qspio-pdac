@@ -130,22 +130,19 @@ reaction = addreaction(model,'V_P.Th -> null');
 reaction = addreaction(model,'V_LN.Th -> null');
     set(reaction,'ReactionRate','k_CD4_death*V_LN.Th');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-% NOTE (2026-06-17, Th-niche fix = Proposal 1 for Th): the tumoral Th death
-%   V_T.Th -> null : k_CD4_death*V_T.Th
-% was REMOVED to de-degenerate the in-tumor Th level, mirroring the Treg fix.
-% Th has the SAME inert-niche knife-edge Treg had: the logistic self-renewal
-% below (k_Th_pro_tumor, rho_Th_max) competes against a drain stack
-% (death 0.086 + TGFb-exhaustion ~0.12 + basal-exhaustion 0.016 + Th->Treg
-% conversion 0.01) that nearly cancels it (net ~+0.004/day), so the niche cap
-% was inert (a 10x rho_Th_max sweep moved Th 1.01x) and the Th lineage sat ~950
-% cells far below cap while Treg filled to millions -> treg_fraction_cd4 pegged
-% at 1. Removing this death tips the net to ~+0.096/day so the cap binds: the
-% lineage fills to ~1.6x cap (Th -> 0.41*cap, Th_exh -> 2.95*Th via the slow
-% k_cell_clear exit), which also self-consistently lands th_exhausted_fraction
-% ~0.75 (target ~0.78). Circulating-compartment Th death (V_C/V_P/V_LN above)
-% is unchanged and keeps the k_CD4_death anchor; exhaustion routes (internal to
-% the CD4 count) and Th->Treg conversion remain explicit. See
-% notes/calibration/cd4_treg_collapse_rediagnosis.md (Th-niche asymmetry).
+% NOTE (2026-06-22, in-tumor restructure): tumoral Th death is RESTORED, mirroring
+% the CD8 fix. It was removed 2026-06-17 to make the cap bind (the drain stack --
+% death + TGFb/basal exhaustion + Th->Treg conversion -- nearly cancelled the
+% logistic renewal, net ~+0.004/day, so the cap was inert and Th sat ~950 cells far
+% below cap). That removal fixed the MEDIAN level but, like CD8, left the no-death
+% logistic with a prolif-vs-drain bifurcation that over-disperses cd4_pct (the
+% 2026-06-21 bistability diagnosis). Restoring death + relying on the influx floor
+% (k_Th_seed*V_T ~1.7e6/day, added AFTER the 2026-06-17 analysis, plus the q_Treg_T_in
+% door) puts the level on the same INFLUX/TURNOVER balance as CD8 instead of the
+% near-cancellation knife-edge: Th* = influx/(k_CD4_death + Th-drains - k_Th_pro_tumor).
+% VERIFIED BY TRACE (not the stale 2026-06-17 collapse arithmetic, which predates the
+% seed floor). The data-anchored cap rho_Th_max*V_T is kept as a far safety ceiling.
+% Circulating-compartment Th death (V_C/V_P/V_LN above) is unchanged.
 
 % Th exhaustion mechanisms (mirrors CD8 exhaustion routes; previously Th_exh
 % was a relabeled death pool, which made Th_exh fraction structurally tied to
@@ -235,7 +232,14 @@ k_Th_seed.UserData.Source = params.k_Th_seed.Notes;
 reaction = addreaction(model,'null -> V_T.Th');
     set(reaction,'ReactionRate',...
         'k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T + cell))');
-    set(reaction,'Notes','Tumor-local Th renewal, logistic with a clean data-anchored cap rho_Th_max*V_T (mirrors the CD8 base cap). ROUTE-2 FIX 2026-06-22: the CD8-inflammation Hill factor (1+alpha_Th_cap*V_T.CD8/(V_T.CD8+CD8_50_Tcap)) was RETIRED. It was dead -- realized V_T.CD8 (1e6-1e9) >> CD8_50_Tcap (1e5), so H_CD8~0.998 in 94% of posterior draws (verified at overlay), pinning (1+alpha_Th_cap*H_CD8) -> (1+alpha_Th_cap) with no hot/cold contrast. That turned alpha_Th_cap into an unidentified raw multiplier inflating the effective cap ~6x above the Karakhanova-anchored rho_Th_max and injecting the dominant variance behind the cd4_pct 8sigma over-dispersion. The cap is now the clean data-anchored rho_Th_max. k_Th_pro_tumor stays the net renewal rate (Ki67 anchor); k_CD4_death*V_T.Th death stays removed so the cap binds. Mechanism-specific losses remain explicit: Th->Treg conversion, Th->Th_exh exhaustion (internal to the CD4 count), and Th_exh death via k_cell_clear.');
+    set(reaction,'Notes','Tumor-local Th renewal, logistic with a clean data-anchored cap rho_Th_max*V_T. The CD8-inflammation Hill (alpha_Th_cap, route-2) was retired 2026-06-22. In-tumor restructure 2026-06-22: k_CD4_death*V_T.Th death is now RESTORED (see below), so the cap is non-binding at the median and the level is set by the influx/turnover balance (k_Th_seed + q_Treg_T_in door vs k_CD4_death + Th-drains - k_Th_pro_tumor); the cap is a far safety ceiling. k_Th_pro_tumor keeps its Ki67 anchor. Mechanism-specific losses: Th->Treg conversion, Th->Th_exh exhaustion, Th_exh death via k_cell_clear.');
+% Tumor-local Th homeostatic death (RESTORED 2026-06-22 in-tumor restructure;
+% mirrors CD8). Ordinary CD4 apoptosis, distinct from exhaustion (Th->Th_exh) and
+% Th->Treg conversion. Shares the k_CD4_death De Boer & Perelson 1995 anchor with
+% the circulating-compartment Th death. Sets the influx/turnover balance level.
+reaction = addreaction(model,'V_T.Th -> null');
+    set(reaction,'ReactionRate','k_CD4_death*V_T.Th');
+    set(reaction,'Notes','Tumor-local homeostatic Th death (apoptosis; restored 2026-06-22). Distinct from exhaustion/conversion; sets the influx/turnover balance level with the trafficking + seed influx.');
 % Baseline tumor-immunosurveillance CD4 Th seeding (cancer-gated effector FLOOR; v25, 2026-06-18).
 % Direct analog of the v24 CD8 seed (Teff_module.m): the in-tumor Th renewal above is logistic
 % (proportional to V_T.Th), so V_T.Th=0 is a fixed point and live Th still bistable-collapses for
