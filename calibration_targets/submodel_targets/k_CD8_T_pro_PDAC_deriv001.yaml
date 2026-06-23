@@ -106,13 +106,6 @@ calibration:
       distribution: lognormal
       mu: 0.0
       sigma: 0.5
-  - name: rho_CD8_max
-    units: cell/milliliter
-    nuisance: true
-    prior:
-      distribution: lognormal
-      mu: 17.288587
-      sigma: 0.468957
   forward_model:
     data_rationale: Blessin2021_Prognostic reports the percentage of Ki67+CD8+ cells
       among all intratumoral CD8+ T cells in a large cohort of resected pancreatic
@@ -120,44 +113,41 @@ calibration:
       G1, S, G2, and M phases, so the Ki67 labeling index directly reflects the fraction
       of CD8+ T cells in cycling phases at a given time.
     submodel_rationale: "In the full QSPIO-PDAC model, k_CD8_T_pro is the tumor-local
-      CD8 proliferation rate, and it enters production through a LOGISTIC term:
-      k_CD8_T_pro * V_T.CD8 * (1 - V_T.CD8/(rho_CD8_max*V_T)) (Teff_module.m). The
-      realized per-cell division rate at steady state is therefore the intrinsic
-      k_CD8_T_pro throttled by (1 - occupancy), where occupancy = CD8_density/rho_CD8_max.
-      The Ki67 labelling index from an established (near-capacity) resected tumour
-      reflects this THROTTLED rate, not the intrinsic one. The prior form of this
-      target used f_Ki67 = 1 - exp(-k_CD8_T_pro * tau_Ki67_CD8) with no throttle,
-      which mapped the throttled measurement onto the intrinsic rate and biased
-      k_CD8_T_pro LOW by ~1/(1-occupancy) (a ~5x under-estimate at the Blessin cohort,
-      whose CD8 density of 288 cell/mm^2 sits at ~80% of rho_CD8_max). The corrected
-      forward model carries the throttle: f_Ki67 = 1 - exp(-k_CD8_T_pro *
-      (1 - occupancy) * tau_Ki67_CD8). occupancy is computed from the SAME cohort's
-      CD8 density (Blessin Table 2, already an input) divided by rho_CD8_max, which is
-      added here as a coupled nuisance at its own submodel posterior so the cap
-      uncertainty propagates into k_CD8_T_pro (re-centering it higher AND wider). The
-      renewal-process interpretation is unchanged; only the rate is the realized
-      (throttled) one. k_CD8_death is intentionally NOT a parameter of this target —
-      it is constrained independently by k_CD8_death_PDAC_deriv001."
+      CD8 proliferation rate, entering production through a logistic term
+      k_CD8_T_pro * V_T.CD8 * (1 - V_T.CD8/(rho_CD8_max*V_T)) (Teff_module.m). The Ki67
+      labelling index identifies the REALIZED per-cell proliferation rate via the
+      renewal-process mapping f_Ki67 = 1 - exp(-k_CD8_T_pro * tau_Ki67_CD8): the fraction
+      of CD8 cells caught in the Ki67-visible window of mean duration tau. A previous
+      revision multiplied the rate by a throttle (1 - occupancy), occupancy =
+      CD8_density/rho_CD8_max, on the premise that resected PDAC sits near its CD8
+      carrying capacity so the measured rate is throttled below the intrinsic one. That
+      throttle has been REMOVED, for three reasons. (1) The premise is wrong for PDAC:
+      it is an immune-COLD tumour whose CD8 are limited by exclusion and exhaustion, not
+      by their own density ceiling — 288 cell/mm^2 is ~0.7% of lymphocyte packing
+      density, so occupancy ~ 0 and (1 - occupancy) ~ 1 (nothing to un-throttle). (2)
+      Ki67 cleanly identifies the realized rate (the product k_CD8_T_pro*(1-occupancy));
+      factoring that product into an intrinsic rate and an unknown occupancy is an
+      ill-posed deconvolution that converted a finite-variance measurement into an
+      infinite-variance (cv=inf) posterior, dividing by (1-occupancy) right at the
+      occupancy~0.8-1.0 cliff. (3) It required rho_CD8_max as a nuisance drawn at a value
+      (median 3.22e7 cell/mL) inconsistent with the live-model rho_CD8_max prior
+      (median 5e6), making the calibration self-inconsistent. The model applies its own
+      logistic throttle at runtime, and because live PDAC CD8 sits far below capacity the
+      realized rate ~ the intrinsic rate, so calibrating the realized rate here is the
+      self-consistent choice. k_CD8_death is intentionally NOT a parameter of this target
+      — it is constrained independently by k_CD8_death_PDAC_deriv001."
     type: algebraic
-    formula: f_Ki67 = 1 - exp(-k_CD8_T_pro * (1 - cd8_density/rho_CD8_max) * tau_Ki67_CD8)
+    formula: f_Ki67 = 1 - exp(-k_CD8_T_pro * tau_Ki67_CD8)
     code: |
       def compute(params, inputs):
           import numpy as np
           k_pro = params['k_CD8_T_pro']
           tau = params['tau_Ki67_CD8']
-          rho_cap = params['rho_CD8_max']  # carrying-cap nuisance (cell/mL); prior = its submodel posterior
-          # Invert the model's own mIHC projection (section 4um + Abercrombie cell 7um
-          # = 11um) to put the SAME-cohort CD8 density (Blessin Table 2, 288 cell/mm^2)
-          # on a volumetric (cell/mL) basis, matching rho_CD8_max units.
-          D_cellml = inputs['cd8_density_pancreas_mean'] / (11.0 * 1e-06)
-          occ = D_cellml / rho_cap  # CD8 occupancy of the carrying capacity
-          # Production proliferation is logistic (Teff_module.m): the realized per-cell
-          # rate is k_pro * (1 - occ). A Ki67 snapshot of established, near-capacity
-          # tumour reflects that THROTTLED rate, so we map it back to the intrinsic
-          # k_pro. clip keeps the throttle in (0,1]: at steady state a pool cannot
-          # exceed its carrying capacity.
-          throttle = 1.0 - np.clip(occ, 0.0, 0.95)
-          return 1.0 - np.exp(-k_pro * throttle * tau)
+          # Ki67 labelling index as a renewal-process snapshot of the realized per-cell
+          # proliferation rate: the fraction of CD8 cells in the Ki67-visible window of
+          # mean duration tau. No occupancy throttle (PDAC CD8 sits far below its density
+          # carrying capacity, so the realized rate ~ the intrinsic k_CD8_T_pro).
+          return 1.0 - np.exp(-k_pro * tau)
   error_model:
   - name: cd8_ki67_fraction_pancreas
     units: dimensionless

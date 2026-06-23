@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 162
+  n_parameters: 163
   n_samples: 8000
   freshness:
     comp_013b8ec18ae4c921:
@@ -102,11 +102,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_0ba3c007e5cd49f4:
-      content_hash: ec1f9b9995ea5b98eed62dcdeaca6b5bb67cb357a7edff3473514a987c724c15
+      content_hash: 06eb05f098f52c4f0364d3d00c457f9384f43a5af3cad9db808c9296d80a1000
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_CD8_T_pro_PDAC_deriv001.yaml: 45f9f8915c012027e6d5d59a41c53c41c18b7c623d46b17b1227ab6a4edaba43
+          k_CD8_T_pro_PDAC_deriv001.yaml: e2b49082e45ffb85a6b1a31900dd96ba03b04f308d135fbffc7f6c0418275077
         prior_rows:
           k_CD8_T_pro: 01d08b96cc9e462333852684ae17d141c419c0b2cf75e6844d8cc448688a1fbb
         submodel_config_slice: empty
@@ -804,6 +804,16 @@ metadata:
           f_help_indep_PDAC_deriv001.yaml: 34a0fb730c8138cea206c8747841c3264187c1144b4f227a0b3a5b7cbc3f2bea
         prior_rows:
           f_help_indep: 988ffda0321f1bac19c4773386943d20351af965a074de82dd1e4d7d9721b4cb
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_a6c9cff27feaa43a:
+      content_hash: 0859e6798b21130578e5e76d34f7188151a1bd955a11fb2aa62571515bf41134
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          rho_CD8_max_PDAC_deriv001.yaml: ba353e360ba4c0bda3324ed838543f33d6f78ee52a4a94dfbd28df5b40ee32e4
+        prior_rows:
+          rho_CD8_max: 05cc1366ee6b9d98e3c22631c4d8ec38521ee0b3344abbe3ebb0b248e74ce11c
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a810174bc8f4e103:
@@ -1934,11 +1944,11 @@ parameters:
   - k_CD137_act
 - name: k_CD8_T_pro
   marginal:
-    distribution: invgamma
-    shape: 1.369751
-    scale: 0.258405
-    median: 0.24503
-    cv: .inf
+    distribution: lognormal
+    mu: -2.539751
+    sigma: 0.532427
+    median: 0.078886
+    cv: 0.572486
   source_targets:
   - k_CD8_T_pro
 - name: k_CD8_basal_exh
@@ -2778,6 +2788,15 @@ parameters:
     cv: 0.371726
   source_targets:
   - q_nCD8_P_out
+- name: rho_CD8_max
+  marginal:
+    distribution: lognormal
+    mu: 16.491004
+    sigma: 0.50275
+    median: 14519517.072834
+    cv: 0.536257
+  source_targets:
+  - rho_CD8_max
 - name: rho_Th_max
   marginal:
     distribution: gamma
