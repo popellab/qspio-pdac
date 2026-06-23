@@ -316,6 +316,22 @@ class RunConfig:
         # are simply ignored until retraining.)
         "f_IL2_synaptic": 3000.0,
         "IL2_50_Treg": 0.01,
+        # q_CD8_T_in pinned 2026-06-23 (transport-identifiability fix): the tumor
+        # CD8 door coefficient is an anatomically-derived product
+        # (k_CD8_mig*rho_adh*gamma_T) whose subcomponents are all fixed, yet the
+        # composite was varied freely at sigma=2.0. That single degenerate
+        # direction made cd8_density uninformative (prior predictive spanned
+        # 0.6-298 cells/mm^2, so the obs at 62 was only ~0.7sigma above the prior
+        # median -> flat likelihood -> posterior=prior, leaving CD8 cold no matter
+        # the data; verified by a direct q_CD8_T_in leverage trace + the
+        # iqr_ratio~1.06 / posterior=prior diagnostic). Pinned at its derived
+        # value (5.8e-5) and removed from the priors CSV so infiltration
+        # variability must come from the modeled door gates (H_vasc,
+        # 1-H_CXCL12_Texcl) and the supply chain, not a free anatomic coefficient.
+        # NOT retired from the model -- still lives in param_all.xml at 5.8e-5;
+        # the classifier was trained with it as a feature, so fill at the pinned
+        # value to keep the fixture usable until next regen.
+        "q_CD8_T_in": 5.8e-5,
     })
 
     # --- PRCC tiers ---
