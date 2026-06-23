@@ -371,6 +371,14 @@ class RunConfig:
     # (1 day for PDAC, ~7300 rows per sim — chunky). 14 is a reasonable
     # biweekly default.
     evolve_trajectory_dt_days: float | None = 14.0
+    # PPC simulator backend. 'hpc' (default) runs the posterior-predictive
+    # sims as ONE fused HPC array via
+    # ``MultiScenarioRunner.simulate_with_parameters_all(backend='hpc')`` —
+    # one evolve_to_diagnosis per theta shared across scenarios, matching the
+    # training fan-out. 'local' keeps the per-scenario local loop (the only
+    # mode that supports save_evolve_trajectories, since burn-in dumps need
+    # the full per-sim evolve the fused array doesn't expose).
+    ppc_backend: str = 'hpc'
     misspec_detection_mode: bool = False
     llm_elicited_targets_csv: str = 'notes/inference/llm_elicitation/llm_elicited_consensus.csv'
 

@@ -597,6 +597,7 @@ def run_inference(cfg: RunConfig) -> dict:
     RUN_POSTERIOR_PREDICTIVE = cfg.run_posterior_predictive
     SAVE_EVOLVE_TRAJECTORIES = cfg.save_evolve_trajectories
     EVOLVE_TRAJECTORY_DT_DAYS = cfg.evolve_trajectory_dt_days
+    PPC_BACKEND = cfg.ppc_backend
     MISSPEC_DETECTION_MODE = cfg.misspec_detection_mode
     LLM_ELICITED_TARGETS_CSV = cfg.llm_elicited_targets_csv
     N_PLOT_PARAMS = cfg.n_plot_params
@@ -2144,7 +2145,59 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  Running {N_POSTERIOR_SIMS} posterior predictive simulations across {n_scenarios} scenarios...")
         t0 = time.time()
         pp_raw_per_scenario = {}
-        for scen_name in scenario_names:
+        if PPC_BACKEND == 'hpc':
+            # Fused HPC PPC: ONE array over the posterior theta, one
+            # evolve_to_diagnosis per theta shared across scenarios (the
+            # posterior-predictive analogue of the training fan-out). Burn-in
+            # trajectory dumps need the full per-sim evolve the fused array
+            # doesn't expose, so they're a local-only feature.
+            if SAVE_EVOLVE_TRAJECTORIES:
+                raise RuntimeError(
+                    "ppc_backend='hpc' is incompatible with "
+                    "save_evolve_trajectories — burn-in trajectory dumps need "
+                    "the full per-sim evolve the fused HPC array doesn't expose. "
+                    "Re-run with --ppc-backend local (or drop "
+                    "--save-evolve-trajectories)."
+                )
+            real_sims = {
+                s: scenario_meta[s]['simulator']
+                for s in scenario_names
+                if scenario_meta[s]['simulator'] is not None
+            }
+            msr_ppc = MultiScenarioRunner(
+                real_sims, discard_trajectories=cfg.discard_trajectories
+            )
+            ppc_all = msr_ppc.simulate_with_parameters_all(
+                theta_qsp_orig,
+                backend='hpc',
+                aux_by_sample_index=ppc_aux_by_sample_index,
+                auxiliary_units=ppc_auxiliary_units,
+            )
+            for scen_name in scenario_names:
+                if scenario_meta[scen_name]['simulator'] is None:
+                    n_obs_scen = len(scenario_meta[scen_name]['observable_names'])
+                    pp_raw_per_scenario[scen_name] = np.full(
+                        (N_POSTERIOR_SIMS, n_obs_scen), np.nan
+                    )
+                    print(f"    {scen_name}: virtual scenario — no PPC (NaN placeholder)")
+                    continue
+                _, pp_table = ppc_all[scen_name]
+                obs_names_scen = scenario_meta[scen_name]['observable_names']
+                if obs_names_scen:
+                    pp_raw_per_scenario[scen_name] = np.column_stack([
+                        pp_table.column(f"ts:{name}").to_numpy() for name in obs_names_scen
+                    ])
+                else:
+                    # All observables dropped from NPE conditioning — simulated
+                    # for held-out scoring but contributes no joint-PPC columns.
+                    pp_raw_per_scenario[scen_name] = np.empty((pp_table.num_rows, 0))
+                print(f"    {scen_name}: {pp_raw_per_scenario[scen_name].shape}")
+            # Fused path populated every scenario; the per-scenario loop below
+            # is a no-op under the HPC backend.
+            ppc_scenario_iter: list = []
+        else:
+            ppc_scenario_iter = scenario_names
+        for scen_name in ppc_scenario_iter:
             sim_scen = scenario_meta[scen_name]['simulator']
             # Virtual scenarios (e.g. '_cross_scenario') are derived from other
             # scenarios' outputs and have no simulator. Their observable also
@@ -2875,6 +2928,13 @@ def _build_cli_parser():
                    help='Sampling interval (model-time days) for the burn-in '
                         'trajectory dump. Default 14 (biweekly). Pass 0 or '
                         'omit-with-default to use the evolve spec\'s step_days.')
+    p.add_argument('--ppc-backend', choices=('hpc', 'local'), default=None,
+                   help='Posterior-predictive simulator backend. "hpc" '
+                        '(default) runs the PPC sims as ONE fused HPC array '
+                        '(one evolve_to_diagnosis per theta shared across '
+                        'scenarios, matching the training fan-out). "local" '
+                        'keeps the per-scenario local loop — the only mode that '
+                        'supports --save-evolve-trajectories.')
     p.add_argument('--cpp-branch', type=str, default=None,
                    help='SPQSP_PDAC branch for qsp_sim build on HPC (overrides cpp.branch credential default)')
     p.add_argument('--tools-branch', type=str, default=None,
@@ -3053,6 +3113,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['save_evolve_trajectories'] = args.save_evolve_trajectories
     if args.evolve_trajectory_dt_days is not None:
         kwargs['evolve_trajectory_dt_days'] = args.evolve_trajectory_dt_days
+    if args.ppc_backend is not None:
+        kwargs['ppc_backend'] = args.ppc_backend
     if args.cpp_branch is not None:
         kwargs['cpp_branch'] = args.cpp_branch
     if args.tools_branch is not None:
