@@ -332,6 +332,20 @@ class RunConfig:
         # the classifier was trained with it as a feature, so fill at the pinned
         # value to keep the fixture usable until next regen.
         "q_CD8_T_in": 5.8e-5,
+        # k_CD8_seed pinned ~0 2026-06-23 (seed-removal experiment): the cancer-gated
+        # immunosurveillance floor (k_CD8_seed*V_T*gate) was the DOMINANT tumor CD8
+        # influx (~2e5 cell/day vs door ~0.04) and treatment-blind, so it (a) decoupled
+        # the tumor from the circulating pool -- cd8_density never constrained the
+        # trafficking chain, leaving the pool unconstrained -- and (b) made the treated
+        # CD8 fold ~1.3x vs observed 6.6x. Pinned to ~0 (1 cell/mL/day, negligible vs
+        # the ~1.2e6/day turnover) and removed from the priors CSV so cd8_density MUST
+        # be refilled by the (now revived) treatment-responsive CXCR3 recruitment drawing
+        # on a pool that SBI is free to raise (k_T_activation_per_APC cv=3.0,
+        # Q_nCD8_thym, k_CXCR3_rec all loose/free). Paired with the CXCL9_50_Trec
+        # recenter (Loetscher transwell EC50 excluded -- model CXCL9 runs ~4000x below
+        # biochemical scale, CXCL13 precedent). NOT retired from the model; lives in
+        # param_all.xml, classifier trained with it as a feature -> fill at the pin.
+        "k_CD8_seed": 1.0,
     })
 
     # --- PRCC tiers ---

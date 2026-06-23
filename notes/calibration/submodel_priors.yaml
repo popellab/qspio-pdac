@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 163
+  n_parameters: 162
   n_samples: 8000
   freshness:
     comp_013b8ec18ae4c921:
@@ -173,16 +173,6 @@ metadata:
           TGFb_50_APC: 02b50d0ec1d5c649b81702374a2748733731739ee2f335c76ab420e7e2eae1a5
           TGFb_50_Teff: f1d820a7a4d5f13286109f1300246d645577222023a567700bdb3b805a9d50bf
         submodel_config_slice: 02aaeece5d7551a93eab7f37092f06605b951fc2a7c454e0272ad92b3dd0c248
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_1b4658211ba343f7:
-      content_hash: a7956e977ecc3bc30bea0e74e1f4766dd52677b74352ebf8a26bb231f88fd313
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          CXCL9_50_Trec_PDAC_deriv001.yaml: 3bc170ad067f363f444a3a304d5d1034a369cc8c2253b25de2c68965f5b02b00
-        prior_rows:
-          CXCL9_50_Trec: b214960808875fd5a66dae3fd7821667e01f815e9fdbd7ef673e69a2b499714a
-        submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_1cbaf35a2eee654a:
       content_hash: 2e28c5ab35fd517877068a304b67b5323c113451810e2a52ba4314d84b52cc8b
@@ -1349,15 +1339,6 @@ parameters:
     cv: 0.695676
   source_targets:
   - CXCL12_50_Texcl_PDAC_deriv001
-- name: CXCL9_50_Trec
-  marginal:
-    distribution: lognormal
-    mu: 0.281886
-    sigma: 0.493225
-    median: 1.325628
-    cv: 0.524799
-  source_targets:
-  - cxcl9_50_trec_loetscher1998
 - name: EC50_GMCSF
   marginal:
     distribution: lognormal
