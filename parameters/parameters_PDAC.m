@@ -275,7 +275,7 @@ params.rho_CD8_max.derivedFrom = {};
 % (toy /tmp/cd8_collapse_toy.py); ~+4% on the filled (hot) branch, so it removes the
 % zero-collapse mode without over-filling hot tumors. SBI knob (wide prior) -> data sets
 % the floor. Does NOT touch the Tpex reservoir (cd8exh exhaustion-coupling stays intact).
-params.k_CD8_seed.Value = 1e4;
+params.k_CD8_seed.Value = 0;
 params.k_CD8_seed.Units = 'cell/(milliliter*day)';
 params.k_CD8_seed.Notes = 'Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated effector floor). SBI-tunable; default 1e4 gives a realistic cold-tumor CD8 floor (~few /mm^2) that removes the unphysical zero-collapse branch.';
 params.k_CD8_seed.derivedFrom = {};

@@ -1688,7 +1688,7 @@
     },
     {
       "name": "k_CD8_seed",
-      "value": 10000,
+      "value": 0,
       "units": "cell/(milliliter*day)",
       "description": "Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated floor)"
     },
