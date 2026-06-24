@@ -317,9 +317,9 @@ reaction = addreaction(model,'V_T.CD8 -> null');
 % reservoir (exhaustion-coupling of cd8exh, reformulated 2026-06-17, stays intact --
 % the cascade just follows from a floored effector). k_CD8_seed is an SBI knob so the
 % data sets the floor magnitude. See notes/calibration/d21_composition_tension_diagnosis.md.
-reaction = addreaction(model,'null -> V_T.CD8');
-    set(reaction,'ReactionRate','k_CD8_seed*V_T*(C_total^2/(C_total^2 + K_C2_recruit))');
-    set(reaction,'Notes','Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; restores the missing reservoir->tumor link that prevents unphysical zero-collapse)');
+% reaction = addreaction(model,'null -> V_T.CD8');
+%     set(reaction,'ReactionRate','k_CD8_seed*V_T*(C_total^2/(C_total^2 + K_C2_recruit))');
+%     set(reaction,'Notes','Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; restores the missing reservoir->tumor link that prevents unphysical zero-collapse)');
 % Baseline T cell exhaustion from chronic antigen exposure (PDL1-independent route).
 % Gated by (1-H_PD1_C1) to avoid additive double-counting with the PDL1-mediated
 % chronic-antigen exhaustion route below (k_C_CD8_exh × H_PD1_C1). Both routes

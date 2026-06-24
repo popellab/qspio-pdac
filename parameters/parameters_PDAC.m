@@ -353,9 +353,9 @@ params.k_Th_reflux.derivedFrom = {};
 
 % === Mechanistic T Cell Activation Parameters ===
 % Rate of naive T cell activation per mature APC
-params.k_T_activation_per_APC.Value =  1e-6;  % Calibrated: 5× from baseline (1e-7)
+params.k_T_activation_per_APC.Value =  3.2e-4;  % Bousso2003-derived (was 1e-6 placeholder)
 params.k_T_activation_per_APC.Units = '1/(day*cell)';
-params.k_T_activation_per_APC.Notes = 'Rate of naive T cell activation per mature APC in lymph node (encounter frequency × activation probability). Calibrated for PDAC (5× increase from baseline for enhanced activation efficiency)';
+params.k_T_activation_per_APC.Notes = 'Per-DC naive T cell activation rate in lymph node (encounter frequency × activation probability). Anchored to Bousso 2003 (PMID: 14563317) two-photon imaging: ~55% of cognate P14 CD8 engaged in long-lived contacts with 1uM gp33-pulsed DCs by 20h. Inverting the well-mixed capture model f=1-exp(-k*N_DC*t) with ~3000 antigen-bearing DCs/node gives k~3.2e-4 /(day*cell). Replaces the prior 1e-6 placeholder (the old fraction-valued submodel target did not bind k because a [0,1] observable was swamped by the proxy/species discrepancy sigma; reformulated to a direct per-DC-rate inversion). See k_T_activation_per_APC_PDAC_deriv001.yaml.';
 params.k_T_activation_per_APC.derivedFrom = 'Miller et al. 2004 (PMID: 15240696) - T cell scanning rate ~500-5000 APCs/hour';
 % CD4-help / CD40L licensing of cDC1->CD8 priming (mechanism #7; H_CD4_help in
 % Teff_module.m, rule in Th_module.m). Additive amplifier with a help-independent

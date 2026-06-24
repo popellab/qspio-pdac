@@ -89,56 +89,83 @@ inputs:
   value_snippet: "Results are the mean \xB1 s.d. of measurements derived from four\
     \ (peptide-pulsed DCs) and three (unpulsed DCs) time-lapse movies, representing\
     \ 81 and 59 T cells, respectively."
+- name: n_DC_node_logmean
+  value: 8.01
+  units: dimensionless
+  input_type: reference_value
+  rationale: "Natural log of the geometric-mean number of antigen-bearing DCs per draining lymph node in the Bousso2003 peptide-pulsed immunization (exp(8.01) ~ 3000). Used to invert the measured 20 h engaged fraction into a per-DC activation rate constant; Bousso report on the order of 10^3-10^4 labelled/migrated DCs accumulating in the draining node for this two-photon imaging system."
+  source_ref: Bousso2003
+  source_location: "Results / Methods, number of labelled DCs per draining lymph node (10^3-10^4 scale)"
+- name: n_DC_node_logsd
+  value: 0.5
+  units: dimensionless
+  input_type: reference_value
+  rationale: "Log-scale SD on the per-node DC count, spanning the reported ~10^3-10^4 order-of-magnitude range. The single engaged-fraction observation identifies only the product k*N_DC, so this DC-number uncertainty is propagated into the derived k_T_activation_per_APC to widen (not bias) the rate estimate."
+  source_ref: Bousso2003
+  source_location: "Results / Methods, number of labelled DCs per draining lymph node (10^3-10^4 scale)"
 calibration:
   parameters:
   - name: k_T_activation_per_APC
     units: 1/(day*cell)
     nuisance: false
-  - name: N_DC_experiment
-    units: cell
-    nuisance: true
-    prior:
-      distribution: lognormal
-      mu: 8.01
-      sigma: 0.5
   forward_model:
-    data_rationale: "Bousso2003 measured, at 20 h after transfer into mice containing\
-      \ 1 \xB5M gp33-pulsed DCs, the fraction of antigen-specific P14 CD8+ T cells\
-      \ that were interacting with DCs in the draining lymph node. Interactions that\
-      \ persisted over the imaging window were long-lived (order of hours). This fraction\
-      \ provides a snapshot of how many cognate naive CD8+ T cells have been captured\
-      \ into long-lived T\u2013DC conjugates by a given time for a plausible range\
-      \ of DC numbers in the lymph node."
-    submodel_rationale: "In the full QSP model, naive CD8+ T cell activation in the\
-      \ lymph node proceeds via a mass-action reaction with rate k_T_activation_per_APC\
-      \ * mcDC1 * H_P1 * nCD8. Under saturating antigen (H_P1 \u2248 1), this reduces\
-      \ to a per-APC-per-T-cell first-order conversion from naive to activated state.\
-      \ Approximating activation as equivalent to formation of a long-lived T\u2013\
-      DC conjugate, the submodel uses an analytical solution of dT_free/dt = -k_T_activation_per_APC\
-      \ * N_DC_experiment * T_free to predict the engaged fraction at 20 h, thereby\
-      \ directly constraining k_T_activation_per_APC with the same mechanistic dependence\
-      \ on APC number as in the full model. The actual DC number in the experiment\
-      \ is treated as a nuisance parameter with a lognormal prior centered on the\
-      \ reported 10^3\u201310^4 range."
+    data_rationale: |
+      Bousso2003 two-photon imaging measured that ~55% of cognate P14 CD8+ T
+      cells were engaged in long-lived contacts with 1 uM gp33-pulsed DCs in the
+      draining lymph node by 20 h. Treating a long-lived T-DC conjugate as the
+      activation event, the engaged fraction under a well-mixed first-order
+      capture model, f = 1 - exp(-k * N_DC * t), inverts to a per-DC activation
+      rate k = -ln(1 - f) / (N_DC * t). With ~3000 antigen-bearing DCs per node
+      (Bousso 10^3-10^4 range) this yields k ~ 3e-4 /(day*cell).
+    submodel_rationale: |
+      In the full QSP model naive CD8+ activation proceeds via the mass-action
+      rate k_T_activation_per_APC * mcDC1 * H_P1 * nCD8 (Teff_module.m); k is the
+      SAME per-DC rate constant the Bousso engaged fraction identifies, so the
+      inverted rate constrains it directly. This uses the direct-derivation
+      pattern (cf. q_nCD8_LN_in): the forward model returns the parameter and the
+      error model carries the Bousso->rate inversion, so the discrepancy
+      (translation) sigma acts multiplicatively on a positive rate rather than
+      additively on a bounded [0,1] fraction. The previous fraction-valued
+      forward model did NOT bind k -- a single ~0.5 fraction against a ~0.78
+      proxy/species discrepancy sigma left k at its prior, predicting only ~0.3%
+      engagement at 20 h vs the observed 55%. The per-node DC count enters the
+      inversion as an uncertainty source (lognormal, mu=8.01, sigma=0.5 -- the
+      Bousso 10^3-10^4 range), propagated into the derived rate rather than
+      co-inferred as a degenerate nuisance.
     type: algebraic
-    formula: f_engaged_20h = 1 - exp(-k_T_activation_per_APC * N_DC_experiment * t_20h_days)
-    code: "def compute(params, inputs):\n    import numpy as np\n    k = params['k_T_activation_per_APC']\n\
-      \    N_DC = params['N_DC_experiment']\n    t_days = inputs['t_20h_days']\n \
-      \   # Fraction of cognate naive CD8+ T cells that have formed long-lived contacts\
-      \ with antigen-bearing DCs by 20 h\n    return 1.0 - np.exp(-k * N_DC * t_days)\n"
+    formula: k_T_activation_per_APC = -ln(1 - f_engaged_20h) / (N_DC * t_20h_days)
+    code: |
+      def compute(params, inputs):
+          # Direct mode: the parameter IS the per-DC activation rate that the
+          # Bousso engaged-fraction inversion constrains (see error_model).
+          return params['k_T_activation_per_APC']
   error_model:
-  - name: engaged_fraction_20h_highAg
-    units: dimensionless
+  - name: k_activation_per_DC
+    units: 1/(day*cell)
     uses_inputs:
     - P14_frac_interacting_highAg_mean
     - engaged_fraction_rel_sd_ref
     - n_P14_tracked_highAg
+    - t_20h_days
+    - n_DC_node_logmean
+    - n_DC_node_logsd
     sample_size_input: n_P14_tracked_highAg
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['P14_frac_interacting_highAg_mean']\n\
-      \    rel_sd = inputs['engaged_fraction_rel_sd_ref']\n    sd = mean * rel_sd\n\
-      \    # Parametric bootstrap for the sample mean assuming normal errors\n   \
-      \ return rng.normal(mean, sd / np.sqrt(sample_size), n_bootstrap)\n"
+    observation_code: |
+      def derive_observation(inputs, sample_size, rng, n_bootstrap):
+          import numpy as np
+          f_mean = inputs['P14_frac_interacting_highAg_mean']   # engaged fraction at 20 h
+          f_rel_sd = inputs['engaged_fraction_rel_sd_ref']      # heuristic relative SD
+          t = inputs['t_20h_days']                              # imaging time (day)
+          logmean = inputs['n_DC_node_logmean']                 # log per-node DC count
+          logsd = inputs['n_DC_node_logsd']                     # log SD of DC count
+          f_sd = f_mean * f_rel_sd
+          # Sample the engaged-fraction sample mean and the per-node antigen-bearing
+          # DC count (Bousso 10^3-10^4 range), then invert the well-mixed capture
+          # model f = 1 - exp(-k*N_DC*t) to a per-DC activation rate. Positive-valued
+          # -> fit as lognormal -> log-space likelihood (discrepancy sigma multiplicative).
+          f = rng.normal(f_mean, f_sd / np.sqrt(sample_size), n_bootstrap)
+          N_DC = rng.lognormal(logmean, logsd, n_bootstrap)
+          return -np.log(1.0 - f) / (N_DC * t)
     n_bootstrap: 10000
   identifiability_notes: "This target provides one effective data point (fraction\
     \ of P14 CD8+ T cells engaged with high-density antigen-bearing DCs at a single\

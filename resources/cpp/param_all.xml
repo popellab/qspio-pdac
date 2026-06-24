@@ -273,7 +273,7 @@
       <k_CD8_T_pro>0.05</k_CD8_T_pro>
       <k_CD8_seed>0.0</k_CD8_seed>
       <rho_CD8_max>5000000.0</rho_CD8_max>
-      <k_T_activation_per_APC>1e-06</k_T_activation_per_APC>
+      <k_T_activation_per_APC>0.00032</k_T_activation_per_APC>
       <H_CD4_help>1.0</H_CD4_help>
       <k_CD8_death>0.1</k_CD8_death>
       <q_CD8_P_in>2.436</q_CD8_P_in>
