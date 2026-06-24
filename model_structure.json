@@ -1544,7 +1544,7 @@
     },
     {
       "name": "q_Treg_P_in",
-      "value": 2.436,
+      "value": 0.25,
       "units": "1/minute",
       "description": "rate of Treg transport into the peripheral compartment "
     },
@@ -1718,7 +1718,7 @@
     },
     {
       "name": "q_CD8_P_in",
-      "value": 2.436,
+      "value": 0.25,
       "units": "1/minute",
       "description": "rate of CD8+ T cell transport into the peripheral compartment "
     },
@@ -4016,7 +4016,7 @@
     },
     {
       "name": "k_CXCL9_sec",
-      "value": 1E-12,
+      "value": 1.43E-9,
       "units": "nanomole/cell/day",
       "description": "CXCL9/10 secretion rate by tumor cells, M1 macrophages, and cDC1s (IFNg-dependent)"
     },
@@ -4040,13 +4040,13 @@
     },
     {
       "name": "k_CXCR3_rec",
-      "value": 0.0001,
+      "value": 0.1,
       "units": "1/(milliliter*day)",
       "description": "CXCR3-dependent CD8 T cell recruitment rate (additive to baseline q_CD8_T_in)"
     },
     {
       "name": "k_CXCR3_NK_rec",
-      "value": 0.0001,
+      "value": 45000,
       "units": "cell/(milliliter*day)",
       "description": "CXCR3-dependent NK cell recruitment rate (additive to baseline k_NK_rec)"
     },
@@ -4064,7 +4064,7 @@
     },
     {
       "name": "k_CXCR3_Th_rec",
-      "value": 0.0001,
+      "value": 0.1,
       "units": "1/(milliliter*day)",
       "description": "CXCR3-dependent Th1 cell recruitment rate (additive to baseline q_Treg_T_in for Th)"
     },

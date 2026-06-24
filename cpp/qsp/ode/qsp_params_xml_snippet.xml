@@ -245,7 +245,7 @@
       <k_Treg_death>0.1</k_Treg_death>
       <k_Treg_pro_tumor>0.2</k_Treg_pro_tumor>
       <rho_Treg_max>1300000.0</rho_Treg_max>
-      <q_Treg_P_in>2.436</q_Treg_P_in>
+      <q_Treg_P_in>0.25</q_Treg_P_in>
       <q_Treg_P_out>24.0</q_Treg_P_out>
       <q_Treg_T_in>5.8e-05</q_Treg_T_in>
       <q_nCD4_P_in>0.1764</q_nCD4_P_in>
@@ -274,7 +274,7 @@
       <k_T_activation_per_APC>0.00032</k_T_activation_per_APC>
       <H_CD4_help>1.0</H_CD4_help>
       <k_CD8_death>0.1</k_CD8_death>
-      <q_CD8_P_in>2.436</q_CD8_P_in>
+      <q_CD8_P_in>0.25</q_CD8_P_in>
       <q_CD8_P_out>24.0</q_CD8_P_out>
       <q_CD8_T_in>5.8e-05</q_CD8_T_in>
       <q_nCD8_P_in>0.1764</q_nCD8_P_in>
@@ -657,15 +657,15 @@
       <XCL1_50_cDC1>1.0</XCL1_50_cDC1>
       <Emax_XCL1>3.0</Emax_XCL1>
       <H_XCL1_cDC1>0.0</H_XCL1_cDC1>
-      <k_CXCL9_sec>1e-12</k_CXCL9_sec>
+      <k_CXCL9_sec>1.43e-09</k_CXCL9_sec>
       <k_CXCL9_deg>10.0</k_CXCL9_deg>
       <IFNg_50_CXCL9>0.005</IFNg_50_CXCL9>
       <CXCL9_50_Trec>1.0</CXCL9_50_Trec>
-      <k_CXCR3_rec>0.0001</k_CXCR3_rec>
-      <k_CXCR3_NK_rec>0.0001</k_CXCR3_NK_rec>
+      <k_CXCR3_rec>0.1</k_CXCR3_rec>
+      <k_CXCR3_NK_rec>45000.0</k_CXCR3_NK_rec>
       <H_IFNg_CXCL9>0.0</H_IFNg_CXCL9>
       <H_CXCL9_Trec>0.0</H_CXCL9_Trec>
-      <k_CXCR3_Th_rec>0.0001</k_CXCR3_Th_rec>
+      <k_CXCR3_Th_rec>0.1</k_CXCR3_Th_rec>
       <k_GVAX_clearance>0.1</k_GVAX_clearance>
       <V_ID_volume>0.0001</V_ID_volume>
       <k_GMCSF_prod>1e-08</k_GMCSF_prod>

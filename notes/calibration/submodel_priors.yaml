@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 159
+  n_parameters: 162
   n_samples: 8000
   freshness:
     comp_013b8ec18ae4c921:
@@ -119,6 +119,16 @@ metadata:
           k_IL12_sec_PDAC_deriv001.yaml: d2199d5f644323693a2b03d2b6e46acd19ce5d554fd9573c6d804155cea48233
         prior_rows:
           k_IL12_sec: 9cbd3f81d1f0c9610ccff4ee9eaddd223fda49a8b0ca5851f3d4957bb2b11d16
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_0e34952120583d6d:
+      content_hash: f2379fffab29537e0dd7156e71f7456a015542bb4800309703e8fdf3e526ed33
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_CXCL9_sec_PDAC_deriv001.yaml: a9ce69aae3b8e613e201ef813f21214b27cf8659727b7373d0e525301a7483db
+        prior_rows:
+          k_CXCL9_sec: 7b4adb5cdf4e96597266d4fbeeb3866ec41aac1ea8cb0a78f103bb9cff704d77
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_0e6e19ebf8ed8872:
@@ -775,6 +785,16 @@ metadata:
           k_TGFb_sec_myCAF: 0cf1ed7292592f193123300710f42fe5189998f5f85b65c303c6556c10a76393
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_a54df803b29f923b:
+      content_hash: 57c4126fa41ac806fd28f4ec595203f7b22c732b8a9527457829e83e701fd1fe
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          q_CD8_P_in_PDAC_deriv001.yaml: 7a6272942f2e5a315f025c60c8e20bd06e5c696fc82aa65abbfec8d4c806cf51
+        prior_rows:
+          q_CD8_P_in: a8ae2cb6910360c06ffdf638b68e358dbbdc1a87d067218781c2ea4dbad5d2bf
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a5a36fdff57c914a:
       content_hash: d16165947a8fe0c6922d23e0462d98de0bdab9b0c7cc7c7ad0d7eaa6bf0d836a
       inputs:
@@ -949,6 +969,16 @@ metadata:
           TGFb_50_M2pol_PDAC_deriv001.yaml: 152bfb868b806dca9dc0320aeecb17964d9c8a18d504534c570a766f36c2c407
         prior_rows:
           TGFb_50_M2pol: 0ef885600e7e8496d94827c6364547a2bbf0cd21234d64a6e84af07e56176c48
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_c74b6170322438fa:
+      content_hash: 97d24c3179cb25a437af94c380d93c6277cfdf40521bd607b6ce5422747e744c
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          q_Treg_P_in_PDAC_deriv001.yaml: feab769ca884c1dab4f0c42634c9e6c4ce81eb6b3b842993706943dde8cbc4a4
+        prior_rows:
+          q_Treg_P_in: 2f52bfa8e3191cc477350a656e79e5ea8de00862816c6e28f698dc9062becdce
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_cd1a51c8f2932b41:
@@ -1991,6 +2021,15 @@ parameters:
     cv: 0.614452
   source_targets:
   - k_CXCL13_sec
+- name: k_CXCL9_sec
+  marginal:
+    distribution: lognormal
+    mu: -20.394148
+    sigma: 0.621639
+    median: 0.0
+    cv: 0.686823
+  source_targets:
+  - k_CXCL9_sec
 - name: k_C_CD8_exh
   marginal:
     distribution: gamma
@@ -2694,6 +2733,24 @@ parameters:
   - phi_col_ref_grizzi2019_PDAC_deriv001
   - rho_collagen_valderrama1991_PDAC_deriv001
   - stiffness_collagen_power_law_rubiano2018
+- name: q_CD8_P_in
+  marginal:
+    distribution: lognormal
+    mu: -1.281956
+    sigma: 0.400503
+    median: 0.277494
+    cv: 0.417113
+  source_targets:
+  - q_CD8_P_in
+- name: q_Treg_P_in
+  marginal:
+    distribution: lognormal
+    mu: -1.286551
+    sigma: 0.413657
+    median: 0.276222
+    cv: 0.432
+  source_targets:
+  - q_Treg_P_in
 - name: q_Treg_T_in
   marginal:
     distribution: lognormal

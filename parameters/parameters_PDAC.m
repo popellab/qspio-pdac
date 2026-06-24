@@ -421,17 +421,25 @@ params.gamma_T.Value = 0.02;
 params.gamma_T.Units = 'dimensionless';
 params.gamma_T.Notes = '(Finley 2012, PMID: 22547351; Stamatelos 2014, PMID: 24342178)';
 % Activated CD8+ T Cell Transport C->P
-params.q_CD8_P_in.Value = [];
+% Re-anchored 2026-06-24: was derived as k_CD8_mig*rho_adh*gamma_P*V_P = 2.436/min,
+% a 25-second blood residence (146:1 periphery:blood) — unphysical (~100% extravasation
+% per cardiac pass). The k_mig*rho_adh composite multiplied by the full 60 L peripheral
+% volume is the source of the inflation; the tumor door q_CD8_T_in correctly omits the
+% V_P factor. Now set on a steady-state balance: q_P_in = q_P_out * R, with q_P_out =
+% 24/day and R = periphery:blood partition ~15 (blood residence ~4 min, periphery
+% residence ~1 h, internally consistent). 24/day * 15 = 360/day = 0.25/min. Free SBI
+% param anchored by submodel target q_CD8_P_in_PDAC_deriv001.yaml.
+params.q_CD8_P_in.Value = 0.25;
 params.q_CD8_P_in.Units = '1/minute';
-params.q_CD8_P_in.Notes = ['calculated based on T cell transmigration rate ' params.k_CD8_mig.Notes ' and T cell adhesion density ' params.rho_adh.Notes];
-params.q_CD8_P_in.Factors = ["k_CD8_mig", "rho_adh", "gamma_P", "V_P"];
-params.q_CD8_P_in.Equation = 'p(1)*p(2)*p(3)*p(4)';
+params.q_CD8_P_in.Notes = 'Steady-state balance q_P_in = q_P_out(24/day) * periphery:blood ratio(~15); blood residence ~4 min. Replaces unphysical derived 2.436/min (25-sec residence). See q_CD8_P_in_PDAC_deriv001.yaml';
 % Activated CD4+ T Cell Transport C->P
-params.q_CD4_P_in.Value = [];
+% NB: q_CD4_P_in is not itself a SimBiology parameter — it only SEEDS the value of
+% the real model param q_Treg_P_in (Treg_module.m:81), which governs both V_C.Th->V_P.Th
+% (Th_module) and V_C.Treg->V_P.Treg. So the submodel target and priors-CSV row are on
+% q_Treg_P_in, not q_CD4_P_in.
+params.q_CD4_P_in.Value = 0.25;
 params.q_CD4_P_in.Units = '1/minute';
-params.q_CD4_P_in.Notes = ['calculated based on T cell transmigration rate ' params.k_CD4_mig.Notes ' and T cell adhesion density ' params.rho_adh.Notes];
-params.q_CD4_P_in.Factors = ["k_CD4_mig", "rho_adh", "gamma_P", "V_P"];
-params.q_CD4_P_in.Equation = 'p(1)*p(2)*p(3)*p(4)';
+params.q_CD4_P_in.Notes = 'Seeds q_Treg_P_in. Steady-state balance q_P_in = q_P_out(24/day) * periphery:blood ratio(~15); blood residence ~4 min. Replaces unphysical derived 2.436/min (25-sec residence). See q_Treg_P_in_PDAC_deriv001.yaml';
 % Activated CD8+ T Cell Transport C->T
 params.q_CD8_T_in.Value = [];
 params.q_CD8_T_in.Units = '1/(centimeter^3*minute)';
@@ -2151,9 +2159,9 @@ params.Emax_XCL1.derivedFrom = {};
 % (Mikucki 2015 / Dangaj 2019 transwell migration).
 
 % CXCL9/10 secretion rate by tumor + M1 + mcDC1 (IFNg-induced)
-params.k_CXCL9_sec.Value = 1.0e-12;
+params.k_CXCL9_sec.Value = 1.43e-9;
 params.k_CXCL9_sec.Units = 'nanomole/cell/day';
-params.k_CXCL9_sec.Notes = 'Initial estimate; per-cell IFNg-induced CXCL9 secretion (sources: tumor, M1, mcDC1). Pending extraction.';
+params.k_CXCL9_sec.Notes = 'Re-anchored 2026-06-24 to Antonelli 2010 (DOI 10.1016/j.cyto.2010.01.009, same paper as IFNg_50_CXCL9): IFNg-saturated CXCL9 secretion 256.7 pg/mL/24h from 3000 cells/well (Fig 1a), -> 1.43e-9 nmole/cell/day. ~1400x the old 1e-12 placeholder, which had kept bulk V_T.CXCL9 at ~pM; real production lifts it to ~10-30 nM. Maximal rate (IFNg 10000 U/ml is ~5900x IFNg_50_CXCL9, H->1). Epithelial (thyrocyte) proxy for the model''s producers (tumor/M1/cDC1). Submodel target k_CXCL9_sec_PDAC_deriv001.yaml.';
 params.k_CXCL9_sec.derivedFrom = {};
 
 % CXCL9/10 degradation rate
@@ -2171,13 +2179,13 @@ params.IFNg_50_CXCL9.derivedFrom = {};
 % CXCL9 EC50 for CXCR3-mediated CD8/Th/NK recruitment
 params.CXCL9_50_Trec.Value = 1.0;
 params.CXCL9_50_Trec.Units = 'nanomolarity';
-params.CXCL9_50_Trec.Notes = 'Initial estimate; CXCL9 EC50 for CXCR3 chemotaxis (Mikucki 2015 transwell). Pending submodel.';
+params.CXCL9_50_Trec.Notes = 'EFFECTIVE bulk-referenced EC50, free SBI param (NOT a submodel target). Reconciled 2026-06-24: was split 1.0 (here) vs 0.0003 (priors). CXCR3 chemotaxis reads a near-vessel/endothelium-presented (GAG-bound) CXCL9 gradient, not the well-mixed bulk V_T.CXCL9 the Hill uses, so this EC50 absorbs the unmeasured bulk->local enrichment factor on top of the ~1-10 nM biochemical transwell EC50 (Mikucki 2015). Centered at the biochemical value (1.0 nM) with a wide prior (sigma 2.0) so SBI fits the effective gain; the down-tail covers the geometry discount. The old 0.0003 nM hack was mostly compensating for k_CXCL9_sec being ~1000x too low (placeholder), which kept bulk CXCL9 at ~pM. Bin-B scale-center (see submodel_priors EC50 audit).';
 params.CXCL9_50_Trec.derivedFrom = {};
 
 % CXCR3-driven CD8 recruitment rate (additive to baseline q_CD8_T_in)
-params.k_CXCR3_rec.Value = 1.0e-4;
+params.k_CXCR3_rec.Value = 0.1;
 params.k_CXCR3_rec.Units = '1/(milliliter*day)';
-params.k_CXCR3_rec.Notes = 'Initial estimate; CXCR3-driven CD8 recruitment rate, OOM similar to q_CD8_T_in (5.8e-5). Pending fit.';
+params.k_CXCR3_rec.Notes = 'Re-centered 2026-06-24: was 1e-4, anchored to q_CD8_T_in via a per-minute/per-day unit slip — the note compared 1e-4 (1/(mL*day)) against q_CD8_T_in''s per-minute value 5.8e-5 (1/(cm^3*min)). q_CD8_T_in is actually 5.8e-5*1440 = 0.0835/(mL*day), so saturated CXCR3 at 1e-4 delivered ~835x less than the baseline door (mechanistically inert, and unreachable under the old prior). Now set to ~door parity (0.1) so a hot, CXCL9-high tumor roughly doubles its CD8 influx via this additive route.';
 params.k_CXCR3_rec.derivedFrom = {};
 
 % CXCR3-driven NK recruitment rate. For null -> V_T.NK (creation), rate must
@@ -2186,15 +2194,15 @@ params.k_CXCR3_rec.derivedFrom = {};
 % 1/(mL*day) because their reactions are transfer-from-V_C (V_C.CD8 supplies
 % the cell unit), but NK creates from null and needs the cell unit explicitly
 % in the rate constant.
-params.k_CXCR3_NK_rec.Value = 1.0e-4;
+params.k_CXCR3_NK_rec.Value = 4.5e4;
 params.k_CXCR3_NK_rec.Units = 'cell/(milliliter*day)';
-params.k_CXCR3_NK_rec.Notes = 'Initial estimate; CXCR3-driven NK recruitment to tumor (additive to k_NK_rec). Units differ from CD8/Th CXCR3 rates because NK reaction is null-source.';
+params.k_CXCR3_NK_rec.Notes = 'Re-centered 2026-06-24: was 1e-4, the same uniform placeholder used for the CD8/Th CXCR3 rates — but the NK route is null-source (creates cells), so its baseline k_NK_rec = 4.5e4 cell/(mL*day) is 8-9 OOM larger than the CD8/Th door, and 1e-4 made the CXCR3-NK route ~4.5e8x too weak (inert). Both reactions share the form V_T*(C^2/(C^2+K_C2_recruit))*..., so set to k_NK_rec parity: saturated CXCR3 roughly doubles NK influx in a hot (IFNg-high) tumor. SBI-fit (wide prior); k_NK_rec is itself a pending-submodel placeholder.';
 params.k_CXCR3_NK_rec.derivedFrom = {};
 
 % CXCR3-driven Th recruitment rate
-params.k_CXCR3_Th_rec.Value = 1.0e-4;
+params.k_CXCR3_Th_rec.Value = 0.1;
 params.k_CXCR3_Th_rec.Units = '1/(milliliter*day)';
-params.k_CXCR3_Th_rec.Notes = 'Initial estimate; CXCR3-driven Th1 recruitment (CXCR3+ Th1, not Treg).';
+params.k_CXCR3_Th_rec.Notes = 'Re-centered 2026-06-24 alongside k_CXCR3_rec (same per-minute/per-day unit slip vs the q_CD4_T_in door). CXCR3+ Th1 recruitment, additive; set to ~door parity (0.1).';
 params.k_CXCR3_Th_rec.derivedFrom = {};
 
 
