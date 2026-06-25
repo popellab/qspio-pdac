@@ -1922,7 +1922,15 @@ def run_inference(cfg: RunConfig) -> dict:
         for _round in range(1, SEQUENTIAL_ROUNDS + 1):
             print(f"\n  --- TSNPE round {_round}/{SEQUENTIAL_ROUNDS} ---", flush=True)
             # Truncate the prior to the posterior's high-density region.
-            accept_reject_fn = get_density_thresholder(posterior, quantile=TSNPE_QUANTILE)
+            # sbi defaults num_samples_to_estimate_support=1e6, which sampling
+            # the NSF DirectPosterior at ~700/s makes a ~20-min/round bottleneck.
+            # 100k resolves the threshold quantile well enough (the boundary only
+            # excludes the lowest-density tail we keep ~all mass of anyway) at
+            # ~2 min — drop further only if rounds stay sampling-bound.
+            accept_reject_fn = get_density_thresholder(
+                posterior, quantile=TSNPE_QUANTILE,
+                num_samples_to_estimate_support=100_000,
+            )
             proposal = RestrictedPrior(
                 prior_normal, accept_reject_fn, sample_with='rejection', device='cpu'
             )
