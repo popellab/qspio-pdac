@@ -2360,6 +2360,23 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  Running {N_POSTERIOR_SIMS} posterior predictive simulations across {n_scenarios} scenarios...")
         t0 = time.time()
         pp_raw_per_scenario = {}
+        # Per-arm cross-input columns ({target}::{role}) pulled from each arm's
+        # PPC table. The simulator concatenates the cross-input rows into its
+        # test-stats at construction, so they derive in-band during the PPC
+        # sims exactly like at training — they're present as ts:{target}::{role}
+        # columns here. PP arms are row-aligned (same theta per row), so these
+        # feed straight into the cross-scenario composer below, giving the
+        # virtual _cross_scenario a real PPC panel instead of a NaN placeholder.
+        cross_inputs_pp_by_scen: dict = {}
+        def _grab_cross_inputs_pp(scen_name, pp_table):
+            keys = list(scenario_meta[scen_name].get('cross_inputs', {}).keys())
+            if not keys:
+                return
+            avail = set(pp_table.column_names)
+            cols = {k: pp_table.column(f"ts:{k}").to_numpy()
+                    for k in keys if f"ts:{k}" in avail}
+            if cols:
+                cross_inputs_pp_by_scen[scen_name] = cols
         if PPC_BACKEND == 'hpc':
             # Fused HPC PPC: ONE array over the posterior theta, one
             # evolve_to_diagnosis per theta shared across scenarios (the
@@ -2397,6 +2414,7 @@ def run_inference(cfg: RunConfig) -> dict:
                     print(f"    {scen_name}: virtual scenario — no PPC (NaN placeholder)")
                     continue
                 _, pp_table = ppc_all[scen_name]
+                _grab_cross_inputs_pp(scen_name, pp_table)
                 obs_names_scen = scenario_meta[scen_name]['observable_names']
                 if obs_names_scen:
                     pp_raw_per_scenario[scen_name] = np.column_stack([
@@ -2459,6 +2477,7 @@ def run_inference(cfg: RunConfig) -> dict:
             # columns; legacy QSPSimulator returns just an ndarray.
             if isinstance(pp_result, tuple):
                 _, pp_table = pp_result
+                _grab_cross_inputs_pp(scen_name, pp_table)
                 obs_names_scen = scenario_meta[scen_name]['observable_names']
                 if obs_names_scen:
                     pp_raw_per_scenario[scen_name] = np.column_stack([
@@ -2480,14 +2499,46 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  All scenarios complete in {elapsed:.0f}s")
         _lap7("7a. simulations")
 
-        # Joint NaN filter across all scenarios
+        # --- 7a.bis. Cross-scenario compose (posterior predictive) ---
+        # Reduce the per-arm cross inputs grabbed above into one column per
+        # cross target, replacing the _cross_scenario NaN placeholder so the
+        # virtual scenario gets a real PPC panel — the posterior-predictive
+        # analogue of the training-time compose. PP arms are row-aligned (same
+        # theta per row), so no sample-index intersection is needed; feed the
+        # per-arm dicts straight to the composer.
+        if cross_df is not None and '_cross_scenario' in scenario_meta:
+            from qsp_hpc.batch.cross_scenario_worker import (
+                compute_cross_scenario_statistics,
+            )
+            if cross_inputs_pp_by_scen:
+                pp_meta = {s: {'cross_inputs': ci}
+                           for s, ci in cross_inputs_pp_by_scen.items()}
+                cross_x_pp = compute_cross_scenario_statistics(pp_meta, cross_df)
+                pp_raw_per_scenario['_cross_scenario'] = cross_x_pp
+                n_fin = int(np.isfinite(cross_x_pp).all(axis=1).sum())
+                print(f"    _cross_scenario: composed {cross_x_pp.shape} "
+                      f"({n_fin} finite rows)")
+            else:
+                print("    _cross_scenario: no PP cross-inputs found in the "
+                      "PPC tables — keeping NaN placeholder")
+        _lap7("7a.bis. cross-scenario compose")
+
+        # Joint NaN filter across all scenarios. The _cross_scenario column is
+        # now a real composed observable (above), so it participates like any
+        # real scenario — rows where the cross compose is NaN are dropped,
+        # matching the training-time treatment. The guard skips any block that
+        # is empty (all observables dropped) or entirely non-finite (e.g. a
+        # cross compose that found no inputs and fell back to the placeholder),
+        # so such a block can't void every row.
         valid_mask = np.ones(N_POSTERIOR_SIMS, dtype=bool)
         for scen_name in scenario_names:
-            # Virtual scenarios carry an all-NaN placeholder (no simulator);
-            # excluding them keeps that placeholder from voiding every row.
-            if scenario_meta[scen_name].get('simulator') is None:
+            block = pp_raw_per_scenario[scen_name]
+            if block.shape[1] == 0:
                 continue
-            valid_mask &= np.all(np.isfinite(pp_raw_per_scenario[scen_name]), axis=1)
+            finite_rows = np.all(np.isfinite(block), axis=1)
+            if not finite_rows.any():
+                continue
+            valid_mask &= finite_rows
 
         for scen_name in scenario_names:
             scenario_meta[scen_name]['pp_raw_clean'] = pp_raw_per_scenario[scen_name][valid_mask]
