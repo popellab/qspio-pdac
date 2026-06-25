@@ -10,13 +10,16 @@ plus the observed median line. The observed distribution is the actual
 its samples (see maple_bootstrap_samples). Analytic codes that never sample show
 no orange curve (median line only).
 
-Panel fill color = the **Wasserstein-1 distance** between y_rep and the observed
-bootstrap, standardized to obs-σ units (log-space for positive multi-decade
-observables). It is the progress metric: it reports the magnitude of the
-distributional distance — not penalized by honest posterior width the way an
-overlap coefficient is, and it shows how far rather than just in-tail/not the way
-a PP p-value does. Green when the predictive sits within --threshold σ of the
-data; red beyond; gray when the target has no observed bootstrap.
+Panel fill color = the **location-consistency offset** Δloc = Φ⁻¹(P(pred>obs))
+between the raw predictive draws and the observed bootstrap, in COMBINED σ
+(predictive parameter-uncertainty + observed sampling uncertainty), log-space for
+positive multi-decade observables. This is the Mann-Whitney location test: it is
+the correct misspecification metric for the point-posterior stage because it is
+robust to the predictive's honest parameter-uncertainty width (no population scale
+has been inferred, so a wide-but-centered predictive must read as consistent) and
+weights the offset by both sides' uncertainty. Green when |Δloc| ≤ --threshold σ;
+red beyond; gray when the target has no observed bootstrap. The width-sensitive
+Wasserstein-1 distance is still computed as a secondary reference (r["_wass"]).
 
 Convolving with the observation-noise model first makes the two distributions
 commensurable: y_rep and the obs bootstrap both answer "what would a study like
@@ -377,6 +380,55 @@ def wasserstein_standardized(rep: np.ndarray,
     return float(wasserstein_distance((rep - mu) / sd, (obs - mu) / sd))
 
 
+def location_consistency_z(rep: np.ndarray,
+                           obs_samples: np.ndarray | None) -> float | None:
+    """Signed location offset between the predictive and the observed bootstrap,
+    in COMBINED-sigma units — the default misspecification metric for the
+    point-posterior stage.
+
+    Mann-Whitney common-language effect size P(rep > obs) mapped through the
+    probit Phi^-1. For r~N(mu_r, s_r^2), o~N(mu_o, s_o^2),
+    P(r>o) = Phi((mu_r - mu_o) / sqrt(s_r^2 + s_o^2)), so
+
+        z_loc = Phi^-1(P(rep>obs)) = (mu_r - mu_o) / sqrt(s_r^2 + s_o^2)
+
+    is the location gap measured in the combined (predictive parameter-uncertainty
+    + observed sampling) uncertainty. Two properties this is chosen for:
+
+    - At matched location z_loc = 0 for ANY s_r, s_o — so the predictive's honest
+      parameter-uncertainty width is NOT penalized (we have not inferred a
+      population scale, so a wide-but-centered predictive must read as consistent).
+      This is the location-only Mann-Whitney test, not a full-distribution distance
+      (Wasserstein/energy/MMD), which would flag the honest degeneracy width.
+    - Both uncertainties enter the denominator, so a loosely-measured observable
+      (large s_o) and a degenerate-wide prediction (large s_r) are both forgiven.
+
+    Reported as the draw-count-invariant EFFECT SIZE (z_loc), not the raw
+    Mann-Whitney p-value — the p-value is confounded by our arbitrary predictive-
+    and bootstrap-draw counts. Computed on the RAW predictive draws (not the
+    noise-convolved y_rep) so the observation's measurement noise — already carried
+    by the obs bootstrap — is not double-counted on the predictive side. Log space
+    when both strictly positive (symmetric there, so it is a clean location test).
+    Positive => predictive sits above the observation. None if no usable bootstrap.
+    """
+    if obs_samples is None:
+        return None
+    rep = np.asarray(rep, dtype=float); rep = rep[np.isfinite(rep)]
+    obs = np.asarray(obs_samples, dtype=float); obs = obs[np.isfinite(obs)]
+    if rep.size < 5 or obs.size < 5:
+        return None
+    if (rep > 0).all() and (obs > 0).all():
+        rep, obs = np.log(rep), np.log(obs)
+    from scipy.stats import mannwhitneyu, norm
+    try:
+        U = mannwhitneyu(rep, obs, alternative="two-sided").statistic
+    except ValueError:
+        return None
+    p_gt = U / (rep.size * obs.size)          # P(rep > obs); ties ~0 for continuous
+    p_gt = min(max(p_gt, 1e-6), 1.0 - 1e-6)
+    return float(norm.ppf(p_gt))
+
+
 def log_pred_density(samples: np.ndarray, obs_point: float, log_scale: bool) -> float:
     """Log predictive density of the sample set evaluated at the observed point,
     via a Gaussian KDE (on log-axis for positive multi-decade data). Used to score
@@ -472,11 +524,17 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
         # (obs is never clipped). Prior included so the gray stays on-axis.
         bins, use_log, _xlo, _xhi = make_bins([prior_y, post_y], obs_samples, clip_pct)
 
-        # Color = standardized Wasserstein distance between posterior y_rep and obs
-        # (obs-σ units). Green within `threshold` σ; red beyond; gray no bootstrap.
+        # Color = location-consistency offset z_loc = Φ⁻¹(P(rep>obs)) between the
+        # RAW predictive draws and the observed bootstrap, in COMBINED (predictive
+        # + observed-sampling) σ. Mann-Whitney location test — robust to the
+        # predictive's honest parameter-uncertainty width (no population scale was
+        # inferred), sensitive only to a genuine location offset. Green within
+        # `threshold` σ; red beyond; gray no bootstrap. Wasserstein is still
+        # computed as a secondary (width-sensitive) reference.
+        zloc = location_consistency_z(vals, obs_samples) if obs_samples is not None else None
         wass = wasserstein_standardized(post_y, obs_samples) if obs_samples is not None else None
-        if wass is not None and np.isfinite(wass):
-            if wass <= threshold:
+        if zloc is not None and np.isfinite(zloc):
+            if abs(zloc) <= threshold:
                 color = "tab:green"; n_green += 1
             else:
                 color = "tab:red"; n_red += 1
@@ -510,11 +568,13 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
         if r["obs_med"] is not None:
             ax.axvline(r["obs_med"], color="black", lw=1.0)
         r["_wass"] = wass
+        r["_zloc"] = zloc
         r["_gain"] = gain
 
-        wtag = f"  W={wass:.1f}σ" if (wass is not None and np.isfinite(wass)) else "  (no obs)"
+        ztag = (f"  Δloc={zloc:+.1f}σ" if (zloc is not None and np.isfinite(zloc))
+                else "  (no obs)")
         gtag = f" Δ={gain:+.1f}" if gain is not None else ""
-        ax.set_title(f"[{scen_short}] {r['target'][:22]}{wtag}{gtag}", fontsize=6.5)
+        ax.set_title(f"[{scen_short}] {r['target'][:22]}{ztag}{gtag}", fontsize=6.5)
         ax.tick_params(labelsize=5)
         ax.set_yticks([])
 
@@ -524,9 +584,9 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
     legend_elements = [
         plt.Rectangle((0, 0), 1, 1, color="tab:gray", alpha=0.30, label="prior predictive (y_rep)"),
         plt.Rectangle((0, 0), 1, 1, color="tab:green", alpha=0.55,
-                      label=f"W ≤ {threshold:g}σ — predictive close ({n_green})"),
+                      label=f"|Δloc| ≤ {threshold:g}σ — location consistent ({n_green})"),
         plt.Rectangle((0, 0), 1, 1, color="tab:red", alpha=0.55,
-                      label=f"W > {threshold:g}σ — predictive far ({n_red})"),
+                      label=f"|Δloc| > {threshold:g}σ — location off ({n_red})"),
         plt.Rectangle((0, 0), 1, 1, color="tab:gray", alpha=0.55, label=f"no obs ({n_gray})"),
         plt.Line2D([0], [0], color="darkorange", lw=1.3, label="observed distribution (maple bootstrap)"),
         plt.Line2D([0], [0], color="black", lw=1.0, label="observed median"),
@@ -534,7 +594,8 @@ def plot_grid(rows: list[dict], out_path: Path, title_suffix: str = "",
     fig.legend(handles=legend_elements, loc="lower center", ncol=6,
                bbox_to_anchor=(0.5, -0.01), fontsize=8)
     title = (f"Prior (gray) → posterior y_rep (filled, predictive ⊛ obs-noise) vs observed "
-             f"(orange); color = Wasserstein-1 in obs-σ (log-space, lower=closer); "
+             f"(orange); color = location offset Δloc = Φ⁻¹(P(pred>obs)) in combined σ "
+             f"(Mann-Whitney, width-robust; |Δloc|≤{threshold:g}σ green); "
              f"title Δ = log p_post(obs) − log p_prior(obs) — "
              f"N={len(rows[0]['values'])} draws × {len(rows)} targets")
     if title_suffix:
@@ -563,7 +624,7 @@ def main():
     ap.add_argument("--title-suffix", default="",
                     help="Optional suffix appended to the figure title.")
     ap.add_argument("--threshold", type=float, default=2.0,
-                    help="obs-σ Wasserstein distance below which a panel is green (default 2.0).")
+                    help="combined-σ location offset |Δloc| below which a panel is green (default 2.0).")
     ap.add_argument("--clip-percentile", type=float, default=1.0,
                     help="Clip predictive tails to [P, 100-P] percentiles when setting the "
                          "x-axis/bins, so heavy tails don't squash the bulk into one bin (default 1.0 "
@@ -661,19 +722,20 @@ def main():
     if args.png:
         plot_grid(rows, Path(f"{args.output}.png"), **pg_kw)
 
-    # Summary: targets ranked by distributional distance (farthest first).
-    w_scored = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_wass"))
-                for r in rows if r.get("_wass") is not None and np.isfinite(r.get("_wass"))]
-    w_scored.sort(key=lambda t: t[1], reverse=True)
-    if w_scored:
-        allw = [w for _, w in w_scored]
-        n_far = sum(1 for w in allw if w > args.threshold)
-        print(f"\n  Wasserstein summary ({len(w_scored)} targets, obs-σ units): "
-              f"median={np.median(allw):.2f}σ  mean={np.mean(allw):.2f}σ, "
-              f"{n_far} beyond {args.threshold:g}σ")
-        print("  farthest (largest distance):")
-        for name, w in w_scored[:18]:
-            print(f"    W={w:.2f}σ  {name}")
+    # Summary: targets ranked by location offset (farthest first). Signed Δloc;
+    # positive = predictive sits above the observation.
+    z_scored = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_zloc"))
+                for r in rows if r.get("_zloc") is not None and np.isfinite(r.get("_zloc"))]
+    z_scored.sort(key=lambda t: abs(t[1]), reverse=True)
+    if z_scored:
+        allz = [abs(z) for _, z in z_scored]
+        n_far = sum(1 for z in allz if z > args.threshold)
+        print(f"\n  Location-offset summary ({len(z_scored)} targets, combined-σ, "
+              f"Mann-Whitney): median |Δloc|={np.median(allz):.2f}σ  "
+              f"mean={np.mean(allz):.2f}σ, {n_far} beyond {args.threshold:g}σ")
+        print("  farthest (largest |Δloc|):")
+        for name, z in z_scored[:18]:
+            print(f"    Δloc={z:+.2f}σ  {name}")
 
     if not args.no_prior:
         g_scored = [(f"[{r['scenario'][:5]}] {r['target']}", r.get("_gain"))

@@ -821,6 +821,106 @@ def compute_joint_reachability(
     return pd.DataFrame(rows)
 
 
+def compute_joint_consistency(run: RunArtifacts) -> Optional[dict]:
+    """Calibrated joint-consistency check: is the observed data jointly reachable
+    by a single theta, or do the per-target CIs conflict?
+
+    Reads the raw posterior-predictive draws (artifacts/x_posterior_pred.npy) and
+    per-target CI95s (diagnostics/posterior_joint_reachability.csv). Pure counting
+    / depth — NO covariance inversion, so it avoids the near-singular-Sigma
+    artifact that inflates the Mahalanobis self-reference influence (which can flag
+    a marginally-fine observable as a joint driver; cf. cd8cd137).
+
+    Two statistics, each calibrated against a SELF-REFERENCE null — every model
+    draw used as a pseudo-observation, with the same per-target (log) CI widths
+    re-centered on it, and the leave-one-out reach/depth over the other draws:
+
+    - intersection fraction: draws inside ALL CIs at once. Dimensionality-saturated
+      (J simultaneous 95% intervals ⇒ ~0 even for a perfect model), so only its
+      null-calibrated p is meaningful.
+    - joint depth: the best single draw's worst-target deviation, in CI-half-width
+      units (non-saturated — the sharp statistic). depth_obs > 1 ⇔ no single draw
+      satisfies all CIs.
+
+    p = P(a model dataset is as-hard-or-harder to jointly fit than the observed
+    data). Small p (<0.05) ⇒ observed data sits in the joint tail ⇒ tension;
+    moderate/large p ⇒ observed data is jointly typical ⇒ no tension.
+    Returns None when the required artifacts are absent.
+    """
+    art = run.run_dir / "artifacts" / "x_posterior_pred.npy"
+    jr_path = run.run_dir / "diagnostics" / "posterior_joint_reachability.csv"
+    if not art.is_file() or not jr_path.is_file():
+        return None
+    X_all = np.load(art)
+    names = run.observable_names
+    jr = pd.read_csv(jr_path)
+    if not {"observable", "ci95_lower", "ci95_upper"}.issubset(jr.columns):
+        return None
+    jr = jr.set_index("observable")
+    lo = np.array([jr.loc[n, "ci95_lower"] if n in jr.index else np.nan
+                   for n in names], dtype=float)
+    hi = np.array([jr.loc[n, "ci95_upper"] if n in jr.index else np.nan
+                   for n in names], dtype=float)
+    col_ok = np.arange(len(names)) < X_all.shape[1]
+    keep = np.isfinite(lo) & np.isfinite(hi) & (hi > lo) & col_ok
+    if keep.sum() < 2:
+        return None
+    X = X_all[:, keep]
+    lo, hi = lo[keep], hi[keep]
+    J = X.shape[1]
+    X = X[np.all(np.isfinite(X), axis=1)]
+    n = X.shape[0]
+    if n < 20:
+        return None
+
+    inside = (X >= lo) & (X <= hi)
+    k = inside.sum(1)
+    reach_obs = float(np.mean(inside.all(1)))
+
+    # log-scale intervals for positive targets, linear otherwise
+    pos = (lo > 0) & np.all(X > 0, axis=0)
+    Lx = np.where(pos, np.log(np.clip(X, 1e-300, None)), X)
+    hi_l = np.log(np.clip(hi, 1e-300, None))
+    lo_l = np.log(np.clip(lo, 1e-300, None))
+    half = np.where(pos, (hi_l - lo_l) / 2.0, (hi - lo) / 2.0)
+    ctr_obs = np.where(pos, (hi_l + lo_l) / 2.0, (hi + lo) / 2.0)
+
+    def _reach_at(center, exclude=None):
+        ok = (np.abs(Lx - center) <= half).all(1)
+        if exclude is not None:
+            ok = ok.copy(); ok[exclude] = False
+            return ok.sum() / (n - 1)
+        return float(ok.mean())
+
+    def _depth_at(center, exclude=None):
+        worst = (np.abs(Lx - center) / half).max(1)
+        if exclude is not None:
+            worst = worst.copy(); worst[exclude] = np.inf
+        return float(worst.min())
+
+    reach_obs_log = _reach_at(ctr_obs)
+    reach_null = np.array([_reach_at(Lx[m], exclude=m) for m in range(n)])
+    p_intersection = float(np.mean(reach_null <= reach_obs_log))
+
+    depth_obs = _depth_at(ctr_obs)
+    depth_null = np.array([_depth_at(Lx[m], exclude=m) for m in range(n)])
+    p_depth = float(np.mean(depth_null >= depth_obs))
+
+    return {
+        "n_draws": int(n),
+        "n_targets": int(J),
+        "intersection_fraction": reach_obs,
+        "max_k": int(k.max()),
+        "median_k": int(np.median(k)),
+        "p_intersection": p_intersection,
+        "depth_obs": depth_obs,
+        "depth_null_median": float(np.median(depth_null)),
+        "depth_null_q05": float(np.quantile(depth_null, 0.05)),
+        "depth_null_q95": float(np.quantile(depth_null, 0.95)),
+        "p_depth": p_depth,
+    }
+
+
 def _d2_summary(run: RunArtifacts) -> Optional[dict]:
     """Pull the posterior-predictive D² + empirical p-value if available."""
     diag = run.run_dir / "diagnostics"
@@ -1276,6 +1376,7 @@ def render_report(
     reseed_stability: Optional[pd.DataFrame] = None,
     sweep_df: Optional[pd.DataFrame] = None,
     prior_pred: Optional[dict] = None,
+    joint_consistency: Optional[dict] = None,
 ) -> str:
     counts = _headline_counts(diagnosis)
     outside = diagnosis[diagnosis["diagnosis"] != "OK_INSIDE_CI"]
@@ -1343,6 +1444,31 @@ def render_report(
                         f"| `{r['observable']}` | {r['obs_value']:.3g} | "
                         f"[{r['pp_q05']:.3g}, {r['pp_q95']:.3g}] | {r['p_value']:.4f} |"
                     )
+
+    # Joint-consistency (single-theta reachability of the data; tension test)
+    if joint_consistency is not None:
+        jc = joint_consistency
+        verdict = ("TENSION" if jc["p_depth"] < 0.05
+                   else "no tension")
+        lines.append("\n## Joint consistency (single-θ reachability)\n")
+        lines.append(
+            f"- **Joint depth p = {jc['p_depth']:.3f}** ({verdict}) — best single "
+            f"draw's worst-target deviation = {jc['depth_obs']:.2f} half-CI-widths "
+            f"vs null median {jc['depth_null_median']:.2f} "
+            f"(5–95%: {jc['depth_null_q05']:.2f}–{jc['depth_null_q95']:.2f}). "
+            f"Small p ⇒ data jointly harder to fit than typical model data ⇒ tension."
+        )
+        lines.append(
+            f"- Best single θ reaches **{jc['max_k']}/{jc['n_targets']}** targets "
+            f"(median draw {jc['median_k']}/{jc['n_targets']}); all-CI intersection "
+            f"= {jc['intersection_fraction']:.4f} (dimensionality-saturated; "
+            f"null-calibrated p = {jc['p_intersection']:.3f})."
+        )
+        lines.append(
+            f"- {jc['n_draws']} joint draws × {jc['n_targets']} targets. "
+            f"Pure counting/depth — no covariance inversion, so robust to the "
+            f"near-singular-Σ artifact in the Mahalanobis self-reference influence."
+        )
 
     # Intended-fix tracker
     if intended_fix:
@@ -1565,6 +1691,7 @@ def run_audit(
     )
     d2 = _d2_summary(run)
     prior_pred = compute_prior_predictive(run)
+    joint_consistency = compute_joint_consistency(run)
 
     sweep_df: Optional[pd.DataFrame] = None
     if reach_sweep:
@@ -1638,9 +1765,13 @@ def run_audit(
         reseed_stability.to_csv(out_dir / "reseed_stability.csv", index=False)
     if sweep_df is not None:
         sweep_df.to_csv(out_dir / "reach_sweep.csv", index=False)
+    if joint_consistency is not None:
+        pd.DataFrame([joint_consistency]).to_csv(
+            out_dir / "joint_consistency.csv", index=False
+        )
     report = render_report(
         run, diagnosis, rail, joint, d2, baseline_block, intended_fix, reseed_stability,
-        sweep_df=sweep_df, prior_pred=prior_pred,
+        sweep_df=sweep_df, prior_pred=prior_pred, joint_consistency=joint_consistency,
     )
     (out_dir / "report.md").write_text(report)
     return out_dir / "report.md"
