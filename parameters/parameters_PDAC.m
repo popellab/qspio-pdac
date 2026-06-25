@@ -648,7 +648,7 @@ params.k_CD137_deact.Value = 0.05;  % 1/day, slow reversion (durable CD137+)
 params.k_CD137_deact.Units = '1/day';
 params.k_CD137_deact.Notes = 'Rate of CD8_TLA_act -> CD8_TLA reversion (loss of CD137+ activation state). Durable CD137+ (slow reversion) so the within-TLA activated fraction stays high through d21; with k_CD137_act sets the activated-fraction asymptote (Heumann Arm C). ESTIMATED, free; wide prior. Used in tla_module.';
 params.k_CD137_deact.derivedFrom = {'estimated'};
-params.f_act_base.Value = 0.01;     % dimensionless, urelumab-independent floor
+params.f_act_base.Value = 0.0015;   % dimensionless, urelumab-independent floor (lowered from 0.01: realized no-urelumab CD137+ ran ~4.6% vs Heumann Arm B ~0.6% intent)
 params.f_act_base.Units = 'dimensionless';
 params.f_act_base.Notes = 'Urelumab-independent baseline of the CD137 conversion drive, sets the no-urelumab within-TLA CD137+ fraction (low, between Heumann Arm A ~1.5% and Arm B ~0.6%). Lowered under the new durable-CD137+ regime (slow k_CD137_deact) so the no-urelumab arms stay low. ESTIMATED, free; wide prior; pinned by Arm A/B targets. Used in tla_module.';
 params.f_act_base.derivedFrom = {'estimated'};
@@ -879,7 +879,7 @@ params.APC0_LN.Notes = '(Catron 2004, PMID: 15357945)';
 % notes/model/cdc1_homeostasis_vs_recruitment.md for the biology rationale
 % (Hegde 2020 / Lin 2020 / Salmon 2016: tumor cDC1 are recruitment-and-apoptosis
 % dominated, not homeostatically defended).
-params.cDC1_recruit_target_T.Value = 5e4;   % = 0.2 * 2.7e6 (legacy default; σ widened in priors CSV)
+params.cDC1_recruit_target_T.Value = 5.4e5;   % = 0.2 * 2.7e6 (= f_cDC1 * APC0_T; was 5e4, a 10.8x drift below this documented homeostatic basis -> cdc1_density ran ~30x low)
 params.cDC1_recruit_target_T.Units = 'cell/milliliter';
 params.cDC1_recruit_target_T.Notes = 'cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via realized-density observable. Lavin 2017 PMID: 28475900, Hegde 2020 PMID: 31932165';
 params.cDC1_recruit_target_T.derivedFrom = {'Lavin 2017 PMID: 28475900', 'Hegde 2020 PMID: 31932165'};
