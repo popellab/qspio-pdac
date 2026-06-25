@@ -108,6 +108,17 @@ class _JointBlockPrior(torch.distributions.Distribution):
             validate_args=False,
         )
 
+    @property
+    def support(self):
+        # All blocks are over log/normal space (copula normals + lognormal-base
+        # aux MVN), so the joint support is unbounded R^n. Declaring it makes the
+        # joint prior usable by sbi's DirectPosterior.sample / RestrictedPrior /
+        # get_density_thresholder (the TSNPE path) — a Distribution subclass that
+        # omits `support` raises NotImplementedError there. Matches sbi's own
+        # default for custom priors (constraints.independent(real, 1)).
+        from torch.distributions import constraints
+        return constraints.independent(constraints.real, 1)
+
     def sample(self, sample_shape=torch.Size()):
         if not isinstance(sample_shape, torch.Size):
             sample_shape = torch.Size(sample_shape)
