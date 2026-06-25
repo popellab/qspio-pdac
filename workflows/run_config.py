@@ -426,6 +426,25 @@ class RunConfig:
     # *any* regex matches.
     drop_observables: list = field(default_factory=list)
 
+    # --- sequential (TSNPE) refinement ---
+    # When > 0, run that many truncated-sequential-NPE rounds AFTER the initial
+    # prior-pool round. Each round: threshold the current posterior at x_obs to a
+    # high-posterior-density region (sbi get_density_thresholder at
+    # tsnpe_quantile), sample sequential_sims_per_round proposals from the prior
+    # restricted to that region, simulate them via the fused HPC array
+    # (MultiScenarioRunner.simulate_with_parameters_all), process them with the
+    # FIXED round-0 copula quantiles, append, and retrain the NPE with the
+    # standard (first-round) loss — the TSNPE recipe (Deistler et al. 2022), which
+    # avoids SNPE-C leakage. Focuses simulation budget where the data actually is,
+    # so out-of-support observables (e.g. cdc1_density) stop being conditioned in
+    # the flow's extrapolation regime. Cross-scenario observables are excluded
+    # from the sequential x (their per-arm cross-inputs aren't recoverable from the
+    # fused PPC sim path); '^_cross_scenario/' is auto-added to drop_observables so
+    # round 0 trains on the same column set and dims stay consistent across rounds.
+    sequential_rounds: int = 0
+    sequential_sims_per_round: int = 0
+    tsnpe_quantile: float = 1e-4  # HPR threshold for get_density_thresholder
+
     # --- diagnostics ---
     n_plot_params: int = 20
     n_posterior_sims: int = 500
