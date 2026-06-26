@@ -67,28 +67,16 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RUN = ROOT / "figures" / "sbi_stage2_current"
 
 
-# Diagnosis labels and the action each one implies.
-DIAGNOSIS_ACTIONS = {
-    "MECHANISM_MISSING": "Fix forward model — target unreachable under prior.",
-    "TARGET_CONFLICT": "Framework reaches target individually (posterior reach ≥10%); resolve target conflict (LOO drop, partner extraction) — do NOT change model structure.",
-    "TOPOLOGY_CONFLICT": "Fix model coupling — paired targets jointly unreachable.",
-    "DEGENERACY": "Extract a discriminating submodel target to break the ridge.",
-    "PRIOR_TIGHT": "Widen prior or question the submodel target on the named driver.",
-    "PRIOR_MEDIAN_OR_SOFT": "Check target source; if primary PDAC, revisit data / wider prior.",
-    "NPE_UNDER_TRAINED": "More sims / NPE capacity / sequential rounds.",
-    "OK_INSIDE_CI": "No action.",
-}
-
-# Reach-rate thresholds (audit upgrade #3 from qsp-inference#40).
-# Joint reachability is the per-sample fraction of draws whose simulated
-# observable falls inside the target's empirical CI95. It is a finer
-# signal than the median-inside-CI flag used by compute_reachability:
-# the median can be outside CI even when a substantial fraction of
-# samples reach the target. When that's the case, the misspec is a
-# target conflict (joint inference fights between competing targets),
-# NOT a structural model ceiling.
-REACH_RATE_FRAMEWORK_REACHES = 0.10  # posterior reach above this -> TARGET_CONFLICT, not MECHANISM_MISSING
-REACH_RATE_STRUCTURAL = 0.05         # both prior + posterior reach below this -> genuine structural unreachability
+# Per-target status is the raw coverage fact, not an editorialized verdict:
+# a target is either inside the posterior 90% CI or outside it. The old
+# multi-class decision tree (TARGET_CONFLICT / MECHANISM_MISSING / DEGENERACY /
+# PRIOR_TIGHT / ...) guessed *why* a target missed and prescribed an action
+# ("do NOT change model structure", etc.); those guesses were unreliable and
+# are gone. The report now surfaces the raw numbers (prior/posterior reach
+# rates, z, top driver, joint reachability) and leaves interpretation to the
+# reader.
+STATUS_INSIDE = "OK_INSIDE_CI"
+STATUS_OUTSIDE = "OUTSIDE_POSTERIOR_CI"
 
 
 # ---------------------------------------------------------------------------
@@ -762,21 +750,6 @@ def compute_rail_pinning(
     })
 
 
-# Minimum "alone reach" for a target to participate in a *true* topology
-# conflict diagnosis. If alone-reach falls below this, the joint-reach=0%
-# is just a co-occurrence of single-target unreachability, not coupling.
-TOPOLOGY_ALONE_REACH_MIN = 0.05
-
-# Threshold on jacobian-reported gap_log (log-distance from target to nearest
-# posterior-predictive CI edge). Beyond this, the modal posterior is too far
-# from the target for a discriminating submodel target (DEGENERACY action) to
-# close the gap by tightening the param ridge — escalate to MECHANISM_MISSING.
-# Empirical motivation: gap_log ≈ 0.7 corresponds to a 2× factor in raw space,
-# already past what one extra anchor on a top driver is likely to shift the
-# modal posterior in a multi-target NPE fit.
-MISSPEC_GAP_LOG_MIN = 0.5
-
-
 def compute_joint_reachability(
     run: RunArtifacts, conflicts: pd.DataFrame, z_window: float = 1.96
 ) -> pd.DataFrame:
@@ -1174,7 +1147,14 @@ def diagnose(
     conflicts: pd.DataFrame,
     driver_matrix: Optional[pd.DataFrame] = None,
 ) -> pd.DataFrame:
-    """Apply the decision tree per observable.
+    """Per-observable raw diagnostics — no editorialized verdict.
+
+    Each row carries the facts the report needs and nothing inferred about
+    *why* a target misses or what to do about it: status (inside vs outside
+    the posterior 90% CI), prior/posterior reachability flags and reach
+    rates, the z-residual, and the top driver (with whether it is pinned at
+    a prior edge in the correction direction). Interpretation is left to the
+    reader; the old multi-class decision tree was removed.
 
     ``driver_matrix`` carries the obs × param score table used for the
     ``top_driver`` column. When ``None``, falls back to ``run.jacobian``
@@ -1186,171 +1166,36 @@ def diagnose(
     reach_by_name = reachability.set_index("observable")
     verdict_by_name = run.verdicts.set_index("observable")
 
-    # Per-observable conflict membership with joint-reachability
-    joint_by_pair = {
-        (r["target_a"], r["target_b"]): r for _, r in joint.iterrows()
-    }
-    # Per-observable conflict membership with joint-reachability AND alone-reach
-    # for both partners (so we can tell single-target unreachability from real
-    # coupling). joint_by_pair already carries frac_a_alone / frac_b_alone.
-    obs_conflict_info: dict[str, list[tuple[str, float, float, float, float]]] = {}
-    for (a, b), r in joint_by_pair.items():
-        a_alone = float(r["frac_a_alone"])
-        b_alone = float(r["frac_b_alone"])
-        jr = float(r["frac_joint_reachable"])
-        cos = float(r["cosine_similarity"])
-        # entry: (partner, cosine, joint_reach, self_alone, partner_alone)
-        obs_conflict_info.setdefault(a, []).append((b, cos, jr, a_alone, b_alone))
-        obs_conflict_info.setdefault(b, []).append((a, cos, jr, b_alone, a_alone))
-
     rows = []
     for obs_name in reachability["observable"]:
         rch = reach_by_name.loc[obs_name]
         prior_ok = bool(rch["prior_reachable"])
         post_ok = bool(rch["posterior_reachable"])
-
-        if post_ok:
-            rows.append({
-                "observable": obs_name,
-                "diagnosis": "OK_INSIDE_CI",
-                "action": DIAGNOSIS_ACTIONS["OK_INSIDE_CI"],
-                "prior_reachable": prior_ok,
-                "posterior_reachable": post_ok,
-                "z_residual": float(
-                    verdict_by_name.loc[obs_name, "z_residual"]
-                    if obs_name in verdict_by_name.index else np.nan
-                ),
-                "top_driver": "",
-                "driver_pinned_for_fix": False,
-                "joint_unreachable_with": "",
-                "joint_reach_frac": np.nan,
-                "note": "",
-            })
-            continue
-
-        v = verdict_by_name.loc[obs_name] if obs_name in verdict_by_name.index else None
-        z_res = float(v["z_residual"]) if v is not None else np.nan
-        target_unreachable = bool(v["target_unreachable"]) if v is not None and "target_unreachable" in v.index else False
-        gap_log = float(v["gap_log"]) if v is not None and "gap_log" in v.index else np.nan
-
-        # Joint reach (per-target fraction of joint sim draws inside CI95).
-        # Distinguishes "framework cannot reach target" (structural ceiling)
-        # from "framework reaches target but median is outside CI because of
-        # joint inference tension with competing targets" (target conflict).
         prior_reach_rate = float(rch["prior_reach_rate"]) if "prior_reach_rate" in rch.index else np.nan
         post_reach_rate = float(rch["posterior_reach_rate"]) if "posterior_reach_rate" in rch.index else np.nan
 
-        diagnosis = None
-        note = ""
-        joint_partner = ""
-        joint_frac = np.nan
+        z_res = float(
+            verdict_by_name.loc[obs_name, "z_residual"]
+            if obs_name in verdict_by_name.index else np.nan
+        )
 
-        # Audit upgrade #3 (qsp-inference#40): framework-reaches-target
-        # override. When a non-trivial fraction of joint posterior draws
-        # actually land inside the target's CI95, the misspec is a joint
-        # inference tension — not a structural ceiling. Skips the
-        # MECHANISM_MISSING / conflict branches below in that case. The
-        # 10% threshold was set in #40 from the #192 cd8_fc case (56% post
-        # reach masked by median-outside-CI flag).
-        if np.isfinite(post_reach_rate) and post_reach_rate >= REACH_RATE_FRAMEWORK_REACHES:
-            diagnosis = "TARGET_CONFLICT"
-            delta = (post_reach_rate - prior_reach_rate) if np.isfinite(prior_reach_rate) else np.nan
-            note = (
-                f"framework reaches target (posterior_reach={post_reach_rate:.1%}"
-                + (f", prior_reach={prior_reach_rate:.1%}, delta={delta:+.1%}" if np.isfinite(prior_reach_rate) else "")
-                + "); misspec is target conflict not structural ceiling"
-            )
-
-        # Single-target unreachability dominates: if THIS target is unreachable
-        # under the prior on its own, the diagnosis is mechanism/prior, not a
-        # conflict — any joint-reach=0% with another outside-CI partner is a
-        # co-occurrence of independent failures, not coupling.
-        elif not prior_ok:
-            diagnosis = "MECHANISM_MISSING"
-            note = "target outside prior 90% predictive CI"
-            if np.isfinite(prior_reach_rate) and np.isfinite(post_reach_rate):
-                note += (
-                    f" (prior_reach={prior_reach_rate:.1%},"
-                    f" posterior_reach={post_reach_rate:.1%}; both <{REACH_RATE_FRAMEWORK_REACHES:.0%})"
-                )
-        # Posterior-predictive gap is too large for partner-tightening to close:
-        # even if there's a conflict pair, a discriminating submodel target
-        # won't shift the modal posterior far enough. The jacobian step
-        # already flagged `target_unreachable` (target outside posterior
-        # predictive support) and computed `gap_log` (log distance to nearest
-        # CI edge); if gap_log > MISSPEC_GAP_LOG_MIN, escalate to MECHANISM_MISSING
-        # regardless of conflict-pair existence. See
-        # notes/calibration/cd8fc_vegf_trace_2026_05_12.md for the motivating
-        # case (cd8_fc_nivo: posterior median 2.4, target 5.98, gap_log≈0.93;
-        # 25× sweep on top driver moves it only 13%, so partner-tightening
-        # can't close the gap).
-        elif target_unreachable and np.isfinite(gap_log) and gap_log > MISSPEC_GAP_LOG_MIN:
-            diagnosis = "MECHANISM_MISSING"
-            note = f"target outside posterior predictive (gap_log={gap_log:.2f} > {MISSPEC_GAP_LOG_MIN}); structural fix likely required"
+        if post_ok:
+            top_param, pinned_for_fix = "", False
         else:
-            # Target IS individually reachable in prior. Now check for *true*
-            # topology / degeneracy conflicts: pairings where BOTH targets are
-            # individually reachable (alone_reach ≥ TOPOLOGY_ALONE_REACH_MIN)
-            # but jointly are not. Excludes "fake" conflicts where the partner
-            # is just independently unreachable.
-            conflicts_for_obs = obs_conflict_info.get(obs_name, [])
-            real_conflict_partners = [
-                (other, cos, jr, self_alone, partner_alone)
-                for (other, cos, jr, self_alone, partner_alone) in conflicts_for_obs
-                if other in reach_by_name.index
-                and not bool(reach_by_name.loc[other, "posterior_reachable"])
-                and self_alone >= TOPOLOGY_ALONE_REACH_MIN
-                and partner_alone >= TOPOLOGY_ALONE_REACH_MIN
-            ]
-
-            topology_partners = [t for t in real_conflict_partners if t[2] <= 0.001]
-            if topology_partners:
-                other, cos, jr, _, _ = sorted(topology_partners, key=lambda r: r[1])[0]
-                diagnosis = "TOPOLOGY_CONFLICT"
-                joint_partner = other
-                joint_frac = jr
-                note = f"jointly unreachable with {other} (cos={cos:.2f}); both individually reachable"
-            elif real_conflict_partners:
-                other, cos, jr, _, _ = sorted(real_conflict_partners, key=lambda r: r[2])[0]
-                diagnosis = "DEGENERACY"
-                joint_partner = other
-                joint_frac = jr
-                note = f"degenerate with {other} (cos={cos:.2f}, joint_reach={jr:.2%})"
-
-        # No-conflict path: target is individually reachable in prior but
-        # outside posterior CI — distinguish prior-tight (rail-pinned driver)
-        # from NPE-under-trained vs prior-median / soft-data mismatch.
-        if diagnosis is None:
             top_param, pinned_for_fix = _top_param_pinned_in_correction_dir(
                 obs_name, driver_matrix, rail, z_res
             )
-            if pinned_for_fix:
-                diagnosis = "PRIOR_TIGHT"
-                note = f"driver {top_param} pinned against the prior edge in correction direction"
-            else:
-                post_margin = float(rch["post_log_margin"])
-                if not np.isfinite(post_margin) or post_margin < -1.0:
-                    diagnosis = "PRIOR_MEDIAN_OR_SOFT"
-                    note = "outside posterior CI by >1 log unit; check target source / widen prior"
-                else:
-                    diagnosis = "NPE_UNDER_TRAINED"
-                    note = "small posterior gap, driver not pinned; more sims may suffice"
 
-        top_param, pinned_for_fix = _top_param_pinned_in_correction_dir(
-            obs_name, driver_matrix, rail, z_res
-        )
         rows.append({
             "observable": obs_name,
-            "diagnosis": diagnosis,
-            "action": DIAGNOSIS_ACTIONS[diagnosis],
+            "status": STATUS_INSIDE if post_ok else STATUS_OUTSIDE,
             "prior_reachable": prior_ok,
             "posterior_reachable": post_ok,
+            "prior_reach_rate": prior_reach_rate,
+            "posterior_reach_rate": post_reach_rate,
             "z_residual": z_res,
             "top_driver": top_param or "",
             "driver_pinned_for_fix": bool(pinned_for_fix),
-            "joint_unreachable_with": joint_partner,
-            "joint_reach_frac": joint_frac,
-            "note": note,
         })
 
     return pd.DataFrame(rows)
@@ -1359,11 +1204,6 @@ def diagnose(
 # ---------------------------------------------------------------------------
 # Rendering
 # ---------------------------------------------------------------------------
-
-def _headline_counts(diagnosis_df: pd.DataFrame) -> dict[str, int]:
-    counts = diagnosis_df["diagnosis"].value_counts().to_dict()
-    return {k: int(counts.get(k, 0)) for k in DIAGNOSIS_ACTIONS}
-
 
 def render_report(
     run: RunArtifacts,
@@ -1378,20 +1218,17 @@ def render_report(
     prior_pred: Optional[dict] = None,
     joint_consistency: Optional[dict] = None,
 ) -> str:
-    counts = _headline_counts(diagnosis)
-    outside = diagnosis[diagnosis["diagnosis"] != "OK_INSIDE_CI"]
+    outside = diagnosis[~diagnosis["posterior_reachable"]]
 
     lines: list[str] = []
     lines.append(f"# Misspecification audit — `{run.run_dir.name}`\n")
 
-    # Headline
-    total = sum(counts.values())
-    ok = counts.get("OK_INSIDE_CI", 0)
-    bad_counts = ", ".join(
-        f"{k}: {v}" for k, v in counts.items() if v > 0 and k != "OK_INSIDE_CI"
-    )
+    # Headline — raw coverage count, no editorialized verdict breakdown.
+    total = len(diagnosis)
+    ok = int(diagnosis["posterior_reachable"].sum())
     short_counts = (
-        f"OK: {ok}/{total}" + (f"  •  {bad_counts}" if bad_counts else "  •  all inside posterior 90% CI")
+        f"{ok}/{total} inside posterior 90% CI"
+        + (f"  •  {total - ok} outside" if total - ok else "")
     )
     d2_line = ""
     if d2 is not None:
@@ -1473,36 +1310,38 @@ def render_report(
     # Intended-fix tracker
     if intended_fix:
         lines.append("\n## Intended-fix tracker\n")
-        lines.append("| observable | diagnosis | posterior_reachable | z_residual |")
-        lines.append("|---|---|---|---|")
+        lines.append("| observable | posterior_reachable | z_residual |")
+        lines.append("|---|---|---|")
         for name in intended_fix:
             match = diagnosis[diagnosis["observable"].str.contains(name, case=False)]
             if match.empty:
-                lines.append(f"| {name} | _not found_ | — | — |")
+                lines.append(f"| {name} | _not found_ | — |")
                 continue
             for _, r in match.iterrows():
                 arrow = "✅" if r["posterior_reachable"] else "❌"
                 lines.append(
-                    f"| {r['observable']} | {r['diagnosis']} | "
+                    f"| {r['observable']} | "
                     f"{arrow} {r['posterior_reachable']} | {r['z_residual']:+.2f} |"
                 )
 
-    # Outside-CI table
+    # Outside-CI table — raw facts only (no verdict / prescribed action).
     lines.append("\n## Targets outside posterior 90% CI\n")
     if outside.empty:
         lines.append("_None._\n")
     else:
         lines.append(
-            "| observable | diagnosis | action | prior_reach | top_driver | pinned_for_fix | z | note |"
+            "| observable | posterior_reach | prior_reach | prior_CI | top_driver | pinned | z |"
         )
-        lines.append("|---|---|---|---|---|---|---|---|")
-        for _, r in outside.sort_values(["diagnosis", "z_residual"], key=lambda s: s.abs() if s.name == "z_residual" else s, ascending=[True, False]).iterrows():
+        lines.append("|---|---|---|---|---|---|---|")
+        for _, r in outside.sort_values("z_residual", key=lambda s: s.abs(), ascending=False).iterrows():
+            pr = f"{r['posterior_reach_rate']:.1%}" if np.isfinite(r["posterior_reach_rate"]) else "—"
+            prr = f"{r['prior_reach_rate']:.1%}" if np.isfinite(r["prior_reach_rate"]) else "—"
             lines.append(
-                f"| `{r['observable']}` | **{r['diagnosis']}** | {r['action']} | "
+                f"| `{r['observable']}` | {pr} | {prr} | "
                 f"{'✓' if r['prior_reachable'] else '✗'} | "
                 f"{r['top_driver']} | "
                 f"{'✓' if r['driver_pinned_for_fix'] else ' '} | "
-                f"{r['z_residual']:+.2f} | {r['note']} |"
+                f"{r['z_residual']:+.2f} |"
             )
 
     # Reach-sweep evidence
@@ -1551,7 +1390,7 @@ def render_report(
     # Rail-pinned params — only report those that are top drivers of outside-CI targets
     driver_params = set(
         p for p in diagnosis.loc[
-            diagnosis["diagnosis"] != "OK_INSIDE_CI", "top_driver"
+            ~diagnosis["posterior_reachable"], "top_driver"
         ].unique() if p
     )
     pinned = rail[rail["rail_pinned"] & rail["parameter"].isin(driver_params)]
@@ -1573,7 +1412,7 @@ def render_report(
         lines.append(f"\n## Diff vs baseline (`{baseline['run_name']}`)\n")
         diff = baseline["diff"]
         if diff.empty:
-            lines.append("_No diagnoses changed._\n")
+            lines.append("_No coverage status changed._\n")
         else:
             lines.append("| observable | baseline | current | change |")
             lines.append("|---|---|---|---|")
@@ -1600,13 +1439,13 @@ def render_report(
             f"\n## Reseed stability ({n_total - n_unstable}/{n_total} stable across reseeds)\n"
         )
         if unstable.empty:
-            lines.append("_All diagnoses stable across reseeds — verdicts are trustworthy._\n")
+            lines.append("_All coverage statuses stable across reseeds — trustworthy._\n")
         else:
             lines.append(
-                "⚠️  Targets below flipped diagnosis under different NPE seeds — "
+                "⚠️  Targets below flipped coverage status under different NPE seeds — "
                 "treat as NPE variance, not model evidence.\n"
             )
-            lines.append("| observable | primary | reseed diagnoses | flipped |")
+            lines.append("| observable | primary | reseed statuses | flipped |")
             lines.append("|---|---|---|---|")
             for _, r in unstable.sort_values("n_flipped", ascending=False).iterrows():
                 lines.append(
@@ -1620,10 +1459,11 @@ def render_report(
 def compute_reseed_stability(
     primary: pd.DataFrame, reseed_diagnoses: list[pd.DataFrame], reseed_names: list[str]
 ) -> pd.DataFrame:
-    """Per-observable stability: majority diagnosis, flip count, alternatives seen.
+    """Per-observable coverage-status stability across reseeds.
 
-    A diagnosis is "stable" if it matches the primary across all reseed runs.
-    Any disagreement is treated as NPE variance, not model evidence.
+    A target's status (inside vs outside the posterior 90% CI) is "stable"
+    if it matches the primary run across all reseed runs. Any disagreement
+    is treated as NPE variance, not model evidence.
     """
     all_runs = [primary] + reseed_diagnoses
     all_names = ["primary"] + reseed_names
@@ -1631,7 +1471,7 @@ def compute_reseed_stability(
     common = set.intersection(*obs_sets) if obs_sets else set()
     rows = []
     for obs in sorted(common):
-        diags = [df.set_index("observable").loc[obs, "diagnosis"] for df in all_runs]
+        diags = [df.set_index("observable").loc[obs, "status"] for df in all_runs]
         primary_diag = diags[0]
         flips = sum(1 for d in diags[1:] if d != primary_diag)
         unique_diags = sorted(set(diags))
@@ -1651,8 +1491,8 @@ def compute_reseed_stability(
 def compute_baseline_diff(
     current: pd.DataFrame, baseline: pd.DataFrame
 ) -> pd.DataFrame:
-    cur = current.set_index("observable")["diagnosis"]
-    base = baseline.set_index("observable")["diagnosis"]
+    cur = current.set_index("observable")["status"]
+    base = baseline.set_index("observable")["status"]
     common = cur.index.intersection(base.index)
     diff_rows = []
     for obs in common:
