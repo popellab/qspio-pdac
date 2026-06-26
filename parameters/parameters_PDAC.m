@@ -679,18 +679,22 @@ params.kappa_IL2_Treg.Value = 1;
 params.kappa_IL2_Treg.Units = 'dimensionless';
 params.kappa_IL2_Treg.Notes = 'Treg IL-2 uptake weight in the niche demand (Tregs are CD25-high and out-compete; local IL-2 restriction is the dominant Treg suppression of CD8, J Immunol 2011 PMID 21849684); estimated.';
 params.kappa_IL2_Treg.derivedFrom = {};
-% V_niche: aggregate priming-niche clearance volume. Seeded at ~1e-6 mL (= V_LN/~1e6).
-% Back-calc through the dimensionally-correct QSS: with the receptor-Km uptake
-% coefficient (k_IL2_cons/IL2_50), V_niche must be <~3e-6 mL for local uptake to
-% dominate degradation -- otherwise the niche is degradation-limited and dead
-% (~1e-3 nM, the old bulk-pool failure mode). 1e-6 mL puts the niche in the
-% uptake/competition-dominated regime (~0.1-0.2 nM, Treg competition active) and
-% recovers the ~5e5 niche-to-bulk enhancement flagged in the doc. Physically ~tens
-% of priming clusters' aggregate volume (a (30um)^3 cluster ~ 2.7e-8 mL). SBI fits
-% it over a wide prior; in the uptake limit V_niche partly drops out of IL2_niche.
-params.V_niche.Value = 1e-6;
+% V_niche: clearance volume of a single active IL-2 priming niche in the local QSS.
+% SUBMODEL-ANCHORED to the measured IL-2 diffusion-consumption length (Oyler-Yaniv
+% 2017, lambda 80-120 um) as a sphere of radius lambda: V_niche = (4*pi/3)*lambda^3
+% ~ 4.2e-6 mL at lambda~100 um (submodel_targets/V_niche_PDAC_deriv001.yaml). This is
+% the single-niche volume, NOT the aggregate N_clusters*v: the single-niche scale
+% gives an IL2_niche consumer-sparse cap of ~0.4-4 nM (matching Busse 2010's 0.1-1 nM
+% near-source IL-2, PMID 20133667), whereas the aggregate would force a degradation-
+% dominated, sub-IL2_50 niche (~0.005-0.05 nM). The Oyler-Yaniv length is set BY
+% consumption (their tunable diffusion-consumption thesis), so at the niche's own
+% consumer density the clearance is uptake-dominated by construction -- consistent
+% with V_niche being sub-dominant when consumers are present and load-bearing only as
+% the consumer-sparse saturation cap. Physical replacement for the retired dimensionless
+% f_IL2_synaptic enhancement. SBI fits it over a wide prior around the anchored center.
+params.V_niche.Value = 4.18879e-6;
 params.V_niche.Units = 'milliliter';
-params.V_niche.Notes = 'Aggregate priming-niche volume for the local IL-2 QSS (<< V_LN). Seeded ~1e-6 mL = V_LN/~1e6 (uptake-dominated niche regime; physical replacement for f_IL2_synaptic; Busse 2010 PMID 20133667, Oyler-Yaniv 2017 PMID 28389069); estimated.';
+params.V_niche.Notes = 'Single IL-2 priming-niche clearance volume for the local QSS (<< V_LN). SUBMODEL-ANCHORED to Oyler-Yaniv 2017 (PMID 28389069): V_niche = (4*pi/3)*lambda^3 with niche radius = measured IL-2 diffusion-consumption length lambda (80-120 um), ~4.2e-6 mL; reproduces the Busse 2010 (PMID 20133667) near-source 0.1-1 nM IL-2 cap. Physical replacement for the retired f_IL2_synaptic; single-niche (not aggregate N_clusters) volume.';
 params.V_niche.derivedFrom = {};
 
 %% Naive T Cell Parameters
