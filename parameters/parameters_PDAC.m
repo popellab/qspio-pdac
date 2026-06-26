@@ -1874,9 +1874,9 @@ params.k_Mac_death.Notes = '(Ginhoux 2016, PMID: 26982352)';
 % bound. Sized from the v26 d21 trace (total TAM ~3.2x over target -> ceiling
 % ~0.31x current total TAM density); SBI-calibrated. See
 % notes/calibration/d21_composition_tension_diagnosis.md (macrophage trace+toy).
-params.rho_Mac_max.Value = 1.5e6;
+params.rho_Mac_max.Value = 1e7;
 params.rho_Mac_max.Units = 'cell/milliliter';
-params.rho_Mac_max.Notes = 'Macrophage niche density ceiling (finite stromal niche); sized from d21 TAM over-abundance trace';
+params.rho_Mac_max.Notes = 'Macrophage niche density ceiling (finite stromal niche). Set just-non-binding vs the Chen2015-anchored recruitment/death equilibrium Total_Mac = k_Mac_rec*H_CCL2/k_Mac_death (~9e6 cell/mL at H_CCL2->1), so TAM density is governed by the anchored kinetics, not this (unanchored) ceiling. The prior 1.5e6 capped TAM density at ~36/mm^2, below both the anchored balance and the observed PDAC density (Sivagnanam2021 ~100-120/mm^2 = 5e6 cell/mL); confirmed via rho_Mac_max sweep at the diagnosis posterior cloud (tam_density 42->100->143/mm^2 for x1/x3.3/x6.7).';
 params.rho_Mac_max.derivedFrom = {};
 % Secretion rate of TGFb by M2 macrophage
 params.k_TGFb_Msec.Value = 2e-11;
