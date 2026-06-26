@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 162
+  n_parameters: 164
   n_samples: 8000
   freshness:
     comp_013b8ec18ae4c921:
@@ -183,6 +183,16 @@ metadata:
           TGFb_50_APC: 02b50d0ec1d5c649b81702374a2748733731739ee2f335c76ab420e7e2eae1a5
           TGFb_50_Teff: f1d820a7a4d5f13286109f1300246d645577222023a567700bdb3b805a9d50bf
         submodel_config_slice: 02aaeece5d7551a93eab7f37092f06605b951fc2a7c454e0272ad92b3dd0c248
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_1ade512eacefb722:
+      content_hash: 316b3f4175c865a67b9c51bc3d74c61324c9e26b857af4221b5334f655febaa9
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_IL10_deg_PDAC_deriv001.yaml: b03e9bb5e545c0466aa745f91fab8d863791c650bca20c6f52aa395a95f21d0e
+        prior_rows:
+          k_IL10_deg: 6c4d2c9ba79a0ded39caa30015a69ed01ebd4176f04a536566a43c4a14919635
+        submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_1cbaf35a2eee654a:
       content_hash: 2e28c5ab35fd517877068a304b67b5323c113451810e2a52ba4314d84b52cc8b
@@ -1191,6 +1201,16 @@ metadata:
           CD137_50: 87d4909c0575eb5bbdee5d7d516fc432870d078e16eaea6e9087bf097fc34381
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_ebfc7bfc7cd2603e:
+      content_hash: 4e331a662eb3dcf09e00b13109637d324e34d798a7235118a2ffe149f510383c
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_IL10_sec_PDAC_deriv002.yaml: 07a1df57b914bd91f5dd2a67e7cd9224bf12d1c04a0e8432146bd976576e51c9
+        prior_rows:
+          k_IL10_sec: a4a611b46358130352e6537a97e5ba636a5a77e6aa2cea3fdb5366de42d5bc56
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_ee4f3df5c12381a2:
       content_hash: 5fd319494713eb9023473e420b517acc20995301b4a5dde98d6a86a2a3f61e0f
       inputs:
@@ -2102,6 +2122,24 @@ parameters:
     cv: 0.43429
   source_targets:
   - k_ifng_tsec_biller2001
+- name: k_IL10_deg
+  marginal:
+    distribution: lognormal
+    mu: 1.685068
+    sigma: 0.633975
+    median: 5.392815
+    cv: 0.703347
+  source_targets:
+  - k_IL10_deg_human_pk_huhn1996
+- name: k_IL10_sec
+  marginal:
+    distribution: lognormal
+    mu: -25.576261
+    sigma: 0.819279
+    median: 0.0
+    cv: 0.978068
+  source_targets:
+  - k_IL10_sec_m2_secretion_oishi2016
 - name: k_IL12_sec
   marginal:
     distribution: lognormal

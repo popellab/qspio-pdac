@@ -1920,7 +1920,8 @@ params.k_IL10_sec_MDSC.derivedFrom = {'Pan 2025 DOI:10.3389/fimmu.2025.1582305'}
 % Degradation rate of IL10
 params.k_IL10_deg.Value = 4;
 params.k_IL10_deg.Units = '1/day';
-params.k_IL10_deg.Notes = '(Saxena 2015, PMID: 25481648)';
+params.k_IL10_deg.Notes = 'Effective tumor-tissue IL-10 degradation/clearance. NOW INFERRED (added to pdac_priors.csv, sigma=1.5). The previous Saxena 2015 (PMID 25481648) citation is a REVIEW with no quantitative degradation/half-life rate (verified PubMed 2026-06-26) -- not a real anchor. 4/day (t1/2~4h) is kept only as the prior center (mid-range of the 2-6h systemic IL-10 half-life quoted in reviews); effective tissue clearance of a sequestered TME cytokine is genuinely uncertain, so the wide prior lets SBI calibrate the IL-10 balance against PDAC_IL10_Herremans2023 rather than pinning it.';
+params.k_IL10_deg.derivedFrom = {};
 % Secretion rate of IL13
 params.k_IL13_sec.Value = 5.35e-11;
 params.k_IL13_sec.Units = 'nanomole/cell/day';
