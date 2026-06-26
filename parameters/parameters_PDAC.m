@@ -1918,9 +1918,9 @@ params.k_IL10_sec_MDSC.Units = 'nanomole/cell/day';
 params.k_IL10_sec_MDSC.Notes = 'IL-10 secretion by MDSCs. Pan 2025 DOI:10.3389/fimmu.2025.1582305. Initial estimate, SBI-calibrated.';
 params.k_IL10_sec_MDSC.derivedFrom = {'Pan 2025 DOI:10.3389/fimmu.2025.1582305'};
 % Degradation rate of IL10
-params.k_IL10_deg.Value = 4;
+params.k_IL10_deg.Value = 2.5;
 params.k_IL10_deg.Units = '1/day';
-params.k_IL10_deg.Notes = 'Effective tumor-tissue IL-10 degradation/clearance. NOW INFERRED (added to pdac_priors.csv, sigma=1.5). The previous Saxena 2015 (PMID 25481648) citation is a REVIEW with no quantitative degradation/half-life rate (verified PubMed 2026-06-26) -- not a real anchor. 4/day (t1/2~4h) is kept only as the prior center (mid-range of the 2-6h systemic IL-10 half-life quoted in reviews); effective tissue clearance of a sequestered TME cytokine is genuinely uncertain, so the wide prior lets SBI calibrate the IL-10 balance against PDAC_IL10_Herremans2023 rather than pinning it.';
+params.k_IL10_deg.Notes = 'Effective tumor-tissue IL-10 degradation/clearance (lumps proteolysis + local IL-10R-mediated uptake). SUBMODEL-ANCHORED to Yeung 2025 (JHLT Open, DOI 10.1016/j.jhlto.2024.100192, submodel_targets/k_IL10_deg_PDAC_deriv002.yaml): rIL-10 in human ex-vivo-lung-perfusion perfusate decayed 2493->909 pg/mL over 3-12h, t1/2 ~6-8h (k ~2.0-2.7/day) -- a tissue compartment stripped of renal/hepatic clearance and circulating soluble IL-10R, the correct structural match for this lumped first-order term. Replaces the renal-inflated serum PK (Huhn 1996, t1/2 2.3-3.7h, k~5.4/day), now retained only as the fast-side secondary bound. 2.5/day is the prior center; tumor TAM IL-10R density + acidic pH may push effective clearance back up, so the EVLP rate is a soft lower bound and the wide sigma lets SBI calibrate the IL-10 balance (free pool vs Herremans homogenate via the R_total_to_free_IL10 observation aux).';
 params.k_IL10_deg.derivedFrom = {};
 % Secretion rate of IL13
 params.k_IL13_sec.Value = 5.35e-11;

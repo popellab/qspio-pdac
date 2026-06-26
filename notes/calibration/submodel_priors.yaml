@@ -185,13 +185,13 @@ metadata:
         submodel_config_slice: 02aaeece5d7551a93eab7f37092f06605b951fc2a7c454e0272ad92b3dd0c248
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_1ade512eacefb722:
-      content_hash: 316b3f4175c865a67b9c51bc3d74c61324c9e26b857af4221b5334f655febaa9
+      content_hash: fc9e86049d4250d5815fdc391721120211849d4b12a47b0c52f14b7388c21c0d
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_IL10_deg_PDAC_deriv001.yaml: b03e9bb5e545c0466aa745f91fab8d863791c650bca20c6f52aa395a95f21d0e
+          k_IL10_deg_PDAC_deriv002.yaml: 43fa54060c6689e4e507fc92f154958c32096a4ec6dc951f64ec3e3d62d5dd0a
         prior_rows:
-          k_IL10_deg: 6c4d2c9ba79a0ded39caa30015a69ed01ebd4176f04a536566a43c4a14919635
+          k_IL10_deg: 07eeaa20c683a4a25f2e1d95ac174221262816da8a07d954e7cc935a5152066d
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_1cbaf35a2eee654a:
@@ -2125,12 +2125,12 @@ parameters:
 - name: k_IL10_deg
   marginal:
     distribution: lognormal
-    mu: 1.685068
-    sigma: 0.633975
-    median: 5.392815
-    cv: 0.703347
+    mu: 0.95599
+    sigma: 0.719758
+    median: 2.601246
+    cv: 0.823865
   source_targets:
-  - k_IL10_deg_human_pk_huhn1996
+  - k_IL10_deg_evlp_tissue_yeung2025
 - name: k_IL10_sec
   marginal:
     distribution: lognormal
