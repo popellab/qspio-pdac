@@ -105,7 +105,7 @@ Simulation pools (`cache/sbi_simulations/`) accumulate expensive QSP runs across
 
 ```
 core/                    # Core MATLAB framework
-  modules/               # SimBiology modules (GVAX, fibroblast, macrophage, APC, etc.)
+  modules/               # SimBiology modules (GVAX, fibroblast, macrophage, APC, TLA/urelumab, etc.)
   visualization/         # Plotting functions
   model_compilation/     # Model building utilities
   postprocessing/        # Analysis workflows

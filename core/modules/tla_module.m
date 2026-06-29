@@ -23,6 +23,10 @@ function model = tla_module(model, params)
 % State:
 %   CD8_TLA       cell  V_T species; resident within-TLA CD8 (resting / CD137-)
 %   CD8_TLA_act   cell  V_T species; CD137+ activated within-TLA CD8 (Heumann obs)
+%   CD8_vic       cell  V_T species; egressed activated effector in the neoplastic
+%                       vicinity (Fig 5d 2-4% outside-TLA subset); higher killing
+%                       quality (phi_vic_kill) + durable (k_vic_decay) — the
+%                       urelumab antitumor/survival effector pool
 %   TLA           []    dimensionless PARAMETER with a rate rule (abstract niche
 %                       fraction [0,1); not a physical pool -> not a species)
 %   CXCL13        nM    PARAMETER (quasi-steady repeatedAssignment, not a species/
@@ -39,12 +43,17 @@ function model = tla_module(model, params)
 %   (CXCL13 source/feed-forward/clearance and TLA formation/decay are the
 %    algebraic/rate rules above, not reactions.)
 %   (6)  CD8 -> CD8_TLA                 k_TLA_seq * a_TLA * CD8       (residence in)
-%   (7)  CD8_TLA -> CD8                 k_TLA_release * CD8_TLA       (residence out)
+%   (7)  CD8_TLA -> CD8                 k_TLA_release * CD8_TLA       (residence out, resting)
+%   (7b) CD8_TLA_act -> CD8             k_TLA_release * CD8_TLA_act   (residence out, activated; decouples # from act-fraction)
 %   (8)  CD8_TLA -> CD8_TLA_act         k_CD137_act*(f_act_base+(1-f_act_base)*H_CD137_T)*CD8_TLA
 %   (9)  CD8_TLA_act -> CD8_TLA         k_CD137_deact * CD8_TLA_act
-%   (10) CD8_TLA_act -> CD8             k_TLA_egress * CD8_TLA_act    (egress to vicinity)
-%   (11) CD8_TLA -> null               k_CD8_death * CD8_TLA         (mirror bulk death)
-%   (12) CD8_TLA_act -> null           k_CD8_death * CD8_TLA_act
+%   (10) CD8_TLA_act -> CD8_vic         k_TLA_egress * CD8_TLA_act    (egress to vicinity effector pool)
+%   (10b) CD8_vic -> CD8                k_vic_decay * CD8_vic         (vicinity effector durability/turnover)
+%   (14) CD8_pex -> CD8                 k_CD137_reinvig * CD8_pex * H_CD137_T  (urelumab Tpex reinvigoration; dominant antitumor lever, synergizes with anti-PD-1 k_reinvig)
+%   (deaths) within-TLA + vicinity turnover are folded into the CD8_T_tot logistic,
+%            not separate k_CD8_death reactions (see note at bottom).
+%   Killing coupling: CD8_vic enters Teff_module's k_C_Tcell_eff effector-density
+%   factor with quality weight phi_vic_kill (vicinity effectors kill better per cell).
 %
 % with H_CXCL13 = CXCL13/(CXCL13 + CXCL13_50_TLA).
 %
@@ -66,6 +75,8 @@ CD8_TLA = addspecies(V_T, 'CD8_TLA', 0, 'InitialAmountUnits', 'cell', ...
     'Notes', 'Resting (CD137-) CD8 resident within the TLA');
 CD8_TLA_act = addspecies(V_T, 'CD8_TLA_act', 0, 'InitialAmountUnits', 'cell', ...
     'Notes', 'CD137+ activated CD8 within the TLA (Heumann within-TLA CD8+CD137+ observable)');
+CD8_vic = addspecies(V_T, 'CD8_vic', 0, 'InitialAmountUnits', 'cell', ...
+    'Notes', 'Egressed activated effector CD8 in the neoplastic vicinity outside the TLA (Heumann Fig 5d 2-4% subset); higher per-cell killing quality (phi_vic_kill) and effector-memory-like durability (k_vic_decay) — the urelumab antitumor/survival effector pool');
 
 %% ---- Parameters --------------------------------------------------------------
 % CD137_50 is added by parameters block / shared; add here only if absent so the
@@ -85,6 +96,9 @@ addp('k_CD137_act');
 addp('k_CD137_deact');
 addp('f_act_base');
 addp('k_TLA_egress');
+addp('phi_vic_kill');
+addp('k_vic_decay');
+addp('k_CD137_reinvig');
 
 %% ---- Rules -------------------------------------------------------------------
 % Tumor-local urelumab engagement (was the LN division-destiny Hill; relocated to
@@ -136,8 +150,8 @@ addrule(model, 'TLA = k_TLA_form*H_CXCL13*(1 - TLA) - k_TLA_decay*TLA', 'rate');
 % capacity. The proliferation PREFACTOR stays V_T.CD8 (only bulk proliferates;
 % niche residence is a relabel, not a division source — decision 4).
 p = addparameter(model, 'CD8_T_tot', 0, 'ValueUnits', 'cell', ...
-    'ConstantValue', false, 'Notes', 'Total intratumoral CD8 (bulk + within-TLA resting + within-TLA activated); carrying-capacity denominator');
-addrule(model, 'CD8_T_tot = V_T.CD8 + V_T.CD8_TLA + V_T.CD8_TLA_act', 'repeatedAssignment');
+    'ConstantValue', false, 'Notes', 'Total intratumoral CD8 (bulk + within-TLA resting + within-TLA activated + egressed vicinity effector); carrying-capacity denominator');
+addrule(model, 'CD8_T_tot = V_T.CD8 + V_T.CD8_TLA + V_T.CD8_TLA_act + V_T.CD8_vic', 'repeatedAssignment');
 
 % Rewrite the bulk-CD8 logistic self-limitation to see CD8_T_tot. Modify the
 % existing Teff_module reaction in place (it was added earlier in assembly), the
@@ -166,6 +180,32 @@ else
     end
 end
 
+%% ---- Vicinity effector tumor killing (throttle-bypassing, durable) -----------
+% The egressed vicinity pool CD8_vic (Heumann Fig 5d 2-4% outside-TLA activated
+% subset) is the urelumab antitumor/survival effector. Two facts force a SEPARATE
+% killing pathway rather than adding CD8_vic to Teff_module's bulk k_C_Tcell_eff:
+%   (1) Quality, not quantity: 4-1BB upgrades effector function (bulk GZMB density
+%       is flat across arms; the survival-associated CD8+CD137+GZMB+ subset is the
+%       one that egresses to the neoplastic vicinity).
+%   (2) The vicinity pool is intrinsically TINY (~0.3% of bulk CD8; the TLA niche
+%       is a_TLA~0.55% of tumor area). Added to the bulk-THROTTLED density it would
+%       move killing <1%. But bulk CD8 killing in PDAC is throttled to ~16% by ECM
+%       pore exclusion (H_pore_T~0.84 at d21) and further by Treg. Vicinity
+%       effectors are POSITIONED at the neoplastic interface and 4-1BB-activated,
+%       so they BYPASS pore exclusion and Treg suppression — each kills several-
+%       fold more per cell than a bulk CD8, which is how a 0.3% pool matters.
+% k_C_vic_eff mirrors k_C_Tcell_eff but DROPS (1-H_pore_T) and the Treg-saturation
+% factor, keeps PD-1/TGFb relief, and carries the phi_vic_kill quality multiplier.
+% Durability (slow k_vic_decay, reaction 10b) keeps CD8_vic alive for months, so as
+% the vaccine/nivo-driven bulk CD8 contracts post-treatment the vicinity pool's
+% RELATIVE killing weight grows — the long-horizon recurrence control behind the
+% urelumab DFS/OS benefit. Urelumab-gated (CD8_vic~0 without urelumab) so Arms A/B
+% and no-treatment are untouched.
+p = addparameter(model, 'k_C_vic_eff', 0, 'ValueUnits', '1/day', ...
+    'ConstantValue', false, 'Notes', 'Effective vicinity-effector (CD8_vic) tumor-killing rate; throttle-bypassing (no pore exclusion / Treg) with phi_vic_kill quality multiplier');
+addrule(model, ['k_C_vic_eff = p_T_kill_per_contact * v_T_search_volume * phi_vic_kill ' ...
+    '* V_T.CD8_vic / V_T / cell * (1-H_PD1_C1) * (1-Emax_TGFb_Teff*H_TGFb_Teff)'], 'repeatedAssignment');
+
 %% ---- Reactions ---------------------------------------------------------------
 % (1,2,3) CXCL13 source/feed-forward/clearance are folded into the quasi-steady
 %         CXCL13 repeatedAssignment above, not reactions.
@@ -175,10 +215,22 @@ end
 r = addreaction(model, 'V_T.CD8 -> V_T.CD8_TLA');
     set(r, 'ReactionRate', 'k_TLA_seq*a_TLA*V_T.CD8');
     set(r, 'Notes', 'Intratumoral CD8 sequestration into the TLA niche (scaled by the TLA AREA fraction a_TLA ~0.0055, Hiraoka 2015 — NOT the 0-1 niche-formation dial TLA, which saturates ~0.82 and over-sequestered CD8 ~150x, draining the non-LA bulk pool). Count partition matches the tla_seq_release_partition submodel target.');
-% (7) CD8 return from the niche to the bulk pool.
+% (7) CD8 return from the niche to the bulk pool (residence turnover, RESTING).
 r = addreaction(model, 'V_T.CD8_TLA -> V_T.CD8');
     set(r, 'ReactionRate', 'k_TLA_release*V_T.CD8_TLA');
-    set(r, 'Notes', 'Within-TLA CD8 return to the bulk intratumoral pool');
+    set(r, 'Notes', 'Within-TLA resting CD8 return to the bulk intratumoral pool (residence turnover)');
+% (7b) ACTIVATED cells undergo the SAME residence turnover (state-independent exit).
+% Without this, activated cells leave the niche only via the slow k_TLA_egress,
+% so converting resting->activated lengthens niche residence and the TOTAL within-
+% TLA number becomes coupled to the activation fraction (Arm C/B number ratio drifts
+% to ~2.3 in the model vs Heumann's flat ~1.0 — the cd8_intla_number_invariance
+% conflict). Adding release to the activated pool makes the residence exit rate
+% state-independent: T_total = S/(k_TLA_release + phi*k_TLA_egress), decoupling the
+% number from the CD137+ activation fraction. Egress (10) stays the small EXTRA
+% activation-specific flux that builds the vicinity effector pool.
+r = addreaction(model, 'V_T.CD8_TLA_act -> V_T.CD8');
+    set(r, 'ReactionRate', 'k_TLA_release*V_T.CD8_TLA_act');
+    set(r, 'Notes', 'Activated within-TLA CD8 residence turnover to bulk (same k_TLA_release as resting; decouples within-TLA NUMBER from the CD137+ activation fraction so Arm C/B number ratio stays ~1, Heumann Suppl Fig 9)');
 % (8) CD137 activation-state conversion (the urelumab effect), with baseline floor.
 r = addreaction(model, 'V_T.CD8_TLA -> V_T.CD8_TLA_act');
     set(r, 'ReactionRate', 'k_CD137_act*(f_act_base + (1 - f_act_base)*H_CD137_T)*V_T.CD8_TLA');
@@ -187,10 +239,65 @@ r = addreaction(model, 'V_T.CD8_TLA -> V_T.CD8_TLA_act');
 r = addreaction(model, 'V_T.CD8_TLA_act -> V_T.CD8_TLA');
     set(r, 'ReactionRate', 'k_CD137_deact*V_T.CD8_TLA_act');
     set(r, 'Notes', 'Loss of CD137+ activation state (sets the ~75% asymptote with k_CD137_act)');
-% (10) Egress of activated cells to the tumor vicinity (the 2-4% outside the TLA).
-r = addreaction(model, 'V_T.CD8_TLA_act -> V_T.CD8');
+% (10) Egress of activated cells to the neoplastic vicinity as the durable, higher-
+% quality effector pool CD8_vic (the 2-4% CD137+ subset outside the TLA, Fig 5d).
+% This is the EXTRA activation-specific exit on top of residence turnover (7b);
+% it is the mechanistic route by which urelumab exports effector QUALITY to the
+% tumor (vs Arms A/B where CD137+ cells stay locked inside the TLA).
+r = addreaction(model, 'V_T.CD8_TLA_act -> V_T.CD8_vic');
     set(r, 'ReactionRate', 'k_TLA_egress*V_T.CD8_TLA_act');
-    set(r, 'Notes', 'Activated within-TLA CD8 migration out to the bulk tumor (Fig 5d vicinity)');
+    set(r, 'Notes', 'Activated within-TLA CD8 egress to the neoplastic vicinity effector pool CD8_vic (Fig 5d 2-4% subset; the urelumab antitumor effector export)');
+% (10b) Vicinity effector durability: slow decay of CD8_vic back to bulk CD8
+% (effector-memory-like persistence). Sets the steady vicinity fraction
+% (egress flux / k_vic_decay) and the long-horizon persistence of the killing
+% advantage that underlies the urelumab DFS/OS benefit.
+r = addreaction(model, 'V_T.CD8_vic -> V_T.CD8');
+    set(r, 'ReactionRate', 'k_vic_decay*V_T.CD8_vic');
+    set(r, 'Notes', 'Vicinity effector (CD8_vic) turnover back to bulk CD8 (effector-memory durability; slow)');
+% (13) Vicinity-effector tumor killing (throttle-bypassing; the urelumab antitumor
+% pathway). Separate from bulk k_C_Tcell_eff killing so the two are additive, not
+% double-counted. Mirrors Teff_module's killing-reaction + R_Tcell antigen-release
+% wiring for the single PDAC cancer clone C1.
+cancer_vic = {'C1'};
+for i = 1:numel(cancer_vic)
+    ci = cancer_vic{i};
+    if isempty(sbioselect(model, 'Name', ci, 'Type', 'species'))
+        warning('tla_module:noCancer', 'Cancer species %s not found; vicinity killing reaction skipped.', ci);
+        continue;
+    end
+    r = addreaction(model, ['V_T.' ci ' -> V_T.C_x']);
+        set(r, 'ReactionRate', ['k_C_vic_eff*V_T.' ci]);
+        set(r, 'Notes', 'Cancer cell killing by egressed vicinity effectors (CD8_vic; throttle-bypassing, urelumab antitumor pathway)');
+    % Append to the model-wide cancer-kill accumulator R_Tcell so vicinity killing
+    % feeds antigen release consistently (same convention as Teff/macrophage/NK).
+    rR = sbioselect(model, 'Type', 'rule', 'Where', 'Rule', 'regexp', ['R_Tcell\s*=']);
+    if isempty(rR)
+        warning('tla_module:noRTcell', 'R_Tcell rule not found; vicinity killing not added to antigen release.');
+    else
+        for j = 1:numel(rR)
+            rule = get(rR(j), 'Rule');
+            set(rR(j), 'Rule', [rule '+k_C_vic_eff*V_T.' ci]);
+        end
+    end
+end
+% (14) Urelumab/4-1BB reinvigoration of the progenitor-exhausted (Tpex) reservoir.
+% The DOMINANT urelumab antitumor lever: 4-1BB costimulation rescues progenitor-
+% exhausted CD8 (CD8_pex) back to functional effectors, tapping the LARGE Tpex
+% reservoir (vs the ~0.3%-of-bulk vicinity pool). Mirrors Teff_module's anti-PD-1
+% reinvigoration arm (k_reinvig*CD8_pex*phi_aPD1_C1) on the SAME reservoir, but
+% gated by tumor urelumab occupancy H_CD137_T — so the two checkpoint/costim arms
+% SYNERGIZE (Muth 2023, Zotero 39X6WHRF: aCD137 + aPD-1 increased IFNg in EOMES+
+% exhausted TILs and effector-memory T cells, prolonging survival). Only the
+% rescuable progenitor pool is rescued; terminal CD8_exh is not (Miller/Siddiqui
+% 2019). Inert in Arms A/B and no-treatment (H_CD137_T=0 without urelumab).
+if isempty(sbioselect(model, 'Name', 'CD8_pex', 'Type', 'species'))
+    warning('tla_module:noCD8pex', 'CD8_pex (Tpex) not found; urelumab reinvigoration reaction skipped.');
+else
+    r = addreaction(model, 'V_T.CD8_pex -> V_T.CD8');
+        set(r, 'ReactionRate', 'k_CD137_reinvig*V_T.CD8_pex*H_CD137_T');
+        set(r, 'Notes', 'Urelumab/4-1BB reinvigoration: progenitor-exhausted (Tpex) CD8 reflux to functional effectors, gated by tumor urelumab occupancy H_CD137_T (parallels/synergizes with the anti-PD-1 k_reinvig arm; terminal CD8_exh not rescued)');
+end
+
 % (11,12) NOTE (2026-06-18, CD8 Proposal 1): the within-TLA CD8 deaths
 %   V_T.CD8_TLA -> null     : k_CD8_death*V_T.CD8_TLA
 %   V_T.CD8_TLA_act -> null : k_CD8_death*V_T.CD8_TLA_act

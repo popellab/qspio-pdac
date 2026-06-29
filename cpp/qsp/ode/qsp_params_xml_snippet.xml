@@ -91,6 +91,7 @@
       <V_T_CXCL9>0.0</V_T_CXCL9>
       <V_T_CD8_TLA>0.0</V_T_CD8_TLA>
       <V_T_CD8_TLA_act>0.0</V_T_CD8_TLA_act>
+      <V_T_CD8_vic>0.0</V_T_CD8_vic>
       <V_LN_nCD4>155.689655172414</V_LN_nCD4>
       <V_LN_aTreg>0.0</V_LN_aTreg>
       <V_LN_Treg>0.0</V_LN_Treg>
@@ -310,7 +311,7 @@
       <k_APC_mig>4.0</k_APC_mig>
       <k_APC_death>0.15</k_APC_death>
       <k_mAPC_death>0.3</k_mAPC_death>
-      <cDC1_recruit_target_T>50000.0</cDC1_recruit_target_T>
+      <cDC1_recruit_target_T>540000.0</cDC1_recruit_target_T>
       <cDC2_recruit_target_T>200000.0</cDC2_recruit_target_T>
       <APC0_cDC1_LN>240000.0</APC0_cDC1_LN>
       <APC0_cDC2_LN>960000.0</APC0_cDC2_LN>
@@ -470,7 +471,7 @@
       <N_IL2_CD4>8.5</N_IL2_CD4>
       <w_IL2_help>5.0</w_IL2_help>
       <kappa_IL2_Treg>1.0</kappa_IL2_Treg>
-      <V_niche>1e-06</V_niche>
+      <V_niche>4.18879e-06</V_niche>
       <k_IFNg_Tsec>2e-13</k_IFNg_Tsec>
       <k_IFNg_Thsec>40.1476057133333</k_IFNg_Thsec>
       <k_IFNg_deg>7.68</k_IFNg_deg>
@@ -513,7 +514,7 @@
       <Emax_ArgI_Treg>0.75</Emax_ArgI_Treg>
       <k_Mac_rec>450000.0</k_Mac_rec>
       <k_Mac_death>0.05</k_Mac_death>
-      <rho_Mac_max>1500000.0</rho_Mac_max>
+      <rho_Mac_max>10000000.0</rho_Mac_max>
       <k_TGFb_Msec>2e-11</k_TGFb_Msec>
       <k_vas_Msec>0.05</k_vas_Msec>
       <k_IL12_sec>8.5e-12</k_IL12_sec>
@@ -522,7 +523,7 @@
       <k_IL10_sec>3e-12</k_IL10_sec>
       <k_IL10_sec_Treg>1.5e-12</k_IL10_sec_Treg>
       <k_IL10_sec_MDSC>1e-12</k_IL10_sec_MDSC>
-      <k_IL10_deg>4.0</k_IL10_deg>
+      <k_IL10_deg>2.5</k_IL10_deg>
       <k_M2_pol>0.1</k_M2_pol>
       <k_M1_pol>0.045</k_M1_pol>
       <IL10_50_M2>8.0</IL10_50_M2>
@@ -708,12 +709,16 @@
       <a_TLA>0.0055</a_TLA>
       <k_CD137_act>1.0</k_CD137_act>
       <k_CD137_deact>0.05</k_CD137_deact>
-      <f_act_base>0.01</f_act_base>
+      <f_act_base>0.0015</f_act_base>
       <k_TLA_egress>0.03</k_TLA_egress>
+      <phi_vic_kill>2.0</phi_vic_kill>
+      <k_vic_decay>0.005</k_vic_decay>
+      <k_CD137_reinvig>0.0375</k_CD137_reinvig>
       <H_CD137_T>0.0</H_CD137_T>
       <CXCL13>0.0</CXCL13>
       <H_CXCL13>0.0</H_CXCL13>
       <CD8_T_tot>0.0</CD8_T_tot>
+      <k_C_vic_eff>0.0</k_C_vic_eff>
       <CD8_total_T>0.0</CD8_total_T>
       <nucleated_total_T>0.0</nucleated_total_T>
     </Parameter>

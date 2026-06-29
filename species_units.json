@@ -259,6 +259,10 @@
     "units": "cell",
     "description": "CD137+ activated CD8 within the TLA (Heumann within-TLA CD8+CD137+ observable)"
   },
+  "V_T.CD8_vic": {
+    "units": "cell",
+    "description": "Egressed activated effector CD8 in the neoplastic vicinity outside the TLA (Heumann Fig 5d 2-4% subset); higher per-cell killing quality (phi_vic_kill) and effector-memory-like durability (k_vic_decay) \u2014 the urelumab antitumor/survival effector pool"
+  },
   "V_LN.nCD4": {
     "units": "cell",
     "description": "Number of naive Treg cells in the lymph node"
@@ -2721,7 +2725,19 @@
   },
   "k_TLA_egress": {
     "units": "1/day",
-    "description": "Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the bulk tumor (the 2-4% CD137+ vicinity outside TLA, Fig 5d). ESTIMATED; pinned by the vicinity target. Used in tla_module."
+    "description": "Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the neoplastic vicinity (the 2-4% CD137+ subset outside TLA, Fig 5d) as the durable effector pool CD8_vic. ESTIMATED; pinned by the vicinity target. Used in tla_module."
+  },
+  "phi_vic_kill": {
+    "units": "dimensionless",
+    "description": "Per-cell tumor-killing quality multiplier for the egressed vicinity effector pool CD8_vic relative to bulk V_T.CD8 (4-1BB/CD137-agonism upgrades effector QUALITY, not quantity; Heumann 2023 reports flat bulk GZMB density but a survival-associated CD8+CD137+GZMB+ activated-cytotoxic subset that egresses to the neoplastic vicinity, Fig 5d). >1 means vicinity effectors kill better per cell. ESTIMATED, free; wide prior; constrained by the urelumab DFS/OS and Fig-5d vicinity targets. Urelumab-gated downstream (CD8_vic~0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
+  },
+  "k_vic_decay": {
+    "units": "1/day",
+    "description": "Turnover of the egressed vicinity effector pool CD8_vic back to bulk V_T.CD8. SLOW (half-life ~139 d at 0.005/day) = effector-memory-like durability: the urelumab vicinity pool is seeded during the brief neoadjuvant urelumab window (single dose, aCD137 clears in weeks) and must PERSIST for months so that, as the vaccine/nivo-driven bulk CD8 contracts post-treatment, the durable throttle-bypassing vicinity pool sustains tumor/recurrence control over the long horizon (the DFS/OS benefit). ESTIMATED, free; wide prior; long-horizon DFS/OS targets pull it. Used in tla_module."
+  },
+  "k_CD137_reinvig": {
+    "units": "1/day",
+    "description": "Max urelumab/4-1BB (CD137-agonist) reinvigoration rate of progenitor-exhausted (Tpex) CD8 back to functional effectors, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION arm of Tpex reinvigoration, parallel to the anti-PD-1 k_reinvig arm on the same CD8_pex reservoir (Siddiqui/Miller 2019: only progenitor-exhausted TCF1+ cells are rescuable; terminal CD8_exh is not). Captures Muth 2023 (PMID via Zotero 39X6WHRF): aCD137 added to GVAX+aPD-1 increased IFNg in EOMES+ exhausted TILs and effector-memory T cells, synergizing with aPD-1 to re-functionalize exhausted CD8 and prolong survival. Taps the LARGE Tpex reservoir (unlike the ~0.3%-of-bulk vicinity pool), so it is the dominant urelumab antitumor lever. Default ~k_reinvig (0.0375/day); SUBMODEL-ANCHOR queued (4-1BB Tpex reinvigoration kinetics). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
   },
   "H_CD137_T": {
     "units": "dimensionless",
@@ -2741,11 +2757,15 @@
   },
   "CD8_T_tot": {
     "units": "cell",
-    "description": "Total intratumoral CD8 (bulk + within-TLA resting + within-TLA activated); carrying-capacity denominator"
+    "description": "Total intratumoral CD8 (bulk + within-TLA resting + within-TLA activated + egressed vicinity effector); carrying-capacity denominator"
+  },
+  "k_C_vic_eff": {
+    "units": "1/day",
+    "description": "Effective vicinity-effector (CD8_vic) tumor-killing rate; throttle-bypassing (no pore exclusion / Treg) with phi_vic_kill quality multiplier"
   },
   "CD8_total_T": {
     "units": "cell",
-    "description": "Total CD8 T cells in V_T (effector + terminal-exhausted + progenitor-exhausted). Aggregate alias for total-CD8 observables."
+    "description": "Total CD8 T cells in V_T (effector + terminal-exhausted + progenitor-exhausted + egressed vicinity effector). Aggregate alias for total-CD8 observables."
   },
   "nucleated_total_T": {
     "units": "cell",

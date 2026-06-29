@@ -456,6 +456,13 @@
       "description": "CD137+ activated CD8 within the TLA (Heumann within-TLA CD8+CD137+ observable)"
     },
     {
+      "name": "V_T.CD8_vic",
+      "compartment": "V_T",
+      "base_name": "CD8_vic",
+      "units": "cell",
+      "description": "Egressed activated effector CD8 in the neoplastic vicinity outside the TLA (Heumann Fig 5d 2-4% subset); higher per-cell killing quality (phi_vic_kill) and effector-memory-like durability (k_vic_decay) — the urelumab antitumor/survival effector pool"
+    },
+    {
       "name": "V_LN.nCD4",
       "compartment": "V_LN",
       "base_name": "nCD4",
@@ -1934,7 +1941,7 @@
     },
     {
       "name": "cDC1_recruit_target_T",
-      "value": 50000,
+      "value": 540000,
       "units": "cell/milliliter",
       "description": "cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death)"
     },
@@ -2894,7 +2901,7 @@
     },
     {
       "name": "V_niche",
-      "value": 1E-6,
+      "value": 4.18879E-6,
       "units": "milliliter",
       "description": "aggregate priming-niche volume for the local IL-2 QSS (<< V_LN)"
     },
@@ -3152,7 +3159,7 @@
     },
     {
       "name": "rho_Mac_max",
-      "value": 1.5E+6,
+      "value": 1.0E+7,
       "units": "cell/milliliter",
       "description": "Macrophage niche density ceiling (finite stromal niche) "
     },
@@ -3206,7 +3213,7 @@
     },
     {
       "name": "k_IL10_deg",
-      "value": 4,
+      "value": 2.5,
       "units": "1/day",
       "description": "Degradation rate of IL-10 in tumor compartment "
     },
@@ -4322,7 +4329,7 @@
     },
     {
       "name": "f_act_base",
-      "value": 0.01,
+      "value": 0.0015,
       "units": "dimensionless",
       "description": "Urelumab-independent baseline of the CD137 conversion drive, sets the no-urelumab within-TLA CD137+ fraction (low, between Heumann Arm A ~1.5% and Arm B ~0.6%). Lowered under the new durable-CD137+ regime (slow k_CD137_deact) so the no-urelumab arms stay low. ESTIMATED, free; wide prior; pinned by Arm A/B targets. Used in tla_module."
     },
@@ -4330,7 +4337,25 @@
       "name": "k_TLA_egress",
       "value": 0.03,
       "units": "1/day",
-      "description": "Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the bulk tumor (the 2-4% CD137+ vicinity outside TLA, Fig 5d). ESTIMATED; pinned by the vicinity target. Used in tla_module."
+      "description": "Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the neoplastic vicinity (the 2-4% CD137+ subset outside TLA, Fig 5d) as the durable effector pool CD8_vic. ESTIMATED; pinned by the vicinity target. Used in tla_module."
+    },
+    {
+      "name": "phi_vic_kill",
+      "value": 2,
+      "units": "dimensionless",
+      "description": "Per-cell tumor-killing quality multiplier for the egressed vicinity effector pool CD8_vic relative to bulk V_T.CD8 (4-1BB/CD137-agonism upgrades effector QUALITY, not quantity; Heumann 2023 reports flat bulk GZMB density but a survival-associated CD8+CD137+GZMB+ activated-cytotoxic subset that egresses to the neoplastic vicinity, Fig 5d). >1 means vicinity effectors kill better per cell. ESTIMATED, free; wide prior; constrained by the urelumab DFS/OS and Fig-5d vicinity targets. Urelumab-gated downstream (CD8_vic~0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
+    },
+    {
+      "name": "k_vic_decay",
+      "value": 0.005,
+      "units": "1/day",
+      "description": "Turnover of the egressed vicinity effector pool CD8_vic back to bulk V_T.CD8. SLOW (half-life ~139 d at 0.005/day) = effector-memory-like durability: the urelumab vicinity pool is seeded during the brief neoadjuvant urelumab window (single dose, aCD137 clears in weeks) and must PERSIST for months so that, as the vaccine/nivo-driven bulk CD8 contracts post-treatment, the durable throttle-bypassing vicinity pool sustains tumor/recurrence control over the long horizon (the DFS/OS benefit). ESTIMATED, free; wide prior; long-horizon DFS/OS targets pull it. Used in tla_module."
+    },
+    {
+      "name": "k_CD137_reinvig",
+      "value": 0.0375,
+      "units": "1/day",
+      "description": "Max urelumab/4-1BB (CD137-agonist) reinvigoration rate of progenitor-exhausted (Tpex) CD8 back to functional effectors, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION arm of Tpex reinvigoration, parallel to the anti-PD-1 k_reinvig arm on the same CD8_pex reservoir (Siddiqui/Miller 2019: only progenitor-exhausted TCF1+ cells are rescuable; terminal CD8_exh is not). Captures Muth 2023 (PMID via Zotero 39X6WHRF): aCD137 added to GVAX+aPD-1 increased IFNg in EOMES+ exhausted TILs and effector-memory T cells, synergizing with aPD-1 to re-functionalize exhausted CD8 and prolong survival. Taps the LARGE Tpex reservoir (unlike the ~0.3%-of-bulk vicinity pool), so it is the dominant urelumab antitumor lever. Default ~k_reinvig (0.0375/day); SUBMODEL-ANCHOR queued (4-1BB Tpex reinvigoration kinetics). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
     },
     {
       "name": "H_CD137_T",
@@ -4360,13 +4385,19 @@
       "name": "CD8_T_tot",
       "value": 0,
       "units": "cell",
-      "description": "Total intratumoral CD8 (bulk + within-TLA resting + within-TLA activated); carrying-capacity denominator"
+      "description": "Total intratumoral CD8 (bulk + within-TLA resting + within-TLA activated + egressed vicinity effector); carrying-capacity denominator"
+    },
+    {
+      "name": "k_C_vic_eff",
+      "value": 0,
+      "units": "1/day",
+      "description": "Effective vicinity-effector (CD8_vic) tumor-killing rate; throttle-bypassing (no pore exclusion / Treg) with phi_vic_kill quality multiplier"
     },
     {
       "name": "CD8_total_T",
       "value": 0,
       "units": "cell",
-      "description": "Total CD8 T cells in V_T (effector + terminal-exhausted + progenitor-exhausted). Aggregate alias for total-CD8 observables."
+      "description": "Total CD8 T cells in V_T (effector + terminal-exhausted + progenitor-exhausted + egressed vicinity effector). Aggregate alias for total-CD8 observables."
     },
     {
       "name": "nucleated_total_T",
@@ -8676,6 +8707,19 @@
     {
       "name": "Reaction_323",
       "reactants": [
+        "V_T.CD8_TLA_act"
+      ],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_TLA_release*V_T.CD8_TLA_act",
+      "parameters": [
+        "k_TLA_release"
+      ]
+    },
+    {
+      "name": "Reaction_324",
+      "reactants": [
         "V_T.CD8_TLA"
       ],
       "products": [
@@ -8689,7 +8733,7 @@
       ]
     },
     {
-      "name": "Reaction_324",
+      "name": "Reaction_325",
       "reactants": [
         "V_T.CD8_TLA_act"
       ],
@@ -8702,16 +8746,56 @@
       ]
     },
     {
-      "name": "Reaction_325",
+      "name": "Reaction_326",
       "reactants": [
         "V_T.CD8_TLA_act"
       ],
       "products": [
-        "V_T.CD8"
+        "V_T.CD8_vic"
       ],
       "rate_law": "k_TLA_egress*V_T.CD8_TLA_act",
       "parameters": [
         "k_TLA_egress"
+      ]
+    },
+    {
+      "name": "Reaction_327",
+      "reactants": [
+        "V_T.CD8_vic"
+      ],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_vic_decay*V_T.CD8_vic",
+      "parameters": [
+        "k_vic_decay"
+      ]
+    },
+    {
+      "name": "Reaction_328",
+      "reactants": [
+        "V_T.C1"
+      ],
+      "products": [
+        "V_T.C_x"
+      ],
+      "rate_law": "k_C_vic_eff*V_T.C1",
+      "parameters": [
+        "k_C_vic_eff"
+      ]
+    },
+    {
+      "name": "Reaction_329",
+      "reactants": [
+        "V_T.CD8_pex"
+      ],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_CD137_reinvig*V_T.CD8_pex*H_CD137_T",
+      "parameters": [
+        "k_CD137_reinvig",
+        "H_CD137_T"
       ]
     }
   ]

@@ -258,3 +258,95 @@ niche-local CXCL13 volume rewrite (section 4) stays. Mechanically: edit
 `parameters_PDAC.m` + `pdac_priors.csv` (CXCL13_50_TLA, k_CD137_deact,
 f_act_base), move only the `CXCL13_50_TLA` EC50 target to `excluded/`,
 `make refresh-cpp`, regen submodel priors, verify by trace.
+
+## 10. The within-TLA number decoupling bug (fixed)
+
+After the niche formed, a second structural bug surfaced. Heumann's Suppl Fig 9
+says urelumab changes the *activation state* of within-TLA CD8 but **not their
+number** — the C/B within-TLA CD8 count ratio should be ~1.0. The model gave
+~2.35: turning on urelumab inflated the niche headcount, not just the CD137+
+fraction.
+
+Root cause was a coupling in how cells leave the niche. The activated pool was
+the slow-draining one, so with urelumab driving resting→activated conversion,
+more cells sat in the slow-draining state, the niche's total residence time rose
+with engagement, and the headcount ballooned. Number and state were coupled
+through a shared exit.
+
+The fix decouples them. Release is now state-independent (`CD8_TLA_act ->
+CD8_TLA` at `k_TLA_release·CD8_TLA_act` plus the resting drain), so total niche
+residence no longer depends on how many cells are activated. QSS algebra: with a
+single state-independent exit, `T_total = S/(k_release + φ·k_egress)` instead of
+the old `S·(1+β)/(k_release + β·k_egress)` where β rose with engagement. Trace
+confirms: C/B within-TLA number ratio **2.35 → 0.891**, inside the observed CI
+[0.81, 1.27]. The CD137+ *fraction* separation (A/B/C ≈ 8% / 8% / 75%) is
+preserved.
+
+## 11. Do the activated CD8 actually kill tumor? (durable memory + throttle-bypass)
+
+Up to here `CD8_TLA_act` was just a *readout* — it matched Heumann Fig 5b but had
+no path to the tumor, so urelumab couldn't help tumor fold or survival, which
+Heumann reports it does. We built that path, validating the dynamics against
+Muth 2021 (mouse 4-1BB durable effector-memory) along the way.
+
+First attempt — an egress-quality multiplier on bulk killing — was **falsified by
+trace**: the egressed vicinity pool is only ~0.3% of bulk CD8, so an additive
+multiplier on the bulk density moves tumor <1%. Redesigned as two coupled pieces:
+
+- **Durable memory pool `CD8_vic`.** Activated niche CD8 egress into a vicinity
+  effector pool (`CD8_TLA_act -> CD8_vic` at `k_TLA_egress`) that is long-lived
+  (`k_vic_decay = 0.005/day`, half-life ~139 d) before returning to bulk — the
+  effector-memory persistence Muth saw (4-1BB cells outlast the drug).
+- **Throttle-bypass killing.** `CD8_vic` kills via a separate rate `k_C_vic_eff`
+  that mirrors bulk `k_C_Tcell_eff` but **drops the pore-exclusion `(1-H_pore_T)`
+  and the Treg-saturation term**, scaled by `phi_vic_kill = 2.0`. Biology:
+  recently-licensed motile effectors that already found their targets aren't
+  re-penalized by the stromal pore barrier. The vicinity flux appends to
+  `R_Tcell` (model-wide kill / antigen-release accumulator) so it drives antigen
+  release too.
+
+We also added a **CD137 reinvigoration arm on the Tpex reservoir**: `CD8_pex ->
+CD8` at `k_CD137_reinvig·CD8_pex·H_CD137_T`, parallel to the anti-PD-1
+`k_reinvig·CD8_pex·phi_aPD1_C1`. Large substrate (CD8_pex ≈ 1.25e7) but it barely
+moves bulk CD8 — the bottleneck is downstream (section 12).
+
+`phi_vic_kill`, `k_vic_decay`, `k_CD137_reinvig` are pinned at their
+`parameters_PDAC.m` defaults (not SBI-varied yet) pending submodel anchoring;
+extraction guidance for all three is queued in `notes/targets.csv`.
+
+## 12. The base tumor-killing deficit (convergence point)
+
+Building the urelumab path exposed that it bottlenecks on a deficit shared by
+*every* treatment-response thread: the model can't reproduce treatment-induced
+tumor shrinkage at all. Bulk CD8 supply is fine (~4e7 in V_T, near the
+`rho_CD8_max` cap), but killing is throttled to ~16% of the un-throttled rate by
+ECM pore exclusion (`H_pore_T ≈ 0.84`), and that throttle is a **steady
+diagnosis-state property** (phi_collagen ≈ 24% from day 0), not a treatment
+surge. The collagen grounding (section 13) shows the per-cell secretion rate is
+literature-anchored, so the throttle isn't an over-production artifact — it's the
+pore-exclusion-on-killing formulation. See
+`notes/calibration/base_killing_deficit_investigation.md` for the live thread.
+
+## 13. Grounding collagen production (it's myCAF abundance, not the rate)
+
+Concern: the model "produces a lot of collagen" (mass climbs 343 → 537 mg over
+30 d, and to ~2500 mg by 180 d). We traced the balance (`trace_collagen_balance.m`)
+to see if the secretion rate is over-high. It isn't:
+
+- **Per-cell rate is anchored.** Basal floor `k_col_myCAF_sec·f_col_basal = 7.5
+  pg/cell/day`, inside Illsley 2000's 1.7–9.3 pg/cell/day. The realized rate with
+  TGFb drive is ~13–14 pg/cell/day (high end, defensible for TGFb-stimulated
+  myCAF) and is *steady* across the whole horizon.
+- **The accumulation is headcount, not rate.** myCAF grows 5.9e8 → 3.67e9 (6×)
+  over 180 d; collagen mass tracks myCAF. The myCAF carrying capacity is
+  `f_stroma_max·C_total`-coupled, so CAFs grow with the (uncontrolled) tumor.
+- **Slow turnover compounds it.** `k_col_deg = 0.007/day` (~100 d half-life,
+  literature-grounded for fibrotic collagen) means secreted collagen accumulates;
+  net flux is +5.6 mg/day at diagnosis and grows as myCAF grows.
+
+So collagen is a **participant in a desmoplastic feedback loop** (throttled
+killing → tumor grows → C_total-coupled myCAF grows → more collagen → smaller
+pores → more throttle), not an independently mis-specified rate. This sharpens
+the base-killing lever *away* from "collagen is over-produced" and *toward* the
+H_pore_T-on-killing formulation (and, secondarily, whether the diagnosis-state
+phi_collagen ≈ 24% / the C_total-coupling lets myCAF run unbounded).

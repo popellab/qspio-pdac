@@ -654,8 +654,20 @@ params.f_act_base.Notes = 'Urelumab-independent baseline of the CD137 conversion
 params.f_act_base.derivedFrom = {'estimated'};
 params.k_TLA_egress.Value = 0.03;   % 1/day, activated egress to vicinity
 params.k_TLA_egress.Units = '1/day';
-params.k_TLA_egress.Notes = 'Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the bulk tumor (the 2-4% CD137+ vicinity outside TLA, Fig 5d). ESTIMATED; pinned by the vicinity target. Used in tla_module.';
+params.k_TLA_egress.Notes = 'Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the neoplastic vicinity (the 2-4% CD137+ subset outside TLA, Fig 5d) as the durable effector pool CD8_vic. ESTIMATED; pinned by the vicinity target. Used in tla_module.';
 params.k_TLA_egress.derivedFrom = {'estimated'};
+params.phi_vic_kill.Value = 2.0;    % dimensionless, per-cell killing quality multiplier of egressed vicinity effectors
+params.phi_vic_kill.Units = 'dimensionless';
+params.phi_vic_kill.Notes = ['Per-cell tumor-killing quality multiplier for the egressed vicinity effector pool CD8_vic relative to bulk V_T.CD8 (4-1BB/CD137-agonism upgrades effector QUALITY, not quantity; Heumann 2023 reports flat bulk GZMB density but a survival-associated CD8+CD137+GZMB+ activated-cytotoxic subset that egresses to the neoplastic vicinity, Fig 5d). >1 means vicinity effectors kill better per cell. ESTIMATED, free; wide prior; constrained by the urelumab DFS/OS and Fig-5d vicinity targets. Urelumab-gated downstream (CD8_vic~0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module.'];
+params.phi_vic_kill.derivedFrom = {'estimated'};
+params.k_vic_decay.Value = 0.005;   % 1/day, slow (half-life ~139 d): effector-memory durability of the vicinity pool
+params.k_vic_decay.Units = '1/day';
+params.k_vic_decay.Notes = ['Turnover of the egressed vicinity effector pool CD8_vic back to bulk V_T.CD8. SLOW (half-life ~139 d at 0.005/day) = effector-memory-like durability: the urelumab vicinity pool is seeded during the brief neoadjuvant urelumab window (single dose, aCD137 clears in weeks) and must PERSIST for months so that, as the vaccine/nivo-driven bulk CD8 contracts post-treatment, the durable throttle-bypassing vicinity pool sustains tumor/recurrence control over the long horizon (the DFS/OS benefit). ESTIMATED, free; wide prior; long-horizon DFS/OS targets pull it. Used in tla_module.'];
+params.k_vic_decay.derivedFrom = {'estimated'};
+params.k_CD137_reinvig.Value = 0.0375; % 1/day, urelumab/4-1BB reinvigoration of Tpex (parallels k_reinvig)
+params.k_CD137_reinvig.Units = '1/day';
+params.k_CD137_reinvig.Notes = ['Max urelumab/4-1BB (CD137-agonist) reinvigoration rate of progenitor-exhausted (Tpex) CD8 back to functional effectors, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION arm of Tpex reinvigoration, parallel to the anti-PD-1 k_reinvig arm on the same CD8_pex reservoir (Siddiqui/Miller 2019: only progenitor-exhausted TCF1+ cells are rescuable; terminal CD8_exh is not). Captures Muth 2023 (PMID via Zotero 39X6WHRF): aCD137 added to GVAX+aPD-1 increased IFNg in EOMES+ exhausted TILs and effector-memory T cells, synergizing with aPD-1 to re-functionalize exhausted CD8 and prolong survival. Taps the LARGE Tpex reservoir (unlike the ~0.3%-of-bulk vicinity pool), so it is the dominant urelumab antitumor lever. Default ~k_reinvig (0.0375/day); SUBMODEL-ANCHOR queued (4-1BB Tpex reinvigoration kinetics). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module.'];
+params.k_CD137_reinvig.derivedFrom = {'estimated'};
 % ---------------------------------------------------------------------------
 % Local IL-2 niche params (quasi-steady-state supply/demand reformulation).
 % IL-2 is no longer a bulk dynamic species. The bulk V_LN.IL2 pool was
