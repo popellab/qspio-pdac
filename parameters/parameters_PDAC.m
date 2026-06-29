@@ -319,10 +319,14 @@ params.k_pex_diff.Notes = 'Differentiation rate of progenitor-exhausted (Tpex) -
 params.k_pex_diff.derivedFrom = {};
 % Tpex death rate. Anchored at 0.4x the terminal exhausted death rate: Miller 2019
 % Fig 3f, progenitor (Slamf6+Tim-3-) ~40% Annexin-V+ vs terminal ~70%, so
-% progenitors die ~0.4x as fast (0.4 * k_CD8_exh_death = 0.4 * 0.15).
+% progenitors die slower: Miller 2019 Fig 3f Annexin-V+ ~41% (progenitor) vs ~72% (terminal).
+% Scaling uses the progenitor's ABSOLUTE fraction (~0.4 * k_CD8_exh_death = 0.06); the literal
+% fraction-RATIO 41/72~0.57 would give ~0.085. This is a net turnover/persistence rate (folds
+% in slow self-renewal), not a pure death rate, so the absolute-fraction choice is defensible;
+% sigma=0.5 spans 0.06-0.085 either way.
 params.k_pex_death.Value = 0.06;
 params.k_pex_death.Units = '1/day';
-params.k_pex_death.Notes = 'Death rate of progenitor-exhausted (Tpex) CD8 (Miller 2019 Fig 3f: progenitor ~40% vs terminal ~70% Annexin-V+, so ~0.4x k_CD8_exh_death); SBI-calibrated.';
+params.k_pex_death.Notes = 'Net turnover/persistence rate of progenitor-exhausted (Tpex) CD8 (Miller 2019 Fig 3f: Annexin-V+ ~41% progenitor vs ~72% terminal -> progenitors die slower; ~0.4x k_CD8_exh_death on the absolute fraction, the literal 41/72 ratio would give ~0.085); SBI-calibrated.';
 params.k_pex_death.derivedFrom = {'Miller2019'};
 % Constitutive (therapy-independent) Tpex -> effector reflux. Tpex homeostatically
 % replenish the effector pool even without checkpoint blockade (Siddiqui 2019 --
@@ -349,10 +353,10 @@ params.k_pex_reflux.derivedFrom = {};
 % of the collapse, eliminating the bistability. Biological basis: CD4 exhaustion is
 % partially reversible; Tfh/Th1 progenitors are a CD4 analog of CD8 Tpex. Both rates
 % are SBI knobs with sibling-informed priors (CD8 analogs rho_pex_max, k_pex_reflux).
-% Niche carrying-capacity density for the exhausted-Th reservoir (= rho_Th_max scale).
-params.rho_Thexh_max.Value = 8.5e6;
+% Niche carrying-capacity density for the exhausted-Th reservoir (= rho_Th_max scale = 5e6).
+params.rho_Thexh_max.Value = 5e6;
 params.rho_Thexh_max.Units = 'cell/milliliter';
-params.rho_Thexh_max.Notes = 'Niche carrying-capacity density for the exhausted-Th (Th_exh) reservoir; caps the Th->Th_exh exhaustion inflow (mirrors CD8 rho_pex_max). Default = rho_Th_max scale; SBI-calibrated.';
+params.rho_Thexh_max.Notes = 'Niche carrying-capacity density for the exhausted-Th (Th_exh) reservoir; caps the Th->Th_exh exhaustion inflow (mirrors CD8 rho_pex_max). Set to rho_Th_max scale (5e6) so the reservoir ceiling does not exceed its parent functional-Th cap (was 8.5e6, an inverted reservoir>parent ordering flagged in new_param_magnitude_review.md); SBI-calibrated.';
 params.rho_Thexh_max.derivedFrom = {};
 % Constitutive Th_exh -> Th reflux (CD4 analog of k_pex_reflux). Breaks the Th
 % collapse so the rho_Th_max niche cap binds (mono-stable). SBI-calibrated.
@@ -905,14 +909,14 @@ params.APC0_LN.Notes = '(Catron 2004, PMID: 15357945)';
 % notes/model/cdc1_homeostasis_vs_recruitment.md for the biology rationale
 % (Hegde 2020 / Lin 2020 / Salmon 2016: tumor cDC1 are recruitment-and-apoptosis
 % dominated, not homeostatically defended).
-params.cDC1_recruit_target_T.Value = 5.4e5;   % = 0.2 * 2.7e6 (= f_cDC1 * APC0_T; was 5e4, a 10.8x drift below this documented homeostatic basis -> cdc1_density ran ~30x low)
+params.cDC1_recruit_target_T.Value = 5.4e5;   % anchored to cdc1_density_baseline_PDAC (Plesca 2022): realized cDC1 ~9.84 cells/mm^2 needs ~4.6e5 cell/mL pre pore/maturation attenuation. (Prior Lavin/Hegde + 0.2*APC0_T=2.7e6 framing was wrong provenance: Lavin is lung %, Hegde is a cDC-paucity paper. was 5e4 -> cdc1_density ran ~30x low.)
 params.cDC1_recruit_target_T.Units = 'cell/milliliter';
-params.cDC1_recruit_target_T.Notes = 'cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via realized-density observable. Lavin 2017 PMID: 28475900, Hegde 2020 PMID: 31932165';
-params.cDC1_recruit_target_T.derivedFrom = {'Lavin 2017 PMID: 28475900', 'Hegde 2020 PMID: 31932165'};
-params.cDC2_recruit_target_T.Value = 2e5;  % = 0.8 * 2.7e6
+params.cDC1_recruit_target_T.Notes = 'cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via the cdc1_density_baseline_PDAC realized-density observable (Plesca 2022, Cancers, DOI 10.3390/cancers14051216: PDAC mIHC CLEC9A+ cDC1 ~9.84/mm^2).';
+params.cDC1_recruit_target_T.derivedFrom = {'Plesca 2022 DOI: 10.3390/cancers14051216 (via cdc1_density_baseline_PDAC observable)'};
+params.cDC2_recruit_target_T.Value = 2e5;  % anchored to cdc2_density_baseline_PDAC (Plesca 2022): realized cDC2 ~2.98 cells/mm^2 needs ~1.1e5 cell/mL pre attenuation. (NOT 0.8*2.7e6=2.16e6 -- PDAC inverts the usual ordering, cDC1>cDC2, so the legacy f_cDC2*APC0_T formula does not apply.)
 params.cDC2_recruit_target_T.Units = 'cell/milliliter';
-params.cDC2_recruit_target_T.Notes = 'cDC2 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via realized-density observable. Lavin 2017 PMID: 28475900';
-params.cDC2_recruit_target_T.derivedFrom = {'Lavin 2017 PMID: 28475900'};
+params.cDC2_recruit_target_T.Notes = 'cDC2 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via the cdc2_density_baseline_PDAC realized-density observable (Plesca 2022, Cancers, DOI 10.3390/cancers14051216: PDAC mIHC cDC2 ~2.98/mm^2, below cDC1 ~9.84 -- PDAC-inverted ordering).';
+params.cDC2_recruit_target_T.derivedFrom = {'Plesca 2022 DOI: 10.3390/cancers14051216 (via cdc2_density_baseline_PDAC observable)'};
 params.APC0_cDC1_LN.Value = 2.4e5;  % = 0.2 * 1.2e6
 params.APC0_cDC1_LN.Units = 'cell/milliliter';
 params.APC0_cDC1_LN.Notes = 'cDC1 homeostatic density in LN (Catron 2004 PMID: 15357945)';
@@ -3258,7 +3262,7 @@ params.rho_Th_max.derivedFrom = {};
 % it firm but not pinned); the data sets the final floor. See cd4_pct_bistability_formulation.md.
 params.k_Th_seed.Value = 1e5;
 params.k_Th_seed.Units = 'cell/(milliliter*day)';
-params.k_Th_seed.Notes = 'Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated effector floor; analog of k_CD8_seed). Route-2 firmed to 1e5 (2026-06-22) so the collapse branch lands at a physical cold level after the inflation-Hill cap fix; SBI-tunable (sigma 0.5).';
+params.k_Th_seed.Notes = 'Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated effector floor; analog of k_CD8_seed). Route-2 firmed to 1e5 (2026-06-22) so the collapse branch lands at a physical cold level after the inflation-Hill cap fix. NOTE: the analogous CD8 seed (k_CD8_seed) is INTENTIONALLY disabled (=0 + reaction commented out in Teff_module) post in-tumor restructure; the Th seed is retained on purpose because the CD4 pool still has the prolif-vs-drain bistability the CD8 restructure removed (see in_tumor_cd8_terms_realism.md, cd4_pct_bistability_formulation.md). Estimated -- no literature rate anchor; observable-anchored via cd4_helper_density. SBI-tunable (sigma 0.5).';
 params.k_Th_seed.derivedFrom = {};
 
 %% Th carrying capacity (route-2 fix, 2026-06-22)

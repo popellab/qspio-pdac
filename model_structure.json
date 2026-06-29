@@ -2805,7 +2805,7 @@
     },
     {
       "name": "rho_Thexh_max",
-      "value": 8.5E+6,
+      "value": 5.0E+6,
       "units": "cell/milliliter",
       "description": "Niche carrying-capacity density for the exhausted-Th reservoir (caps Th->Th_exh inflow; mirrors CD8 rho_pex_max)"
     },
