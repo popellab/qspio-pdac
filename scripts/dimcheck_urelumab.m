@@ -14,6 +14,7 @@ immune_oncology_model_PDAC;
 
 %% Confirm the new objects exist (and the retired ones are gone)
 for nm = {'aCD137','CD137_50','H_CD137_T','CXCL13','TLA','CD8_TLA','CD8_TLA_act', ...
+          'CD8_vic','phi_vic_kill','k_vic_decay', ...
           'k_CD137_act','k_CD137_deact','f_act_base','k_TLA_egress','CXCL13_50_TLA'}
     obj = sbioselect(model, 'Name', nm{1});
     if isempty(obj)
@@ -33,6 +34,29 @@ fprintf('\nRules referencing CD137 / CXCL13 / TLA:\n');
 for i = 1:numel(model.Rules)
     if contains(model.Rules(i).Rule, {'CD137','CXCL13','TLA'})
         fprintf('  %s\n', model.Rules(i).Rule);
+    end
+end
+
+%% Confirm the throttle-bypassing vicinity killing rule + R_Tcell coupling landed
+fprintf('\nk_C_vic_eff rule (throttle-bypassing vicinity killing):\n');
+foundVic = false;
+for i = 1:numel(model.Rules)
+    if contains(strrep(model.Rules(i).Rule,' ',''), 'k_C_vic_eff=')
+        fprintf('  %s\n', model.Rules(i).Rule);
+        foundVic = true;
+        if contains(model.Rules(i).Rule, 'H_pore_T')
+            error('dimcheck:vicThrottle', 'k_C_vic_eff still contains H_pore_T — should bypass pore exclusion');
+        end
+    end
+end
+if ~foundVic; error('dimcheck:noVicRule', 'k_C_vic_eff rule not found'); end
+fprintf('\nR_Tcell rule (must include +k_C_vic_eff*V_T.C1):\n');
+for i = 1:numel(model.Rules)
+    if contains(strrep(model.Rules(i).Rule,' ',''), 'R_Tcell=')
+        fprintf('  %s\n', model.Rules(i).Rule);
+        if ~contains(model.Rules(i).Rule, 'k_C_vic_eff')
+            error('dimcheck:rtcell', 'k_C_vic_eff not appended to R_Tcell — antigen release miswired');
+        end
     end
 end
 

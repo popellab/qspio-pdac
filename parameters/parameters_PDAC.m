@@ -214,6 +214,16 @@ params.VEGF_conc_initial.Notes = 'Baseline VEGF concentration (varied). From ang
 params.n_clones_tum.Value = 120;
 params.n_clones_tum.Units = 'dimensionless';
 params.n_clones_tum.Notes = '(Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597)';
+% Vaccine-driven epitope spreading (Path A): max fold-broadening of the
+% tumor-specific CD8 repertoire under saturating GVAX antigen. GVAX (whole-cell,
+% GM-CSF) cross-primes new specificities (Thomas 2004 J Exp Med PMID 15289501:
+% mesothelin-specific CD8 induced by a vaccine that does not define that antigen).
+% Scales n_CD8_clones in the naive->aCD8 commitment reaction via the vaccine-
+% antigen Hill H_P1_spread (=0 at diagnosis). Estimated, SBI-calibrated.
+params.f_epitope_spread.Value = 4;
+params.f_epitope_spread.Units = 'dimensionless';
+params.f_epitope_spread.Notes = 'Max fold-broadening of the tumor-specific CD8 repertoire under saturating GVAX antigen (epitope spreading; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated).';
+params.f_epitope_spread.derivedFrom = {};
 % Self-antigen-specific T cell clone number
 params.n_clones_slf.Value = 100;
 params.n_clones_slf.Units = 'dimensionless';

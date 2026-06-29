@@ -1,5 +1,17 @@
 # d21 immune-composition tension — why the CD8/CD4 cluster won't drop below 2σ
 
+> **⚠️ SUPERSEDED for cd4_pct (2026-06-21).** This note's verdict that `cd4_pct` is an
+> "irreducible cellularity/multi-target conflict" is **overturned**. Fresh v29 PPC shows
+> the median is ON the data — the 8.1/6.4σ is pure *over-dispersion* (both tails: ~28%
+> saturate >0.20, ~11.5% collapse <0.01), caused by the in-tumor autocatalytic-logistic +
+> no-death T-pool structure (a bifurcation), not a cellularity conflict. The "v29
+> structural terminus" framing is also wrong. See
+> **`notes/calibration/cd4_pct_bistability_formulation.md`** (diagnosis + math) and
+> **`scratch/revert_candidates.md`** (the v5→v29 revert/reconsider list, the CD8
+> source-flux trace, and the scoped influx–death-skeleton + shared-ceiling fix). The CD8
+> source-flux trace (2026-06-21) shows in-tumor proliferation is load-bearing (99% of
+> source; trafficking dead), so the fix is source-substitution, not deletion.
+
 **Date:** 2026-06-17 (after k_vas_decay fix, v14 launched)
 
 ## The finding

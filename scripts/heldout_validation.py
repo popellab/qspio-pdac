@@ -54,7 +54,7 @@ SCENARIOS = [
     "gvax_nivo_neoadjuvant_zheng2022",
     "gvax_nivo_urelumab_neoadjuvant_heumann2023",
 ]
-IN_SAMPLE_COL = "v26_rhocd8_trim"  # the promoted full-posterior reference
+IN_SAMPLE_COL = "v29_cd8fc_il2cap"  # the promoted full-posterior reference
 
 # Mechanism clusters: regex matched (re.search) against the FULL target name.
 CLUSTERS = {

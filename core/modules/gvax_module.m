@@ -228,6 +228,47 @@ if ~didReplaceMaturation_ID
     addrule(model, maturationFluxRuleTxt_ID, 'repeatedAssignment');
 end
 
+%% ---- Path A: vaccine-driven epitope spreading / clonal recruitment ----
+% GVAX (whole-cell, GM-CSF) broadens the tumor-specific CD8 repertoire: new clones
+% are cross-primed against antigens not in the original response (Thomas 2004 J Exp
+% Med, PMID 15289501 -- mesothelin-specific CD8 induced by a vaccine not defining
+% that antigen, via APC cross-priming). The model's n_CD8_clones (tumor-specific
+% clone count) is otherwise constant, so the committed-clone base aCD8 is pinned and
+% cannot broaden under vaccine (cd8_fc deficit Path A; see
+% notes/calibration/cd8_fc_vaccine_expansion_deficit.md). Here we scale the recruited
+% clone count in the naive-CD8 -> aCD8 commitment reaction by a vaccine-antigen-gated
+% spreading factor (1 + f_epitope_spread*H_P1_spread). H_P1_spread reuses the same
+% P1_GVAX-concentration Hill the maturation flux uses, so it is identically 0 at
+% diagnosis (P1_GVAX = 0 -> multiplier = 1, baseline untouched) and rises under GVAX
+% (~0.83 at d21). Only the commitment reaction (uniquely identified by the
+% H_CD4_help*n_CD8_clones substring) is rewritten; the n_CD8_clones PARAMETER is
+% unchanged, so the antigen_rate.m and TCR_KPR_module.m clone-count usages are
+% unaffected.
+f_epitope_spread = sbioselect(model,'Type','parameter','Name','f_epitope_spread');
+if isempty(f_epitope_spread)
+    addparameter(model,'f_epitope_spread',params.f_epitope_spread.Value, ...
+        'ValueUnits',params.f_epitope_spread.Units,'Notes',params.f_epitope_spread.Notes);
+end
+H_P1_spread = sbioselect(model,'Type','parameter','Name','H_P1_spread');
+if isempty(H_P1_spread)
+    addparameter(model,'H_P1_spread',0,'ValueUnits','dimensionless','ConstantValue',false, ...
+        'Notes','Vaccine-antigen Hill gating epitope-spreading clonal recruitment (Path A); 0 at diagnosis');
+    addrule(model,'H_P1_spread = (V_ID.P1_GVAX / V_ID) / ((V_ID.P1_GVAX / V_ID) + EC50_P1_mature)','repeatedAssignment');
+end
+rxnACD8 = sbioselect(model,'Type','reaction','Where','ReactionRate','regexp','H_CD4_help\*n_CD8_clones');
+if isempty(rxnACD8)
+    warning('gvax_module:noACD8commit', ...
+        'Naive-CD8->aCD8 commitment reaction (H_CD4_help*n_CD8_clones) not found; epitope-spreading clonal recruitment not applied.');
+else
+    for i = 1:numel(rxnACD8)
+        rate = get(rxnACD8(i),'ReactionRate');
+        newrate = strrep(rate,'n_CD8_clones','(n_CD8_clones*(1 + f_epitope_spread*H_P1_spread))');
+        if ~strcmp(rate,newrate)
+            set(rxnACD8(i),'ReactionRate',newrate);
+        end
+    end
+end
+
 %% ---- Injection site GVAX cell dynamics ----
 % GVAX cell clearance at injection site
 clearanceRxn = sbioselect(model, 'Type', 'reaction', 'Name', 'GVAX_clearance_ID');

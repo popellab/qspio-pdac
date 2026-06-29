@@ -26,3 +26,4 @@ v27_mac_caprecruitM1,2026-06-19,,62,1.105,1.601
 v28_urelumab_in,2026-06-19,,62,1.201,1.573
 v29_cd8fc_il2cap,2026-06-19,,62,0.995,1.396
 v30_nivo_aware_gate,2026-06-19,,62,1.09,1.43
+v31_route2_th_cap,2026-06-22,"Route-2 Th cap fix: retire dead CD8-inflammation Hill (alpha_Th_cap/CD8_50_Tcap pinned ~1), cap now clean rho_Th_max*V_T; firm k_Th_seed 3e4->1e5 (sigma 0.5). Targets cd4_pct over-dispersion. NB code baseline is v29 (v30 nivo-aware-gate was reverted).",62,0.956,1.357

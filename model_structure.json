@@ -4214,6 +4214,18 @@
       "description": ""
     },
     {
+      "name": "f_epitope_spread",
+      "value": 4,
+      "units": "dimensionless",
+      "description": "Max fold-broadening of the tumor-specific CD8 repertoire under saturating GVAX antigen (epitope spreading; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated)."
+    },
+    {
+      "name": "H_P1_spread",
+      "value": 0,
+      "units": "dimensionless",
+      "description": "Vaccine-antigen Hill gating epitope-spreading clonal recruitment (Path A); 0 at diagnosis"
+    },
+    {
       "name": "k_Cy_clear",
       "value": 2.5,
       "units": "1/day",
@@ -5004,12 +5016,14 @@
       "products": [
         "V_LN.aCD8"
       ],
-      "rate_law": "k_T_activation_per_APC*V_LN.mcDC1*H_P1*V_LN.nCD8*H_CD4_help*n_CD8_clones",
+      "rate_law": "k_T_activation_per_APC*V_LN.mcDC1*H_P1*V_LN.nCD8*H_CD4_help*(n_CD8_clones*(1 + f_epitope_spread*H_P1_spread))",
       "parameters": [
         "n_CD8_clones",
         "k_T_activation_per_APC",
         "H_CD4_help",
-        "H_P1"
+        "H_P1",
+        "f_epitope_spread",
+        "H_P1_spread"
       ]
     },
     {

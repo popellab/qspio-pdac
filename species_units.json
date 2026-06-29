@@ -2643,6 +2643,14 @@
     "units": "cell/day",
     "description": ""
   },
+  "f_epitope_spread": {
+    "units": "dimensionless",
+    "description": "Max fold-broadening of the tumor-specific CD8 repertoire under saturating GVAX antigen (epitope spreading; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated)."
+  },
+  "H_P1_spread": {
+    "units": "dimensionless",
+    "description": "Vaccine-antigen Hill gating epitope-spreading clonal recruitment (Path A); 0 at diagnosis"
+  },
   "k_Cy_clear": {
     "units": "1/day",
     "description": "Cyclophosphamide clearance rate"

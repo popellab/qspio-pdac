@@ -66,7 +66,7 @@ colors.benefit = [0.2, 0.6, 0.3];       % Green for beneficial
 colors.apc = [0.5, 0.2, 0.7];           % Purple for APCs
 colors.tcell = [0.0, 0.45, 0.74];       % Blue for T cells
 
-figs = [];
+figs = gobjects(0);
 
 %% Figure 1: Treatment Input & Early Signals (Panels 1-8)
 fig1 = figure('Position', [50, 50, 1400, 900], 'Color', 'white');
@@ -115,11 +115,14 @@ plot_observable_comparison(simBaseline, simScenario, time, 'H_APC_Treg', ...
 
 % Title omitted - provided by presentation slide
 
-%% Figure 2: Mechanistic T Cell Activation (Panels 9-16)
+%% Figure 2: Mechanistic T Cell Activation (Panels 9-17)
 % Shows the new mechanistic formulation: direct APC-driven activation with clonal burst
+% Panels ordered by CD8 flow through the GVAX cascade:
+%   LN priming (mcDC1 -> nCD8 -> aCD8 -> effector CD8) -> circulation (V_C)
+%   -> peripheral tissue (V_P) -> tumor (V_T) -> CD8/Treg ratio -> IFN-gamma
 fig2 = figure('Position', [100, 100, 1400, 900], 'Color', 'white');
 figs(end+1) = fig2;
-tiledlayout(4, 2, 'TileSpacing', 'compact', 'Padding', 'compact');
+tiledlayout(3, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
 
 % Panel 9: mcDC1 in Lymph Node (driver of CD8 activation via cross-presentation)
 nexttile; hold on; box on;
@@ -151,22 +154,27 @@ nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'CD8', 'V_C', ...
     colors, '13. CD8 in Circulation', 'CD8 (V_C)', time_label, true);
 
-% Panel 14: CD8 in Tumor (infiltration, reduced by CXCL12)
+% Panel 14: CD8 in Peripheral Compartment (distribution to peripheral tissue)
+nexttile; hold on; box on;
+plot_species_comparison(simBaseline, simScenario, time, 'CD8', 'V_P', ...
+    colors, '14. CD8 in Periphery', 'CD8 (V_P)', time_label, true);
+
+% Panel 15: CD8 in Tumor (infiltration, reduced by CXCL12)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'CD8', 'V_T', ...
-    colors, '14. Tumor-Infiltrating CD8', 'CD8 (V_T)', time_label, true);
+    colors, '15. Tumor-Infiltrating CD8', 'CD8 (V_T)', time_label, true);
 text(0.02, 0.85, '(1 - H_{CXCL12}) exclusion', 'Units', 'normalized', ...
     'FontSize', 7, 'FontAngle', 'italic', 'Color', [0.3 0.3 0.3]);
 
-% Panel 15: CD8/Treg Ratio in Tumor
+% Panel 16: CD8/Treg Ratio in Tumor
 nexttile; hold on; box on;
 plot_ratio_comparison(simBaseline, simScenario, time, 'CD8', 'Treg', 'V_T', ...
-    colors, '15. CD8/Treg Ratio (Tumor)', 'CD8/Treg', time_label);
+    colors, '16. CD8/Treg Ratio (Tumor)', 'CD8/Treg', time_label);
 
-% Panel 16: IFN-gamma in Tumor (effector function)
+% Panel 17: IFN-gamma in Tumor (effector function)
 nexttile; hold on; box on;
 plot_species_comparison(simBaseline, simScenario, time, 'IFNg', 'V_T', ...
-    colors, '16. IFN-\gamma (Effector Function)', 'IFN-\gamma (nM)', time_label, true);
+    colors, '17. IFN-\gamma (Effector Function)', 'IFN-\gamma (nM)', time_label, true);
 
 % Title omitted - provided by presentation slide
 
