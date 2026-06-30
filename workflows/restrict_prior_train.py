@@ -30,8 +30,15 @@ OUT_DIR = ROOT / "cache" / "restriction_classifier"
 # the rho_Treg_max re-scope + binding-cap Treg/Th fixes): 5k baseline run,
 # 2704/5000 = 54.1% all-obs-finite. Earlier v8_tpex hash 225584f5 (Tpex features,
 # 10k) is now stale w.r.t. the binding-cap Treg/Th structure.
+# Updated 2026-06-30 to the post-merge TLA + cd8_fc param space (config hash
+# a7b8fee3, model_version multi_scenario_v5_qual_migration): the feature/tla-compartment
+# merge added the TLA module params (k_TLA_form/decay/egress, CD137_50, V_niche,
+# CXCL13/CXCL9 secretion+EC50s) and split f_epitope_spread -> f_epitope_spread_CD4/CD8,
+# taking the sampled baseline theta 255 -> 262. The 5k/255-feature fixture is now
+# param-stale, so retrain on this 10k pool. (R_total_to_free_IL10 is an IL-10
+# observation-transform aux, not a simulation param, so it is correctly absent here.)
 POOLS = {
-    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v9_treg_th_niche_2a2d5e0c_baseline_no_treatment/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_a7b8fee3_baseline_no_treatment/test_stats/*/test_stats.parquet",
 }
 
 

@@ -4,7 +4,6 @@
     "k_Treg_death",
     "k_Treg_pro_tumor",
     "rho_Treg_max",
-    "q_CD8_T_in",
     "q_Treg_T_in",
     "k_TGFb_Tsec",
     "k_CCL2_sec",
@@ -76,6 +75,7 @@
     "k_IL6_sec_C",
     "k_IL6_sec_TAM",
     "k_Mac_death",
+    "rho_Mac_max",
     "k_Treg_act",
     "CCL2_50",
     "TGFb_50_Th2Treg",
@@ -87,10 +87,13 @@
     "k_IFNg_response",
     "k_IL2_sec",
     "k_IL2_deg",
-    "IL2_50_Treg",
+    "w_IL2_help",
+    "kappa_IL2_Treg",
+    "V_niche",
     "k_IL10_sec",
     "k_IL10_sec_Treg",
     "k_IL10_sec_MDSC",
+    "k_IL10_deg",
     "IL10_50_M2",
     "IL10_50_APC",
     "IL10_50_Treg",
@@ -114,7 +117,6 @@
     "CD137_50",
     "k_IL2_cons",
     "IL2_50",
-    "f_IL2_synaptic",
     "Q_nCD8_thym",
     "k_mAPC_death",
     "k_NO_sec",
@@ -148,14 +150,19 @@
     "k_Cy_eff_decay",
     "Emax_Cy_Treg",
     "k_T_activation_per_APC",
+    "f_epitope_spread_CD8",
+    "f_epitope_spread_CD4",
     "f_help_indep",
     "Th_50_help",
+    "Th_50_div",
     "v_T_search_volume",
     "p_T_kill_per_contact",
     "k_CD8_basal_exh",
     "K_C_exh",
     "q_nCD8_LN_in",
     "q_nCD8_P_out",
+    "q_CD8_P_in",
+    "q_Treg_P_in",
     "k_APC_recruit0",
     "CD28_CD8X_50",
     "k_APC_death",
@@ -185,11 +192,13 @@
     "rho_Th_max",
     "k_CD8_T_pro",
     "rho_CD8_max",
+    "k_Th_seed",
     "rho_pex_max",
-    "p_pex_renew",
     "k_pex_diff",
     "k_pex_death",
     "k_pex_reflux",
+    "rho_Thexh_max",
+    "k_Th_reflux",
     "K_apCAF_Treg",
     "P1_50_apCAF",
     "f_nTreg",
@@ -209,8 +218,6 @@
     "TGFb_50_CAF_act",
     "TGFb_50_col_sec",
     "k_cDC1_Ag_transfer",
-    "alpha_Th_cap",
-    "CD8_50_Tcap",
     "p1_50",
     "p1_II_50",
     "f_active_TGFb",
@@ -256,62 +263,62 @@
     "k_TLA_egress",
     "k_P1_deg"
   ],
-  "n_features": 255,
+  "n_features": 262,
   "input_transform": "log",
   "default_threshold": 0.5,
-  "cv_auc": 0.8520326638053402,
-  "in_sample_auc": 0.9843540605735728,
-  "baseline_survival": 0.5408,
+  "cv_auc": 0.8147690106983333,
+  "in_sample_auc": 0.9760563543620858,
+  "baseline_survival": 0.7891,
   "threshold_curve": [
     {
       "threshold": 0.0,
       "accept_frac": 1.0,
-      "survival": 0.5408,
-      "yield_per_draw": 0.5408
+      "survival": 0.7891,
+      "yield_per_draw": 0.7891
     },
     {
       "threshold": 0.3,
-      "accept_frac": 0.6472,
-      "survival": 0.8288009888751545,
-      "yield_per_draw": 0.5364
+      "accept_frac": 0.9287,
+      "survival": 0.8483902228922149,
+      "yield_per_draw": 0.7878999999999999
     },
     {
       "threshold": 0.4,
-      "accept_frac": 0.5972,
-      "survival": 0.891158740790355,
-      "yield_per_draw": 0.5321999999999999
+      "accept_frac": 0.8874,
+      "survival": 0.8866351138156412,
+      "yield_per_draw": 0.7867999999999999
     },
     {
       "threshold": 0.5,
-      "accept_frac": 0.557,
-      "survival": 0.940035906642729,
-      "yield_per_draw": 0.5236000000000001
+      "accept_frac": 0.8468,
+      "survival": 0.9259565422768068,
+      "yield_per_draw": 0.7841
     },
     {
       "threshold": 0.6,
-      "accept_frac": 0.5298,
-      "survival": 0.9633824084560212,
-      "yield_per_draw": 0.5104000000000001
+      "accept_frac": 0.8172,
+      "survival": 0.9519089574155654,
+      "yield_per_draw": 0.7779
     },
     {
       "threshold": 0.7,
-      "accept_frac": 0.4838,
-      "survival": 0.9772633319553534,
-      "yield_per_draw": 0.4728
+      "accept_frac": 0.7886,
+      "survival": 0.9696931270606137,
+      "yield_per_draw": 0.7646999999999999
     },
     {
       "threshold": 0.8,
-      "accept_frac": 0.3676,
-      "survival": 0.984766050054407,
-      "yield_per_draw": 0.362
+      "accept_frac": 0.7201,
+      "survival": 0.9825024302180253,
+      "yield_per_draw": 0.7075
     },
     {
       "threshold": 0.9,
-      "accept_frac": 0.143,
-      "survival": 0.9916083916083916,
-      "yield_per_draw": 0.14179999999999998
+      "accept_frac": 0.4763,
+      "survival": 0.9937014486668067,
+      "yield_per_draw": 0.4733
     }
   ],
-  "n_train": 5000,
+  "n_train": 10000,
   "model_class": "sklearn.ensemble._hist_gradient_boosting.gradient_boosting.HistGradientBoostingClassifier"
 }
