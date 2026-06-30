@@ -38,10 +38,9 @@ import shutil
 import subprocess
 import sys
 from datetime import date
-from math import exp
 from pathlib import Path
 
-import yaml
+from submodel_medians import load_submodel_medians
 
 REPO = Path(__file__).resolve().parent.parent
 DEFAULT_PARAM_XML = REPO / "resources" / "cpp" / "param_all.xml"
@@ -52,25 +51,17 @@ DEFAULT_BINARY = REPO / "cpp" / "sim" / "build" / "qsp_sim"
 
 
 def build_overlay_xml(submodel_yaml: Path, base_xml: Path, out_xml: Path) -> dict:
-    """Overlay submodel posterior medians onto base XML. Returns stats dict."""
-    sm = yaml.safe_load(submodel_yaml.read_text())
+    """Overlay submodel posterior medians onto base XML. Returns stats dict.
+
+    Value selection (median / exp(mu) underflow fallback / invgamma) is shared
+    with the MATLAB median simulation via ``submodel_medians.load_submodel_medians``
+    so the two overlay paths can't drift apart.
+    """
+    medians, meta = load_submodel_medians(submodel_yaml)
     xml = base_xml.read_text()
     overlaid = 0
-    underflow_fallbacks = []
     missing_in_xml = []
-    for entry in sm.get("parameters", []):
-        name = entry["name"]
-        marg = entry.get("marginal", {}) or {}
-        med = marg.get("median", 0.0)
-        if med == 0.0 and marg.get("distribution") == "lognormal" and "mu" in marg:
-            med = exp(marg["mu"])
-            underflow_fallbacks.append(name)
-        if med == 0.0:
-            # invgamma: scale/(shape+1) approx median
-            if marg.get("distribution") == "invgamma" and "shape" in marg and "scale" in marg:
-                med = marg["scale"] / (marg["shape"] + 1.0)
-            else:
-                continue
+    for name, med in medians.items():
         pat = rf"<{re.escape(name)}>.*?</{re.escape(name)}>"
         new_xml, n = re.subn(pat, f"<{name}>{med}</{name}>", xml)
         if n:
@@ -81,7 +72,7 @@ def build_overlay_xml(submodel_yaml: Path, base_xml: Path, out_xml: Path) -> dic
     out_xml.write_text(xml)
     return {
         "overlaid": overlaid,
-        "underflow_fallbacks": underflow_fallbacks,
+        "underflow_fallbacks": meta["underflow_fallbacks"],
         "missing_in_xml": missing_in_xml,
     }
 

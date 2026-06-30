@@ -67,15 +67,14 @@ observable:
         The fold change is computed relative to the model state at t=0 (diagnosis/pre-treatment)
         to match the paired pre->post design of Figure 2F.
         """
-        cd8_total = species_dict['V_T.CD8'] + species_dict['V_T.CD8_exh']
+        cd8_total = species_dict['CD8_total_T']
         baseline = cd8_total[0]
         fold_change = (cd8_total / baseline)
         return fold_change
 
   units: dimensionless
   species:
-  - V_T.CD8
-  - V_T.CD8_exh
+  - CD8_total_T
   constants: []
   support: positive_unbounded
   mapping_rationale: 'Total CD8+ T cells (pan-CD8 mIHC, which captures both effector and exhausted subsets) maps to V_T.CD8 + V_T.CD8_exh. Computing the fold change at t=21d relative to t=0 directly targets

@@ -300,19 +300,19 @@ def run_reach_sweep(
     posterior_samples: pd.DataFrame,
     *,
     config: Optional[SweepConfig] = None,
-    only_diagnoses: Iterable[str] = ("MECHANISM_MISSING", "DEGENERACY", "TOPOLOGY_CONFLICT", "NPE_UNDER_TRAINED"),
 ) -> pd.DataFrame:
     """Per outside-CI observable, sweep top driver and check target reach.
 
     Args:
         diagnosis: Output of :func:`misspec_audit.diagnose` — must have
-            columns ``observable``, ``diagnosis``, ``top_driver``.
+            columns ``observable``, ``posterior_reachable``, ``top_driver``.
         posterior_samples: Posterior θ samples (raw linear units) from the
             run's ``posterior_samples.csv``.
         config: :class:`SweepConfig` overrides; defaults assume the
             current pdac-build layout.
-        only_diagnoses: Sweep only these labels. Defaults cover the four
-            non-OK outcomes; OK_INSIDE_CI is always skipped.
+
+    Sweeps every target outside the posterior 90% CI that has a named top
+    driver; targets inside the CI are skipped.
 
     Returns:
         DataFrame with one row per swept observable; never raises on
@@ -331,9 +331,8 @@ def run_reach_sweep(
         tmp = Path(tmp_str)
         for _, drow in diagnosis.iterrows():
             obs_name = drow["observable"]
-            diag = drow["diagnosis"]
             top_driver = drow["top_driver"]
-            if diag not in only_diagnoses or not top_driver:
+            if bool(drow["posterior_reachable"]) or not top_driver:
                 continue
 
             scenario = _parse_scenario_from_observable(obs_name)

@@ -30,12 +30,32 @@ observable:
   code: |
     def compute_observable(time, species_dict, constants):
         il10 = species_dict['V_T.IL10']
-        return il10
+        R_total_to_free = constants['R_total_to_free_IL10']
+        return R_total_to_free * il10
 
   units: nanomolar
   species:
   - V_T.IL10
   constants: []
+  auxiliary_parameters:
+  - name: R_total_to_free_IL10
+    group: total_to_free
+    units: dimensionless
+    biological_basis: >
+      Total:free ratio for IL-10 in tumor homogenate. The Herremans assay measures
+      total IL-10 in bulk tissue lysate (intracellular myeloid/Treg stores plus
+      receptor- and matrix-bound IL-10, all released on lysis), whereas the QSP
+      species V_T.IL10 is the free interstitial pool that the receptor Hill
+      functions read. observable.code multiplies the free pool by this inferred
+      ratio (>= 1) before comparison to the homogenate, so inference can decide
+      whether the homogenate is a total-vs-free outlier (R large) or whether the
+      free pool itself is mis-estimated low (R near 1, pointing at k_IL10_deg
+      being anchored to serum rather than tissue clearance). The ratio is
+      identifiable because V_T.IL10 is independently constrained by the
+      IL-10-dependent immune phenotype targets (apc_maturation_ratio,
+      cd8/th_exhausted_fraction, m1_m2_ratio) through the EC50 Hills; the
+      homogenate then reads free = total / R rather than degenerating to a free
+      product (cf. the parked serum-bridge targets in excluded/).
   support: positive
   mapping_rationale: The model contains V_T.IL10 as the IL-10 concentration in the tumor compartment. The experimental bulk tumor homogenate IL-10 protein concentration is converted to nanomolar and compared
     directly to this tumor-compartment cytokine concentration.

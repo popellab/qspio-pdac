@@ -24,6 +24,7 @@ Usage:
 import json
 import logging
 import re
+import sys
 import threading
 import time
 from pathlib import Path
@@ -106,6 +107,17 @@ class _JointBlockPrior(torch.distributions.Distribution):
             event_shape=torch.Size([sum(sizes)]),
             validate_args=False,
         )
+
+    @property
+    def support(self):
+        # All blocks are over log/normal space (copula normals + lognormal-base
+        # aux MVN), so the joint support is unbounded R^n. Declaring it makes the
+        # joint prior usable by sbi's DirectPosterior.sample / RestrictedPrior /
+        # get_density_thresholder (the TSNPE path) — a Distribution subclass that
+        # omits `support` raises NotImplementedError there. Matches sbi's own
+        # default for custom priors (constraints.independent(real, 1)).
+        from torch.distributions import constraints
+        return constraints.independent(constraints.real, 1)
 
     def sample(self, sample_shape=torch.Size()):
         if not isinstance(sample_shape, torch.Size):
@@ -398,6 +410,27 @@ def _analyze_on_delta(inputs: dict, stage_dir: Path, tag: str) -> Path:
     return stage_dir / 'output'
 
 
+def _generate_ppc_grid(save_dir: Path) -> None:
+    """Render the posterior-predictive histogram grid for a finished run.
+
+    Thin wrapper over scripts/plot_ppc_grid.py: it discovers the run's PPC
+    parquets from the cache (scoped by predictive_summary.csv) and writes
+    <save_dir>/ppc_grid_<date>.{pdf,svg}. Invoked at the end of section 7 so a
+    PPC run always emits its grid. Failures are logged, not raised — the grid
+    is a diagnostic and must not poison an otherwise-good run.
+    """
+    import subprocess
+
+    script = Path(__file__).parent.parent / 'scripts' / 'plot_ppc_grid.py'
+    cmd = [sys.executable, str(script), '--run-dir', str(save_dir)]
+    print(f"\n  Rendering posterior-predictive grid → {save_dir}/ppc_grid_<date>.{{pdf,svg}}",
+          flush=True)
+    try:
+        subprocess.run(cmd, check=True)
+    except Exception as e:
+        print(f"    [WARNING] PPC grid generation failed: {e}", flush=True)
+
+
 # ============================================================================
 # CSV-ONLY PRIOR HELPER
 # ============================================================================
@@ -597,6 +630,7 @@ def run_inference(cfg: RunConfig) -> dict:
     RUN_POSTERIOR_PREDICTIVE = cfg.run_posterior_predictive
     SAVE_EVOLVE_TRAJECTORIES = cfg.save_evolve_trajectories
     EVOLVE_TRAJECTORY_DT_DAYS = cfg.evolve_trajectory_dt_days
+    PPC_BACKEND = cfg.ppc_backend
     MISSPEC_DETECTION_MODE = cfg.misspec_detection_mode
     LLM_ELICITED_TARGETS_CSV = cfg.llm_elicited_targets_csv
     N_PLOT_PARAMS = cfg.n_plot_params
@@ -620,6 +654,30 @@ def run_inference(cfg: RunConfig) -> dict:
     STAGE_ARTIFACTS_ONLY = cfg.stage_artifacts_only
     SUBMODEL_PRIORS_YAML = cfg.submodel_priors_yaml
     N_TRAIN_SUBSAMPLE = cfg.n_train_subsample
+    # --- sequential (TSNPE) refinement ---
+    SEQUENTIAL_ROUNDS = cfg.sequential_rounds
+    SEQUENTIAL_SIMS_PER_ROUND = cfg.sequential_sims_per_round or 3000
+    TSNPE_QUANTILE = cfg.tsnpe_quantile
+    # Cross-scenario observables can't be reconstructed from the fused PPC sim
+    # path (their per-arm cross-inputs aren't recovered), so the sequential round
+    # x can't carry them. Exclude them from round-0 training too (via the existing
+    # drop-observables machinery) so the column set is identical across rounds.
+    DROP_OBSERVABLES = list(cfg.drop_observables or [])
+    if SEQUENTIAL_ROUNDS > 0 and '^_cross_scenario/' not in DROP_OBSERVABLES:
+        DROP_OBSERVABLES.append('^_cross_scenario/')
+        if cfg.run_posterior_predictive and cfg.ppc_backend != 'hpc':
+            raise ValueError(
+                "sequential_rounds>0 requires ppc_backend='hpc' — the per-round "
+                "proposal sims use the fused HPC array "
+                "(MultiScenarioRunner.simulate_with_parameters_all). "
+                "Re-run with --ppc-backend hpc."
+            )
+        if cfg.cache_processed_tensors:
+            raise ValueError(
+                "sequential_rounds>0 is incompatible with cache_processed_tensors "
+                "(the round loop needs live simulators + per-scenario quantiles, "
+                "which the cached bundle drops)."
+            )
     # C++ backend config
     SCENARIOS_DIR = cfg.scenarios_dir
     CPP_BINARY_PATH = cfg.cpp_binary_path
@@ -841,6 +899,28 @@ def run_inference(cfg: RunConfig) -> dict:
             job_manager.config.jobs_per_chunk = cfg.cpp_jobs_per_chunk
             print(f'  jobs_per_chunk override: {cfg.cpp_jobs_per_chunk}')
 
+        # Cross-scenario targets (loaded once, before Phase 1). Used to:
+        #   (a) append each scenario's per-arm cross-input rows
+        #       ({target}::{role}) to its test-stats CSV so they derive in-band
+        #       as ordinary test stats and ride the existing test-stats
+        #       transport into x, and
+        #   (b) compose the cross-arm reduction after sample_index alignment.
+        # The per-arm rows are stripped back out of the NPE training x in
+        # Phase 3 (they are derived but are not standalone NPE observables).
+        cross_scenario_dirs = list(cfg.cross_scenario_targets or [])
+        cross_df = None
+        cross_rows_by_scen: dict = {}
+        if cross_scenario_dirs:
+            from qsp_hpc.batch.cross_scenario_derive import build_cross_input_test_stats_df
+            from qsp_hpc.calibration import load_cross_scenario_targets
+
+            cross_dfs = [load_cross_scenario_targets(d) for d in cross_scenario_dirs]
+            cross_df = pd.concat(cross_dfs, ignore_index=True)
+            print(
+                f"  Cross-scenario targets: {len(cross_df)} from "
+                f"{len(cross_scenario_dirs)} dir(s)"
+            )
+
         # Phase 1: build all CppSimulators (fast — no HPC calls).
         sims = {}
         for scen_name in scenario_names:
@@ -848,6 +928,14 @@ def run_inference(cfg: RunConfig) -> dict:
             scenario_yaml = scen_cfg.get(
                 'scenario_yaml', f'{SCENARIOS_DIR}/{scen_name}.yaml'
             )
+            # Per-arm cross-input rows for cross targets referencing this
+            # scenario (None when none do → no-op append).
+            cross_rows = (
+                build_cross_input_test_stats_df(cross_df, scen_name)
+                if cross_df is not None
+                else None
+            )
+            cross_rows_by_scen[scen_name] = cross_rows
             sims[scen_name] = CppSimulator(
                 priors_csv=PRIORS_CSV,
                 binary_path=CPP_BINARY_PATH,
@@ -860,6 +948,7 @@ def run_inference(cfg: RunConfig) -> dict:
                 drug_metadata_yaml=CPP_DRUG_METADATA_YAML,
                 healthy_state_yaml=CPP_HEALTHY_STATE_YAML,
                 calibration_targets=scen_cfg['calibration_targets'],
+                cross_input_test_stats_df=cross_rows,
                 model_structure_file=MODEL_STRUCTURE_FILE,
                 job_manager=job_manager,
                 t_end_days=CPP_T_END_DAYS,
@@ -955,6 +1044,26 @@ def run_inference(cfg: RunConfig) -> dict:
             target_df_scen = pd.read_csv(sim.test_stats_csv)
             obs_names_scen = target_df_scen['test_statistic_id'].tolist()
 
+            # Split out cross-input columns ({target}::{role}). They were
+            # appended to this scenario's test stats so they derive in-band,
+            # but they are NOT standalone NPE observables — stash them for the
+            # cross-scenario composer and drop them from x / obs_names /
+            # target_df so the rest of the per-scenario pipeline (noise,
+            # reachability, NPE) never sees them. Split by exact key membership
+            # (the same set the simulator appended), not a substring match.
+            _cross_rows = cross_rows_by_scen.get(scen_name)
+            _cross_keys = (
+                set(_cross_rows['test_statistic_id']) if _cross_rows is not None else set()
+            )
+            cross_inputs_scen: dict = {}
+            if _cross_keys:
+                keep_idx = [i for i, n in enumerate(obs_names_scen) if n not in _cross_keys]
+                drop_idx = [i for i, n in enumerate(obs_names_scen) if n in _cross_keys]
+                cross_inputs_scen = {obs_names_scen[i]: x_scen[:, i] for i in drop_idx}
+                x_scen = x_scen[:, keep_idx]
+                obs_names_scen = [obs_names_scen[i] for i in keep_idx]
+                target_df_scen = target_df_scen.iloc[keep_idx].reset_index(drop=True)
+
             # Cohort random-effect: attach source_tag → cohort_id from YAMLs.
             # Always attached (cheap), but only consumed when cfg.tau_cohort>0.
             scen_cfg = SCENARIOS.get(scen_name, {})
@@ -984,6 +1093,12 @@ def run_inference(cfg: RunConfig) -> dict:
                 'observable_names': obs_names_scen,
                 'bootstrap_samples': bootstrap_samples_scen,
                 'summary_csv': csv_path,
+                # Per-arm cross-input columns ({target}::{role} -> 1d array),
+                # stripped from the NPE x above. Rebased to the shared sample
+                # index in the alignment block, then consumed by the
+                # cross-scenario composer. Empty for scenarios no cross target
+                # references.
+                'cross_inputs': cross_inputs_scen,
             }
 
         # --- 2b. Per-observable NaN audit (diagnostic) ---
@@ -1043,46 +1158,27 @@ def run_inference(cfg: RunConfig) -> dict:
             scenario_meta[scen_name]['theta'] = theta_aligned
             scenario_meta[scen_name]['x_raw'] = x_aligned
             scenario_meta[scen_name]['sample_index'] = shared_arr
+            # Keep per-arm cross inputs row-aligned with x_raw on the shared
+            # index so the composer composes the same theta across arms.
+            _ci = scenario_meta[scen_name].get('cross_inputs')
+            if _ci:
+                scenario_meta[scen_name]['cross_inputs'] = {
+                    k: v[order] for k, v in _ci.items()
+                }
 
-        # --- 2c.bis. Cross-scenario compose (Phase D-2 / Option D3+) ---
-        # Runs only when cfg.cross_scenario_targets is non-empty. Loads
-        # CrossScenarioCalibrationTarget YAMLs, composes them over the
-        # aligned scenario_meta, and registers the result as a virtual
+        # --- 2c.bis. Cross-scenario compose ---
+        # Composes the per-arm cross inputs (derived in-band as ordinary test
+        # stats, split out of x in Phase 3, aligned to the shared index above)
+        # into one column per cross target — a pure, pintless reduction over
+        # the per-arm scalars. The result registers as a virtual
         # "_cross_scenario" entry that the downstream joint NaN filter +
         # per-scenario noise/copula loop processes the same way as a real
-        # scenario. The dispatch is gated, so existing runs without
-        # cross-scenario YAMLs are byte-identical to pre-D3+ behavior.
-        cross_scenario_dirs = list(cfg.cross_scenario_targets or [])
-        if cross_scenario_dirs:
+        # scenario. Gated on cross_df, so runs without cross-scenario YAMLs are
+        # byte-identical to pre-cross behavior.
+        if cross_df is not None:
             from qsp_hpc.batch.cross_scenario_worker import compute_cross_scenario_statistics
-            from qsp_hpc.calibration import load_cross_scenario_targets
-            from qsp_hpc.utils.model_structure_units import load_units_from_model_structure
 
-            cross_dfs = [load_cross_scenario_targets(d) for d in cross_scenario_dirs]
-            cross_df = pd.concat(cross_dfs, ignore_index=True)
-            print(f"\n  Cross-scenario targets: {len(cross_df)} from {len(cross_scenario_dirs)} dir(s)")
-
-            # Refuse timeseries inputs until run_hpc() returns sim_dfs as
-            # well as x. The cross_scenario_worker fully supports the
-            # timeseries path; the bridge from HPC parquets to a
-            # scenario_meta[*]['sim_df'] is the missing piece. Fail loudly
-            # rather than silently NaN every row.
-            import json as _json
-            for _, row in cross_df.iterrows():
-                inputs_spec = _json.loads(row['inputs_json'])
-                ts_inputs = [inp for inp in inputs_spec if inp['input_kind'] == 'timeseries']
-                if ts_inputs:
-                    raise NotImplementedError(
-                        f"Cross-scenario target '{row['cross_scenario_target_id']}' "
-                        f"declares timeseries inputs (roles: "
-                        f"{[i['role'] for i in ts_inputs]}). The composer worker "
-                        "supports them, but sbi_runner doesn't yet ferry full "
-                        "sim_dfs back from HPC — see notes/calibration/"
-                        "cross_scenario_observable_spike.md follow-ups."
-                    )
-
-            species_units = load_units_from_model_structure(MODEL_STRUCTURE_FILE)
-            cross_x = compute_cross_scenario_statistics(scenario_meta, cross_df, species_units)
+            cross_x = compute_cross_scenario_statistics(scenario_meta, cross_df)
 
             # Build a target_df + summary_csv shaped like a per-scenario
             # CalibrationTarget summary so the downstream loop body
@@ -1097,6 +1193,13 @@ def run_inference(cfg: RunConfig) -> dict:
                 'units': cross_df['units'],
                 'sample_size': cross_df['sample_size'],
             })
+            # Attach cohort_id from each cross target's primary_data_source
+            # source_tag (falls back to the YAML stem, which equals the
+            # cross_scenario_target_id we key on). The downstream NPE loop reads
+            # target_df['cohort_id'] whenever cfg.tau_cohort > 0, same as real
+            # scenarios — without this the _cross_scenario virtual scenario
+            # KeyErrors there.
+            cross_target_df = attach_cohort_ids(cross_target_df, cross_scenario_dirs)
             cross_csv_path = 'cache/_cross_scenario_calibration_targets_summary.csv'
             cross_target_df.to_csv(cross_csv_path, index=False)
 
@@ -1415,17 +1518,17 @@ def run_inference(cfg: RunConfig) -> dict:
     # are reused. Pool key is unaffected. Each scenario_meta entry is
     # subset by its slice of the global keep_mask so downstream PPC
     # reassembly + copula re-transform stay consistent.
-    if cfg.drop_observables:
-        patterns = [re.compile(p) for p in cfg.drop_observables]
+    if DROP_OBSERVABLES:
+        patterns = [re.compile(p) for p in DROP_OBSERVABLES]
         keep_mask = np.array(
             [not any(pat.search(n) for pat in patterns) for n in observable_names],
             dtype=bool,
         )
         dropped = [n for n, k in zip(observable_names, keep_mask) if not k]
         if not dropped:
-            print(f"\n  --drop-observables {cfg.drop_observables}: no matches; no-op.")
+            print(f"\n  --drop-observables {DROP_OBSERVABLES}: no matches; no-op.")
         else:
-            print(f"\n  --drop-observables {cfg.drop_observables}: removing "
+            print(f"\n  --drop-observables {DROP_OBSERVABLES}: removing "
                   f"{len(dropped)}/{num_observables} observables:")
             for n in dropped:
                 print(f"    - {n}")
@@ -1706,6 +1809,164 @@ def run_inference(cfg: RunConfig) -> dict:
     fig_lc.tight_layout()
     fig_lc.savefig(SAVE_DIR / 'learning_curve.png', dpi=150, bbox_inches='tight')
     plt.close(fig_lc)
+
+    # ========================================================================
+    # 4b. SEQUENTIAL (TSNPE) REFINEMENT ROUNDS
+    # ========================================================================
+    # Truncated Sequential NPE (Deistler et al. 2022): after the prior-pool
+    # round above, iteratively (1) threshold the current posterior at x_obs to a
+    # high-posterior-density region, (2) sample proposals from the prior
+    # restricted to that region, (3) simulate them via the fused HPC array, (4)
+    # process with the FIXED round-0 copula quantiles, (5) append and retrain with
+    # the standard (first-round) NPE loss. Concentrates sims where the data is, so
+    # out-of-support observables stop being conditioned in the flow's
+    # extrapolation regime. Sections 5/6/7 below run on the final refined NPE.
+    if SEQUENTIAL_ROUNDS > 0:
+        timer.section(
+            f"4b. SEQUENTIAL TSNPE REFINEMENT ({SEQUENTIAL_ROUNDS} rounds × "
+            f"{SEQUENTIAL_SIMS_PER_ROUND} sims)"
+        )
+        from sbi.utils import RestrictedPrior, get_density_thresholder
+
+        # Real (simulator-backed) scenarios, in the same order section-2e
+        # concatenated x columns — cross-scenario was dropped above so this
+        # reproduces the round-0 NPE x layout exactly.
+        _seq_real_scens = [
+            s for s in scenario_names
+            if scenario_meta[s].get('simulator') is not None
+            and len(scenario_meta[s]['observable_names']) > 0
+        ]
+        _n_qsp_full = prior_log_full.event_shape[0]
+        _n_aux = len(aux_member_names)
+
+        def _embed_to_orig(theta_npe_np):
+            """NPE-space log θ (qsp-subset + aux) → (qsp_orig (n, n_qsp_full),
+            aux_by_sample_index). Mirrors the section-7 PPC embedding."""
+            if param_indices is not None:
+                n = theta_npe_np.shape[0]
+                torch.manual_seed(NPE_SEED + 1)
+                fill = prior_log_full.sample((n,)).numpy()  # qsp-only full
+                full = fill.copy()
+                # param_indices maps NPE θ columns → full-vector positions; the
+                # QSP-only fill has n_qsp_full columns, so only QSP positions are
+                # written here (aux positions, if any, are handled below).
+                for j_sub, j_full in enumerate(param_indices):
+                    if j_full < _n_qsp_full:
+                        full[:, j_full] = theta_npe_np[:, j_sub]
+                qsp_orig = np.exp(full)
+            else:
+                theta_orig = np.exp(theta_npe_np)
+                qsp_orig = theta_orig[:, :theta_orig.shape[1] - _n_aux] if _n_aux else theta_orig
+            aux_by_idx = None
+            aux_units = None
+            if _n_aux:
+                aux_orig = np.exp(theta_npe_np[:, theta_npe_np.shape[1] - _n_aux:])
+                aux_by_idx = {
+                    i: {name: float(aux_orig[i, j]) for j, name in enumerate(aux_member_names)}
+                    for i in range(aux_orig.shape[0])
+                }
+                aux_units = dict(aux_units_by_name)
+            return qsp_orig, aux_by_idx, aux_units
+
+        def _simulate_and_process(theta_npe, round_idx):
+            """NPE-space θ tensor → (x_cat (n_keep, D), keep_mask (n,)).
+            Fused HPC sim → real-scenario observables → joint NaN filter →
+            per-scenario noise + copula(FIXED round-0 quantiles) + cohort shift →
+            concat in _seq_real_scens order (matches round-0 x columns)."""
+            theta_np = theta_npe.detach().cpu().numpy().astype(np.float64)
+            n = theta_np.shape[0]
+            qsp_orig, aux_by_idx, aux_units = _embed_to_orig(theta_np)
+            real_sims = {s: scenario_meta[s]['simulator'] for s in _seq_real_scens}
+            msr = MultiScenarioRunner(real_sims, discard_trajectories=cfg.discard_trajectories)
+            sim_all = msr.simulate_with_parameters_all(
+                qsp_orig, backend='hpc',
+                pool_suffix=f'tsnpe_r{round_idx}',
+                aux_by_sample_index=aux_by_idx, auxiliary_units=aux_units,
+            )
+            # Per-scenario raw observable matrices (post-drop observable_names).
+            raw_per = {}
+            for s in _seq_real_scens:
+                _, tbl = sim_all[s]
+                names = scenario_meta[s]['observable_names']
+                raw_per[s] = np.column_stack(
+                    [tbl.column(f"ts:{nm}").to_numpy() for nm in names]
+                )
+            keep = np.ones(n, dtype=bool)
+            for s in _seq_real_scens:
+                keep &= np.all(np.isfinite(raw_per[s]), axis=1)
+            x_parts = []
+            for s in _seq_real_scens:
+                meta = scenario_meta[s]
+                x_raw = raw_per[s][keep]
+                tdf = meta['target_df']
+                x_noisy = add_observation_noise(
+                    x_raw,
+                    ci95_lower=tdf['ci95_lower'].values,
+                    ci95_upper=tdf['ci95_upper'].values,
+                    medians=tdf['median'].values,
+                    bootstrap_samples=meta.get('bootstrap_samples'),
+                    seed=NOISE_SEED + 1000 * round_idx,
+                    sample_sizes=tdf['sample_size'].values,
+                )
+                # FIXED round-0 quantiles — the consistency the TSNPE x scale needs.
+                x_t = transform_to_normal_from_array(x_noisy, meta['quantiles'])
+                if cfg.tau_cohort > 0:
+                    x_t = apply_cohort_shift(
+                        x_t, tdf['cohort_id'].values,
+                        cfg.tau_cohort, seed=COHORT_SEED + 100 + round_idx,
+                    )
+                x_parts.append(x_t)
+            return np.concatenate(x_parts, axis=1), keep
+
+        posterior.set_default_x(obs_transformed_tensor)
+        for _round in range(1, SEQUENTIAL_ROUNDS + 1):
+            print(f"\n  --- TSNPE round {_round}/{SEQUENTIAL_ROUNDS} ---", flush=True)
+            # Truncate the prior to the posterior's high-density region.
+            # sbi defaults num_samples_to_estimate_support=1e6, which sampling
+            # the NSF DirectPosterior at ~700/s makes a ~20-min/round bottleneck.
+            # 100k resolves the threshold quantile well enough (the boundary only
+            # excludes the lowest-density tail we keep ~all mass of anyway) at
+            # ~2 min — drop further only if rounds stay sampling-bound.
+            accept_reject_fn = get_density_thresholder(
+                posterior, quantile=TSNPE_QUANTILE,
+                num_samples_to_estimate_support=100_000,
+            )
+            proposal = RestrictedPrior(
+                prior_normal, accept_reject_fn, sample_with='rejection', device='cpu'
+            )
+            torch.manual_seed(NPE_SEED + 10 + _round)
+            theta_prop = proposal.sample((SEQUENTIAL_SIMS_PER_ROUND,))
+            print(f"    proposed {theta_prop.shape[0]} θ from restricted prior "
+                  f"(HPR quantile {TSNPE_QUANTILE:g})", flush=True)
+            x_cat, keep = _simulate_and_process(theta_prop, _round)
+            n_keep = int(keep.sum())
+            print(f"    simulated → {n_keep}/{theta_prop.shape[0]} survived joint NaN filter")
+            if n_keep < 50:
+                print(f"    WARNING: only {n_keep} valid sims this round; "
+                      f"skipping append/retrain (degenerate proposal region).")
+                continue
+            theta_keep = theta_prop[torch.as_tensor(keep)]
+            x_keep = torch.tensor(x_cat, dtype=torch.float32)
+            # TSNPE: standard (first-round) loss on truncated-prior samples,
+            # proposal=prior — avoids the SNPE-C atomic-loss leakage.
+            inference.append_simulations(theta_keep, x_keep, proposal=prior_normal)
+            estimator = inference.train(
+                training_batch_size=NPE_TRAINING_BATCH_SIZE,
+                max_num_epochs=NPE_MAX_EPOCHS,
+                force_first_round_loss=True,
+                show_train_summary=True,
+            )
+            posterior = inference.build_posterior()
+            posterior.set_default_x(obs_transformed_tensor)
+            _bvl = inference._summary['best_validation_loss'][-1]
+            print(f"    round {_round} retrained: best val loss = {_bvl:.4f}", flush=True)
+        # Refresh learning-curve bookkeeping to reflect the final round.
+        train_losses = inference._summary['training_loss']
+        val_losses = inference._summary['validation_loss']
+        n_epochs = len(train_losses)
+        best_val_loss = inference._summary['best_validation_loss'][-1]
+        n_nn_params = sum(p.numel() for p in estimator.parameters())
+        print(f"\n  TSNPE complete: posterior refined over {SEQUENTIAL_ROUNDS} round(s).")
 
     # Artifacts were already written before training (moved to end of step 2
     # so the staging path can invoke --stage-artifacts-only without training).
@@ -2099,13 +2360,97 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  Running {N_POSTERIOR_SIMS} posterior predictive simulations across {n_scenarios} scenarios...")
         t0 = time.time()
         pp_raw_per_scenario = {}
-        for scen_name in scenario_names:
+        # Per-arm cross-input columns ({target}::{role}) pulled from each arm's
+        # PPC table. The simulator concatenates the cross-input rows into its
+        # test-stats at construction, so they derive in-band during the PPC
+        # sims exactly like at training — they're present as ts:{target}::{role}
+        # columns here. PP arms are row-aligned (same theta per row), so these
+        # feed straight into the cross-scenario composer below, giving the
+        # virtual _cross_scenario a real PPC panel instead of a NaN placeholder.
+        cross_inputs_pp_by_scen: dict = {}
+        def _grab_cross_inputs_pp(scen_name, pp_table):
+            keys = list(scenario_meta[scen_name].get('cross_inputs', {}).keys())
+            if not keys:
+                return
+            avail = set(pp_table.column_names)
+            cols = {k: pp_table.column(f"ts:{k}").to_numpy()
+                    for k in keys if f"ts:{k}" in avail}
+            if cols:
+                cross_inputs_pp_by_scen[scen_name] = cols
+        if PPC_BACKEND == 'hpc':
+            # Fused HPC PPC: ONE array over the posterior theta, one
+            # evolve_to_diagnosis per theta shared across scenarios (the
+            # posterior-predictive analogue of the training fan-out). Burn-in
+            # trajectory dumps need the full per-sim evolve the fused array
+            # doesn't expose, so they're a local-only feature.
+            if SAVE_EVOLVE_TRAJECTORIES:
+                raise RuntimeError(
+                    "ppc_backend='hpc' is incompatible with "
+                    "save_evolve_trajectories — burn-in trajectory dumps need "
+                    "the full per-sim evolve the fused HPC array doesn't expose. "
+                    "Re-run with --ppc-backend local (or drop "
+                    "--save-evolve-trajectories)."
+                )
+            real_sims = {
+                s: scenario_meta[s]['simulator']
+                for s in scenario_names
+                if scenario_meta[s]['simulator'] is not None
+            }
+            msr_ppc = MultiScenarioRunner(
+                real_sims, discard_trajectories=cfg.discard_trajectories
+            )
+            ppc_all = msr_ppc.simulate_with_parameters_all(
+                theta_qsp_orig,
+                backend='hpc',
+                aux_by_sample_index=ppc_aux_by_sample_index,
+                auxiliary_units=ppc_auxiliary_units,
+            )
+            for scen_name in scenario_names:
+                if scenario_meta[scen_name]['simulator'] is None:
+                    n_obs_scen = len(scenario_meta[scen_name]['observable_names'])
+                    pp_raw_per_scenario[scen_name] = np.full(
+                        (N_POSTERIOR_SIMS, n_obs_scen), np.nan
+                    )
+                    print(f"    {scen_name}: virtual scenario — no PPC (NaN placeholder)")
+                    continue
+                _, pp_table = ppc_all[scen_name]
+                _grab_cross_inputs_pp(scen_name, pp_table)
+                obs_names_scen = scenario_meta[scen_name]['observable_names']
+                if obs_names_scen:
+                    pp_raw_per_scenario[scen_name] = np.column_stack([
+                        pp_table.column(f"ts:{name}").to_numpy() for name in obs_names_scen
+                    ])
+                else:
+                    # All observables dropped from NPE conditioning — simulated
+                    # for held-out scoring but contributes no joint-PPC columns.
+                    pp_raw_per_scenario[scen_name] = np.empty((pp_table.num_rows, 0))
+                print(f"    {scen_name}: {pp_raw_per_scenario[scen_name].shape}")
+            # Fused path populated every scenario; the per-scenario loop below
+            # is a no-op under the HPC backend.
+            ppc_scenario_iter: list = []
+        else:
+            ppc_scenario_iter = scenario_names
+        for scen_name in ppc_scenario_iter:
             sim_scen = scenario_meta[scen_name]['simulator']
-            # CppSimulator doesn't yet expose simulate_with_parameters; the
-            # equivalent would need a theta-hashed suffix pool + chained
-            # derivation. Surface a clear message instead of an
-            # AttributeError-into-traceback when RUN_POSTERIOR_PREDICTIVE is
-            # turned on.
+            # Virtual scenarios (e.g. '_cross_scenario') are derived from other
+            # scenarios' outputs and have no simulator. Their observable also
+            # can't be recovered from PPC test-stat output — the cross-input
+            # numbers aren't calibration targets — so there's nothing to
+            # posterior-predictively simulate. Emit a NaN placeholder column: it
+            # keeps every downstream array aligned with observable_names, is
+            # excluded from the joint NaN filter below so it doesn't void rows,
+            # and renders as an empty PPC panel. The cross-scenario invariance is
+            # validated at training (it's a trained NPE observable), not in the
+            # posterior-predictive grid.
+            if sim_scen is None:
+                n_obs_scen = len(scenario_meta[scen_name]['observable_names'])
+                pp_raw_per_scenario[scen_name] = np.full(
+                    (N_POSTERIOR_SIMS, n_obs_scen), np.nan
+                )
+                print(f"    {scen_name}: virtual scenario — no PPC (NaN placeholder)")
+                continue
+            # Real scenarios use the C++ simulate_with_parameters path; the guard
+            # below is a belt-and-braces net for any future simulator lacking it.
             if not hasattr(sim_scen, 'simulate_with_parameters'):
                 raise NotImplementedError(
                     "RUN_POSTERIOR_PREDICTIVE is not supported on the C++ "
@@ -2132,10 +2477,21 @@ def run_inference(cfg: RunConfig) -> dict:
             # columns; legacy QSPSimulator returns just an ndarray.
             if isinstance(pp_result, tuple):
                 _, pp_table = pp_result
+                _grab_cross_inputs_pp(scen_name, pp_table)
                 obs_names_scen = scenario_meta[scen_name]['observable_names']
-                pp_raw_per_scenario[scen_name] = np.column_stack([
-                    pp_table.column(f"ts:{name}").to_numpy() for name in obs_names_scen
-                ])
+                if obs_names_scen:
+                    pp_raw_per_scenario[scen_name] = np.column_stack([
+                        pp_table.column(f"ts:{name}").to_numpy() for name in obs_names_scen
+                    ])
+                else:
+                    # All of this scenario's observables were dropped from NPE
+                    # conditioning (e.g. leave-one-scenario-out via
+                    # --drop-observables "^<scen>/"). The scenario is still
+                    # simulated (its predictive parquet is written above for
+                    # held-out scoring), but it contributes no columns to the
+                    # joint PPC tensor. Use an empty (n_draws, 0) block so the
+                    # finite-mask / clean-slice below are no-ops for it.
+                    pp_raw_per_scenario[scen_name] = np.empty((pp_table.num_rows, 0))
             else:
                 pp_raw_per_scenario[scen_name] = pp_result
             print(f"    {scen_name}: {pp_raw_per_scenario[scen_name].shape}")
@@ -2143,10 +2499,46 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  All scenarios complete in {elapsed:.0f}s")
         _lap7("7a. simulations")
 
-        # Joint NaN filter across all scenarios
+        # --- 7a.bis. Cross-scenario compose (posterior predictive) ---
+        # Reduce the per-arm cross inputs grabbed above into one column per
+        # cross target, replacing the _cross_scenario NaN placeholder so the
+        # virtual scenario gets a real PPC panel — the posterior-predictive
+        # analogue of the training-time compose. PP arms are row-aligned (same
+        # theta per row), so no sample-index intersection is needed; feed the
+        # per-arm dicts straight to the composer.
+        if cross_df is not None and '_cross_scenario' in scenario_meta:
+            from qsp_hpc.batch.cross_scenario_worker import (
+                compute_cross_scenario_statistics,
+            )
+            if cross_inputs_pp_by_scen:
+                pp_meta = {s: {'cross_inputs': ci}
+                           for s, ci in cross_inputs_pp_by_scen.items()}
+                cross_x_pp = compute_cross_scenario_statistics(pp_meta, cross_df)
+                pp_raw_per_scenario['_cross_scenario'] = cross_x_pp
+                n_fin = int(np.isfinite(cross_x_pp).all(axis=1).sum())
+                print(f"    _cross_scenario: composed {cross_x_pp.shape} "
+                      f"({n_fin} finite rows)")
+            else:
+                print("    _cross_scenario: no PP cross-inputs found in the "
+                      "PPC tables — keeping NaN placeholder")
+        _lap7("7a.bis. cross-scenario compose")
+
+        # Joint NaN filter across all scenarios. The _cross_scenario column is
+        # now a real composed observable (above), so it participates like any
+        # real scenario — rows where the cross compose is NaN are dropped,
+        # matching the training-time treatment. The guard skips any block that
+        # is empty (all observables dropped) or entirely non-finite (e.g. a
+        # cross compose that found no inputs and fell back to the placeholder),
+        # so such a block can't void every row.
         valid_mask = np.ones(N_POSTERIOR_SIMS, dtype=bool)
         for scen_name in scenario_names:
-            valid_mask &= np.all(np.isfinite(pp_raw_per_scenario[scen_name]), axis=1)
+            block = pp_raw_per_scenario[scen_name]
+            if block.shape[1] == 0:
+                continue
+            finite_rows = np.all(np.isfinite(block), axis=1)
+            if not finite_rows.any():
+                continue
+            valid_mask &= finite_rows
 
         for scen_name in scenario_names:
             scenario_meta[scen_name]['pp_raw_clean'] = pp_raw_per_scenario[scen_name][valid_mask]
@@ -2196,6 +2588,19 @@ def run_inference(cfg: RunConfig) -> dict:
             prior_vals = x_train_raw[:, k]
             post_vals = x_posterior_pred_clean[:, k]
             obs_val = float(np.squeeze(obs_original[observable_names[k]]))
+
+            if not np.any(np.isfinite(post_vals)):
+                # Virtual-scenario observable (no PPC sims): plot prior + observed
+                # only, skip the absent posterior predictive.
+                pv = prior_vals[np.isfinite(prior_vals)]
+                if len(pv):
+                    ax.hist(pv, bins=40, alpha=0.4, density=True,
+                            color='steelblue', label='Prior')
+                ax.axvline(obs_val, color='black', linewidth=1.5,
+                           linestyle='--', label='Observed')
+                ax.set_title(observable_names[k][:30] + ' (no PPC)', fontsize=12)
+                ax.tick_params(labelsize=10)
+                continue
 
             # Use log scale if values span > 2 orders of magnitude
             all_vals = np.concatenate([prior_vals[np.isfinite(prior_vals)],
@@ -2619,6 +3024,12 @@ def run_inference(cfg: RunConfig) -> dict:
             print(f"    {_lbl:<38s} {_fmt_dur(_d):>9s}  {_d / _s7_total:6.1%}")
         print("  " + "-" * 58, flush=True)
 
+        # 7g. Posterior-predictive histogram grid (prior → posterior y_rep vs
+        # observed, colored by Wasserstein-1 in obs-σ). Reads the PPC parquets
+        # this run just wrote plus predictive_summary.csv; failures are logged,
+        # not raised.
+        _generate_ppc_grid(SAVE_DIR)
+
     # ============================================================================
     # 8. SAVE
     # ============================================================================
@@ -2789,6 +3200,29 @@ def _build_cli_parser():
                    help='Sampling interval (model-time days) for the burn-in '
                         'trajectory dump. Default 14 (biweekly). Pass 0 or '
                         'omit-with-default to use the evolve spec\'s step_days.')
+    p.add_argument('--sequential-rounds', type=int, default=None,
+                   help='Number of truncated-sequential-NPE (TSNPE) refinement '
+                        'rounds AFTER the initial prior-pool round (default 0 = '
+                        'single-round amortized NPE). Each round thresholds the '
+                        'current posterior at x_obs, samples proposals from the '
+                        'prior restricted to that high-density region, simulates '
+                        'them via the fused HPC array, processes with fixed '
+                        'round-0 copula quantiles, and retrains. Focuses sims '
+                        'where the data is; helps out-of-support observables.')
+    p.add_argument('--sequential-sims-per-round', type=int, default=None,
+                   help='Proposals simulated per TSNPE round (fresh HPC sims, not '
+                        'pooled). Default 3000.')
+    p.add_argument('--tsnpe-quantile', type=float, default=None,
+                   help='Posterior HPR threshold quantile for the restricted '
+                        'proposal (sbi get_density_thresholder). Default 1e-4 '
+                        '(keep ~all posterior mass; lower = tighter truncation).')
+    p.add_argument('--ppc-backend', choices=('hpc', 'local'), default=None,
+                   help='Posterior-predictive simulator backend. "hpc" '
+                        '(default) runs the PPC sims as ONE fused HPC array '
+                        '(one evolve_to_diagnosis per theta shared across '
+                        'scenarios, matching the training fan-out). "local" '
+                        'keeps the per-scenario local loop — the only mode that '
+                        'supports --save-evolve-trajectories.')
     p.add_argument('--cpp-branch', type=str, default=None,
                    help='SPQSP_PDAC branch for qsp_sim build on HPC (overrides cpp.branch credential default)')
     p.add_argument('--tools-branch', type=str, default=None,
@@ -2946,6 +3380,12 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['model_version'] = args.model_version
     if args.n_train_subsample is not None:
         kwargs['n_train_subsample'] = args.n_train_subsample
+    if args.sequential_rounds is not None:
+        kwargs['sequential_rounds'] = args.sequential_rounds
+    if args.sequential_sims_per_round is not None:
+        kwargs['sequential_sims_per_round'] = args.sequential_sims_per_round
+    if args.tsnpe_quantile is not None:
+        kwargs['tsnpe_quantile'] = args.tsnpe_quantile
     if args.save_dir is not None:
         kwargs['save_dir'] = args.save_dir
     if args.no_posterior_predictive and args.run_posterior_predictive:
@@ -2967,6 +3407,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['save_evolve_trajectories'] = args.save_evolve_trajectories
     if args.evolve_trajectory_dt_days is not None:
         kwargs['evolve_trajectory_dt_days'] = args.evolve_trajectory_dt_days
+    if args.ppc_backend is not None:
+        kwargs['ppc_backend'] = args.ppc_backend
     if args.cpp_branch is not None:
         kwargs['cpp_branch'] = args.cpp_branch
     if args.tools_branch is not None:

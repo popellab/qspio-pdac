@@ -149,7 +149,7 @@ def run_smoke(scenario: str, n_draws: int, seed: int, cache_dir: Path,
     )
     _, table = sim.simulate_with_parameters(theta, pool_suffix=pool_suffix)
     df = table.to_pandas()
-    return df, list(param_names)
+    return df, theta, list(param_names)
 
 
 def report_reachability(df: pd.DataFrame, targets: dict[str, Path]) -> None:
@@ -231,8 +231,8 @@ def main():
     print(f"  targets:     {len(targets)} matched")
 
     print(f"\n  running sims (cached if pool exists)...")
-    df, param_names = run_smoke(args.scenario, args.n_draws, args.seed,
-                                args.cache_dir, args.pool_suffix)
+    df, _theta, param_names = run_smoke(args.scenario, args.n_draws, args.seed,
+                                        args.cache_dir, args.pool_suffix)
     print(f"  param dim:   {len(param_names)}")
 
     report_reachability(df, targets)

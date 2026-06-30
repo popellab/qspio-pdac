@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 156
+  n_parameters: 166
   n_samples: 8000
   freshness:
     comp_013b8ec18ae4c921:
@@ -102,11 +102,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_0ba3c007e5cd49f4:
-      content_hash: f176dd73a024cd91f94c7a8283d0024fbcdee02f1182c5f9ab4d29003ad01e83
+      content_hash: 06eb05f098f52c4f0364d3d00c457f9384f43a5af3cad9db808c9296d80a1000
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_CD8_T_pro_PDAC_deriv001.yaml: 8c62093eff89e4ad9e6c8e94a4e7e311283cec0e6b36c05cf951ea4b9d22148a
+          k_CD8_T_pro_PDAC_deriv001.yaml: e2b49082e45ffb85a6b1a31900dd96ba03b04f308d135fbffc7f6c0418275077
         prior_rows:
           k_CD8_T_pro: 01d08b96cc9e462333852684ae17d141c419c0b2cf75e6844d8cc448688a1fbb
         submodel_config_slice: empty
@@ -121,6 +121,16 @@ metadata:
           k_IL12_sec: 9cbd3f81d1f0c9610ccff4ee9eaddd223fda49a8b0ca5851f3d4957bb2b11d16
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_0e34952120583d6d:
+      content_hash: f2379fffab29537e0dd7156e71f7456a015542bb4800309703e8fdf3e526ed33
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_CXCL9_sec_PDAC_deriv001.yaml: a9ce69aae3b8e613e201ef813f21214b27cf8659727b7373d0e525301a7483db
+        prior_rows:
+          k_CXCL9_sec: 7b4adb5cdf4e96597266d4fbeeb3866ec41aac1ea8cb0a78f103bb9cff704d77
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_0e6e19ebf8ed8872:
       content_hash: c421c5b2ac168367a65899074cc1c42f1a112ddc5e22b0832a7ab6bf09add5b1
       inputs:
@@ -129,6 +139,16 @@ metadata:
           k_IL2_deg_PDAC_deriv001.yaml: 9c3f78ac2a3a96f8cb82e4047e7fee81cd632ccd5cbd5b36f7ad918c46401926
         prior_rows:
           k_IL2_deg: 15ce15b590623820d3f74af43035a175826b6f7d21e64b9ec71073d5fadbb0b9
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_1095438be5bcaa4a:
+      content_hash: e3b33b1b3a52ccd51187bc20acf922a4a95e723aecd8ed152c91134efd708035
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_CXCL13_sec_PDAC_deriv001.yaml: abc5c89bdb1eb42791146a14bffd1d6c8f1bb8dd87b59699f3e1108703b21639
+        prior_rows:
+          k_CXCL13_sec: f6d533984593b7e76890fcc611f0891d654f78b96763552cb88163b4d12b07d5
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_112e4c20cc44fe10:
@@ -152,16 +172,16 @@ metadata:
           k_TGFb_Tsec: a959b665c694bfda4a539b9edd5fbd20c4822b8db2c16f194a869f7072d530b7
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_183d8ed05a412e69:
-      content_hash: ed918835ca4bb716f719c30e4c8a8ccc2fb0959be66230d033a40544c65b6d6a
+    comp_15b1074e5c636add:
+      content_hash: 2246ad423f7f0cd74c848611d52a354febb57eff511c030ad54260623f5f2346
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_CD8_basal_exh_PDAC_deriv001.yaml: fbecb22c0859ae1f6738f20a50f4dfdddc7c81321adc48fa6924b936dbafad02
-          k_CD8_death_PDAC_deriv001.yaml: e1261d75fe978e74f03d7b05be8a3383fdfa72e34ec8e182d7cae72da23f9633
+          IL2_50_PDAC_deriv001.yaml: 678b6bb455e33aeb683dd625c257a3612deadc237e599a0d5a83d882c978615d
+          k_IL2_cons_PDAC_deriv001.yaml: a6a4e1f2f474b5530a1ff69c6428fa525f272334590d3b7f1401628194267fcf
         prior_rows:
-          k_CD8_basal_exh: 5e0199639a776793319f71f61a847daf40d5ff504fd41dc930447b0fad1e05af
-          k_CD8_death: e6ad1717fbb10e98bdf5102d7851637b7024ae6a55ce0f0cab52ac16891a467f
+          IL2_50: 8ee15900810e9e4cda4e5fe612ea4a9ac8fd80528fd3af7e933d9f1c460ba9c6
+          k_IL2_cons: c60e45561d6f7ee3671aec1fb91e6bad7eb5bcb60b29f443eaf1105cfeef0560
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_1a583fd9c50e479f:
@@ -176,14 +196,14 @@ metadata:
           TGFb_50_Teff: f1d820a7a4d5f13286109f1300246d645577222023a567700bdb3b805a9d50bf
         submodel_config_slice: 02aaeece5d7551a93eab7f37092f06605b951fc2a7c454e0272ad92b3dd0c248
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_1b4658211ba343f7:
-      content_hash: a7956e977ecc3bc30bea0e74e1f4766dd52677b74352ebf8a26bb231f88fd313
+    comp_1ade512eacefb722:
+      content_hash: fc9e86049d4250d5815fdc391721120211849d4b12a47b0c52f14b7388c21c0d
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          CXCL9_50_Trec_PDAC_deriv001.yaml: 3bc170ad067f363f444a3a304d5d1034a369cc8c2253b25de2c68965f5b02b00
+          k_IL10_deg_PDAC_deriv002.yaml: 43fa54060c6689e4e507fc92f154958c32096a4ec6dc951f64ec3e3d62d5dd0a
         prior_rows:
-          CXCL9_50_Trec: b214960808875fd5a66dae3fd7821667e01f815e9fdbd7ef673e69a2b499714a
+          k_IL10_deg: 07eeaa20c683a4a25f2e1d95ac174221262816da8a07d954e7cc935a5152066d
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_1cbaf35a2eee654a:
@@ -280,6 +300,20 @@ metadata:
           k_Cy_clear: 4e1519049ec07f548f931beed856daae6f7a5dd839fd390b3b47390c0f4dd6ff
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_427758a05e750802:
+      content_hash: 974a8a1a341dfbd83732220589b25f7558082c0a18e7d152f4b188890282e5d0
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          E_50_Texh_IFNg_PDAC_deriv001.yaml: 3b0e87192fef91e29aff0556bab1444ebf1461772c55bb426d3afa5f340d5dab
+          E_50_Texh_TNFa_PDAC_deriv001.yaml: 87ce0cf386d0a4a3ceb256789ab53c6750135aeb12859d513783230d53e1be40
+          k_stiff_CD8_exh_PDAC_deriv001.yaml: b2d6c998dfc4db646a1210fb52e848d8d365de8c079a98f2e7b9fd72f17f29e6
+        prior_rows:
+          E_50_Texh: 12db405f4f1cc19ab9558c17dcbedb89ca12ded578a788deae432395536d5432
+          k_stiff_CD8_exh: a80a4ceafd783aaf67189faa3f6807a0b49fc21b0037b78902589f76698c79c1
+          n_Texh: c13503e44c91929a12ff37eab6627b181c87c2dec5abf5b214dc764cd7ef0cad
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_42b824e5642fc539:
       content_hash: 7f4a4eb2b9a73675020d3566270cb00fcb2d7daea7d5a9f079e1f13f412d5657
       inputs:
@@ -300,6 +334,16 @@ metadata:
           n_CD4_clones: 8830cf1508532b426afd10a5f05b3aa2593d22a4f2338d14ccb6c630b0b97966
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_470005dc1985e360:
+      content_hash: e8c7b29785edb48e0ef4cf0603d1a7090276b9de3c245c6adf3996eb52cc34a9
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_CXCL13_deg_PDAC_deriv001.yaml: ad99a6fbd46b8ee6ff21fa194016845fd1b013f09e73ab279dcdf7b338bee34f
+        prior_rows:
+          k_CXCL13_deg: 155168b3a90ef839a3d6f1cae89f5f9acfa4b7efca5bd064c1faa1477d4a442e
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_476426d2f461f0fe:
       content_hash: ab37076c559f0da26493ae48856644ce657623a2c577b1ba03c7796408b9c728
       inputs:
@@ -318,18 +362,6 @@ metadata:
           IL1_50_PDAC_deriv001.yaml: 6c609b160929051b5dc042d9c46a2cd4383c0523281fa9008c7b4977d6a4eb88
         prior_rows:
           IL1_50: 15912d5f49adc0b2e18873e2eda071b1ed91709ee3bb1a2cd826b909eed5c69b
-        submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_48d2ed5422f9b25a:
-      content_hash: f45d2bce8adf7e022a770814d7b017be7161a8ffdc6bd491ae001a8a69cbfaa7
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          cd137_division_dose_response_PDAC_deriv001.yaml: 
-            2aa1105505c0b00447fbc55a0faa552595c510d1c17ca3c3d4fc9e79e28ecb92
-        prior_rows:
-          CD137_50: 911c3dd4c3b02b37dbb75110b07b283a9bdc5e27bd391cee8eb71ba699df6dcc
-          N_div_CD137: dc7638f25f39f5f9cb3f37eb974a0b66172b5854dcf27cac12f8275b1212b3ea
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_49b27f1261cc4c4f:
@@ -392,6 +424,23 @@ metadata:
           IFNg_50_ind: 75b7d708c33b5d4561d8ea9edf0874090eabc8977f6dad9bc1acabee211b1979
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_6295326ba389c80a:
+      content_hash: 0ba595d94cca82a6264547eb3a4cd5a3eb470bf528d884a4a9f616690cd6ed0c
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_CD8_basal_exh_PDAC_deriv001.yaml: fbecb22c0859ae1f6738f20a50f4dfdddc7c81321adc48fa6924b936dbafad02
+          k_CD8_death_PDAC_deriv001.yaml: e1261d75fe978e74f03d7b05be8a3383fdfa72e34ec8e182d7cae72da23f9633
+          k_TLA_egress_PDAC_deriv001.yaml: 8d453126f003c8e2dc75594e506dd90735d4825f7170ecd17709743767c35ad8
+          tla_seq_release_partition_PDAC_deriv001.yaml: 3cc27603361b5170e751f52c9177094f62c9d07a079dd5279cd6d506613a9093
+        prior_rows:
+          k_CD8_basal_exh: 5e0199639a776793319f71f61a847daf40d5ff504fd41dc930447b0fad1e05af
+          k_CD8_death: e6ad1717fbb10e98bdf5102d7851637b7024ae6a55ce0f0cab52ac16891a467f
+          k_TLA_egress: 4deead0ac16839e937c118821d6b7b0bccbe7669b3c0fd739311c4543c7e65cb
+          k_TLA_release: 8a9e11aa1f1e69c78d7713a4b4b0aa7b923bc5faae26a241d02a99938980f412
+          k_TLA_seq: 0d1e21402bbab0dfc8d0a21f055a0a3ef7c58de35b29a5bf8af89fabbb5706e8
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_631cf56c2356cafa:
       content_hash: cbccaa69bf0b6c35b58946d38d80f177e65126d26758b608e7adb2ef2d6a33dd
       inputs:
@@ -442,13 +491,13 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_690ca4c42afd950d:
-      content_hash: 946ee60110f98a138b40ab0b0ef5ae3a878d1f915dec8559051ff9b39a4a72b7
+      content_hash: d0999edfc99140e32b159503f4f06a2fd4037b7f38fd1ca84da659a4ac6a228f
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_vas_decay_PDAC_deriv001.yaml: c435e569be1e5f37ba61ac152a5c22f7d44d1fc73ab36423d1d39eea79e21a05
+          k_vas_decay_PDAC_deriv001.yaml: 2b656740795869896d6416b75cbce048854a91ab0aaddfe17ad1b0441fc14978
         prior_rows:
-          k_vas_decay: aa578bd39a0e23a76f59f9f68d9de64542df0ee4a33491963f24bf20b0c73ca6
+          k_vas_decay: ee7ffdf6859f9d6a3e255d140fcb4184ec4a4a55b227ee6d5c8e4e00ddee9982
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_6ad1171dc9a723ba:
@@ -469,17 +518,6 @@ metadata:
           k_IFNg_Tsec_PDAC_deriv001.yaml: 1662a0d9905cedd6c046458346f052e4002307e2125b6b810d153295611a0cd8
         prior_rows:
           k_IFNg_Tsec: d01c3846ff4a3f6949124ea37f8af6998978d1646bd0a44a7f456f8c6a78ce92
-        submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_6c4b064e9c7784f0:
-      content_hash: a89907235348c3af7a2c32bc9f480d5eadbb4817b256bdbcc62fb1bc67c4485a
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          k_IL2_cons_PDAC_deriv001.yaml: fd0b1fc3a9feaa8ae3eed0830393f5e756e297fe5881d58b58847226a8a02b04
-        prior_rows:
-          IL2_50_Treg: ecf752efc87a5b8a854d14825ddfc6c7b4af4016d36f4e5db1ab8ed7bf532b62
-          k_IL2_cons: c60e45561d6f7ee3671aec1fb91e6bad7eb5bcb60b29f443eaf1105cfeef0560
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_7209827b39b29db3:
@@ -571,13 +609,13 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_87a539f953d497c6:
-      content_hash: a94cdc88ce32d8d0a06f085f814666599a19aec7a4463746835460a10e21e151
+      content_hash: 381ae82ba05241ca07d8901f192416718b01dd2e0369a2663162168a8e4f6060
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_T_activation_per_APC_PDAC_deriv001.yaml: 77ac8d7eb7c05c53ce2470a225ca6ae4a8603e2d44e3b6a6828dd6bcf890ecc0
+          k_T_activation_per_APC_PDAC_deriv001.yaml: 1ec0ad43811505c9df3db4e08e39786f70a060aa52137f059b39ed91645f1378
         prior_rows:
-          k_T_activation_per_APC: b883d0ab24ea8b8bccbb6df062c7aafaf9e5f5dadfdd0dbb6a2eb132d1b5219c
+          k_T_activation_per_APC: 09e93a938cf3110f3c07a546cf9c06ade71df01d431e2d06107048ccb7565ecc
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_88d22b0165be22ff:
@@ -652,6 +690,18 @@ metadata:
           EC50_P1_mature: d9705a139f5ec4a56cf6da4a531642b03fe6c57bf6ad9cca6efb374b00a8dc2b
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_9c3a61344124adfd:
+      content_hash: 88e9134892170ab164a05aa276f919fdd16b00886a48b9ea7d7c196ebd1334e8
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_TLA_decay_PDAC_deriv001.yaml: c8b7d68f2dc4f6e5f24e26172673b7b37e4ae1ce09b1869707bd78d06ac23604
+          k_TLA_form_PDAC_deriv001.yaml: fc4ae08ae262e4f11a4cd437710508b84cfa2d71e0ae8a1a853794c0872cc3df
+        prior_rows:
+          k_TLA_decay: f08cbab94b485f0d927e65aae5ceedf43bf10feffb68af4546fe0a8f6d6bb48c
+          k_TLA_form: 3a352aaaf310a9ad251d593d8405aa180580e40b1bcc82bfc465a32e46a0d845
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_9cc0c210716a9ddf:
       content_hash: bc22cbdae8f70d264db033a228927590b5b1a3f389f70687c4d05b505f096ecd
       inputs:
@@ -670,6 +720,16 @@ metadata:
           k_CD8_exh_death_PDAC_deriv001.yaml: e7ffd45c7b212a03c9ad09ef099175734c766ca501aa142113fc584e004023de
         prior_rows:
           k_CD8_exh_death: 27eae0efa8c273f18a4baf88c5f785699e01a03841deef6ec35363cfd43ed1ca
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_9e89db285a6a0bb1:
+      content_hash: acefa226622b3880e483c3b0efcf8b4e436afd3efb8e62a21df7dd164fda2b07
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_CD137_act_PDAC_deriv001.yaml: a6d676eb647984c1418d52937bba2eb31b13561668bd3a4b9e7414ba74ebfa9c
+        prior_rows:
+          k_CD137_act: 6da22617fd07da5c37c57b953ca13b957434eae9db371f0be5823d9cf2b38d2e
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_9eaf7c8e841d6ddf:
@@ -747,6 +807,16 @@ metadata:
           k_TGFb_sec_myCAF: 0cf1ed7292592f193123300710f42fe5189998f5f85b65c303c6556c10a76393
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_a54df803b29f923b:
+      content_hash: 57c4126fa41ac806fd28f4ec595203f7b22c732b8a9527457829e83e701fd1fe
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          q_CD8_P_in_PDAC_deriv001.yaml: 7a6272942f2e5a315f025c60c8e20bd06e5c696fc82aa65abbfec8d4c806cf51
+        prior_rows:
+          q_CD8_P_in: a8ae2cb6910360c06ffdf638b68e358dbbdc1a87d067218781c2ea4dbad5d2bf
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a5a36fdff57c914a:
       content_hash: d16165947a8fe0c6922d23e0462d98de0bdab9b0c7cc7c7ad0d7eaa6bf0d836a
       inputs:
@@ -758,13 +828,13 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a6c9cff27feaa43a:
-      content_hash: eeff71948232ad6b5b542571f568ec1501cc0762a4296de539a24df30253b56f
+      content_hash: 0859e6798b21130578e5e76d34f7188151a1bd955a11fb2aa62571515bf41134
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          rho_CD8_max_PDAC_deriv001.yaml: 7319e92f2cd946cf00eceef3befd35e749c463d6431b72d5f5227064e89bbec3
+          rho_CD8_max_PDAC_deriv001.yaml: ba353e360ba4c0bda3324ed838543f33d6f78ee52a4a94dfbd28df5b40ee32e4
         prior_rows:
-          rho_CD8_max: fba6bdc91a2625d5f98b2ba4938a0b171f7aac2e8d58ebff608d1e239927c99e
+          rho_CD8_max: 05cc1366ee6b9d98e3c22631c4d8ec38521ee0b3344abbe3ebb0b248e74ce11c
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a810174bc8f4e103:
@@ -861,6 +931,16 @@ metadata:
           k_CXCL12_sec_iCAF: 3a71d54aaf056f6271a08a9d3d4b99af69d005b0eb187c4e9d5cb330b0344339
         submodel_config_slice: 0928834dc382b4c61a001dcf2e01db4c0a8f3c8ac34158ea16f01770ec9f923b
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_bb32d509f1345742:
+      content_hash: fe6ff7baafa404fad9e41d0df905dfc1f350af690447deb79ec08a793cb46260
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_CXCL13_ff_PDAC_deriv001.yaml: 17510451e8be4c17097cd4373ecc6c45d20a139f97ccf77fe52ae3cdee59fcfe
+        prior_rows:
+          k_CXCL13_ff: 4a691ccc3a7d47e467e4b69eda2c8b737cd08d060013b818d5a391dd64c40237
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_bd1f835cab0190b4:
       content_hash: ff041c160b64adb2f922fda0080dd9dd42e41bafbdcdd9ce0ce59e791549ce6f
       inputs:
@@ -911,6 +991,16 @@ metadata:
           TGFb_50_M2pol_PDAC_deriv001.yaml: 152bfb868b806dca9dc0320aeecb17964d9c8a18d504534c570a766f36c2c407
         prior_rows:
           TGFb_50_M2pol: 0ef885600e7e8496d94827c6364547a2bbf0cd21234d64a6e84af07e56176c48
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_c74b6170322438fa:
+      content_hash: 97d24c3179cb25a437af94c380d93c6277cfdf40521bd607b6ce5422747e744c
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          q_Treg_P_in_PDAC_deriv001.yaml: feab769ca884c1dab4f0c42634c9e6c4ce81eb6b3b842993706943dde8cbc4a4
+        prior_rows:
+          q_Treg_P_in: 2f52bfa8e3191cc477350a656e79e5ea8de00862816c6e28f698dc9062becdce
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_cd1a51c8f2932b41:
@@ -965,16 +1055,6 @@ metadata:
           IL10_50_Treg_PDAC_deriv001.yaml: 4d29905955d8683fca27cf896e14f90f3c63b842b8c9174485a75d61fb501a58
         prior_rows:
           IL10_50_Treg: e92b3747a0e4082b0aeccb1f795de4edf6558ce5878a3de6808983f2b88f9899
-        submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_cfd1a32a3568f8fb:
-      content_hash: b8d5eaf46a0ca047886bfc141b4be9309435cdfb89398adf36220e2896f87b2f
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          k_stiff_CD8_exh_PDAC_deriv001.yaml: 2a8ea07fd2f9624e431b2de3a6b7d4b69e2a286f5f274634aad9d6bc8f1c4484
-        prior_rows:
-          k_stiff_CD8_exh: a80a4ceafd783aaf67189faa3f6807a0b49fc21b0037b78902589f76698c79c1
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_d20acc70ea768360:
@@ -1038,6 +1118,16 @@ metadata:
           f_stroma_max: c3263099cabaa6c734e1ccd9f43edccbe2d442b71b9de6b6db36c5a58f3404ea
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_d83a3de03f66f0eb:
+      content_hash: 720dcf82ef096522899d05c6f62e9c29658cd0a9d829f8a5025788ba9819b6ea
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          V_niche_PDAC_deriv001.yaml: 1423942e8ffd442f24e53dc6a8b49ddad7509551d24139af763f3d8e139c8f73
+        prior_rows:
+          V_niche: c3d59d36083937420e4baf777e1c73f1fd6e53047c11163a453d2e43bac72976
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_d8b694d91cc90fb3:
       content_hash: d0fe2644fafaa89d6661dce1e5f1ea63828c5d2a29cf6f41a8ef82011e11fd7d
       inputs:
@@ -1056,16 +1146,6 @@ metadata:
           q_nCD8_LN_in_PDAC_deriv001.yaml: 09053cf1ad13c48d59a04266bf89f25a2aa7507b4a98c23b154bc56afadc7129
         prior_rows:
           q_nCD8_LN_in: 65f76d5752c143574ff8b845f8bbbb3392d0c9e3729de3fc93f3f23eca1e41d7
-        submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_dcf734b04d304c4f:
-      content_hash: 7401af7c17bd8229c3eea5531340f17657dbed1fdc784504172e239c5e0c2fe6
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          rho_Treg_max_PDAC_deriv001.yaml: 1f93bb573b4ec81b48a1eb50353b2189779232bbae215e57acdc9b3def5cd5f3
-        prior_rows:
-          rho_Treg_max: 900107caaad66fe92f6376721eff973bc131dee76713f277c9ef73ade1614bee
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_e2be8ec4d57c3036:
@@ -1133,14 +1213,24 @@ metadata:
           IFNg_50_CXCL9: 8e021118e7a5191d9a3f9905367f92261885bdebdfb948ed0f59168dfd198505
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_ec51a8dd938cc298:
-      content_hash: a4ddc8f678ae0544992495862d536098ac26d258718c1cbb2e1e6113f8abcda6
+    comp_ebeb51f5de75542e:
+      content_hash: 4eb75c183c0b39f0b48762e56afacdca45031a196ad204692523fb4798f77c30
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          f_IL2_synaptic_PDAC_deriv001.yaml: ad86d7f46bff110797e160f2759fc085bb4c7e84d2c40528e697a5c9f45067a0
+          CD137_50_PDAC_deriv001.yaml: ea9c247784b673ddd011d7bb4781e1388765672461b5b549996ee66501cecd93
         prior_rows:
-          f_IL2_synaptic: 7e3fb50382d0fba1bbf16affc893949d963ab053b036fa563c599d461dcea513
+          CD137_50: 87d4909c0575eb5bbdee5d7d516fc432870d078e16eaea6e9087bf097fc34381
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_ebfc7bfc7cd2603e:
+      content_hash: 4e331a662eb3dcf09e00b13109637d324e34d798a7235118a2ffe149f510383c
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_IL10_sec_PDAC_deriv002.yaml: 07a1df57b914bd91f5dd2a67e7cd9224bf12d1c04a0e8432146bd976576e51c9
+        prior_rows:
+          k_IL10_sec: a4a611b46358130352e6537a97e5ba636a5a77e6aa2cea3fdb5366de42d5bc56
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_ee4f3df5c12381a2:
@@ -1151,16 +1241,6 @@ metadata:
           k_APC_recruit_ID_PDAC_deriv001.yaml: f3be27b765e49cb007d2761288eb5eb1ac93d2f0555f020a9cac53d3685b2a1c
         prior_rows:
           k_APC_recruit_ID: c1a04345aa980add1769700efdfbfb8f89806dabf7705458fecffee38752bd84
-        submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_efabbf8d4168f11a:
-      content_hash: a269e2556bbfa5b6241bb009bb8165534689cc1b0d9d075d31a46f4de4274803
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          IL2_50_PDAC_deriv001.yaml: 678b6bb455e33aeb683dd625c257a3612deadc237e599a0d5a83d882c978615d
-        prior_rows:
-          IL2_50: 8ee15900810e9e4cda4e5fe612ea4a9ac8fd80528fd3af7e933d9f1c460ba9c6
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_f11dd76dc076f3fe:
@@ -1233,18 +1313,6 @@ metadata:
           rho_Th_max: a236c3c098f27e4aa44993165a2e6a4fe1fea9aafb06ed4039e8d95cf73c63ea
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
-    comp_fe439970e4a893c2:
-      content_hash: 04dc372ae301045ca683470b6a1360caaf03192cb0437724d267977417b8a4ef
-      inputs:
-        qsp_inference_version: 0.1.0
-        target_yamls:
-          E_50_Texh_IFNg_PDAC_deriv001.yaml: 3b0e87192fef91e29aff0556bab1444ebf1461772c55bb426d3afa5f340d5dab
-          E_50_Texh_TNFa_PDAC_deriv001.yaml: 87ce0cf386d0a4a3ceb256789ab53c6750135aeb12859d513783230d53e1be40
-        prior_rows:
-          E_50_Texh: 12db405f4f1cc19ab9558c17dcbedb89ca12ded578a788deae432395536d5432
-          n_Texh: c13503e44c91929a12ff37eab6627b181c87c2dec5abf5b214dc764cd7ef0cad
-        submodel_config_slice: empty
-        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_fe60dd337d20a608:
       content_hash: ef5ed5654de53d438f8af84c66475e72a6e4f243eeda4050d55655510d80ad54
       inputs:
@@ -1270,16 +1338,16 @@ parameters:
 - name: ArgI_50_Treg
   marginal:
     distribution: lognormal
-    mu: -1.013859
+    mu: -1.01386
     sigma: 0.99883
     median: 0.362816
-    cv: 1.308409
+    cv: 1.30841
   source_targets:
   - ArgI_50_Treg
 - name: CCL2_50
   marginal:
     distribution: lognormal
-    mu: -1.427504
+    mu: -1.4275
     sigma: 0.59535
     median: 0.239907
     cv: 0.652215
@@ -1288,73 +1356,65 @@ parameters:
 - name: CD137_50
   marginal:
     distribution: lognormal
-    mu: -0.377066
-    sigma: 0.582662
-    median: 0.685871
-    cv: 0.635797
+    mu: -0.631013
+    sigma: 0.55758
+    median: 0.532052
+    cv: 0.60386
   source_targets:
-  - cd137_division_dose_response
+  - CD137_50
 - name: CD28_CD8X_50
   marginal:
     distribution: lognormal
-    mu: 5.077573
+    mu: 5.07757
     sigma: 0.692672
-    median: 160.384391
+    median: 160.384
     cv: 0.784692
   source_targets:
   - CD28_CD8X_50
 - name: CXCL12_50_Texcl
   marginal:
     distribution: lognormal
-    mu: 1.823001
+    mu: 1.823
     sigma: 0.628266
-    median: 6.190407
+    median: 6.19041
     cv: 0.695676
   source_targets:
   - CXCL12_50_Texcl_PDAC_deriv001
-- name: CXCL9_50_Trec
-  marginal:
-    distribution: lognormal
-    mu: 0.281886
-    sigma: 0.493225
-    median: 1.325628
-    cv: 0.524799
-  source_targets:
-  - cxcl9_50_trec_loetscher1998
 - name: EC50_GMCSF
   marginal:
     distribution: lognormal
-    mu: -5.820503
+    mu: -5.8205
     sigma: 0.593684
-    median: 0.002966
+    median: 0.00296611
     cv: 0.650049
   source_targets:
   - EC50_GMCSF_guthridge2006
 - name: EC50_P1_mature
   marginal:
     distribution: lognormal
-    mu: -2.300522
+    mu: -2.30052
     sigma: 0.997294
     median: 0.100207
-    cv: 1.305231
+    cv: 1.30523
   source_targets:
   - EC50_P1_mature
 - name: E_50_Texh
   marginal:
     distribution: lognormal
-    mu: 1.167022
-    sigma: 0.773493
-    median: 3.212413
-    cv: 0.904991
+    mu: 1.16378
+    sigma: 0.761357
+    median: 3.202
+    cv: 0.886251
   source_targets:
   - E_50_Texh_IFNg_saitakis2017
   - E_50_Texh_TNFa_saitakis2017
+  - k_stiff_CD8_exh
 - name: E_50_fib
   marginal:
     distribution: lognormal
-    mu: 1.811826
+    mu: 1.81183
     sigma: 0.670132
-    median: 6.121614
+    median: 6.12161
     cv: 0.752904
   source_targets:
   - E_50_fib_YAP_chang2025
@@ -1374,7 +1434,7 @@ parameters:
     mu: -0.375014
     sigma: 0.880111
     median: 0.68728
-    cv: 1.081533
+    cv: 1.08153
   source_targets:
   - emax_argI_treg_vandevelde2021
 - name: Emax_Cy_Treg
@@ -1390,44 +1450,44 @@ parameters:
   marginal:
     distribution: invgamma
     shape: 0.906049
-    scale: 0.003075
-    median: 0.005104
+    scale: 0.00307522
+    median: 0.00510368
     cv: .inf
   source_targets:
   - ifng_50_cxcl9_antonelli2010
 - name: IFNg_50_ind
   marginal:
     distribution: lognormal
-    mu: 5.533422
+    mu: 5.53342
     sigma: 0.938641
-    median: 253.008106
-    cv: 1.188875
+    median: 253.008
+    cv: 1.18888
   source_targets:
   - IFNg_50_ind_lin2020
 - name: IL10_50_APC
   marginal:
     distribution: invgamma
-    shape: 5.728839
-    scale: 1172.976482
-    median: 217.25102
+    shape: 5.72884
+    scale: 1172.98
+    median: 217.251
     cv: 0.517861
   source_targets:
   - IL10_50_APC_dcmaturation
 - name: IL10_50_M2
   marginal:
     distribution: lognormal
-    mu: 1.977763
+    mu: 1.97776
     sigma: 0.543815
-    median: 7.226563
+    median: 7.22656
     cv: 0.586612
   source_targets:
   - IL10_50_M2
 - name: IL10_50_NK
   marginal:
     distribution: lognormal
-    mu: -3.513446
-    sigma: 1.714141
-    median: 0.029794
+    mu: -3.51345
+    sigma: 1.71414
+    median: 0.0297941
     cv: 4.22887
   source_targets:
   - IL10_50_NK
@@ -1435,37 +1495,37 @@ parameters:
 - name: IL10_50_Treg
   marginal:
     distribution: lognormal
-    mu: 5.543045
+    mu: 5.54304
     sigma: 0.743978
-    median: 255.454618
+    median: 255.455
     cv: 0.859846
   source_targets:
   - IL10_50_Treg_gorby2020
 - name: IL12_50
   marginal:
     distribution: lognormal
-    mu: 2.663099
+    mu: 2.6631
     sigma: 0.702936
-    median: 14.340663
+    median: 14.3407
     cv: 0.799408
   source_targets:
   - IL12_50
 - name: IL12_50_NK
   marginal:
     distribution: lognormal
-    mu: -6.343003
+    mu: -6.343
     sigma: 0.657949
-    median: 0.001759
+    median: 0.00175901
     cv: 0.736015
   source_targets:
   - IL12_50_NK_cheng2012
 - name: IL1_50
   marginal:
     distribution: lognormal
-    mu: -3.475924
-    sigma: 1.072966
-    median: 0.030933
-    cv: 1.470428
+    mu: -3.47592
+    sigma: 1.07297
+    median: 0.0309332
+    cv: 1.47043
   source_targets:
   - IL1_50_CXCL8_ciminieri2023
   - IL1_50_IL6_ciminieri2023
@@ -1474,27 +1534,19 @@ parameters:
 - name: IL2_50
   marginal:
     distribution: lognormal
-    mu: -1.193531
-    sigma: 0.324
-    median: 0.303149
-    cv: 0.332692
+    mu: -1.15401
+    sigma: 0.310333
+    median: 0.31537
+    cv: 0.317957
   source_targets:
   - il2_50_dejong1998
-- name: IL2_50_Treg
-  marginal:
-    distribution: lognormal
-    mu: -4.237967
-    sigma: 0.477789
-    median: 0.014437
-    cv: 0.5064
-  source_targets:
   - k_IL2_cons
 - name: IL6_50_M2
   marginal:
     distribution: lognormal
-    mu: -4.155275
+    mu: -4.15528
     sigma: 0.802075
-    median: 0.015681
+    median: 0.0156815
     cv: 0.950155
   source_targets:
   - IL6_50_M2_fernando2014
@@ -1502,9 +1554,9 @@ parameters:
 - name: IL6_50_MDSC
   marginal:
     distribution: lognormal
-    mu: -4.167414
+    mu: -4.16741
     sigma: 0.811264
-    median: 0.015492
+    median: 0.0154923
     cv: 0.964995
   source_targets:
   - IL6_50_MDSC
@@ -1512,28 +1564,28 @@ parameters:
 - name: IL6_50_iCAF
   marginal:
     distribution: lognormal
-    mu: -4.639393
-    sigma: 2.254978
-    median: 0.009664
-    cv: 12.671537
+    mu: -4.63939
+    sigma: 2.25498
+    median: 0.00966356
+    cv: 12.6715
   source_targets:
   - IL6_50_iCAF_donahue2024
 - name: K_APC_mig
   marginal:
     distribution: lognormal
-    mu: 10.952983
-    sigma: 1.582299
-    median: 57124.167354
-    cv: 3.350716
+    mu: 10.953
+    sigma: 1.5823
+    median: 57124.2
+    cv: 3.35072
   source_targets:
   - k_APC_mig_ID_LN
 - name: K_C_exh
   marginal:
     distribution: lognormal
-    mu: 18.361101
-    sigma: 1.016355
-    median: 94216012.036549
-    cv: 1.345147
+    mu: 18.3611
+    sigma: 1.01636
+    median: 94216000.0
+    cv: 1.34515
   source_targets:
   - K_C_exh
 - name: K_M1_phago
@@ -1541,68 +1593,59 @@ parameters:
     distribution: lognormal
     mu: 0.425731
     sigma: 0.813691
-    median: 1.530708
+    median: 1.53071
     cv: 0.96894
   source_targets:
   - K_M1_phago
 - name: N_IL2_CD4
   marginal:
     distribution: gamma
-    shape: 5.623709
-    scale: 1.554033
-    median: 8.227236
+    shape: 5.62371
+    scale: 1.55403
+    median: 8.22724
     cv: 0.421685
   source_targets:
   - division_destiny_summation
 - name: N_IL2_CD8
   marginal:
     distribution: normal
-    mu: 5.933638
+    mu: 5.93364
     sigma: 0.944416
-    median: 5.933638
+    median: 5.93364
     cv: 0.159163
   source_targets:
   - N_IL2_CD8_Castro2012_IL2IC_OT1_fold
-- name: N_div_CD137
-  marginal:
-    distribution: gamma
-    shape: 4.334276
-    scale: 0.27603
-    median: 1.105747
-    cv: 0.480332
-  source_targets:
-  - cd137_division_dose_response
 - name: N_div_base
   marginal:
     distribution: gamma
-    shape: 8.181485
+    shape: 8.18148
     scale: 0.22401
-    median: 1.758631
+    median: 1.75863
     cv: 0.34961
   source_targets:
   - division_destiny_summation
 - name: N_div_costim
   marginal:
     distribution: lognormal
-    mu: 1.025968
+    mu: 1.02597
     sigma: 0.432576
-    median: 2.789796
+    median: 2.7898
     cv: 0.453623
   source_targets:
   - division_destiny_summation
 - name: PD1_50
   marginal:
     distribution: lognormal
-    mu: 2.893944
+    mu: 2.89394
     sigma: 0.84683
-    median: 18.064412
-    cv: 1.023977
+    median: 18.0644
+    cv: 1.02398
   source_targets:
   - PD1_50_takehara2021
 - name: TGFb_50_APC
   marginal:
     distribution: lognormal
-    mu: -3.699253
+    mu: -3.69925
     sigma: 0.767078
     median: 0.024742
     cv: 0.895053
@@ -1612,9 +1655,9 @@ parameters:
 - name: TGFb_50_CAF_act
   marginal:
     distribution: lognormal
-    mu: -4.019334
+    mu: -4.01933
     sigma: 0.81023
-    median: 0.017965
+    median: 0.0179649
     cv: 0.963317
   source_targets:
   - TGFb_50_CAF_act_bachem1992
@@ -1624,37 +1667,37 @@ parameters:
 - name: TGFb_50_IL1R1
   marginal:
     distribution: lognormal
-    mu: -2.787089
+    mu: -2.78709
     sigma: 0.784494
-    median: 0.0616
+    median: 0.0616003
     cv: 0.9222
   source_targets:
   - caf_interconversion_biffi2019
 - name: TGFb_50_M2pol
   marginal:
     distribution: lognormal
-    mu: -2.590524
+    mu: -2.59052
     sigma: 0.673079
-    median: 0.074981
+    median: 0.0749808
     cv: 0.75702
   source_targets:
   - TGFb_50_M2pol_Cheng2020_CD163_dose_response
 - name: TGFb_50_NK
   marginal:
     distribution: lognormal
-    mu: -1.745328
-    sigma: 1.156344
+    mu: -1.74533
+    sigma: 1.15634
     median: 0.174588
-    cv: 1.675739
+    cv: 1.67574
   source_targets:
   - TGFb_50_NK
   - TGFb_50_NK_lee2014
 - name: TGFb_50_Teff
   marginal:
     distribution: lognormal
-    mu: -2.728734
+    mu: -2.72873
     sigma: 0.693752
-    median: 0.065302
+    median: 0.0653019
     cv: 0.786234
   source_targets:
   - TGFb_50_Teff
@@ -1662,7 +1705,7 @@ parameters:
 - name: TGFb_50_Th2Treg
   marginal:
     distribution: lognormal
-    mu: -2.281532
+    mu: -2.28153
     sigma: 0.78964
     median: 0.102128
     cv: 0.930325
@@ -1671,35 +1714,44 @@ parameters:
 - name: TGFb_50_Th_exh
   marginal:
     distribution: lognormal
-    mu: -1.843233
+    mu: -1.84323
     sigma: 0.965889
     median: 0.158305
-    cv: 1.241762
+    cv: 1.24176
   source_targets:
   - k_TGFb_Th_exh+TGFb_50_Th_exh
 - name: TGFb_50_col_sec
   marginal:
     distribution: lognormal
-    mu: -2.626569
+    mu: -2.62657
     sigma: 0.710914
-    median: 0.072326
+    median: 0.0723262
     cv: 0.810954
   source_targets:
   - TGFb_50_col_sec
 - name: VEGF_50
   marginal:
     distribution: gamma
-    shape: 4.157534
-    scale: 533.408682
-    median: 2042.621143
+    shape: 4.15753
+    scale: 533.409
+    median: 2042.62
     cv: 0.490436
   source_targets:
   - VEGF_50
+- name: V_niche
+  marginal:
+    distribution: lognormal
+    mu: -12.3992
+    sigma: 0.70905
+    median: 4.12169e-06
+    cv: 0.808248
+  source_targets:
+  - V_niche_oyleryaniv2017
 - name: Ve_T
   marginal:
     distribution: gamma
-    shape: 9.840198
-    scale: 0.037582
+    shape: 9.8402
+    scale: 0.0375824
     median: 0.357369
     cv: 0.318785
   source_targets:
@@ -1707,61 +1759,52 @@ parameters:
 - name: XCL1_50_cDC1
   marginal:
     distribution: lognormal
-    mu: 2.285047
+    mu: 2.28505
     sigma: 0.778541
-    median: 9.826148
+    median: 9.82615
     cv: 0.912862
   source_targets:
   - XCL1_50_cDC1_bachem2010
 - name: d_crit_APC
   marginal:
     distribution: invgamma
-    shape: 17.494673
-    scale: 39.078979
-    median: 2.276999
+    shape: 17.4947
+    scale: 39.079
+    median: 2.277
     cv: 0.254044
   source_targets:
   - d_crit_APC
 - name: d_crit_T
   marginal:
     distribution: lognormal
-    mu: 1.516492
+    mu: 1.51649
     sigma: 0.221429
-    median: 4.556212
+    median: 4.55621
     cv: 0.224171
   source_targets:
   - d_crit_T_n_pore_PDAC_deriv001
 - name: d_pore_ref
   marginal:
     distribution: lognormal
-    mu: 1.811578
+    mu: 1.81158
     sigma: 0.320566
-    median: 6.120098
+    median: 6.1201
     cv: 0.328981
   source_targets:
   - d_pore_ref_phi_col_ref_PDAC_deriv001
-- name: f_IL2_synaptic
-  marginal:
-    distribution: lognormal
-    mu: 8.049904
-    sigma: 1.020601
-    median: 3133.493205
-    cv: 1.354187
-  source_targets:
-  - f_IL2_synaptic_oyleryaniv2017
 - name: f_IL6_iCAF
   marginal:
     distribution: lognormal
     mu: 0.461847
     sigma: 0.562975
-    median: 1.587003
+    median: 1.587
     cv: 0.610673
   source_targets:
   - f_IL6_iCAF
 - name: f_col_basal
   marginal:
     distribution: lognormal
-    mu: -1.382393
+    mu: -1.38239
     sigma: 0.378844
     median: 0.250977
     cv: 0.392852
@@ -1771,7 +1814,7 @@ parameters:
 - name: f_help_indep
   marginal:
     distribution: lognormal
-    mu: -1.579471
+    mu: -1.57947
     sigma: 0.403884
     median: 0.206084
     cv: 0.420928
@@ -1789,7 +1832,7 @@ parameters:
 - name: k_APC_death
   marginal:
     distribution: lognormal
-    mu: -1.825127
+    mu: -1.82513
     sigma: 0.280408
     median: 0.161197
     cv: 0.286011
@@ -1798,7 +1841,7 @@ parameters:
 - name: k_APC_mat_cDC1
   marginal:
     distribution: lognormal
-    mu: 1.180484
+    mu: 1.18048
     sigma: 0.50777
     median: 3.25595
     cv: 0.542327
@@ -1807,9 +1850,9 @@ parameters:
 - name: k_APC_mature_ID
   marginal:
     distribution: lognormal
-    mu: 1.033606
+    mu: 1.03361
     sigma: 0.697946
-    median: 2.811184
+    median: 2.81118
     cv: 0.792234
   source_targets:
   - k_APC_mature_ID_dc_maturation_kinetics
@@ -1818,135 +1861,146 @@ parameters:
     distribution: lognormal
     mu: 0.791846
     sigma: 0.580708
-    median: 2.207467
+    median: 2.20747
     cv: 0.633285
   source_targets:
   - k_APC_mig
 - name: k_APC_mig_ID_LN
   marginal:
     distribution: invgamma
-    shape: 1.964663
-    scale: 6.216538
-    median: 3.783072
+    shape: 1.96466
+    scale: 6.21654
+    median: 3.78307
     cv: .inf
   source_targets:
   - k_APC_mig_ID_LN
 - name: k_APC_recruit0
   marginal:
     distribution: lognormal
-    mu: 4.480435
+    mu: 4.48044
     sigma: 0.600242
-    median: 88.273069
+    median: 88.2731
     cv: 0.658594
   source_targets:
   - k_APC_recruit0_Tomura2014_skin_dLN_flux_scaled
 - name: k_APC_recruit_ID
   marginal:
     distribution: lognormal
-    mu: 11.895885
-    sigma: 1.106289
-    median: 146661.802084
-    cv: 1.549303
+    mu: 11.8959
+    sigma: 1.10629
+    median: 146662.0
+    cv: 1.5493
   source_targets:
   - k_APC_recruit_ID
 - name: k_C1_death
   marginal:
     distribution: lognormal
-    mu: -5.277545
-    sigma: 0.543901
-    median: 0.005105
-    cv: 0.586719
+    mu: -5.27245
+    sigma: 0.550966
+    median: 0.00513101
+    cv: 0.595549
   source_targets:
   - k_C1_death
 - name: k_C1_growth
   marginal:
     distribution: lognormal
-    mu: -4.924791
-    sigma: 0.45297
-    median: 0.007264
-    cv: 0.47723
+    mu: -4.92325
+    sigma: 0.452465
+    median: 0.00727547
+    cv: 0.476641
   source_targets:
   - k_C1_growth_pdac_human_vdt_ahn2017
   - k_C1_growth_pdac_tumor_doubling_jang2015
 - name: k_CAF_const
   marginal:
     distribution: lognormal
-    mu: 12.521973
+    mu: 12.522
     sigma: 0.451745
-    median: 274298.760971
+    median: 274299.0
     cv: 0.475803
   source_targets:
   - k_CAF_encounter
 - name: k_CAF_encounter
   marginal:
     distribution: lognormal
-    mu: 13.825175
-    sigma: 1.000703
-    median: 1009711.005922
+    mu: 13.8252
+    sigma: 1.0007
+    median: 1009710.0
     cv: 1.31229
   source_targets:
   - k_CAF_encounter
 - name: k_CCL2_sec
   marginal:
     distribution: lognormal
-    mu: -22.781038
+    mu: -22.781
     sigma: 0.530882
-    median: 0.0
+    median: 1.27738e-10
     cv: 0.57058
   source_targets:
   - k_CCL2_sec
 - name: k_CCL5_sec_iCAF
   marginal:
     distribution: lognormal
-    mu: -21.362921
+    mu: -21.3629
     sigma: 0.270246
-    median: 0.0
+    median: 5.27474e-10
     cv: 0.275256
   source_targets:
   - k_CCL5_sec_iCAF_kawka2014
+- name: k_CD137_act
+  marginal:
+    distribution: lognormal
+    mu: -0.0338783
+    sigma: 0.495483
+    median: 0.966689
+    cv: 0.527508
+  source_targets:
+  - k_CD137_act
 - name: k_CD8_T_pro
   marginal:
     distribution: lognormal
-    mu: -2.527041
-    sigma: 0.53686
-    median: 0.079895
-    cv: 0.57797
+    mu: -2.53975
+    sigma: 0.532427
+    median: 0.078886
+    cv: 0.572486
   source_targets:
   - k_CD8_T_pro
 - name: k_CD8_basal_exh
   marginal:
     distribution: lognormal
-    mu: -3.001337
-    sigma: 1.009688
-    median: 0.049721
-    cv: 1.331061
+    mu: -2.98747
+    sigma: 1.00868
+    median: 0.0504149
+    cv: 1.32893
   source_targets:
   - k_CD8_basal_exh
 - name: k_CD8_death
   marginal:
     distribution: gamma
-    shape: 8.505164
-    scale: 0.006362
-    median: 0.052001
-    cv: 0.342893
+    shape: 8.24302
+    scale: 0.00640248
+    median: 0.0506576
+    cv: 0.348303
   source_targets:
   - k_CD8_basal_exh
   - k_CD8_death
+  - k_TLA_egress
+  - tla_seq_release_partition
 - name: k_CD8_exh_death
   marginal:
     distribution: lognormal
-    mu: -1.804292
-    sigma: 1.006874
+    mu: -1.80429
+    sigma: 1.00687
     median: 0.164591
-    cv: 1.325158
+    cv: 1.32516
   source_targets:
   - k_CD8_exh_death
 - name: k_CD8_pro
   marginal:
     distribution: invgamma
-    shape: 6.842543
-    scale: 7.192841
-    median: 1.104509
+    shape: 6.84254
+    scale: 7.19284
+    median: 1.10451
     cv: 0.454426
   source_targets:
   - k_CD8_pro_Butz1998
@@ -1955,7 +2009,7 @@ parameters:
     distribution: lognormal
     mu: 0.53077
     sigma: 0.481372
-    median: 1.700241
+    median: 1.70024
     cv: 0.510652
   source_targets:
   - k_CXCL12_sec_cancer
@@ -1964,9 +2018,9 @@ parameters:
 - name: k_CXCL12_sec_cancer
   marginal:
     distribution: lognormal
-    mu: -23.168326
+    mu: -23.1683
     sigma: 0.553642
-    median: 0.0
+    median: 8.67209e-11
     cv: 0.598905
   source_targets:
   - k_CXCL12_sec_cancer
@@ -1974,20 +2028,56 @@ parameters:
 - name: k_CXCL12_sec_iCAF
   marginal:
     distribution: lognormal
-    mu: -22.075689
+    mu: -22.0757
     sigma: 0.568699
-    median: 0.0
+    median: 2.58613e-10
     cv: 0.617935
   source_targets:
   - k_CXCL12_sec_iCAF_PDAC_deriv001
   - k_CXCL12_sec_iCAF_PDAC_deriv002
   group: CXCL12_secretion_rates
+- name: k_CXCL13_deg
+  marginal:
+    distribution: lognormal
+    mu: 2.72752
+    sigma: 0.41755
+    median: 15.295
+    cv: 0.436429
+  source_targets:
+  - k_CXCL13_deg
+- name: k_CXCL13_ff
+  marginal:
+    distribution: lognormal
+    mu: -21.8462
+    sigma: 0.637078
+    median: 3.25328e-10
+    cv: 0.707535
+  source_targets:
+  - k_CXCL13_ff
+- name: k_CXCL13_sec
+  marginal:
+    distribution: lognormal
+    mu: -19.9813
+    sigma: 0.565957
+    median: 2.09998e-09
+    cv: 0.614452
+  source_targets:
+  - k_CXCL13_sec
+- name: k_CXCL9_sec
+  marginal:
+    distribution: lognormal
+    mu: -20.3941
+    sigma: 0.621639
+    median: 1.38974e-09
+    cv: 0.686823
+  source_targets:
+  - k_CXCL9_sec
 - name: k_C_CD8_exh
   marginal:
     distribution: gamma
-    shape: 4.830159
-    scale: 0.006076
-    median: 0.027351
+    shape: 4.83016
+    scale: 0.00607632
+    median: 0.0273509
     cv: 0.455008
   source_targets:
   - k_C_CD8_exh
@@ -1996,34 +2086,34 @@ parameters:
     distribution: lognormal
     mu: 0.728755
     sigma: 0.383992
-    median: 2.072498
+    median: 2.0725
     cv: 0.398591
   source_targets:
   - k_Cy_clear
 - name: k_Cy_eff_decay
   marginal:
     distribution: gamma
-    shape: 2.900329
-    scale: 0.025284
-    median: 0.065098
+    shape: 2.90033
+    scale: 0.0252842
+    median: 0.0650984
     cv: 0.587187
   source_targets:
   - cy_treg_recovery
 - name: k_GMCSF_deg
   marginal:
     distribution: lognormal
-    mu: 1.677306
+    mu: 1.67731
     sigma: 0.377534
-    median: 5.351121
+    median: 5.35112
     cv: 0.391395
   source_targets:
   - k_GMCSF_deg
 - name: k_GMCSF_prod
   marginal:
     distribution: lognormal
-    mu: -18.390459
+    mu: -18.3905
     sigma: 0.604969
-    median: 0.0
+    median: 1.03068e-08
     cv: 0.664784
   source_targets:
   - k_GMCSF_prod
@@ -2031,7 +2121,7 @@ parameters:
   marginal:
     distribution: normal
     mu: 0.349366
-    sigma: 0.045379
+    sigma: 0.0453786
     median: 0.349366
     cv: 0.129889
   source_targets:
@@ -2039,27 +2129,45 @@ parameters:
 - name: k_GVAX_present
   marginal:
     distribution: lognormal
-    mu: 2.053949
+    mu: 2.05395
     sigma: 0.904727
     median: 7.79864
-    cv: 1.125686
+    cv: 1.12569
   source_targets:
   - k_GVAX_present_ma2018_ova_mp_pmhc
 - name: k_IFNg_Tsec
   marginal:
     distribution: lognormal
-    mu: -27.213935
+    mu: -27.2139
     sigma: 0.415671
-    median: 0.0
+    median: 1.51753e-12
     cv: 0.43429
   source_targets:
   - k_ifng_tsec_biller2001
+- name: k_IL10_deg
+  marginal:
+    distribution: lognormal
+    mu: 0.95599
+    sigma: 0.719758
+    median: 2.60125
+    cv: 0.823865
+  source_targets:
+  - k_IL10_deg_evlp_tissue_yeung2025
+- name: k_IL10_sec
+  marginal:
+    distribution: lognormal
+    mu: -25.5763
+    sigma: 0.819279
+    median: 7.80497e-12
+    cv: 0.978068
+  source_targets:
+  - k_IL10_sec_m2_secretion_oishi2016
 - name: k_IL12_sec
   marginal:
     distribution: lognormal
-    mu: -23.330025
+    mu: -23.33
     sigma: 0.46752
-    median: 0.0
+    median: 7.37732e-11
     cv: 0.494269
   source_targets:
   - k_IL12_sec
@@ -2068,61 +2176,61 @@ parameters:
     distribution: lognormal
     mu: 0.985256
     sigma: 0.450124
-    median: 2.678497
+    median: 2.6785
     cv: 0.473916
   source_targets:
   - k_IL1_sec_PDAC_deriv001
 - name: k_IL1_sec
   marginal:
     distribution: lognormal
-    mu: -23.861425
+    mu: -23.8614
     sigma: 0.550277
-    median: 0.0
+    median: 4.33625e-11
     cv: 0.594685
   source_targets:
   - k_IL1_sec_PDAC_deriv001
 - name: k_IL2_cons
   marginal:
-    distribution: lognormal
-    mu: -26.99576
-    sigma: 0.649666
-    median: 0.0
-    cv: 0.724644
+    distribution: gamma
+    shape: 2.25735
+    scale: 1.47442e-11
+    median: 2.85181e-11
+    cv: 0.66558
   source_targets:
   - k_IL2_cons
 - name: k_IL2_deg
   marginal:
     distribution: lognormal
-    mu: -2.389894
+    mu: -2.38989
     sigma: 0.605855
-    median: 0.091639
+    median: 0.0916394
     cv: 0.665946
   source_targets:
   - k_IL2_deg_human_pk_lotze1985
 - name: k_IL2_sec
   marginal:
     distribution: lognormal
-    mu: -24.522878
+    mu: -24.5229
     sigma: 0.674885
-    median: 0.0
+    median: 2.23794e-11
     cv: 0.759549
   source_targets:
   - k_IL2_sec
 - name: k_IL6_deg
   marginal:
     distribution: lognormal
-    mu: 1.871568
+    mu: 1.87157
     sigma: 0.43747
-    median: 6.498477
+    median: 6.49848
     cv: 0.45926
   source_targets:
   - k_IL6_sec_iCAF_saga2018
 - name: k_IL6_sec_iCAF
   marginal:
     distribution: lognormal
-    mu: -23.382118
+    mu: -23.3821
     sigma: 0.561333
-    median: 0.0
+    median: 7.00285e-11
     cv: 0.608596
   source_targets:
   - k_IL6_sec_iCAF_saga2018
@@ -2139,16 +2247,16 @@ parameters:
   marginal:
     distribution: lognormal
     mu: -3.08642
-    sigma: 1.001978
-    median: 0.045665
+    sigma: 1.00198
+    median: 0.0456651
     cv: 1.31494
   source_targets:
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
 - name: k_M2_pol
   marginal:
     distribution: invgamma
-    shape: 14.909544
-    scale: 7.272684
+    shape: 14.9095
+    scale: 7.27268
     median: 0.498896
     cv: 0.27832
   source_targets:
@@ -2157,36 +2265,36 @@ parameters:
 - name: k_MDSC_death
   marginal:
     distribution: lognormal
-    mu: -3.715356
+    mu: -3.71536
     sigma: 0.619789
-    median: 0.024347
+    median: 0.0243468
     cv: 0.68436
   source_targets:
   - k_MDSC_rec_Hong2015_B16_MDSC_fraction
 - name: k_MDSC_rec
   marginal:
     distribution: lognormal
-    mu: 11.498464
+    mu: 11.4985
     sigma: 0.604663
-    median: 98564.260507
+    median: 98564.3
     cv: 0.664382
   source_targets:
   - k_MDSC_rec_Hong2015_B16_MDSC_fraction
 - name: k_MMP_M2
   marginal:
     distribution: lognormal
-    mu: -18.348588
-    sigma: 1.199644
-    median: 0.0
-    cv: 1.793627
+    mu: -18.3486
+    sigma: 1.19964
+    median: 1.07476e-08
+    cv: 1.79363
   source_targets:
   - k_MMP_M2
 - name: k_Mac_death
   marginal:
     distribution: lognormal
-    mu: -2.936334
+    mu: -2.93633
     sigma: 0.334436
-    median: 0.05306
+    median: 0.0530599
     cv: 0.344009
   source_targets:
   - k_Mac_death
@@ -2194,9 +2302,9 @@ parameters:
 - name: k_Mac_rec
   marginal:
     distribution: lognormal
-    mu: 13.654662
+    mu: 13.6547
     sigma: 0.479151
-    median: 851420.864059
+    median: 851421.0
     cv: 0.508014
   source_targets:
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
@@ -2205,51 +2313,51 @@ parameters:
     distribution: lognormal
     mu: 0.417953
     sigma: 0.780061
-    median: 1.518849
+    median: 1.51885
     cv: 0.91524
   source_targets:
   - k_NK_kill_serial_killing_bhat2007
 - name: k_P1_deg
   marginal:
     distribution: lognormal
-    mu: 2.842678
+    mu: 2.84268
     sigma: 0.503114
-    median: 17.161658
+    median: 17.1617
     cv: 0.536696
   source_targets:
   - k_GVAX_present_ma2018_ova_mp_pmhc
 - name: k_P1_deg_ID
   marginal:
     distribution: lognormal
-    mu: 2.400597
+    mu: 2.4006
     sigma: 0.661503
-    median: 11.029765
+    median: 11.0298
     cv: 0.740921
   source_targets:
   - k_P1_deg_ID
 - name: k_PSC_to_apCAF
   marginal:
     distribution: normal
-    mu: 0.048813
-    sigma: 0.000744
-    median: 0.048813
-    cv: 0.015249
+    mu: 0.0488129
+    sigma: 0.000744371
+    median: 0.0488129
+    cv: 0.0152495
   source_targets:
   - k_PSC_to_apCAF
 - name: k_PSC_to_iCAF
   marginal:
     distribution: lognormal
-    mu: -8.755863
-    sigma: 2.109752
-    median: 0.000158
-    cv: 9.204187
+    mu: -8.75586
+    sigma: 2.10975
+    median: 0.000157535
+    cv: 9.20419
   source_targets:
   - k_PSC_to_apCAF
 - name: k_PSC_to_myCAF
   marginal:
     distribution: invgamma
-    shape: 23.912356
-    scale: 4.440991
+    shape: 23.9124
+    scale: 4.44099
     median: 0.188338
     cv: 0.213627
   source_targets:
@@ -2260,7 +2368,7 @@ parameters:
 - name: k_TGFb_Th_exh
   marginal:
     distribution: lognormal
-    mu: -1.957056
+    mu: -1.95706
     sigma: 0.785705
     median: 0.141274
     cv: 0.924108
@@ -2269,43 +2377,89 @@ parameters:
 - name: k_TGFb_Tsec
   marginal:
     distribution: lognormal
-    mu: -25.195089
+    mu: -25.1951
     sigma: 0.458506
-    median: 0.0
+    median: 1.14265e-11
     cv: 0.483694
   source_targets:
   - k_TGFb_Tsec
 - name: k_TGFb_sec_myCAF
   marginal:
     distribution: lognormal
-    mu: -19.481594
+    mu: -19.4816
     sigma: 0.727751
-    median: 0.0
+    median: 3.4614e-09
     cv: 0.835637
   source_targets:
   - k_TGFb_sec_myCAF_bachem1992
+- name: k_TLA_decay
+  marginal:
+    distribution: gamma
+    shape: 4.7996
+    scale: 0.0142896
+    median: 0.0638844
+    cv: 0.456454
+  source_targets:
+  - k_TLA_decay
+  - k_TLA_form
+- name: k_TLA_egress
+  marginal:
+    distribution: lognormal
+    mu: -2.89089
+    sigma: 0.403048
+    median: 0.0555268
+    cv: 0.419984
+  source_targets:
+  - k_TLA_egress
+- name: k_TLA_form
+  marginal:
+    distribution: lognormal
+    mu: -0.702092
+    sigma: 0.481499
+    median: 0.495547
+    cv: 0.510803
+  source_targets:
+  - k_TLA_form
+- name: k_TLA_release
+  marginal:
+    distribution: lognormal
+    mu: -1.82584
+    sigma: 0.375208
+    median: 0.161083
+    cv: 0.388809
+  source_targets:
+  - tla_seq_release_partition
+- name: k_TLA_seq
+  marginal:
+    distribution: lognormal
+    mu: -0.401749
+    sigma: 0.333627
+    median: 0.669148
+    cv: 0.343129
+  source_targets:
+  - tla_seq_release_partition
 - name: k_T_activation_per_APC
   marginal:
     distribution: lognormal
-    mu: -13.761958
-    sigma: 1.520696
-    median: 1e-06
-    cv: 3.016587
+    mu: -8.06273
+    sigma: 0.779312
+    median: 0.000315065
+    cv: 0.914068
   source_targets:
   - k_T_activation_per_APC
 - name: k_Th_basal_exh
   marginal:
     distribution: gamma
-    shape: 2.465554
-    scale: 0.007906
-    median: 0.01693
+    shape: 2.46555
+    scale: 0.00790601
+    median: 0.0169302
     cv: 0.636858
   source_targets:
   - k_Th_basal_exh
 - name: k_Th_pro_tumor
   marginal:
     distribution: lognormal
-    mu: -1.762421
+    mu: -1.76242
     sigma: 0.550762
     median: 0.171629
     cv: 0.595293
@@ -2314,27 +2468,27 @@ parameters:
 - name: k_Th_to_Treg
   marginal:
     distribution: lognormal
-    mu: -3.652336
+    mu: -3.65234
     sigma: 0.747597
-    median: 0.02593
+    median: 0.0259305
     cv: 0.865303
   source_targets:
   - k_Th_to_Treg
 - name: k_Treg_CD8_exh
   marginal:
     distribution: lognormal
-    mu: -2.379174
+    mu: -2.37917
     sigma: 0.940791
-    median: 0.092627
-    cv: 1.192979
+    median: 0.0926271
+    cv: 1.19298
   source_targets:
   - k_Treg_CD8_exh
 - name: k_Treg_death
   marginal:
     distribution: gamma
     shape: 9.76642
-    scale: 0.007855
-    median: 0.074115
+    scale: 0.00785513
+    median: 0.0741146
     cv: 0.319987
   source_targets:
   - k_Treg_death
@@ -2342,7 +2496,7 @@ parameters:
 - name: k_Treg_pro_tumor
   marginal:
     distribution: lognormal
-    mu: -2.030407
+    mu: -2.03041
     sigma: 0.517967
     median: 0.131282
     cv: 0.55473
@@ -2351,36 +2505,36 @@ parameters:
 - name: k_apCAF_prolif
   marginal:
     distribution: lognormal
-    mu: -3.026771
-    sigma: 1.206485
-    median: 0.048472
+    mu: -3.02677
+    sigma: 1.20648
+    median: 0.0484719
     cv: 1.81303
   source_targets:
   - k_apCAF_prolif
 - name: k_cDC1_Ag_transfer
   marginal:
     distribution: lognormal
-    mu: -14.569326
+    mu: -14.5693
     sigma: 0.858466
-    median: 0.0
+    median: 4.70568e-07
     cv: 1.04383
   source_targets:
   - k_cDC1_Ag_transfer
 - name: k_cell_clear
   marginal:
     distribution: lognormal
-    mu: -2.280068
-    sigma: 1.042822
+    mu: -2.28007
+    sigma: 1.04282
     median: 0.102277
-    cv: 1.402421
+    cv: 1.40242
   source_targets:
   - k_cell_clear
 - name: k_col_deg
   marginal:
     distribution: lognormal
-    mu: -5.494775
+    mu: -5.49478
     sigma: 0.494817
-    median: 0.004108
+    median: 0.00410818
     cv: 0.526708
   source_targets:
   - k_MMP_M2
@@ -2388,9 +2542,9 @@ parameters:
 - name: k_col_myCAF_sec
   marginal:
     distribution: lognormal
-    mu: -17.029465
+    mu: -17.0295
     sigma: 0.610537
-    median: 0.0
+    median: 4.01973e-08
     cv: 0.672108
   source_targets:
   - k_col_myCAF_sec_illsley2000
@@ -2407,10 +2561,10 @@ parameters:
 - name: k_iCAF_to_myCAF
   marginal:
     distribution: lognormal
-    mu: -2.299946
-    sigma: 1.000226
+    mu: -2.29995
+    sigma: 1.00023
     median: 0.100264
-    cv: 1.311301
+    cv: 1.3113
   source_targets:
   - caf_interconversion_biffi2019
   - k_myCAF_to_iCAF
@@ -2428,9 +2582,9 @@ parameters:
 - name: k_myCAF_death
   marginal:
     distribution: lognormal
-    mu: -3.625507
+    mu: -3.62551
     sigma: 0.813565
-    median: 0.026636
+    median: 0.0266356
     cv: 0.968736
   source_targets:
   - k_myCAF_death_kisseleva2012
@@ -2438,8 +2592,8 @@ parameters:
 - name: k_myCAF_prolif
   marginal:
     distribution: invgamma
-    shape: 23.674827
-    scale: 17.871596
+    shape: 23.6748
+    scale: 17.8716
     median: 0.76563
     cv: 0.214794
   source_targets:
@@ -2451,9 +2605,9 @@ parameters:
 - name: k_myCAF_to_iCAF
   marginal:
     distribution: lognormal
-    mu: -3.008218
+    mu: -3.00822
     sigma: 0.65163
-    median: 0.04938
+    median: 0.0493796
     cv: 0.727332
   source_targets:
   - caf_interconversion_biffi2019
@@ -2461,9 +2615,9 @@ parameters:
 - name: k_nCD8_death
   marginal:
     distribution: lognormal
-    mu: -6.860229
+    mu: -6.86023
     sigma: 0.6784
-    median: 0.001049
+    median: 0.00104867
     cv: 0.764482
   source_targets:
   - k_nCD8_death
@@ -2471,9 +2625,9 @@ parameters:
 - name: k_nTreg_death
   marginal:
     distribution: lognormal
-    mu: -6.762133
+    mu: -6.76213
     sigma: 0.686839
-    median: 0.001157
+    median: 0.00115676
     cv: 0.776397
   source_targets:
   - k_nTreg_death
@@ -2481,27 +2635,27 @@ parameters:
 - name: k_reinvig
   marginal:
     distribution: lognormal
-    mu: -2.743733
+    mu: -2.74373
     sigma: 0.544222
-    median: 0.06433
+    median: 0.0643297
     cv: 0.587119
   source_targets:
   - k_reinvig
 - name: k_stiff_CD8_exh
   marginal:
     distribution: lognormal
-    mu: -2.937152
-    sigma: 0.451667
-    median: 0.053016
-    cv: 0.475712
+    mu: -2.92554
+    sigma: 0.45301
+    median: 0.0536358
+    cv: 0.477276
   source_targets:
   - k_stiff_CD8_exh
 - name: k_stroma_support
   marginal:
     distribution: lognormal
-    mu: 0.029632
+    mu: 0.0296325
     sigma: 0.706346
-    median: 1.030076
+    median: 1.03008
     cv: 0.804332
   source_targets:
   - k_stroma_support
@@ -2509,26 +2663,26 @@ parameters:
 - name: k_vas_Csec
   marginal:
     distribution: lognormal
-    mu: -5.649997
+    mu: -5.65
     sigma: 0.27499
-    median: 0.003518
+    median: 0.00351753
     cv: 0.280271
   source_targets:
   - k_vas_Csec
 - name: k_vas_decay
   marginal:
     distribution: lognormal
-    mu: -5.566469
-    sigma: 0.946188
-    median: 0.003824
-    cv: 1.20333
+    mu: -9.30645
+    sigma: 0.946453
+    median: 9.08366e-05
+    cv: 1.20384
   source_targets:
   - k_vas_decay
 - name: k_vas_growth
   marginal:
     distribution: gamma
-    shape: 1.723988
-    scale: 0.096376
+    shape: 1.72399
+    scale: 0.0963761
     median: 0.135362
     cv: 0.76161
   source_targets:
@@ -2536,27 +2690,27 @@ parameters:
 - name: k_vas_myCAF_sec
   marginal:
     distribution: lognormal
-    mu: -5.273536
+    mu: -5.27354
     sigma: 0.496913
-    median: 0.005125
+    median: 0.00512546
     cv: 0.529226
   source_targets:
   - k_vas_myCAF_sec_erkan2009
 - name: n_CD4_clones
   marginal:
     distribution: lognormal
-    mu: 3.569328
-    sigma: 1.080395
-    median: 35.492717
-    cv: 1.487668
+    mu: 3.56933
+    sigma: 1.0804
+    median: 35.4927
+    cv: 1.48767
   source_targets:
   - n_CD4_clones
 - name: n_CD8_clones
   marginal:
     distribution: lognormal
-    mu: 2.399104
+    mu: 2.3991
     sigma: 0.263872
-    median: 11.013299
+    median: 11.0133
     cv: 0.268532
   source_targets:
   - n_CD8_clones_Meng2023_PDAC
@@ -2564,9 +2718,9 @@ parameters:
   marginal:
     distribution: invgamma
     shape: 2.86749
-    scale: 1.439285
+    scale: 1.43929
     median: 0.566217
-    cv: 1.073663
+    cv: 1.07366
   source_targets:
   - IL1_50_CXCL8_ciminieri2023
   - IL1_50_IL6_ciminieri2023
@@ -2575,20 +2729,21 @@ parameters:
     distribution: lognormal
     mu: 0.325116
     sigma: 0.583297
-    median: 1.384192
+    median: 1.38419
     cv: 0.636615
   source_targets:
   - PD1_50_takehara2021
 - name: n_Texh
   marginal:
     distribution: lognormal
-    mu: -0.363497
-    sigma: 0.503687
-    median: 0.695241
-    cv: 0.537389
+    mu: -0.319644
+    sigma: 0.49142
+    median: 0.726408
+    cv: 0.522636
   source_targets:
   - E_50_Texh_IFNg_saitakis2017
   - E_50_Texh_TNFa_saitakis2017
+  - k_stiff_CD8_exh
 - name: n_fib
   marginal:
     distribution: lognormal
@@ -2601,9 +2756,9 @@ parameters:
 - name: n_pore
   marginal:
     distribution: lognormal
-    mu: 1.275111
+    mu: 1.27511
     sigma: 0.20295
-    median: 3.579097
+    median: 3.5791
     cv: 0.205058
   source_targets:
   - d_crit_APC
@@ -2611,8 +2766,8 @@ parameters:
 - name: n_stiff
   marginal:
     distribution: gamma
-    shape: 9.632582
-    scale: 0.065884
+    shape: 9.63258
+    scale: 0.0658842
     median: 0.612814
     cv: 0.322202
   source_targets:
@@ -2622,7 +2777,7 @@ parameters:
     distribution: gamma
     shape: 5.61325
     scale: 0.2925
-    median: 1.545474
+    median: 1.54547
     cv: 0.422078
   source_targets:
   - phi_col_50_Kmax
@@ -2640,26 +2795,44 @@ parameters:
     distribution: lognormal
     mu: -3.35013
     sigma: 0.21901
-    median: 0.03508
+    median: 0.0350798
     cv: 0.221662
   source_targets:
   - d_pore_ref_phi_col_ref_PDAC_deriv001
   - phi_col_ref_grizzi2019_PDAC_deriv001
   - rho_collagen_valderrama1991_PDAC_deriv001
   - stiffness_collagen_power_law_rubiano2018
+- name: q_CD8_P_in
+  marginal:
+    distribution: lognormal
+    mu: -1.28196
+    sigma: 0.400503
+    median: 0.277494
+    cv: 0.417113
+  source_targets:
+  - q_CD8_P_in
+- name: q_Treg_P_in
+  marginal:
+    distribution: lognormal
+    mu: -1.28655
+    sigma: 0.413657
+    median: 0.276222
+    cv: 0.432
+  source_targets:
+  - q_Treg_P_in
 - name: q_Treg_T_in
   marginal:
     distribution: lognormal
-    mu: -9.363624
+    mu: -9.36362
     sigma: 0.548792
-    median: 8.6e-05
+    median: 8.57886e-05
     cv: 0.592826
   source_targets:
   - q_Treg_T_in
 - name: q_nCD8_LN_in
   marginal:
     distribution: lognormal
-    mu: -2.617036
+    mu: -2.61704
     sigma: 0.472666
     median: 0.073019
     cv: 0.500336
@@ -2668,43 +2841,34 @@ parameters:
 - name: q_nCD8_P_out
   marginal:
     distribution: invgamma
-    shape: 9.236918
-    scale: 65.655488
-    median: 7.372209
+    shape: 9.23692
+    scale: 65.6555
+    median: 7.37221
     cv: 0.371726
   source_targets:
   - q_nCD8_P_out
 - name: rho_CD8_max
   marginal:
     distribution: lognormal
-    mu: 17.288587
-    sigma: 0.468957
-    median: 32235763.399437
-    cv: 0.495961
+    mu: 16.491
+    sigma: 0.50275
+    median: 14519500.0
+    cv: 0.536257
   source_targets:
   - rho_CD8_max
 - name: rho_Th_max
   marginal:
     distribution: gamma
-    shape: 2.180824
-    scale: 4705717.724403
-    median: 8743552.360725
+    shape: 2.18082
+    scale: 4705720.0
+    median: 8743550.0
     cv: 0.677158
   source_targets:
   - rho_Th_max_ihc_karakhanova2015
-- name: rho_Treg_max
-  marginal:
-    distribution: lognormal
-    mu: 17.062989
-    sigma: 0.600946
-    median: 25725399.242843
-    cv: 0.659515
-  source_targets:
-  - rho_Treg_max
 - name: rho_collagen
   marginal:
     distribution: lognormal
-    mu: -1.544606
+    mu: -1.54461
     sigma: 0.455793
     median: 0.213396
     cv: 0.480522
@@ -2713,26 +2877,25 @@ parameters:
 - name: y_Ag_per_cell
   marginal:
     distribution: lognormal
-    mu: -21.412945
+    mu: -21.4129
     sigma: 0.419304
-    median: 0.0
+    median: 5.01737e-10
     cv: 0.438427
   source_targets:
   - y_Ag_per_cell
 copula:
   type: gaussian
   parameters:
-  - CD137_50
+  - E_50_Texh
   - E_50_fib
   - E_ref
   - Emax_Cy_Treg
   - IL1_50
-  - IL2_50_Treg
+  - IL2_50
   - IL6_50_M2
   - IL6_50_MDSC
   - K_APC_mig
   - K_M1_phago
-  - N_div_CD137
   - N_div_base
   - N_div_costim
   - PD1_50
@@ -2745,6 +2908,7 @@ copula:
   - d_pore_ref
   - f_col_basal
   - k_APC_mig_ID_LN
+  - k_CD8_death
   - k_CXCL12_deg
   - k_CXCL12_sec_cancer
   - k_CXCL12_sec_iCAF
@@ -2763,10 +2927,14 @@ copula:
   - k_PSC_to_iCAF
   - k_PSC_to_myCAF
   - k_TGFb_Th_exh
+  - k_TLA_release
+  - k_TLA_seq
   - k_col_myCAF_sec
   - k_nCD8_death
   - k_nTreg_death
+  - k_stiff_CD8_exh
   - n_PD1
+  - n_Texh
   - n_fib
   - n_pore
   - n_stiff
@@ -2783,7 +2951,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0534
     - 0.0
     - 0.0
     - 0.0
@@ -2816,6 +2983,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.2068
     - 0.0
     - 0.0
     - 0.0
@@ -2825,6 +2997,10 @@ copula:
     - 0.0
   - - 0.0
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2876,6 +3052,10 @@ copula:
   - - 0.0
     - 0.0
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -2973,12 +3153,15 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
     - 0.0
     - 1.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3023,6 +3206,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -3052,7 +3240,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.6686
+    - 0.3457
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3123,6 +3315,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -3173,6 +3369,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -3182,7 +3382,6 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3196,6 +3395,11 @@ copula:
     - 0.0
     - 0.0
     - -0.9762
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3273,58 +3477,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-  - - 0.0534
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 1.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
     - 0.0
   - - 0.0
-    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3373,8 +3530,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-  - - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3423,6 +3584,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -3435,8 +3601,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3473,8 +3642,8 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-  - - 0.0
     - 0.0
+  - - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3490,6 +3659,11 @@ copula:
     - 1.0
     - 0.0
     - 0.5397
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3537,7 +3711,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -3573,8 +3746,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-  - - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3623,6 +3800,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -3639,8 +3821,8 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3673,8 +3855,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-  - - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3693,6 +3878,11 @@ copula:
     - 0.0
     - 1.0
     - 0.2236
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3740,9 +3930,13 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 0.2236
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3792,8 +3986,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3843,7 +4041,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -3864,7 +4061,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - -0.427
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3894,8 +4096,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -3945,10 +4151,68 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.183
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 1.0
     - 0.7481
     - 0.704
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4023,6 +4287,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -4049,6 +4317,10 @@ copula:
     - 0.704
     - 0.6807
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4123,6 +4395,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -4173,6 +4449,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -4223,12 +4503,16 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
     - 0.0
     - 0.0
-    - 0.6686
+    - 0.3457
     - 0.0
     - 0.0
     - 0.0
@@ -4253,6 +4537,10 @@ copula:
     - 0.0
     - 0.0
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4323,6 +4611,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -4355,6 +4647,10 @@ copula:
     - 0.0
     - 0.3043
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4423,6 +4719,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -4473,6 +4773,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -4508,6 +4812,10 @@ copula:
     - 0.0
     - 0.2785
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4573,6 +4881,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -4623,6 +4935,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -4663,6 +4979,10 @@ copula:
     - 1.0
     - -0.8594
     - 0.8573
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4723,6 +5043,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
     - 0.0
     - 0.0
@@ -4773,8 +5097,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-  - - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4813,7 +5140,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
     - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4825,6 +5157,113 @@ copula:
     - 0.0
   - - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.6067
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.183
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.6067
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4864,6 +5303,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -4873,7 +5315,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4923,7 +5369,11 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
   - - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -4973,8 +5423,63 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-  - - 0.0
     - 0.0
+    - 0.0
+  - - 0.2068
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.0
+    - -0.0986
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -5016,6 +5521,65 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 1.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+  - - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - -0.0986
     - 0.0
     - 1.0
     - 0.0
@@ -5068,6 +5632,10 @@ copula:
     - 0.0
     - 0.0
     - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 1.0
     - 0.0
     - 0.0
@@ -5090,9 +5658,13 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - -0.3877
     - -0.6398
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -5142,8 +5714,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - -0.0812
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -5192,8 +5768,12 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
     - -0.2174
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0
@@ -5224,6 +5804,10 @@ copula:
     - 1.0
     - -0.2925
   - - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
     - 0.0
     - 0.0
     - 0.0

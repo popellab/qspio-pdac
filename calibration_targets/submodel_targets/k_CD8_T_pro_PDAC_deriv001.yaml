@@ -113,25 +113,41 @@ calibration:
       G1, S, G2, and M phases, so the Ki67 labeling index directly reflects the fraction
       of CD8+ T cells in cycling phases at a given time.
     submodel_rationale: "In the full QSPIO-PDAC model, k_CD8_T_pro is the tumor-local
-      CD8 proliferation rate. The Ki67 labelling index from a single cross-sectional
-      snapshot of resected tumour cannot separately identify proliferation from death
-      hazards (one observable, two rates), so this target follows the derivation-review
-      Option-1 recommendation: interpret k_CD8_T_pro as the effective per-cell division
-      rate in tumour and use the dimensionally-consistent steady-state mapping f_Ki67
-      = 1 - exp(-k_CD8_T_pro * tau_Ki67_CD8). This is the small-tau approximation of
-      a renewal process in which division events occur at hazard k_CD8_T_pro and
-      Ki67 remains detectable for a mean duration tau_Ki67_CD8: for tau short on the
-      timescale of pool turnover, the probability a randomly sampled cell is currently
-      in the Ki67+ window equals 1-exp(-k_CD8_T_pro*tau_Ki67_CD8). For small k*tau,
-      this reduces to f_Ki67 ≈ k_CD8_T_pro * tau_Ki67_CD8, matching the
-      simpler index approximation. k_CD8_death is intentionally NOT a parameter of
-      this target — it is constrained independently by k_CD8_death_PDAC_deriv001."
+      CD8 proliferation rate, entering production through a logistic term
+      k_CD8_T_pro * V_T.CD8 * (1 - V_T.CD8/(rho_CD8_max*V_T)) (Teff_module.m). The Ki67
+      labelling index identifies the REALIZED per-cell proliferation rate via the
+      renewal-process mapping f_Ki67 = 1 - exp(-k_CD8_T_pro * tau_Ki67_CD8): the fraction
+      of CD8 cells caught in the Ki67-visible window of mean duration tau. A previous
+      revision multiplied the rate by a throttle (1 - occupancy), occupancy =
+      CD8_density/rho_CD8_max, on the premise that resected PDAC sits near its CD8
+      carrying capacity so the measured rate is throttled below the intrinsic one. That
+      throttle has been REMOVED, for three reasons. (1) The premise is wrong for PDAC:
+      it is an immune-COLD tumour whose CD8 are limited by exclusion and exhaustion, not
+      by their own density ceiling — 288 cell/mm^2 is ~0.7% of lymphocyte packing
+      density, so occupancy ~ 0 and (1 - occupancy) ~ 1 (nothing to un-throttle). (2)
+      Ki67 cleanly identifies the realized rate (the product k_CD8_T_pro*(1-occupancy));
+      factoring that product into an intrinsic rate and an unknown occupancy is an
+      ill-posed deconvolution that converted a finite-variance measurement into an
+      infinite-variance (cv=inf) posterior, dividing by (1-occupancy) right at the
+      occupancy~0.8-1.0 cliff. (3) It required rho_CD8_max as a nuisance drawn at a value
+      (median 3.22e7 cell/mL) inconsistent with the live-model rho_CD8_max prior
+      (median 5e6), making the calibration self-inconsistent. The model applies its own
+      logistic throttle at runtime, and because live PDAC CD8 sits far below capacity the
+      realized rate ~ the intrinsic rate, so calibrating the realized rate here is the
+      self-consistent choice. k_CD8_death is intentionally NOT a parameter of this target
+      — it is constrained independently by k_CD8_death_PDAC_deriv001."
     type: algebraic
     formula: f_Ki67 = 1 - exp(-k_CD8_T_pro * tau_Ki67_CD8)
-    code: "def compute(params, inputs):\n    import numpy as np\n    k_pro = params['k_CD8_T_pro']\n\
-      \    tau = params['tau_Ki67_CD8']\n    # Predicted Ki67+ fraction at steady state under a renewal-process\n\
-      \    # approximation; dimensionally consistent (k * tau is dimensionless).\n\
-      \    return 1.0 - np.exp(-k_pro * tau)\n"
+    code: |
+      def compute(params, inputs):
+          import numpy as np
+          k_pro = params['k_CD8_T_pro']
+          tau = params['tau_Ki67_CD8']
+          # Ki67 labelling index as a renewal-process snapshot of the realized per-cell
+          # proliferation rate: the fraction of CD8 cells in the Ki67-visible window of
+          # mean duration tau. No occupancy throttle (PDAC CD8 sits far below its density
+          # carrying capacity, so the realized rate ~ the intrinsic k_CD8_T_pro).
+          return 1.0 - np.exp(-k_pro * tau)
   error_model:
   - name: cd8_ki67_fraction_pancreas
     units: dimensionless

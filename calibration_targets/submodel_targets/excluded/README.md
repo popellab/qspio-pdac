@@ -14,6 +14,56 @@ Scanned and skipped by:
 - `tests/scenarios/test_calibration_targets.py`
 - the submodel-posterior aggregator that produces `submodel_priors.yaml`
 
+Wrong-quantity source — niche threshold is phenomenological (moved 2026-06-15):
+- `CXCL13_50_TLA_PDAC_deriv001.yaml` — Cosgrove 2020 measures B-cell *chemotaxis*
+  dose-response (the CXCL13 concentration for half-maximal B-cell migration, ~0.1
+  nM on real CXCL13). The QSP `CXCL13_50_TLA` is a different quantity: the threshold
+  for tertiary-lymphoid-aggregate *niche formation* in `tla_module.m`
+  (`H_CXCL13 = CXCL13/(CXCL13 + CXCL13_50_TLA)` driving `d(TLA)/dt`). And it lives
+  on a different scale — the model's CXCL13 is an abstract organizer signal that
+  runs ~500× below real biochemical CXCL13, because the FDC-like / CXCL13⁺
+  fibroblast organizer cell that concentrates the chemokine isn't modeled. No
+  honest translation_sigma bridges 500× between a real-concentration chemotaxis
+  EC50 and a model-internal phenomenological threshold. After exclusion,
+  `CXCL13_50_TLA` falls back to a CSV-only prior recentered at the phenomenological
+  niche-formation value (~2e-4 nM, wide σ) so SBI fits it against the realized
+  within-TLA CD8 targets. Retained for provenance — if the organizer cell is added
+  to the model (so the model's CXCL13 carries real biochemical units), the Cosgrove
+  chemotaxis anchor can be re-introduced. See
+  `notes/model/tla_cxcl13_urelumab_investigation.md` §9.
+
+Wrong-scale source — chemokine EC50 vs phenomenological model chemokine (moved 2026-06-23):
+- `CXCL9_50_Trec_PDAC_deriv001.yaml` — Loetscher 1998 measures CXCR3⁺ T-cell
+  *transwell chemotaxis* dose-response on real CXCL9 (half-max ~1 nM). The QSP
+  `CXCL9_50_Trec` gates IFNγ-induced CD8/Th/NK recruitment into the tumor
+  (`H_CXCL9_Trec = CXCL9/(CXCL9 + CXCL9_50_Trec)` in `chemotaxis_module.m`), but the
+  model's `V_T.CXCL9` runs ~4000× below real biochemical CXCL9 (~3e-4 nM vs ~1 nM)
+  because the activated-endothelium / local-gradient concentrating structure that
+  produces the real chemotactic field isn't modeled — same pathology as
+  `CXCL13_50_TLA`. With the anchor at 1 nM, `H_CXCL9_Trec ≈ 0.0002` and the entire
+  CXCR3 recruitment route is dead, so the treated CD8 fold-change had no working
+  conduit (cd8_fc ~1.3x vs observed 6.6x). After exclusion, `CXCL9_50_Trec` falls
+  back to a CSV-only prior recentered at the model's CXCL9 operating scale (~3e-4 nM,
+  wide σ) so SBI fits it against the realized recruitment / fold targets. Retained for
+  provenance — if a CXCL9-concentrating compartment is added (so the model's CXCL9
+  carries real biochemical units), the Loetscher anchor can be re-introduced. See
+  `notes/model/cd8_treatment_fold_restructure_plan.md`.
+
+Removed param — CD137 mechanism refactored to TLA (moved 2026-06-15):
+- `cd137_division_dose_response_PDAC_deriv001.yaml` — `target_id:
+  cd137_division_dose_response` (Leitner/Chacon reporter expansion dose-response).
+  Its forward model is `added_divisions = N_div_CD137 * C / (CD137_50 + C)`, built
+  on `N_div_CD137`, which is **retired** from the model — the 4-1BB/urelumab effect
+  was moved out of the `N_aT` division-destiny rule (`cytokine_tcell_module.m:149`,
+  no CD137 term) into within-TLA CD8 activation in `tla_module.m`. `N_div_CD137`
+  is gone from `parameters_PDAC.m` (retirement note ~line 470) and `pdac_priors.csv`.
+  The target stayed dormant until the new standalone `CD137_50` target merged with
+  it (shared `CD137_50`) and the regen surfaced the dead `N_div_CD137` reference,
+  dropping the whole merged component. `CD137_50` is now anchored by its own
+  dedicated target (Leitner Table 1 EC50 + Chin cross-check) and `k_CD137_act`
+  covers the activation kinetics. Re-extract against the TLA params if the
+  reporter expansion data is still wanted.
+
 Current contents — module not active (moved 2026-04-21):
 - `VEGF_norm_50_PDAC_deriv001.yaml` — hypoxia/VEGF module
 

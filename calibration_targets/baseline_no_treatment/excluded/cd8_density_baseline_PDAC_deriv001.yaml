@@ -27,18 +27,16 @@ observable:
         by V_T, and scales by section thickness to project the 3D volumetric
         density into a 2D mIHC density (cells/mm^2 of section).
         """
-        cd8_eff = species_dict['V_T.CD8']
-        cd8_exh = species_dict['V_T.CD8_exh']
+        cd8_total = species_dict['CD8_total_T']
         V_T = species_dict['V_T']
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
-        density = (cd8_eff + cd8_exh) / V_T * (thickness + cell_diameter)
+        density = cd8_total / V_T * (thickness + cell_diameter)
         return (density) * 1e-06
 
   units: cell / millimeter**2
   species:
-  - V_T.CD8
-  - V_T.CD8_exh
+  - CD8_total_T
   - V_T
   constants:
   - name: section_thickness_um

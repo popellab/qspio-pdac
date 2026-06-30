@@ -40,15 +40,45 @@ Done:
   `K_APC_mig`, `k_APC_death_ID`, `k_mAPC_death_ID`, `K_APC_ID`,
   `sigma_P1_per_mAPC`.
 
-Still open (Track A, in dependency order):
+Still open — near-term (paper #1: Track A validation + Track B virtual
+populations), rough dependency order:
 
+- [ ] **Treatment-scenario PRCC** (on `gvax_nivo_neoadjuvant` and Arm C) —
+  moved to the front. Ranks the treatment-axis params worth anchoring, and
+  confirms whether the CD137 params register at all on the bulk d21
+  observables (we already see urelumab shifts them <=2.3%, so PRCC will likely
+  show CD137 is bulk-invisible — which is the motivation for the TLA
+  compartment below).
 - [ ] Internal hold-out refit + predict held-out targets.
-- [ ] Independent-cohort validation (Lutz 2014 TLA prevalence + CD8/Treg).
-- [ ] Public single-cell cross-check (Peng 2019, Steele 2020).
 - [ ] Clinical predictive uncertainty (`run_ppc_clinical` on promoted posterior).
-- [ ] Treatment-scenario PRCC (on `gvax_nivo_neoadjuvant` / Arm C) to rank the
-  remaining treatment-axis params worth anchoring.
+- [ ] Public single-cell cross-check (Peng 2019, Steele 2020) — external
+  never-fit check of the baseline immune composition against two human-PDAC
+  scRNA-seq atlases.
+- [ ] Independent-cohort validation — Lutz 2014: CD8/Treg densities
+  (compartment-free, can do now) + TLA prevalence (33/39 vaccinated vs 0/54;
+  needs the TLA compartment below).
+- [ ] **Hierarchical SBI -> virtual populations** (Track B). Infer the
+  population mean + between-patient spread (mu, omega) and sample virtual
+  patients, instead of one posterior over a single representative patient.
+  `workflows/hierarchical_sbi_workflow.py` is the starting point but the
+  parameter set / observable mapping / prior structure have all moved since it
+  was last exercised — budget real time.
 - [ ] Write-up (paper #1).
+
+Still open — Arm C / TLA (completes Track C Stage 1). These are coupled and
+gated on one structural addition:
+
+- [ ] **Simple TLA compartment** — a GVAX-primed tertiary-lymphoid-aggregate
+  niche. The linchpin: it unblocks the Arm-C primary endpoint *and* the Lutz
+  TLA-prevalence validation, and it is the prerequisite for ever identifying
+  `CD137_50` / `N_div_CD137`, since the CD137 effect is invisible on the bulk
+  d21 readouts. Lutz 2014 is both the founding TLA dataset and the validation
+  cohort for it.
+- [ ] **Arm-C calibration targets** — Heumann 2023 S3/S4/S5 bulk d21 readouts
+  + the published primary endpoint (intratumoral CD8+CD137+ density in TLAs,
+  3.72 / 0.18 / 27.9% across arms A/B/C). Turns Arm C from a forward
+  prediction into a calibrated arm. The TLA-density endpoint depends on the
+  compartment above; the bulk S3/S4/S5 readouts can be extracted independently.
 
 Parked (separate branches):
 

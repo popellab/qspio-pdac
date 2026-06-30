@@ -70,19 +70,14 @@ p = addparameter(model,'rho_Treg_max',params.rho_Treg_max.Value,...
 p.UserData.Source = params.rho_Treg_max.Notes;
     p.UserData.derivedFrom = params.rho_Treg_max.derivedFrom;
 
-% Inflammation-scaled carrying-capacity parameters.
-% CD8_50_Tcap is shared with Th_module; register here since Treg_module runs first.
 % apCAF→Treg-cap pathway retired 2026-05-01: counterfactual SBI (apCAF rate
 % pinned at ~0) showed the data prefers the apCAF-driven additional Treg
 % carrying capacity off — D²_post/D²_prior improved 0.91 → 0.85, treg_density
 % reachability rose, cd4_helper dropped out of LIKELY_MISSPECIFIED. The
 % direct Th→Treg conversion via k_apCAF_Treg (in fibroblast_module_enhanced)
 % remains and provides the small biologically-supported apCAF→Treg coupling.
-p = addparameter(model,'CD8_50_Tcap',params.CD8_50_Tcap.Value,...
-    'ValueUnits',params.CD8_50_Tcap.Units,...
-    'Notes','Half-maximal V_T.CD8 for Th-cap inflammation Hill');
-p.UserData.Source = params.CD8_50_Tcap.Notes;
-    p.UserData.derivedFrom = params.CD8_50_Tcap.derivedFrom;
+% CD8_50_Tcap (formerly registered here for the Th inflammation Hill) was
+% RETIRED 2026-06-22 with that Hill — see Th_module route-2 fix.
 p = addparameter(model,'q_Treg_P_in',params.q_CD4_P_in.Value,'ValueUnits',params.q_CD4_P_in.Units, 'Notes', 'rate of Treg transport into the peripheral compartment ');
 p.UserData.Source = params.q_CD4_P_in.Notes;
     p.UserData.derivedFrom = params.q_CD4_P_in.derivedFrom;
@@ -191,9 +186,20 @@ reaction = addreaction(model,'V_P.Treg -> null');
 reaction = addreaction(model,'V_LN.Treg -> null');
     set(reaction,'ReactionRate','k_Treg_death*V_LN.Treg');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-reaction = addreaction(model,'V_T.Treg -> null');
-    set(reaction,'ReactionRate','k_Treg_death*V_T.Treg');
-    set(reaction,'Notes','T cell death in the tumor compartment');
+% NOTE (2026-06-17, Proposal 1): the tumoral Treg death
+%   V_T.Treg -> null : k_Treg_death*V_T.Treg
+% was REMOVED to de-degenerate the in-tumor Treg level. With it, the
+% steady state was Treg* = cap*(1 - k_Treg_death/k_Treg_pro_tumor) -- a
+% near-cancellation of two comparable, separately-anchored rates
+% (k_Treg_pro_tumor=0.131+/-0.073 Ki67, k_Treg_death=0.074+/-0.024 deuterium;
+% net = 0.057+/-0.077, sign-uncertain). That made the level scale-degenerate
+% (a 2x move in k_Treg_pro_tumor swung tumoral Treg ~730x; rho_Treg_max was
+% inert) -- the same E_ss=influx/(L-P) knife-edge CD8 had pre-Tpex. Folding
+% the homeostatic tumoral death into the logistic saturation below makes the
+% niche cap rho_Treg_max bind, so the level is set by (and identifiable via)
+% the cap, not the degenerate net rate. Circulating-compartment Treg death
+% (V_C/V_P/V_LN above) is unchanged and keeps the k_Treg_death deuterium
+% anchor. See notes/calibration/cd4_treg_collapse_rediagnosis.md.
 
 % T cell clearance upon Ag clearance (only induced Tregs, not nTregs)
 reaction = addreaction(model,'V_T.Treg -> null');
@@ -211,7 +217,7 @@ reaction = addreaction(model,'V_T.Treg -> null');
 reaction = addreaction(model,'null -> V_T.Treg');
     set(reaction,'ReactionRate',...
         'k_Treg_pro_tumor*V_T.Treg*(1 - V_T.Treg/(rho_Treg_max*V_T + cell))');
-    set(reaction,'Notes','Tumor-local Treg proliferation, logistic on baseline carrying capacity rho_Treg_max*V_T. The apCAF-driven additive cap (rho_Treg_apCAF_extra*H_apCAF) was retired 2026-05-01 after a counterfactual SBI showed the data prefers it off (Treg fits improve, cd4_helper drops out of LIKELY_MISSPECIFIED, D²_post/D²_prior improves). Direct Th→Treg conversion via apCAF (k_apCAF_Treg, in fibroblast_module_enhanced) remains as the residual apCAF→Treg coupling.');
+    set(reaction,'Notes','Tumor-local Treg renewal, logistic on the niche carrying capacity rho_Treg_max*V_T. As of 2026-06-17 (Proposal 1) this is the SOLE intrinsic tumoral Treg birth/death balance: the separate linear k_Treg_death*V_T.Treg death was removed (see note above), so the homeostatic balance is now encoded in the logistic saturation and the steady-state level pins to the niche cap rho_Treg_max (which therefore binds and is identifiable via the treg_density target). k_Treg_pro_tumor is the net renewal rate (sets approach speed and a small influx-driven overshoot above cap); it retains its Ki67 submodel anchor. Mechanism-specific losses remain explicit: Cy depletion (gvax_module) and post-eradication clearance (below). The apCAF-driven additive cap (rho_Treg_apCAF_extra*H_apCAF) was retired 2026-05-01; direct Th→Treg conversion via apCAF (k_apCAF_Treg, fibroblast_module_enhanced) remains the residual apCAF→Treg coupling.');
 
 % T cell transport
 % Central & Peripheral

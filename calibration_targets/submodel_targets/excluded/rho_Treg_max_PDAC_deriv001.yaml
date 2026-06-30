@@ -95,6 +95,17 @@ inputs:
   source_location: Results 3.1 and Abstract
   value_snippet: Lymphocytic infiltration in 122 PDAC samples was assessed by multispectral
     immunofluorescence
+- name: z_q75
+  value: 0.6744897501960817
+  units: dimensionless
+  input_type: reference_value
+  rationale: Standard-normal quantile (z-score) at the 75th percentile, used to convert
+    the median->q75 spread of a lognormal into its log-scale sigma (sigma =
+    ln(q75/median) / z_q75). The q75 input is read from the upper edge of Brouwer's
+    Figure 1a box plot, so this is the matching distributional constant for that
+    quantile.
+  source_ref: Brouwer2022
+  source_location: Figure 1a (box-plot 75th-percentile upper edge)
 calibration:
   parameters:
   - name: rho_Treg_max
@@ -103,48 +114,54 @@ calibration:
   forward_model:
     data_rationale: "Brouwer2022 reports FOXP3+ Treg densities per mm^2 across 122\
       \ treatment-naive human PDAC tumors, with known section thickness (4 \xB5m).\
-      \ Converting the maximum observed Treg density from cells/mm^2 to cells/mL yields\
-      \ an empirical upper bound on tumor-local Treg density without requiring time-course\
-      \ information."
-    submodel_rationale: In the full QSP model, rho_Treg_max is the carrying capacity
-      for local logistic proliferation of tumor-resident Tregs (null -> V_T.Treg with
-      factor (1 - V_T.Treg/(rho_Treg_max*V_T + cell))). At steady state in highly
-      Treg-infiltrated tumors, the resident Treg density should approach this carrying
-      capacity. Therefore, the maximal observed volumetric Treg density across many
-      PDAC tumors provides a direct empirical estimate of rho_Treg_max.
+      \ Converting the median observed Treg density from cells/mm^2 to cells/mL yields\
+      \ an estimate of the typical tumor-local Treg niche capacity, with the\
+      \ inter-tumor spread (median->q75->max) used to set the prior width."
+    submodel_rationale: "In the full QSP model, rho_Treg_max is the carrying capacity
+      for local logistic self-renewal of tumor-resident Tregs (null -> V_T.Treg with
+      factor (1 - V_T.Treg/(rho_Treg_max*V_T + cell))). With the tumoral linear Treg
+      death removed (feature/tla-compartment), this cap BINDS: each tumor's resident
+      Treg density settles at its own niche capacity, so rho_Treg_max equals the
+      operating Treg density rather than an unreached ceiling. The niche capacity
+      varies per tumor (IL-2/antigen/stromal support); the cohort distribution of
+      capacities therefore equals the cohort distribution of densities. The MEDIAN
+      observed volumetric Treg density anchors the typical capacity, and the
+      median->q75 spread sets the prior width so the tail still reaches the densest
+      (~175 cells/mm^2) tumors. The full-model treg_density target refines the level."
     type: algebraic
     formula: Treg_max_density = rho_Treg_max
     code: "def compute(params, inputs):\n    # Carrying capacity rho_Treg_max is interpreted\
-      \ as the maximal steady-state\n    # tumor-local Treg density in the PDAC TME.\
-      \ For cross-sectional data where\n    # the highest observed Treg density reflects\
-      \ near-saturation, the predicted\n    # observable is taken directly as rho_Treg_max.\n\
+      \ as the typical (median) steady-state\n    # tumor-local Treg density in the PDAC TME.\
+      \ With the binding logistic cap,\n    # the resident Treg density settles at the per-tumor capacity, so the\n\
+      \    # predicted observable is taken directly as rho_Treg_max.\n\
       \    return params['rho_Treg_max']\n"
   error_model:
-  - name: treg_max_density_tumor
+  - name: treg_niche_density_tumor
     units: cell/milliliter
     uses_inputs:
-    - treg_density_max_mL
+    - treg_density_median_mL
     - treg_density_q75_mL
+    - z_q75
     - n_patients
     sample_size_input: n_patients
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['treg_density_max_mL']\n    # Estimate\
-      \ an effective CV for upper-tail densities from q75 vs max\n    q75 = inputs['treg_density_q75_mL']\n\
-      \    cv = 1.0 - q75 / mean\n    sigma = np.sqrt(np.log(1.0 + cv**2))\n    mu\
-      \ = np.log(mean)\n    return rng.lognormal(mu, sigma, n_bootstrap)\n"
+      \    import numpy as np\n    median = inputs['treg_density_median_mL']\n    # Per-tumor\
+      \ niche capacity varies; set lognormal width from the median->q75 spread\n    q75 = inputs['treg_density_q75_mL']\n\
+      \    sigma = np.log(q75 / median) / inputs['z_q75']\n    mu\
+      \ = np.log(median)\n    return rng.lognormal(mu, sigma, n_bootstrap)\n"
     n_bootstrap: 10000
-  identifiability_notes: This target equates the predicted maximal tumor-local Treg
-    density (rho_Treg_max) with the empirically observed upper-tail Treg density in
-    a cohort of 122 treatment-naive PDAC tumors. Because only a single scalar observable
-    (an approximate sample maximum) constrains rho_Treg_max, the posterior will primarily
-    reflect translation and measurement uncertainty rather than sharp contraction.
-    The approach assumes that at least one tumor in the cohort has Treg densities
-    close to the carrying capacity implied by the logistic proliferation term in the
-    full model; deviations from this assumption (e.g., if all tumors are well below
-    saturation due to recruitment limitations) would bias rho_Treg_max downward. No
-    additional QSP parameters enter this submodel, so identifiability issues are limited
-    to the mapping between observed maximum and true carrying capacity, which is captured
-    in the observation uncertainty.
+  identifiability_notes: This target equates the predicted per-tumor Treg niche
+    capacity (rho_Treg_max) with the empirically observed median Treg density in
+    a cohort of 122 treatment-naive PDAC tumors, with the prior width set from the
+    median->q75 inter-tumor spread. Because only a single scalar observable
+    constrains rho_Treg_max, the posterior will primarily reflect translation and
+    measurement uncertainty rather than sharp contraction; the full-model
+    treg_density target provides the sharp constraint once the cap binds. The
+    approach assumes the binding logistic cap makes each tumor's Treg density settle
+    at its own niche capacity, so the cohort distribution of capacities matches the
+    cohort distribution of densities. No additional QSP parameters enter this
+    submodel, so identifiability issues are limited to the mapping between observed
+    density and niche capacity, which is captured in the observation uncertainty.
 experimental_context:
   species: human
   system: clinical_in_vivo
@@ -154,11 +171,13 @@ study_interpretation: "Brouwer2022 quantified FOXP3+ Treg infiltration in a rela
   \ on full 4-\xB5m sections, reporting cell densities per mm^2. The digitized distribution\
   \ of Treg densities shows a median of ~36 cells/mm^2, a 75th percentile of ~55 cells/mm^2,\
   \ and a maximum of ~175 cells/mm^2. Converting these 2D densities to volumetric\
-  \ densities using the known section thickness yields an estimated maximal Treg density\
-  \ of ~4.4e7 cells/mL in the most heavily infiltrated tumors, with typical values\
-  \ around 1e7 cells/mL. Interpreting this upper-tail volumetric density as the steady-state\
-  \ limit for tumor-local Treg accumulation in PDAC provides a mechanistically consistent\
-  \ estimate for the carrying capacity parameter rho_Treg_max in the QSP model."
+  \ densities using the known section thickness yields a typical (median) volumetric\
+  \ Treg density of ~9e6 cells/mL, rising to ~4.4e7 cells/mL in the most heavily\
+  \ infiltrated tumors. Because the binding logistic cap makes each tumor settle at\
+  \ its own niche capacity, this per-tumor density distribution is read as the\
+  \ distribution of carrying capacities: the median anchors the typical rho_Treg_max\
+  \ and the inter-tumor spread sets the prior width, providing a mechanistically\
+  \ consistent estimate for rho_Treg_max in the QSP model."
 key_assumptions:
 - "FOXP3+ CD3+CD8\u2212 cells identified by multispectral immunofluorescence correspond\
   \ predominantly to bona fide regulatory T cells; contributions from other FOXP3+\
@@ -166,9 +185,10 @@ key_assumptions:
 - "The tumor microenvironment is approximately homogeneous in the axial (z) dimension\
   \ over the 4-\xB5m section thickness, so converting cells/mm^2 to cells/mm^3 by\
   \ dividing by section thickness is valid."
-- One or more tumors in the 122-patient cohort have Treg densities close to the logistic
-  carrying capacity implied by rho_Treg_max, so the observed maximum is a reasonable
-  proxy for the true maximal steady-state density.
+- The binding logistic cap makes each tumor's Treg density settle at its own niche
+  capacity, so the cohort density distribution is a proxy for the cohort distribution
+  of rho_Treg_max; the median anchors the typical capacity and the inter-tumor spread
+  sets the prior width.
 - Treg densities are interpreted as volumetric densities within the combined tumor-stromal
   compartment; no further correction is applied for predominantly stromal vs intraepithelial
   localization.
@@ -179,9 +199,9 @@ key_assumptions:
   minor impact on the area-normalized Treg density estimates and does not materially
   bias the upper-tail Treg density used for rho_Treg_max.
 key_study_limitations:
-- The use of a single cross-sectional maximum Treg density to approximate a logistic
-  carrying capacity neglects dynamic aspects of recruitment, proliferation, and death
-  that may prevent tumors from reaching saturation in vivo.
+- The use of a single cross-sectional median Treg density to anchor the per-tumor
+  niche capacity neglects dynamic aspects of recruitment, proliferation, and death
+  that may move individual tumors off their instantaneous capacity in vivo.
 - Treg densities are measured on 2D sections and converted to 3D volumetric densities
   under an assumption of axial homogeneity; local clustering or stratification in
   the z-dimension is not captured.

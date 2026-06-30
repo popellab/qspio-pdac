@@ -106,6 +106,34 @@ inputs:
   source_ref: Cao2014
   source_location: Experimental Design section
   value_snippet: a control group (n=11)
+- name: t_day3
+  value: 3.0
+  units: day
+  input_type: direct_measurement
+  source_ref: Cao2014
+  source_location: Figure 1B time axis, first post-baseline imaging point
+  value_snippet: first post-baseline time point (~2-3 days)
+- name: t_day7
+  value: 7.0
+  units: day
+  input_type: direct_measurement
+  source_ref: Cao2014
+  source_location: Figure 1B time axis, 7 days post-DC101
+  value_snippet: 7 days post-DC101
+- name: t_day14
+  value: 14.0
+  units: day
+  input_type: direct_measurement
+  source_ref: Cao2014
+  source_location: Figure 1B time axis, 14 days post-DC101
+  value_snippet: 14 days post-DC101
+- name: t_day21
+  value: 21.0
+  units: day
+  input_type: direct_measurement
+  source_ref: Cao2014
+  source_location: Figure 1B time axis, 21 days post-DC101
+  value_snippet: 21 days post-DC101
 calibration:
   parameters:
   - name: k_vas_decay
@@ -118,43 +146,44 @@ calibration:
       as a proxy for functional vascular volume/carrying capacity. The modest net
       decline in control Fp over 21 days is well approximated by a slow first-order
       decay process.
-    submodel_rationale: In the full QSP PDAC model, tumor carrying capacity K (vasculature-dependent)
-      experiences a first-order loss term proportional to k_vas_decay * K and scaled
-      by tumor size^(2/3). Here we approximate the size-dependent factor as quasi-constant
-      over the 3-week observation window and map relative Fp (Fp/Fp0) to relative
-      carrying capacity (K/K0). Under this approximation, K_rel and thus Fp_rel obey
-      first-order decay with effective rate k_vas_decay. The submodel therefore uses
-      the same mechanistic role of k_vas_decay as a first-order loss of vascular capacity,
-      but evaluated in the baseline (no anti-angiogenic therapy) control tumors.
-    independent_variable:
-      name: time
-      units: day
-      span:
-      - 0.0
-      - 21.0
-    state_variables:
-    - name: K_rel
-      units: dimensionless
-      initial_condition:
-        value: 1.0
-        rationale: Relative carrying capacity (or Fp) is normalized to 1.0 at baseline;
-          Cao2014 reports subsequent values as fractional changes relative to this
-          baseline.
-    type: first_order_decay
-    rate_constant: k_vas_decay
+    submodel_rationale: "In the full QSP PDAC model, k_vas_decay enters the vascular
+      carrying-capacity loss through the Hahnfeldt-1999 endogenous-inhibition SURFACE
+      term (cancer_module.m): V_T.K -> null at rate k_vas_decay * V_T.K *
+      (C_total/cell * vas_inhib_vol_scale)^(2/3), where (C_total/cell * vas_inhib_vol_scale)
+      is the tumour volume in mm^3. The effective per-K decay rate is therefore
+      k_vas_decay * V^(2/3), which scales with tumour size (~580x for a 3 cm tumour).
+      The prior version of this target used type: first_order_decay with rate_constant
+      = k_vas_decay directly, i.e. it set the V^(2/3) surface factor to 1 and mapped
+      the OBSERVED macroscopic decay rate in a ~9 mm xenograft (V^(2/3) ~ 52) onto
+      the intrinsic k_vas_decay. Production then re-multiplied by V^(2/3), giving an
+      effective decay of order ~2/day at diagnosis size -- physiologically implausible
+      vascular collapse, biasing k_vas_decay HIGH by ~50x. The corrected forward model
+      carries the surface factor at the experiment's own tumour size:
+      K_rel(t) = exp(-k_vas_decay * V_xeno^(2/3) * t), with V_xeno = (pi/6) *
+      xeno_diameter_mm^3. The same Fp control time-course now constrains the INTRINSIC
+      k_vas_decay (~1.5e-4/day), which production re-scales by V^(2/3) at the operating
+      tumour size -- the rate is interpreted identically in submodel and production."
+    type: algebraic
+    formula: K_rel(t) = exp(-k_vas_decay * ((pi/6) * d_xeno^3)^(2/3) * t), d_xeno = 9 mm
+    code: |
+      def compute(params, inputs):
+          # Relative vascular carrying capacity under the production Hahnfeldt
+          # surface-inhibition loss, evaluated at the xenograft's own tumour size so
+          # the inferred k_vas_decay is the intrinsic (size-independent) rate.
+          t = inputs['_x']                       # imaging time point (day)
+          d = 9.0                                # representative mid-window tumour diameter (mm);
+                                                 # BxPC-3 xenografts spanned ~7-11 mm (Cao2014)
+          V = (np.pi / 6.0) * d ** 3             # tumour volume (mm^3), sphere
+          sf = V ** (2.0 / 3.0)                  # Hahnfeldt surface factor (matches production)
+          return np.exp(-params['k_vas_decay'] * sf * t)
   error_model:
   - name: Fp_rel_control_day3
-    observable:
-      type: identity
-      state_variables:
-      - K_rel
     units: dimensionless
+    x_input: t_day3
     uses_inputs:
     - Fp_change_control_day3_mean
     - Fp_change_control_day3_sd
     - n_control_DCE
-    evaluation_points:
-    - 3.0
     sample_size_input: n_control_DCE
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    frac_mean = inputs['Fp_change_control_day3_mean']\n\
@@ -165,17 +194,12 @@ calibration:
       \ / (1.0 - frac_samples)\n    return fp_rel_samples\n"
     n_bootstrap: 10000
   - name: Fp_rel_control_day7
-    observable:
-      type: identity
-      state_variables:
-      - K_rel
     units: dimensionless
+    x_input: t_day7
     uses_inputs:
     - Fp_change_control_day7_mean
     - Fp_change_control_day7_sd
     - n_control_DCE
-    evaluation_points:
-    - 7.0
     sample_size_input: n_control_DCE
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    frac_mean = inputs['Fp_change_control_day7_mean']\n\
@@ -184,17 +208,12 @@ calibration:
       \ - frac_samples)\n    return fp_rel_samples\n"
     n_bootstrap: 10000
   - name: Fp_rel_control_day14
-    observable:
-      type: identity
-      state_variables:
-      - K_rel
     units: dimensionless
+    x_input: t_day14
     uses_inputs:
     - Fp_change_control_day14_mean
     - Fp_change_control_day14_sd
     - n_control_DCE
-    evaluation_points:
-    - 14.0
     sample_size_input: n_control_DCE
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    frac_mean = inputs['Fp_change_control_day14_mean']\n\
@@ -203,17 +222,12 @@ calibration:
       \ - frac_samples)\n    return fp_rel_samples\n"
     n_bootstrap: 10000
   - name: Fp_rel_control_day21
-    observable:
-      type: identity
-      state_variables:
-      - K_rel
     units: dimensionless
+    x_input: t_day21
     uses_inputs:
     - Fp_change_control_day21_mean
     - Fp_change_control_day21_sd
     - n_control_DCE
-    evaluation_points:
-    - 21.0
     sample_size_input: n_control_DCE
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    frac_mean = inputs['Fp_change_control_day21_mean']\n\

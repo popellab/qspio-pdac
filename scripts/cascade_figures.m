@@ -4,17 +4,25 @@
 %   1. cascade_summary_gvax_nivo.png - 6-panel summary for main presentation
 %   2. 8 detailed cascade figures for backup slides
 
+% Resolve paths from this file's location (this script lives in <repo>/scripts/)
+% so inputs and figure outputs land in the repo regardless of how the script is
+% launched (run-by-name keeps cwd; run('scripts/cascade_figures.m') cd's into
+% scripts/). Without this the PNGs would land in whatever the current folder is.
+cf_repo_root = fileparts(fileparts(mfilename('fullpath')));
+cf_fig_dir = fullfile(cf_repo_root, 'figures');
+if ~exist(cf_fig_dir, 'dir'); mkdir(cf_fig_dir); end
+
 %% Run simulations (both 90 days for full treatment effect trajectory)
 sim_time = 0:0.5:90;
 fprintf('Running simulations (0-90 days)...\n');
-[simBase, ~, ~] = run_median_simulation('scenarios/clinical_progression.yaml', 'sim_time', sim_time);
-[simTx, ~, scenario] = run_median_simulation('scenarios/gvax_nivo_neoadjuvant_zheng2022.yaml', 'sim_time', sim_time);
+[simBase, ~, ~] = run_median_simulation(fullfile(cf_repo_root, 'scenarios', 'clinical_progression.yaml'), 'sim_time', sim_time);
+[simTx, ~, scenario] = run_median_simulation(fullfile(cf_repo_root, 'scenarios', 'gvax_nivo_neoadjuvant_zheng2022.yaml'), 'sim_time', sim_time);
 
 %% Generate cascade summary (6-panel)
 fprintf('Generating cascade summary...\n');
 fig = plot_cascade_summary(simBase, simTx, scenario.scenario_id);
-saveas(fig, 'figures/cascade_summary_gvax_nivo.png');
-fprintf('  Saved: figures/cascade_summary_gvax_nivo.png\n');
+saveas(fig, fullfile(cf_fig_dir, 'cascade_summary_gvax_nivo.png'));
+fprintf('  Saved: %s\n', fullfile(cf_fig_dir, 'cascade_summary_gvax_nivo.png'));
 
 %% Generate full mechanism cascade (8 figures)
 fprintf('Generating full mechanism cascade...\n');
@@ -26,14 +34,14 @@ fig_names = {'cascade_input_apc', 'cascade_tcell_activation', ...
              'cascade_caf_subtypes', 'cascade_chemokine_trafficking'};
 
 for i = 1:length(figs)
-    filename = sprintf('figures/%s.png', fig_names{i});
+    filename = fullfile(cf_fig_dir, sprintf('%s.png', fig_names{i}));
     saveas(figs(i), filename);
     fprintf('  Saved: %s\n', filename);
 end
 
 fprintf('\nAll cascade figures generated successfully.\n');
-fprintf('Main slide: figures/cascade_summary_gvax_nivo.png\n');
-fprintf('Backup slides: figures/cascade_*.png\n');
+fprintf('Main slide: %s\n', fullfile(cf_fig_dir, 'cascade_summary_gvax_nivo.png'));
+fprintf('Backup slides: %s\n', fullfile(cf_fig_dir, 'cascade_*.png'));
 
 %% Dump time-series data at 10-day intervals for review
 fprintf('\nDumping time-series data...\n');
@@ -93,7 +101,7 @@ dump_observables = {
 };
 
 % Build JSON output
-fid = fopen('figures/cascade_timeseries.json', 'w');
+fid = fopen(fullfile(cf_fig_dir, 'cascade_timeseries.json'), 'w');
 fprintf(fid, '{\n');
 fprintf(fid, '  "times": [%s],\n', strjoin(arrayfun(@num2str, dump_times, 'UniformOutput', false), ', '));
 
@@ -145,4 +153,4 @@ end
 
 fprintf(fid, '}\n');
 fclose(fid);
-fprintf('  Saved: figures/cascade_timeseries.json\n');
+fprintf('  Saved: %s\n', fullfile(cf_fig_dir, 'cascade_timeseries.json'));

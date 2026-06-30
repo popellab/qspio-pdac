@@ -17,12 +17,13 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
-        numerator = species_dict['V_T.CD8_exh']
+        numerator = species_dict['CD8_total_T'] - species_dict['V_T.CD8']
         return numerator / species_dict['nucleated_total_T']
 
   units: dimensionless
   species:
-  - V_T.CD8_exh
+  - CD8_total_T
+  - V_T.CD8
   - nucleated_total_T
   constants: []
   support: unit_interval

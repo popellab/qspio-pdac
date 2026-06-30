@@ -159,7 +159,14 @@
       "compartment": "V_T",
       "base_name": "CD8_exh",
       "units": "cell",
-      "description": "Exhausted CD8 effector T cells"
+      "description": "Terminally exhausted CD8 effector T cells (TCF1-)"
+    },
+    {
+      "name": "V_T.CD8_pex",
+      "compartment": "V_T",
+      "base_name": "CD8_pex",
+      "units": "cell",
+      "description": "Progenitor-exhausted (Tpex, TCF1+) CD8 reservoir; self-renews against a niche cap, differentiates to CD8_exh, refluxes to CD8 under checkpoint blockade"
     },
     {
       "name": "V_T.Th_exh",
@@ -176,11 +183,11 @@
       "description": "Number of cancer cells in tumor"
     },
     {
-      "name": "V_T.K",
+      "name": "V_T.K_vasc",
       "compartment": "V_T",
-      "base_name": "K",
+      "base_name": "K_vasc",
       "units": "cell",
-      "description": "Tumor carrying capacity (vasculature-dependent)"
+      "description": "Vascular carrying capacity (Hahnfeldt angiogenesis). This is ONLY the vasculature term; the aggregate tumor carrying capacity C_max = (C_cap0 + K_vasc + CAF stromal support) * collagen barrier (see fibroblast_module_enhanced). K_vasc also gates immune access via vasc_ratio = K_vasc/V_T (H_vasc, Teff_module)."
     },
     {
       "name": "V_T.VEGF",
@@ -435,6 +442,27 @@
       "description": "Concentration of CXCL9/10 (lumped CXCR3 ligands) in the tumor compartment"
     },
     {
+      "name": "V_T.CD8_TLA",
+      "compartment": "V_T",
+      "base_name": "CD8_TLA",
+      "units": "cell",
+      "description": "Resting (CD137-) CD8 resident within the TLA"
+    },
+    {
+      "name": "V_T.CD8_TLA_act",
+      "compartment": "V_T",
+      "base_name": "CD8_TLA_act",
+      "units": "cell",
+      "description": "CD137+ activated CD8 within the TLA (Heumann within-TLA CD8+CD137+ observable)"
+    },
+    {
+      "name": "V_T.CD8_vic",
+      "compartment": "V_T",
+      "base_name": "CD8_vic",
+      "units": "cell",
+      "description": "Egressed activated effector CD8 in the neoplastic vicinity outside the TLA (Heumann Fig 5d 2-4% subset); higher per-cell killing quality (phi_vic_kill) and effector-memory-like durability (k_vic_decay) — the urelumab antitumor/survival effector pool"
+    },
+    {
       "name": "V_LN.nCD4",
       "compartment": "V_LN",
       "base_name": "nCD4",
@@ -545,13 +573,6 @@
       "base_name": "Th",
       "units": "cell",
       "description": "Number of Th cells in the lymph node compartment"
-    },
-    {
-      "name": "V_LN.IL2",
-      "compartment": "V_LN",
-      "base_name": "IL2",
-      "units": "nanomolarity",
-      "description": "Concentration of IL2 in the lymph node compartment"
     },
     {
       "name": "V_LN.IFNg",
@@ -1412,7 +1433,7 @@
       "name": "C_max",
       "value": 27000,
       "units": "cell",
-      "description": "Current tumor carrying capacity"
+      "description": "Aggregate tumor carrying capacity (Gompertzian denominator). Initialized = K_vasc here, then RE-DEFINED in fibroblast_module_enhanced to (C_cap0 + K_vasc + CAF stromal support) * collagen barrier."
     },
     {
       "name": "k_C1_therapy",
@@ -1440,7 +1461,7 @@
     },
     {
       "name": "k_vas_decay",
-      "value": 0.004,
+      "value": 0.0001,
       "units": "1/day",
       "description": "Tumor vasculature inhibition rate"
     },
@@ -1524,19 +1545,13 @@
     },
     {
       "name": "rho_Treg_max",
-      "value": 1.0E+7,
+      "value": 1.3E+6,
       "units": "cell/milliliter",
       "description": "Max Treg density in tumor (carrying capacity for local proliferation)"
     },
     {
-      "name": "CD8_50_Tcap",
-      "value": 100000,
-      "units": "cell",
-      "description": "Half-maximal V_T.CD8 for Th-cap inflammation Hill"
-    },
-    {
       "name": "q_Treg_P_in",
-      "value": 2.436,
+      "value": 0.25,
       "units": "1/minute",
       "description": "rate of Treg transport into the peripheral compartment "
     },
@@ -1679,14 +1694,20 @@
       "description": "Tumor-local CD8 proliferation rate (antigen-gated, PD-1-suppressed)"
     },
     {
+      "name": "k_CD8_seed",
+      "value": 0,
+      "units": "cell/(milliliter*day)",
+      "description": "Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated floor)"
+    },
+    {
       "name": "rho_CD8_max",
-      "value": 1.0E+7,
+      "value": 5.0E+6,
       "units": "cell/milliliter",
       "description": "Max CD8 density in tumor (carrying capacity for local proliferation)"
     },
     {
       "name": "k_T_activation_per_APC",
-      "value": 1E-6,
+      "value": 0.00032,
       "units": "1/(day*cell)",
       "description": "Rate of naive T cell activation per mature APC"
     },
@@ -1704,7 +1725,7 @@
     },
     {
       "name": "q_CD8_P_in",
-      "value": 2.436,
+      "value": 0.25,
       "units": "1/minute",
       "description": "rate of CD8+ T cell transport into the peripheral compartment "
     },
@@ -1790,7 +1811,31 @@
       "name": "k_reinvig",
       "value": 0.0375,
       "units": "1/day",
-      "description": "Max anti-PD-1 reinvigoration rate of exhausted CD8 (at full PD-1 occupancy)"
+      "description": "Max anti-PD-1 reinvigoration rate of progenitor-exhausted CD8 (at full PD-1 occupancy)"
+    },
+    {
+      "name": "rho_pex_max",
+      "value": 1.0E+7,
+      "units": "cell/milliliter",
+      "description": "Niche carrying-capacity density for the progenitor-exhausted (Tpex) reservoir"
+    },
+    {
+      "name": "k_pex_diff",
+      "value": 0.1,
+      "units": "1/day",
+      "description": "Differentiation rate of Tpex -> terminal exhausted CD8"
+    },
+    {
+      "name": "k_pex_death",
+      "value": 0.06,
+      "units": "1/day",
+      "description": "Death rate of progenitor-exhausted (Tpex) CD8 (~0.4x k_CD8_exh_death, Miller 2019)"
+    },
+    {
+      "name": "k_pex_reflux",
+      "value": 0.005,
+      "units": "1/day",
+      "description": "Constitutive Tpex -> effector reflux rate (homeostatic stem-like replenishment)"
     },
     {
       "name": "H_CXCL12_Texcl",
@@ -1802,7 +1847,7 @@
       "name": "K50_vasc",
       "value": 1.0E+7,
       "units": "cell/milliliter",
-      "description": "EC50 for vascular-access gating of extravasation (V_T.K/V_T)"
+      "description": "EC50 for vascular-access gating of extravasation (V_T.K_vasc/V_T)"
     },
     {
       "name": "n_vasc",
@@ -1814,7 +1859,7 @@
       "name": "vasc_ratio",
       "value": 0,
       "units": "dimensionless",
-      "description": "Vascular density (V_T.K/V_T) normalized by K50_vasc (dimensionless intermediate)"
+      "description": "Vascular density (V_T.K_vasc/V_T) normalized by K50_vasc (dimensionless intermediate)"
     },
     {
       "name": "H_vasc",
@@ -1896,7 +1941,7 @@
     },
     {
       "name": "cDC1_recruit_target_T",
-      "value": 50000,
+      "value": 540000,
       "units": "cell/milliliter",
       "description": "cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death)"
     },
@@ -2741,8 +2786,20 @@
       "description": "Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1"
     },
     {
+      "name": "Th_50_div",
+      "value": 1.0E+6,
+      "units": "cell",
+      "description": "Half-max V_LN.Th for the division-destiny help-licensing Hill H_div_help (N_aT costim only)"
+    },
+    {
+      "name": "H_div_help",
+      "value": 1,
+      "units": "dimensionless",
+      "description": "Division-destiny help-licensing multiplier (N_aT costim only; decoupled from priming-throughput H_CD4_help)"
+    },
+    {
       "name": "p1_II_50",
-      "value": 1E-9,
+      "value": 1E-11,
       "units": "molarity",
       "description": "Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating Th priming"
     },
@@ -2757,6 +2814,18 @@
       "value": 0.05,
       "units": "1/day",
       "description": "Baseline Th exhaustion rate from chronic TCR stimulation (mirrors k_CD8_basal_exh)"
+    },
+    {
+      "name": "rho_Thexh_max",
+      "value": 5.0E+6,
+      "units": "cell/milliliter",
+      "description": "Niche carrying-capacity density for the exhausted-Th reservoir (caps Th->Th_exh inflow; mirrors CD8 rho_pex_max)"
+    },
+    {
+      "name": "k_Th_reflux",
+      "value": 0.01,
+      "units": "1/day",
+      "description": "Constitutive exhausted-Th -> functional-Th reflux rate (CD4 analog of k_pex_reflux)"
     },
     {
       "name": "k_TGFb_Th_exh",
@@ -2777,10 +2846,10 @@
       "description": "Max Th density in tumor (carrying capacity for local proliferation)"
     },
     {
-      "name": "alpha_Th_cap",
-      "value": 5,
-      "units": "dimensionless",
-      "description": "Max fold-increase of Th cap under CD8 inflammation"
+      "name": "k_Th_seed",
+      "value": 100000,
+      "units": "cell/(milliliter*day)",
+      "description": "Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated floor)"
     },
     {
       "name": "k_IL2_deg",
@@ -2807,24 +2876,6 @@
       "description": "T cell activation half-maximal IL2 concentration "
     },
     {
-      "name": "IL2_50_Treg",
-      "value": 0.01,
-      "units": "nanomolarity",
-      "description": "Treg activation half-maximal IL2 concentration "
-    },
-    {
-      "name": "w_IL2_CD8",
-      "value": 1,
-      "units": "dimensionless",
-      "description": "IL-2 consumption weight for CD8 cells "
-    },
-    {
-      "name": "w_IL2_Treg",
-      "value": 1,
-      "units": "dimensionless",
-      "description": "IL-2 consumption weight for Treg cells "
-    },
-    {
       "name": "N_div_base",
       "value": 2,
       "units": "dimensionless",
@@ -2849,22 +2900,22 @@
       "description": "maximum number of activated T cell generations due to IL2 (CD4) "
     },
     {
-      "name": "f_IL2_synaptic",
-      "value": 3000,
+      "name": "w_IL2_help",
+      "value": 5,
       "units": "dimensionless",
-      "description": "synaptic/niche-to-bulk IL-2 enhancement for division destiny "
+      "description": "paracrine weight of CD4-helper IL-2 vs CD8 autocrine in the IL-2 niche supply"
     },
     {
-      "name": "N_div_CD137",
+      "name": "kappa_IL2_Treg",
       "value": 1,
       "units": "dimensionless",
-      "description": "additional activated T cell generations at saturating CD137 (4-1BB) agonism"
+      "description": "Treg IL-2 uptake weight in the niche demand (local IL-2 restriction)"
     },
     {
-      "name": "CD137_50",
-      "value": 1,
-      "units": "nanomolarity",
-      "description": "half-maximal urelumab (anti-CD137) concentration for CD137 engagement"
+      "name": "V_niche",
+      "value": 4.18879E-6,
+      "units": "milliliter",
+      "description": "aggregate priming-niche volume for the local IL-2 QSS (<< V_LN)"
     },
     {
       "name": "k_IFNg_Tsec",
@@ -2945,10 +2996,22 @@
       "description": "Bioactive fraction of secreted TGFb"
     },
     {
-      "name": "H_CD137",
-      "value": 0,
-      "units": "dimensionless",
-      "description": "Hill function of urelumab (anti-CD137) for division-destiny costim"
+      "name": "IL2_supply",
+      "value": 1,
+      "units": "cell",
+      "description": "IL-2 niche supply: autocrine CD8 + paracrine CD4-helper (weighted cell count)"
+    },
+    {
+      "name": "IL2_demand",
+      "value": 1,
+      "units": "cell",
+      "description": "IL-2 niche demand: priming CD8 + competing Tregs (weighted cell count)"
+    },
+    {
+      "name": "IL2_niche",
+      "value": 1,
+      "units": "nanomolarity",
+      "description": "Local priming-niche IL-2 concentration at QSS (drives division destiny N_aT/N_aTh)"
     },
     {
       "name": "N_aT",
@@ -3107,6 +3170,12 @@
       "description": "Death rate of macrophages into tumor compartment "
     },
     {
+      "name": "rho_Mac_max",
+      "value": 1.0E+7,
+      "units": "cell/milliliter",
+      "description": "Macrophage niche density ceiling (finite stromal niche) "
+    },
+    {
       "name": "k_TGFb_Msec",
       "value": 2E-11,
       "units": "nanomole/cell/day",
@@ -3156,7 +3225,7 @@
     },
     {
       "name": "k_IL10_deg",
-      "value": 4,
+      "value": 2.5,
       "units": "1/day",
       "description": "Degradation rate of IL-10 in tumor compartment "
     },
@@ -3966,7 +4035,7 @@
     },
     {
       "name": "k_CXCL9_sec",
-      "value": 1E-12,
+      "value": 1.43E-9,
       "units": "nanomole/cell/day",
       "description": "CXCL9/10 secretion rate by tumor cells, M1 macrophages, and cDC1s (IFNg-dependent)"
     },
@@ -3990,13 +4059,13 @@
     },
     {
       "name": "k_CXCR3_rec",
-      "value": 0.0001,
+      "value": 0.1,
       "units": "1/(milliliter*day)",
       "description": "CXCR3-dependent CD8 T cell recruitment rate (additive to baseline q_CD8_T_in)"
     },
     {
       "name": "k_CXCR3_NK_rec",
-      "value": 0.0001,
+      "value": 45000,
       "units": "cell/(milliliter*day)",
       "description": "CXCR3-dependent NK cell recruitment rate (additive to baseline k_NK_rec)"
     },
@@ -4014,7 +4083,7 @@
     },
     {
       "name": "k_CXCR3_Th_rec",
-      "value": 0.0001,
+      "value": 0.1,
       "units": "1/(milliliter*day)",
       "description": "CXCR3-dependent Th1 cell recruitment rate (additive to baseline q_Treg_T_in for Th)"
     },
@@ -4157,6 +4226,24 @@
       "description": ""
     },
     {
+      "name": "f_epitope_spread_CD8",
+      "value": 4,
+      "units": "dimensionless",
+      "description": "Max fold-broadening of the tumor-specific CD8 repertoire under saturating GVAX antigen (cross-presentation-limited epitope spreading; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated)."
+    },
+    {
+      "name": "H_P1_spread",
+      "value": 0,
+      "units": "dimensionless",
+      "description": "Vaccine-antigen Hill gating epitope-spreading clonal recruitment (Path A); 0 at diagnosis"
+    },
+    {
+      "name": "f_epitope_spread_CD4",
+      "value": 6,
+      "units": "dimensionless",
+      "description": "Max fold-broadening of the tumor-specific CD4 helper repertoire under saturating GVAX antigen (MHC-II default-pathway epitope spreading, broader than CD8; GM-CSF preferentially recruits cDC2/moDCs; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated)."
+    },
+    {
       "name": "k_Cy_clear",
       "value": 2.5,
       "units": "1/day",
@@ -4197,6 +4284,150 @@
       "value": 1,
       "units": "milligram",
       "description": "Half-saturation of the Cy effect compartment on tumor-Treg proliferation (structural; weakly identifiable, fixed)"
+    },
+    {
+      "name": "CD137_50",
+      "value": 0.3,
+      "units": "nanomolarity",
+      "description": "Half-maximal TUMOR urelumab concentration for CD137/4-1BB engagement of the TLA-local CD8 activation-state conversion (H_CD137_T). ESTIMATED ~1 nM from 8 mg flat-dose PK; affinity-anchorable to the Leitner 4-1BB system. Used in tla_module."
+    },
+    {
+      "name": "k_CXCL13_sec",
+      "value": 1E-6,
+      "units": "nanomole/cell/day",
+      "description": "CXCL13 secretion per GVAX-depot matured DC (V_ID.mAPC). ESTIMATED; lit-anchorable to in vitro DC CXCL13 production. Used in tla_module."
+    },
+    {
+      "name": "k_CXCL13_ff",
+      "value": 1E-7,
+      "units": "nanomole/cell/day",
+      "description": "CXCL13 feed-forward from TLA-resident CD8 (sustains the aggregate after depot clearance; makes prevalence switch-like). ESTIMATED. Used in tla_module."
+    },
+    {
+      "name": "k_CXCL13_deg",
+      "value": 10,
+      "units": "1/day",
+      "description": "CXCL13 first-order degradation/clearance. ESTIMATED; lit-anchorable to chemokine half-life. Used in tla_module."
+    },
+    {
+      "name": "CXCL13_50_TLA",
+      "value": 0.0002,
+      "units": "nanomolarity",
+      "description": "Half-maximal CXCL13 for TLA niche formation. PHENOMENOLOGICAL threshold on the model-internal CXCL13 signal (~500x below real biochemical CXCL13 because the FDC-like organizer cell is not modeled). The Cosgrove2020 B-cell-chemotaxis submodel anchor was demoted (wrong quantity, wrong scale; see submodel_targets/excluded/README.md and notes/model/tla_cxcl13_urelumab_investigation.md). CSV-only wide prior; SBI fits it against within-TLA CD8 targets. Used in tla_module."
+    },
+    {
+      "name": "k_TLA_form",
+      "value": 0.5,
+      "units": "1/day",
+      "description": "TLA niche formation rate (logistic toward a CXCL13-set ceiling, dimensionless niche fraction capped at 1). ESTIMATED; pinned by TLA prevalence/timing (Li/Lutz). Used in tla_module."
+    },
+    {
+      "name": "k_TLA_decay",
+      "value": 0.05,
+      "units": "1/day",
+      "description": "TLA niche dissolution/regression rate. ESTIMATED; lit-anchorable to TLS turnover. Used in tla_module."
+    },
+    {
+      "name": "k_TLA_seq",
+      "value": 0.5,
+      "units": "1/day",
+      "description": "Rate of intratumoral CD8 sequestration into the TLA niche (scaled by the TLA area fraction a_TLA, NOT the 0-1 niche-formation dial TLA). ESTIMATED; identified by the LA/non-LA CD8 density-ratio submodel target via the product k_TLA_seq*a_TLA. Used in tla_module."
+    },
+    {
+      "name": "k_TLA_release",
+      "value": 0.1,
+      "units": "1/day",
+      "description": "Rate of within-TLA CD8 return to the bulk intratumoral pool. ESTIMATED. Used in tla_module."
+    },
+    {
+      "name": "a_TLA",
+      "value": 0.0055,
+      "units": "dimensionless",
+      "description": "TLA area fraction of the tumor (Hiraoka 2015: intratumoral TLO area 0.1-1%% of tumor for grade 3, midpoint 0.55%%). Scales CD8 sequestration into the niche so the count partition CD8_TLA/CD8 = k_TLA_seq*a_TLA/(k_TLA_release+k_CD8_death) matches the tla_seq_release_partition submodel target, which uses this same Hiraoka value. FIXED constant, NOT varied in SBI: only the product k_TLA_seq*a_TLA is identifiable from the LA/non-LA density ratio, so a_TLA is pinned from data and k_TLA_seq carries the inference. Replaces the prior use of the 0-1 niche-formation dial TLA (~0.82 at QSS) in the sequestration term, which over-sequestered CD8 ~150x and drained the non-LA bulk pool (Li 2022 cd8_pct_nonLA). Used in tla_module."
+    },
+    {
+      "name": "k_CD137_act",
+      "value": 1,
+      "units": "1/day",
+      "description": "Max rate of CD8_TLA -> CD8_TLA_act conversion (CD137+ activation state) at saturating urelumab. ESTIMATED; lit-anchorable to in vitro 4-1BB-agonism activation timecourse (Leitner). Used in tla_module."
+    },
+    {
+      "name": "k_CD137_deact",
+      "value": 0.05,
+      "units": "1/day",
+      "description": "Rate of CD8_TLA_act -> CD8_TLA reversion (loss of CD137+ activation state). Durable CD137+ (slow reversion) so the within-TLA activated fraction stays high through d21; with k_CD137_act sets the activated-fraction asymptote (Heumann Arm C). ESTIMATED, free; wide prior. Used in tla_module."
+    },
+    {
+      "name": "f_act_base",
+      "value": 0.0015,
+      "units": "dimensionless",
+      "description": "Urelumab-independent baseline of the CD137 conversion drive, sets the no-urelumab within-TLA CD137+ fraction (low, between Heumann Arm A ~1.5% and Arm B ~0.6%). Lowered under the new durable-CD137+ regime (slow k_CD137_deact) so the no-urelumab arms stay low. ESTIMATED, free; wide prior; pinned by Arm A/B targets. Used in tla_module."
+    },
+    {
+      "name": "k_TLA_egress",
+      "value": 0.03,
+      "units": "1/day",
+      "description": "Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the neoplastic vicinity (the 2-4% CD137+ subset outside TLA, Fig 5d) as the durable effector pool CD8_vic. ESTIMATED; pinned by the vicinity target. Used in tla_module."
+    },
+    {
+      "name": "phi_vic_kill",
+      "value": 2,
+      "units": "dimensionless",
+      "description": "Per-cell tumor-killing quality multiplier for the egressed vicinity effector pool CD8_vic relative to bulk V_T.CD8 (4-1BB/CD137-agonism upgrades effector QUALITY, not quantity; Heumann 2023 reports flat bulk GZMB density but a survival-associated CD8+CD137+GZMB+ activated-cytotoxic subset that egresses to the neoplastic vicinity, Fig 5d). >1 means vicinity effectors kill better per cell. ESTIMATED, free; wide prior; constrained by the urelumab DFS/OS and Fig-5d vicinity targets. Urelumab-gated downstream (CD8_vic~0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
+    },
+    {
+      "name": "k_vic_decay",
+      "value": 0.005,
+      "units": "1/day",
+      "description": "Turnover of the egressed vicinity effector pool CD8_vic back to bulk V_T.CD8. SLOW (half-life ~139 d at 0.005/day) = effector-memory-like durability: the urelumab vicinity pool is seeded during the brief neoadjuvant urelumab window (single dose, aCD137 clears in weeks) and must PERSIST for months so that, as the vaccine/nivo-driven bulk CD8 contracts post-treatment, the durable throttle-bypassing vicinity pool sustains tumor/recurrence control over the long horizon (the DFS/OS benefit). ESTIMATED, free; wide prior; long-horizon DFS/OS targets pull it. Used in tla_module."
+    },
+    {
+      "name": "k_CD137_reinvig",
+      "value": 0.0375,
+      "units": "1/day",
+      "description": "Max urelumab/4-1BB (CD137-agonist) reinvigoration rate of progenitor-exhausted (Tpex) CD8 back to functional effectors, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION arm of Tpex reinvigoration, parallel to the anti-PD-1 k_reinvig arm on the same CD8_pex reservoir (Siddiqui/Miller 2019: only progenitor-exhausted TCF1+ cells are rescuable; terminal CD8_exh is not). Captures Muth 2023 (PMID via Zotero 39X6WHRF): aCD137 added to GVAX+aPD-1 increased IFNg in EOMES+ exhausted TILs and effector-memory T cells, synergizing with aPD-1 to re-functionalize exhausted CD8 and prolong survival. Taps the LARGE Tpex reservoir (unlike the ~0.3%-of-bulk vicinity pool), so it is the dominant urelumab antitumor lever. Default ~k_reinvig (0.0375/day); SUBMODEL-ANCHOR queued (4-1BB Tpex reinvigoration kinetics). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
+    },
+    {
+      "name": "H_CD137_T",
+      "value": 0,
+      "units": "dimensionless",
+      "description": "Hill of tumor urelumab (V_T.aCD137) gating TLA CD8 CD137-activation"
+    },
+    {
+      "name": "CXCL13",
+      "value": 0,
+      "units": "nanomolarity",
+      "description": "CXCL13 organizer chemokine (quasi-steady; GVAX-depot source + TLA-resident-CD8 feed-forward)"
+    },
+    {
+      "name": "H_CXCL13",
+      "value": 0,
+      "units": "dimensionless",
+      "description": "Hill of CXCL13 driving TLA niche formation"
+    },
+    {
+      "name": "TLA",
+      "value": 0,
+      "units": "dimensionless",
+      "description": "TLA niche fraction (0-1); intratumoral tertiary lymphoid aggregate presence/size"
+    },
+    {
+      "name": "CD8_T_tot",
+      "value": 0,
+      "units": "cell",
+      "description": "Total intratumoral CD8 (bulk + within-TLA resting + within-TLA activated + egressed vicinity effector); carrying-capacity denominator"
+    },
+    {
+      "name": "k_C_vic_eff",
+      "value": 0,
+      "units": "1/day",
+      "description": "Effective vicinity-effector (CD8_vic) tumor-killing rate; throttle-bypassing (no pore exclusion / Treg) with phi_vic_kill quality multiplier"
+    },
+    {
+      "name": "CD8_total_T",
+      "value": 0,
+      "units": "cell",
+      "description": "Total CD8 T cells in V_T (effector + terminal-exhausted + progenitor-exhausted + egressed vicinity effector). Aggregate alias for total-CD8 observables."
     },
     {
       "name": "nucleated_total_T",
@@ -4282,7 +4513,7 @@
       "name": "Reaction_7",
       "reactants": [],
       "products": [
-        "V_T.K"
+        "V_T.K_vasc"
       ],
       "rate_law": "k_vas_growth*C_total*V_T.VEGF/(V_T.VEGF + VEGF_50)",
       "parameters": [
@@ -4294,10 +4525,10 @@
     {
       "name": "Reaction_8",
       "reactants": [
-        "V_T.K"
+        "V_T.K_vasc"
       ],
       "products": [],
-      "rate_law": "k_vas_decay*V_T.K*(max(C_total,0)/cell*vas_inhib_vol_scale)^(2/3)",
+      "rate_law": "k_vas_decay*V_T.K_vasc*(max(C_total,0)/cell*vas_inhib_vol_scale)^(2/3)",
       "parameters": [
         "cell",
         "C_total",
@@ -4545,17 +4776,6 @@
         "V_T.Treg"
       ],
       "products": [],
-      "rate_law": "k_Treg_death*V_T.Treg",
-      "parameters": [
-        "k_Treg_death"
-      ]
-    },
-    {
-      "name": "Reaction_29",
-      "reactants": [
-        "V_T.Treg"
-      ],
-      "products": [],
       "rate_law": "(1-f_nTreg)*k_cell_clear*V_T.Treg*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
       "parameters": [
         "k_cell_clear",
@@ -4565,7 +4785,7 @@
       ]
     },
     {
-      "name": "Reaction_30",
+      "name": "Reaction_29",
       "reactants": [],
       "products": [
         "V_T.Treg"
@@ -4580,7 +4800,7 @@
       ]
     },
     {
-      "name": "Reaction_31",
+      "name": "Reaction_30",
       "reactants": [
         "V_C.Treg"
       ],
@@ -4593,7 +4813,7 @@
       ]
     },
     {
-      "name": "Reaction_32",
+      "name": "Reaction_31",
       "reactants": [
         "V_P.Treg"
       ],
@@ -4606,7 +4826,7 @@
       ]
     },
     {
-      "name": "Reaction_33",
+      "name": "Reaction_32",
       "reactants": [
         "V_C.Treg"
       ],
@@ -4622,7 +4842,7 @@
       ]
     },
     {
-      "name": "Reaction_34",
+      "name": "Reaction_33",
       "reactants": [
         "V_LN.Treg"
       ],
@@ -4635,7 +4855,7 @@
       ]
     },
     {
-      "name": "Reaction_35",
+      "name": "Reaction_34",
       "reactants": [],
       "products": [
         "V_T.CCL5"
@@ -4647,7 +4867,7 @@
       ]
     },
     {
-      "name": "Reaction_36",
+      "name": "Reaction_35",
       "reactants": [
         "V_T.CCL5"
       ],
@@ -4658,7 +4878,7 @@
       ]
     },
     {
-      "name": "Reaction_37",
+      "name": "Reaction_36",
       "reactants": [
         "V_C.Treg"
       ],
@@ -4673,7 +4893,7 @@
       ]
     },
     {
-      "name": "Reaction_38",
+      "name": "Reaction_37",
       "reactants": [],
       "products": [
         "V_C.nCD8"
@@ -4685,7 +4905,7 @@
       ]
     },
     {
-      "name": "Reaction_39",
+      "name": "Reaction_38",
       "reactants": [],
       "products": [
         "V_P.nCD8"
@@ -4698,7 +4918,7 @@
       ]
     },
     {
-      "name": "Reaction_40",
+      "name": "Reaction_39",
       "reactants": [],
       "products": [
         "V_LN.nCD8"
@@ -4711,7 +4931,7 @@
       ]
     },
     {
-      "name": "Reaction_41",
+      "name": "Reaction_40",
       "reactants": [
         "V_P.nCD8"
       ],
@@ -4722,7 +4942,7 @@
       ]
     },
     {
-      "name": "Reaction_42",
+      "name": "Reaction_41",
       "reactants": [
         "V_C.nCD8"
       ],
@@ -4733,7 +4953,7 @@
       ]
     },
     {
-      "name": "Reaction_43",
+      "name": "Reaction_42",
       "reactants": [
         "V_LN.nCD8"
       ],
@@ -4744,7 +4964,7 @@
       ]
     },
     {
-      "name": "Reaction_44",
+      "name": "Reaction_43",
       "reactants": [
         "V_C.nCD8"
       ],
@@ -4757,7 +4977,7 @@
       ]
     },
     {
-      "name": "Reaction_45",
+      "name": "Reaction_44",
       "reactants": [
         "V_P.nCD8"
       ],
@@ -4770,7 +4990,7 @@
       ]
     },
     {
-      "name": "Reaction_46",
+      "name": "Reaction_45",
       "reactants": [
         "V_C.nCD8"
       ],
@@ -4783,7 +5003,7 @@
       ]
     },
     {
-      "name": "Reaction_47",
+      "name": "Reaction_46",
       "reactants": [
         "V_LN.nCD8"
       ],
@@ -4796,7 +5016,7 @@
       ]
     },
     {
-      "name": "Reaction_48",
+      "name": "Reaction_47",
       "reactants": [
         "V_LN.nCD8"
       ],
@@ -4809,21 +5029,23 @@
       ]
     },
     {
-      "name": "Reaction_49",
+      "name": "Reaction_48",
       "reactants": [],
       "products": [
         "V_LN.aCD8"
       ],
-      "rate_law": "k_T_activation_per_APC*V_LN.mcDC1*H_P1*V_LN.nCD8*H_CD4_help*n_CD8_clones",
+      "rate_law": "k_T_activation_per_APC*V_LN.mcDC1*H_P1*V_LN.nCD8*H_CD4_help*(n_CD8_clones*(1 + f_epitope_spread_CD8*H_P1_spread))",
       "parameters": [
         "n_CD8_clones",
         "k_T_activation_per_APC",
         "H_CD4_help",
-        "H_P1"
+        "H_P1",
+        "f_epitope_spread_CD8",
+        "H_P1_spread"
       ]
     },
     {
-      "name": "Reaction_50",
+      "name": "Reaction_49",
       "reactants": [
         "V_LN.aCD8"
       ],
@@ -4835,7 +5057,7 @@
       ]
     },
     {
-      "name": "Reaction_51",
+      "name": "Reaction_50",
       "reactants": [],
       "products": [
         "V_LN.CD8"
@@ -4847,7 +5069,7 @@
       ]
     },
     {
-      "name": "Reaction_52",
+      "name": "Reaction_51",
       "reactants": [
         "V_C.CD8"
       ],
@@ -4858,7 +5080,7 @@
       ]
     },
     {
-      "name": "Reaction_53",
+      "name": "Reaction_52",
       "reactants": [
         "V_P.CD8"
       ],
@@ -4869,7 +5091,7 @@
       ]
     },
     {
-      "name": "Reaction_54",
+      "name": "Reaction_53",
       "reactants": [
         "V_LN.CD8"
       ],
@@ -4877,6 +5099,20 @@
       "rate_law": "k_CD8_death*V_LN.CD8",
       "parameters": [
         "k_CD8_death"
+      ]
+    },
+    {
+      "name": "Reaction_54",
+      "reactants": [],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_CD8_T_pro*V_T.CD8*(1 - CD8_T_tot/(rho_CD8_max*V_T + cell))",
+      "parameters": [
+        "cell",
+        "k_CD8_T_pro",
+        "rho_CD8_max",
+        "CD8_T_tot"
       ]
     },
     {
@@ -4892,36 +5128,24 @@
     },
     {
       "name": "Reaction_56",
-      "reactants": [],
-      "products": [
-        "V_T.CD8"
-      ],
-      "rate_law": "k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*V_T + cell))",
-      "parameters": [
-        "cell",
-        "k_CD8_T_pro",
-        "rho_CD8_max"
-      ]
-    },
-    {
-      "name": "Reaction_57",
       "reactants": [
         "V_T.CD8"
       ],
       "products": [
-        "V_T.CD8_exh"
+        "V_T.CD8_pex"
       ],
-      "rate_law": "k_CD8_basal_exh*V_T.CD8*C_total/(C_total+K_C_exh+cell)*(1-H_PD1_C1)",
+      "rate_law": "k_CD8_basal_exh*V_T.CD8*C_total/(C_total+K_C_exh+cell)*(1-H_PD1_C1)*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))",
       "parameters": [
         "cell",
         "C_total",
         "H_PD1_C1",
         "k_CD8_basal_exh",
-        "K_C_exh"
+        "K_C_exh",
+        "rho_pex_max"
       ]
     },
     {
-      "name": "Reaction_58",
+      "name": "Reaction_57",
       "reactants": [
         "V_T.CD8"
       ],
@@ -4936,19 +5160,37 @@
       ]
     },
     {
+      "name": "Reaction_58",
+      "reactants": [
+        "V_T.CD8"
+      ],
+      "products": [
+        "V_T.CD8_pex"
+      ],
+      "rate_law": "k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))*H_IL10_Treg",
+      "parameters": [
+        "cell",
+        "Tregs_",
+        "k_Treg_CD8_exh",
+        "rho_pex_max",
+        "H_IL10_Treg"
+      ]
+    },
+    {
       "name": "Reaction_59",
       "reactants": [
         "V_T.CD8"
       ],
       "products": [
-        "V_T.CD8_exh"
+        "V_T.CD8_pex"
       ],
-      "rate_law": "k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*H_IL10_Treg",
+      "rate_law": "k_C_CD8_exh*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))",
       "parameters": [
         "cell",
-        "Tregs_",
-        "k_Treg_CD8_exh",
-        "H_IL10_Treg"
+        "C_total",
+        "H_PD1_C1",
+        "k_C_CD8_exh",
+        "rho_pex_max"
       ]
     },
     {
@@ -4957,32 +5199,18 @@
         "V_T.CD8"
       ],
       "products": [
-        "V_T.CD8_exh"
+        "V_T.CD8_pex"
       ],
-      "rate_law": "k_C_CD8_exh*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1",
+      "rate_law": "k_stiff_CD8_exh*V_T.CD8*H_stiff_Texh*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))",
       "parameters": [
         "cell",
-        "C_total",
-        "H_PD1_C1",
-        "k_C_CD8_exh"
-      ]
-    },
-    {
-      "name": "Reaction_61",
-      "reactants": [
-        "V_T.CD8"
-      ],
-      "products": [
-        "V_T.CD8_exh"
-      ],
-      "rate_law": "k_stiff_CD8_exh*V_T.CD8*H_stiff_Texh",
-      "parameters": [
         "k_stiff_CD8_exh",
+        "rho_pex_max",
         "H_stiff_Texh"
       ]
     },
     {
-      "name": "Reaction_62",
+      "name": "Reaction_61",
       "reactants": [
         "V_T.CD8_exh"
       ],
@@ -4993,21 +5221,58 @@
       ]
     },
     {
+      "name": "Reaction_62",
+      "reactants": [
+        "V_T.CD8_pex"
+      ],
+      "products": [
+        "V_T.CD8_exh"
+      ],
+      "rate_law": "k_pex_diff*V_T.CD8_pex",
+      "parameters": [
+        "k_pex_diff"
+      ]
+    },
+    {
       "name": "Reaction_63",
       "reactants": [
-        "V_T.CD8_exh"
+        "V_T.CD8_pex"
+      ],
+      "products": [],
+      "rate_law": "k_pex_death*V_T.CD8_pex",
+      "parameters": [
+        "k_pex_death"
+      ]
+    },
+    {
+      "name": "Reaction_64",
+      "reactants": [
+        "V_T.CD8_pex"
       ],
       "products": [
         "V_T.CD8"
       ],
-      "rate_law": "k_reinvig*V_T.CD8_exh*phi_aPD1_C1",
+      "rate_law": "k_pex_reflux*V_T.CD8_pex",
+      "parameters": [
+        "k_pex_reflux"
+      ]
+    },
+    {
+      "name": "Reaction_65",
+      "reactants": [
+        "V_T.CD8_pex"
+      ],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_reinvig*V_T.CD8_pex*phi_aPD1_C1",
       "parameters": [
         "k_reinvig",
         "phi_aPD1_C1"
       ]
     },
     {
-      "name": "Reaction_64",
+      "name": "Reaction_66",
       "reactants": [
         "V_C.CD8"
       ],
@@ -5020,7 +5285,7 @@
       ]
     },
     {
-      "name": "Reaction_65",
+      "name": "Reaction_67",
       "reactants": [
         "V_P.CD8"
       ],
@@ -5033,7 +5298,7 @@
       ]
     },
     {
-      "name": "Reaction_66",
+      "name": "Reaction_68",
       "reactants": [
         "V_C.CD8"
       ],
@@ -5050,7 +5315,7 @@
       ]
     },
     {
-      "name": "Reaction_67",
+      "name": "Reaction_69",
       "reactants": [
         "V_LN.CD8"
       ],
@@ -5063,7 +5328,7 @@
       ]
     },
     {
-      "name": "Reaction_68",
+      "name": "Reaction_70",
       "reactants": [
         "V_T.C1"
       ],
@@ -5076,7 +5341,7 @@
       ]
     },
     {
-      "name": "Reaction_69",
+      "name": "Reaction_71",
       "reactants": [],
       "products": [
         "V_T.cDC1"
@@ -5091,7 +5356,7 @@
       ]
     },
     {
-      "name": "Reaction_70",
+      "name": "Reaction_72",
       "reactants": [
         "V_T.cDC1"
       ],
@@ -5102,7 +5367,7 @@
       ]
     },
     {
-      "name": "Reaction_71",
+      "name": "Reaction_73",
       "reactants": [],
       "products": [
         "V_LN.cDC1"
@@ -5114,7 +5379,7 @@
       ]
     },
     {
-      "name": "Reaction_72",
+      "name": "Reaction_74",
       "reactants": [
         "V_LN.cDC1"
       ],
@@ -5125,7 +5390,7 @@
       ]
     },
     {
-      "name": "Reaction_73",
+      "name": "Reaction_75",
       "reactants": [
         "V_T.cDC1"
       ],
@@ -5142,7 +5407,7 @@
       ]
     },
     {
-      "name": "Reaction_74",
+      "name": "Reaction_76",
       "reactants": [
         "V_T.mcDC1"
       ],
@@ -5156,7 +5421,7 @@
       ]
     },
     {
-      "name": "Reaction_75",
+      "name": "Reaction_77",
       "reactants": [
         "V_T.mcDC1"
       ],
@@ -5167,7 +5432,7 @@
       ]
     },
     {
-      "name": "Reaction_76",
+      "name": "Reaction_78",
       "reactants": [
         "V_LN.mcDC1"
       ],
@@ -5178,7 +5443,7 @@
       ]
     },
     {
-      "name": "Reaction_77",
+      "name": "Reaction_79",
       "reactants": [],
       "products": [
         "V_T.cDC2"
@@ -5191,7 +5456,7 @@
       ]
     },
     {
-      "name": "Reaction_78",
+      "name": "Reaction_80",
       "reactants": [
         "V_T.cDC2"
       ],
@@ -5202,7 +5467,7 @@
       ]
     },
     {
-      "name": "Reaction_79",
+      "name": "Reaction_81",
       "reactants": [],
       "products": [
         "V_LN.cDC2"
@@ -5214,7 +5479,7 @@
       ]
     },
     {
-      "name": "Reaction_80",
+      "name": "Reaction_82",
       "reactants": [
         "V_LN.cDC2"
       ],
@@ -5225,7 +5490,7 @@
       ]
     },
     {
-      "name": "Reaction_81",
+      "name": "Reaction_83",
       "reactants": [
         "V_T.cDC2"
       ],
@@ -5242,7 +5507,7 @@
       ]
     },
     {
-      "name": "Reaction_82",
+      "name": "Reaction_84",
       "reactants": [
         "V_T.mcDC2"
       ],
@@ -5256,7 +5521,7 @@
       ]
     },
     {
-      "name": "Reaction_83",
+      "name": "Reaction_85",
       "reactants": [
         "V_T.mcDC2"
       ],
@@ -5267,7 +5532,7 @@
       ]
     },
     {
-      "name": "Reaction_84",
+      "name": "Reaction_86",
       "reactants": [
         "V_LN.mcDC2"
       ],
@@ -5278,7 +5543,7 @@
       ]
     },
     {
-      "name": "Reaction_85",
+      "name": "Reaction_87",
       "reactants": [
         "A_e.M1"
       ],
@@ -5292,7 +5557,7 @@
       ]
     },
     {
-      "name": "Reaction_86",
+      "name": "Reaction_88",
       "reactants": [],
       "products": [
         "V_T.P0"
@@ -5305,7 +5570,7 @@
       ]
     },
     {
-      "name": "Reaction_87",
+      "name": "Reaction_89",
       "reactants": [
         "V_T.P0"
       ],
@@ -5316,7 +5581,7 @@
       ]
     },
     {
-      "name": "Reaction_88",
+      "name": "Reaction_90",
       "reactants": [
         "V_T.P0"
       ],
@@ -5328,7 +5593,7 @@
       ]
     },
     {
-      "name": "Reaction_89",
+      "name": "Reaction_91",
       "reactants": [],
       "products": [
         "V_e.P0"
@@ -5340,7 +5605,7 @@
       ]
     },
     {
-      "name": "Reaction_90",
+      "name": "Reaction_92",
       "reactants": [
         "V_e.P0"
       ],
@@ -5353,7 +5618,7 @@
       ]
     },
     {
-      "name": "Reaction_91",
+      "name": "Reaction_93",
       "reactants": [
         "V_e.p0"
       ],
@@ -5364,7 +5629,7 @@
       ]
     },
     {
-      "name": "Reaction_92",
+      "name": "Reaction_94",
       "reactants": [
         "V_e.p0",
         "A_e.M1"
@@ -5378,7 +5643,7 @@
       ]
     },
     {
-      "name": "Reaction_93",
+      "name": "Reaction_95",
       "reactants": [
         "A_e.M1p0"
       ],
@@ -5393,7 +5658,7 @@
       ]
     },
     {
-      "name": "Reaction_94",
+      "name": "Reaction_96",
       "reactants": [
         "A_s.M1p0"
       ],
@@ -5407,7 +5672,7 @@
       ]
     },
     {
-      "name": "Reaction_95",
+      "name": "Reaction_97",
       "reactants": [
         "A_e.M1p0"
       ],
@@ -5420,7 +5685,7 @@
       ]
     },
     {
-      "name": "Reaction_96",
+      "name": "Reaction_98",
       "reactants": [],
       "products": [
         "V_T.P1"
@@ -5433,7 +5698,7 @@
       ]
     },
     {
-      "name": "Reaction_97",
+      "name": "Reaction_99",
       "reactants": [
         "V_T.P1"
       ],
@@ -5444,7 +5709,7 @@
       ]
     },
     {
-      "name": "Reaction_98",
+      "name": "Reaction_100",
       "reactants": [
         "V_T.P1"
       ],
@@ -5456,7 +5721,7 @@
       ]
     },
     {
-      "name": "Reaction_99",
+      "name": "Reaction_101",
       "reactants": [],
       "products": [
         "V_e.P1"
@@ -5468,7 +5733,7 @@
       ]
     },
     {
-      "name": "Reaction_100",
+      "name": "Reaction_102",
       "reactants": [
         "V_e.P1"
       ],
@@ -5481,7 +5746,7 @@
       ]
     },
     {
-      "name": "Reaction_101",
+      "name": "Reaction_103",
       "reactants": [
         "V_e.p1"
       ],
@@ -5492,7 +5757,7 @@
       ]
     },
     {
-      "name": "Reaction_102",
+      "name": "Reaction_104",
       "reactants": [
         "V_e.p1",
         "A_e.M1"
@@ -5506,7 +5771,7 @@
       ]
     },
     {
-      "name": "Reaction_103",
+      "name": "Reaction_105",
       "reactants": [
         "A_e.M1p1"
       ],
@@ -5521,7 +5786,7 @@
       ]
     },
     {
-      "name": "Reaction_104",
+      "name": "Reaction_106",
       "reactants": [
         "A_s.M1p1"
       ],
@@ -5535,7 +5800,7 @@
       ]
     },
     {
-      "name": "Reaction_105",
+      "name": "Reaction_107",
       "reactants": [
         "A_e.M1p1"
       ],
@@ -5548,7 +5813,7 @@
       ]
     },
     {
-      "name": "Reaction_106",
+      "name": "Reaction_108",
       "reactants": [
         "V_C.aPD1"
       ],
@@ -5563,7 +5828,7 @@
       ]
     },
     {
-      "name": "Reaction_107",
+      "name": "Reaction_109",
       "reactants": [
         "V_C.aPD1"
       ],
@@ -5578,7 +5843,7 @@
       ]
     },
     {
-      "name": "Reaction_108",
+      "name": "Reaction_110",
       "reactants": [
         "V_C.aPD1"
       ],
@@ -5593,7 +5858,7 @@
       ]
     },
     {
-      "name": "Reaction_109",
+      "name": "Reaction_111",
       "reactants": [
         "V_T.aPD1"
       ],
@@ -5607,7 +5872,7 @@
       ]
     },
     {
-      "name": "Reaction_110",
+      "name": "Reaction_112",
       "reactants": [
         "V_LN.aPD1"
       ],
@@ -5621,7 +5886,7 @@
       ]
     },
     {
-      "name": "Reaction_111",
+      "name": "Reaction_113",
       "reactants": [
         "V_C.aPD1"
       ],
@@ -5632,7 +5897,7 @@
       ]
     },
     {
-      "name": "Reaction_112",
+      "name": "Reaction_114",
       "reactants": [
         "V_C.aPDL1"
       ],
@@ -5647,7 +5912,7 @@
       ]
     },
     {
-      "name": "Reaction_113",
+      "name": "Reaction_115",
       "reactants": [
         "V_C.aPDL1"
       ],
@@ -5662,7 +5927,7 @@
       ]
     },
     {
-      "name": "Reaction_114",
+      "name": "Reaction_116",
       "reactants": [
         "V_C.aPDL1"
       ],
@@ -5677,7 +5942,7 @@
       ]
     },
     {
-      "name": "Reaction_115",
+      "name": "Reaction_117",
       "reactants": [
         "V_T.aPDL1"
       ],
@@ -5691,7 +5956,7 @@
       ]
     },
     {
-      "name": "Reaction_116",
+      "name": "Reaction_118",
       "reactants": [
         "V_LN.aPDL1"
       ],
@@ -5705,7 +5970,7 @@
       ]
     },
     {
-      "name": "Reaction_117",
+      "name": "Reaction_119",
       "reactants": [
         "V_C.aPDL1"
       ],
@@ -5716,7 +5981,7 @@
       ]
     },
     {
-      "name": "Reaction_118",
+      "name": "Reaction_120",
       "reactants": [
         "V_C.aPDL1"
       ],
@@ -5728,7 +5993,7 @@
       ]
     },
     {
-      "name": "Reaction_119",
+      "name": "Reaction_121",
       "reactants": [
         "V_C.aCTLA4"
       ],
@@ -5743,7 +6008,7 @@
       ]
     },
     {
-      "name": "Reaction_120",
+      "name": "Reaction_122",
       "reactants": [
         "V_C.aCTLA4"
       ],
@@ -5758,7 +6023,7 @@
       ]
     },
     {
-      "name": "Reaction_121",
+      "name": "Reaction_123",
       "reactants": [
         "V_C.aCTLA4"
       ],
@@ -5773,7 +6038,7 @@
       ]
     },
     {
-      "name": "Reaction_122",
+      "name": "Reaction_124",
       "reactants": [
         "V_T.aCTLA4"
       ],
@@ -5787,7 +6052,7 @@
       ]
     },
     {
-      "name": "Reaction_123",
+      "name": "Reaction_125",
       "reactants": [
         "V_LN.aCTLA4"
       ],
@@ -5801,7 +6066,7 @@
       ]
     },
     {
-      "name": "Reaction_124",
+      "name": "Reaction_126",
       "reactants": [
         "V_C.aCTLA4"
       ],
@@ -5812,7 +6077,7 @@
       ]
     },
     {
-      "name": "Reaction_125",
+      "name": "Reaction_127",
       "reactants": [
         "V_C.aCD137"
       ],
@@ -5827,7 +6092,7 @@
       ]
     },
     {
-      "name": "Reaction_126",
+      "name": "Reaction_128",
       "reactants": [
         "V_C.aCD137"
       ],
@@ -5842,7 +6107,7 @@
       ]
     },
     {
-      "name": "Reaction_127",
+      "name": "Reaction_129",
       "reactants": [
         "V_C.aCD137"
       ],
@@ -5857,7 +6122,7 @@
       ]
     },
     {
-      "name": "Reaction_128",
+      "name": "Reaction_130",
       "reactants": [
         "V_T.aCD137"
       ],
@@ -5871,7 +6136,7 @@
       ]
     },
     {
-      "name": "Reaction_129",
+      "name": "Reaction_131",
       "reactants": [
         "V_LN.aCD137"
       ],
@@ -5885,7 +6150,7 @@
       ]
     },
     {
-      "name": "Reaction_130",
+      "name": "Reaction_132",
       "reactants": [
         "V_C.aCD137"
       ],
@@ -5896,7 +6161,7 @@
       ]
     },
     {
-      "name": "Reaction_131",
+      "name": "Reaction_133",
       "reactants": [],
       "products": [
         "syn_CD8_C1.PDL1"
@@ -5912,7 +6177,7 @@
       ]
     },
     {
-      "name": "Reaction_132",
+      "name": "Reaction_134",
       "reactants": [],
       "products": [
         "syn_CD8_C1.PDL2"
@@ -5929,7 +6194,7 @@
       ]
     },
     {
-      "name": "Reaction_133",
+      "name": "Reaction_135",
       "reactants": [],
       "products": [
         "syn_CD8_C1.PDL1"
@@ -5943,7 +6208,7 @@
       ]
     },
     {
-      "name": "Reaction_134",
+      "name": "Reaction_136",
       "reactants": [],
       "products": [
         "syn_CD8_C1.PDL2"
@@ -5958,7 +6223,7 @@
       ]
     },
     {
-      "name": "Reaction_135",
+      "name": "Reaction_137",
       "reactants": [
         "syn_CD8_C1.PD1",
         "syn_CD8_C1.PDL1"
@@ -5973,7 +6238,7 @@
       ]
     },
     {
-      "name": "Reaction_136",
+      "name": "Reaction_138",
       "reactants": [
         "syn_CD8_C1.PD1",
         "syn_CD8_C1.PDL2"
@@ -5988,7 +6253,7 @@
       ]
     },
     {
-      "name": "Reaction_137",
+      "name": "Reaction_139",
       "reactants": [
         "syn_CD8_C1.PD1"
       ],
@@ -6003,7 +6268,7 @@
       ]
     },
     {
-      "name": "Reaction_138",
+      "name": "Reaction_140",
       "reactants": [
         "syn_CD8_C1.PD1_aPD1",
         "syn_CD8_C1.PD1"
@@ -6019,7 +6284,7 @@
       ]
     },
     {
-      "name": "Reaction_139",
+      "name": "Reaction_141",
       "reactants": [
         "syn_CD8_C1.PDL1"
       ],
@@ -6034,7 +6299,7 @@
       ]
     },
     {
-      "name": "Reaction_140",
+      "name": "Reaction_142",
       "reactants": [
         "syn_CD8_C1.PDL1_aPDL1",
         "syn_CD8_C1.PDL1"
@@ -6050,7 +6315,7 @@
       ]
     },
     {
-      "name": "Reaction_141",
+      "name": "Reaction_143",
       "reactants": [
         "syn_CD8_C1.CD28",
         "syn_CD8_C1.CD80"
@@ -6065,7 +6330,7 @@
       ]
     },
     {
-      "name": "Reaction_142",
+      "name": "Reaction_144",
       "reactants": [
         "syn_CD8_C1.CD28_CD80",
         "syn_CD8_C1.CD28"
@@ -6080,7 +6345,7 @@
       ]
     },
     {
-      "name": "Reaction_143",
+      "name": "Reaction_145",
       "reactants": [
         "syn_CD8_C1.CD28",
         "syn_CD8_C1.CD86"
@@ -6095,7 +6360,7 @@
       ]
     },
     {
-      "name": "Reaction_144",
+      "name": "Reaction_146",
       "reactants": [
         "syn_CD8_C1.CTLA4",
         "syn_CD8_C1.CD80"
@@ -6110,7 +6375,7 @@
       ]
     },
     {
-      "name": "Reaction_145",
+      "name": "Reaction_147",
       "reactants": [
         "syn_CD8_C1.CTLA4",
         "syn_CD8_C1.CD80_CTLA4"
@@ -6125,7 +6390,7 @@
       ]
     },
     {
-      "name": "Reaction_146",
+      "name": "Reaction_148",
       "reactants": [
         "syn_CD8_C1.CD80",
         "syn_CD8_C1.CTLA4_CD80_CTLA4"
@@ -6140,7 +6405,7 @@
       ]
     },
     {
-      "name": "Reaction_147",
+      "name": "Reaction_149",
       "reactants": [
         "syn_CD8_C1.CD80_CTLA4",
         "syn_CD8_C1.CD80"
@@ -6155,7 +6420,7 @@
       ]
     },
     {
-      "name": "Reaction_148",
+      "name": "Reaction_150",
       "reactants": [
         "syn_CD8_C1.CTLA4",
         "syn_CD8_C1.CD80_CTLA4_CD80"
@@ -6170,7 +6435,7 @@
       ]
     },
     {
-      "name": "Reaction_149",
+      "name": "Reaction_151",
       "reactants": [
         "syn_CD8_C1.CTLA4",
         "syn_CD8_C1.CD86"
@@ -6185,7 +6450,7 @@
       ]
     },
     {
-      "name": "Reaction_150",
+      "name": "Reaction_152",
       "reactants": [
         "syn_CD8_C1.CD86_CTLA4",
         "syn_CD8_C1.CD86"
@@ -6200,7 +6465,7 @@
       ]
     },
     {
-      "name": "Reaction_151",
+      "name": "Reaction_153",
       "reactants": [
         "syn_CD8_C1.CTLA4"
       ],
@@ -6215,7 +6480,7 @@
       ]
     },
     {
-      "name": "Reaction_152",
+      "name": "Reaction_154",
       "reactants": [
         "syn_CD8_C1.CTLA4_aCTLA4",
         "syn_CD8_C1.CTLA4"
@@ -6231,7 +6496,7 @@
       ]
     },
     {
-      "name": "Reaction_153",
+      "name": "Reaction_155",
       "reactants": [
         "syn_CD8_C1.CD80m",
         "syn_CD8_C1.CD80m"
@@ -6246,7 +6511,7 @@
       ]
     },
     {
-      "name": "Reaction_154",
+      "name": "Reaction_156",
       "reactants": [
         "syn_CD8_C1.CD80m",
         "syn_CD8_C1.PDL1"
@@ -6261,7 +6526,7 @@
       ]
     },
     {
-      "name": "Reaction_155",
+      "name": "Reaction_157",
       "reactants": [
         "syn_CD8_C1.PDL1_CD80",
         "syn_CD8_C1.CD28"
@@ -6276,7 +6541,7 @@
       ]
     },
     {
-      "name": "Reaction_156",
+      "name": "Reaction_158",
       "reactants": [
         "syn_CD8_C1.PDL1_CD80",
         "syn_CD8_C1.CTLA4"
@@ -6291,7 +6556,7 @@
       ]
     },
     {
-      "name": "Reaction_157",
+      "name": "Reaction_159",
       "reactants": [
         "syn_CD8_C1.TPDL1"
       ],
@@ -6306,7 +6571,7 @@
       ]
     },
     {
-      "name": "Reaction_158",
+      "name": "Reaction_160",
       "reactants": [
         "syn_CD8_C1.TPDL1_aPDL1",
         "syn_CD8_C1.TPDL1"
@@ -6322,7 +6587,7 @@
       ]
     },
     {
-      "name": "Reaction_159",
+      "name": "Reaction_161",
       "reactants": [],
       "products": [
         "syn_CD8_APC.PDL1"
@@ -6338,7 +6603,7 @@
       ]
     },
     {
-      "name": "Reaction_160",
+      "name": "Reaction_162",
       "reactants": [],
       "products": [
         "syn_CD8_APC.PDL2"
@@ -6355,7 +6620,7 @@
       ]
     },
     {
-      "name": "Reaction_161",
+      "name": "Reaction_163",
       "reactants": [],
       "products": [
         "syn_CD8_APC.PDL1"
@@ -6369,7 +6634,7 @@
       ]
     },
     {
-      "name": "Reaction_162",
+      "name": "Reaction_164",
       "reactants": [],
       "products": [
         "syn_CD8_APC.PDL2"
@@ -6384,7 +6649,7 @@
       ]
     },
     {
-      "name": "Reaction_163",
+      "name": "Reaction_165",
       "reactants": [
         "syn_CD8_APC.PD1",
         "syn_CD8_APC.PDL1"
@@ -6399,7 +6664,7 @@
       ]
     },
     {
-      "name": "Reaction_164",
+      "name": "Reaction_166",
       "reactants": [
         "syn_CD8_APC.PD1",
         "syn_CD8_APC.PDL2"
@@ -6414,7 +6679,7 @@
       ]
     },
     {
-      "name": "Reaction_165",
+      "name": "Reaction_167",
       "reactants": [
         "syn_CD8_APC.PD1"
       ],
@@ -6429,7 +6694,7 @@
       ]
     },
     {
-      "name": "Reaction_166",
+      "name": "Reaction_168",
       "reactants": [
         "syn_CD8_APC.PD1_aPD1",
         "syn_CD8_APC.PD1"
@@ -6445,7 +6710,7 @@
       ]
     },
     {
-      "name": "Reaction_167",
+      "name": "Reaction_169",
       "reactants": [
         "syn_CD8_APC.PDL1"
       ],
@@ -6460,7 +6725,7 @@
       ]
     },
     {
-      "name": "Reaction_168",
+      "name": "Reaction_170",
       "reactants": [
         "syn_CD8_APC.PDL1_aPDL1",
         "syn_CD8_APC.PDL1"
@@ -6476,7 +6741,7 @@
       ]
     },
     {
-      "name": "Reaction_169",
+      "name": "Reaction_171",
       "reactants": [
         "syn_CD8_APC.CD28",
         "syn_CD8_APC.CD80"
@@ -6491,7 +6756,7 @@
       ]
     },
     {
-      "name": "Reaction_170",
+      "name": "Reaction_172",
       "reactants": [
         "syn_CD8_APC.CD28_CD80",
         "syn_CD8_APC.CD28"
@@ -6506,7 +6771,7 @@
       ]
     },
     {
-      "name": "Reaction_171",
+      "name": "Reaction_173",
       "reactants": [
         "syn_CD8_APC.CD28",
         "syn_CD8_APC.CD86"
@@ -6521,7 +6786,7 @@
       ]
     },
     {
-      "name": "Reaction_172",
+      "name": "Reaction_174",
       "reactants": [
         "syn_CD8_APC.CTLA4",
         "syn_CD8_APC.CD80"
@@ -6536,7 +6801,7 @@
       ]
     },
     {
-      "name": "Reaction_173",
+      "name": "Reaction_175",
       "reactants": [
         "syn_CD8_APC.CTLA4",
         "syn_CD8_APC.CD80_CTLA4"
@@ -6551,7 +6816,7 @@
       ]
     },
     {
-      "name": "Reaction_174",
+      "name": "Reaction_176",
       "reactants": [
         "syn_CD8_APC.CD80",
         "syn_CD8_APC.CTLA4_CD80_CTLA4"
@@ -6566,7 +6831,7 @@
       ]
     },
     {
-      "name": "Reaction_175",
+      "name": "Reaction_177",
       "reactants": [
         "syn_CD8_APC.CD80_CTLA4",
         "syn_CD8_APC.CD80"
@@ -6581,7 +6846,7 @@
       ]
     },
     {
-      "name": "Reaction_176",
+      "name": "Reaction_178",
       "reactants": [
         "syn_CD8_APC.CTLA4",
         "syn_CD8_APC.CD80_CTLA4_CD80"
@@ -6596,7 +6861,7 @@
       ]
     },
     {
-      "name": "Reaction_177",
+      "name": "Reaction_179",
       "reactants": [
         "syn_CD8_APC.CTLA4",
         "syn_CD8_APC.CD86"
@@ -6611,7 +6876,7 @@
       ]
     },
     {
-      "name": "Reaction_178",
+      "name": "Reaction_180",
       "reactants": [
         "syn_CD8_APC.CD86_CTLA4",
         "syn_CD8_APC.CD86"
@@ -6626,7 +6891,7 @@
       ]
     },
     {
-      "name": "Reaction_179",
+      "name": "Reaction_181",
       "reactants": [
         "syn_CD8_APC.CTLA4"
       ],
@@ -6641,7 +6906,7 @@
       ]
     },
     {
-      "name": "Reaction_180",
+      "name": "Reaction_182",
       "reactants": [
         "syn_CD8_APC.CTLA4_aCTLA4",
         "syn_CD8_APC.CTLA4"
@@ -6657,7 +6922,7 @@
       ]
     },
     {
-      "name": "Reaction_181",
+      "name": "Reaction_183",
       "reactants": [
         "syn_CD8_APC.CD80m",
         "syn_CD8_APC.CD80m"
@@ -6672,7 +6937,7 @@
       ]
     },
     {
-      "name": "Reaction_182",
+      "name": "Reaction_184",
       "reactants": [
         "syn_CD8_APC.CD80m",
         "syn_CD8_APC.PDL1"
@@ -6687,7 +6952,7 @@
       ]
     },
     {
-      "name": "Reaction_183",
+      "name": "Reaction_185",
       "reactants": [
         "syn_CD8_APC.PDL1_CD80",
         "syn_CD8_APC.CD28"
@@ -6702,7 +6967,7 @@
       ]
     },
     {
-      "name": "Reaction_184",
+      "name": "Reaction_186",
       "reactants": [
         "syn_CD8_APC.PDL1_CD80",
         "syn_CD8_APC.CTLA4"
@@ -6717,7 +6982,7 @@
       ]
     },
     {
-      "name": "Reaction_185",
+      "name": "Reaction_187",
       "reactants": [
         "syn_CD8_APC.TPDL1"
       ],
@@ -6732,7 +6997,7 @@
       ]
     },
     {
-      "name": "Reaction_186",
+      "name": "Reaction_188",
       "reactants": [
         "syn_CD8_APC.TPDL1_aPDL1",
         "syn_CD8_APC.TPDL1"
@@ -6748,7 +7013,7 @@
       ]
     },
     {
-      "name": "Reaction_187",
+      "name": "Reaction_189",
       "reactants": [
         "V_LN.nCD4"
       ],
@@ -6760,20 +7025,22 @@
       ]
     },
     {
-      "name": "Reaction_188",
+      "name": "Reaction_190",
       "reactants": [],
       "products": [
         "V_LN.aTh"
       ],
-      "rate_law": "k_T_activation_per_APC*V_LN.mcDC2*H_P1_II*V_LN.nCD4*n_CD4_clones",
+      "rate_law": "k_T_activation_per_APC*V_LN.mcDC2*H_P1_II*V_LN.nCD4*(n_CD4_clones*(1 + f_epitope_spread_CD4*H_P1_spread))",
       "parameters": [
         "n_CD4_clones",
         "k_T_activation_per_APC",
-        "H_P1_II"
+        "H_P1_II",
+        "H_P1_spread",
+        "f_epitope_spread_CD4"
       ]
     },
     {
-      "name": "Reaction_189",
+      "name": "Reaction_191",
       "reactants": [
         "V_LN.aTh"
       ],
@@ -6785,7 +7052,7 @@
       ]
     },
     {
-      "name": "Reaction_190",
+      "name": "Reaction_192",
       "reactants": [],
       "products": [
         "V_LN.Th"
@@ -6797,7 +7064,7 @@
       ]
     },
     {
-      "name": "Reaction_191",
+      "name": "Reaction_193",
       "reactants": [
         "V_T.Th"
       ],
@@ -6813,7 +7080,7 @@
       ]
     },
     {
-      "name": "Reaction_192",
+      "name": "Reaction_194",
       "reactants": [
         "V_C.Th"
       ],
@@ -6824,7 +7091,7 @@
       ]
     },
     {
-      "name": "Reaction_193",
+      "name": "Reaction_195",
       "reactants": [
         "V_P.Th"
       ],
@@ -6835,7 +7102,7 @@
       ]
     },
     {
-      "name": "Reaction_194",
+      "name": "Reaction_196",
       "reactants": [
         "V_LN.Th"
       ],
@@ -6846,33 +7113,6 @@
       ]
     },
     {
-      "name": "Reaction_195",
-      "reactants": [
-        "V_T.Th"
-      ],
-      "products": [],
-      "rate_law": "k_CD4_death*V_T.Th",
-      "parameters": [
-        "k_CD4_death"
-      ]
-    },
-    {
-      "name": "Reaction_196",
-      "reactants": [
-        "V_T.Th"
-      ],
-      "products": [
-        "V_T.Th_exh"
-      ],
-      "rate_law": "k_Th_basal_exh*V_T.Th*C_total/(C_total+K_C_exh+cell)",
-      "parameters": [
-        "cell",
-        "C_total",
-        "K_C_exh",
-        "k_Th_basal_exh"
-      ]
-    },
-    {
       "name": "Reaction_197",
       "reactants": [
         "V_T.Th"
@@ -6880,10 +7120,13 @@
       "products": [
         "V_T.Th_exh"
       ],
-      "rate_law": "k_TGFb_Th_exh*V_T.Th*H_TGFb_Th_exh",
+      "rate_law": "k_Th_basal_exh*V_T.Th*C_total/(C_total+K_C_exh+cell)*(1 - V_T.Th_exh/(rho_Thexh_max*V_T + cell))",
       "parameters": [
-        "k_TGFb_Th_exh",
-        "H_TGFb_Th_exh"
+        "cell",
+        "C_total",
+        "K_C_exh",
+        "k_Th_basal_exh",
+        "rho_Thexh_max"
       ]
     },
     {
@@ -6894,15 +7137,46 @@
       "products": [
         "V_T.Th_exh"
       ],
-      "rate_law": "k_cell_clear*V_T.Th*(K_C2_recruit/(C_total^2 + K_C2_recruit))",
+      "rate_law": "k_TGFb_Th_exh*V_T.Th*H_TGFb_Th_exh*(1 - V_T.Th_exh/(rho_Thexh_max*V_T + cell))",
       "parameters": [
-        "k_cell_clear",
-        "C_total",
-        "K_C2_recruit"
+        "cell",
+        "rho_Thexh_max",
+        "k_TGFb_Th_exh",
+        "H_TGFb_Th_exh"
       ]
     },
     {
       "name": "Reaction_199",
+      "reactants": [
+        "V_T.Th"
+      ],
+      "products": [
+        "V_T.Th_exh"
+      ],
+      "rate_law": "k_cell_clear*V_T.Th*(K_C2_recruit/(C_total^2 + K_C2_recruit))*(1 - V_T.Th_exh/(rho_Thexh_max*V_T + cell))",
+      "parameters": [
+        "k_cell_clear",
+        "cell",
+        "C_total",
+        "K_C2_recruit",
+        "rho_Thexh_max"
+      ]
+    },
+    {
+      "name": "Reaction_200",
+      "reactants": [
+        "V_T.Th_exh"
+      ],
+      "products": [
+        "V_T.Th"
+      ],
+      "rate_law": "k_Th_reflux*V_T.Th_exh",
+      "parameters": [
+        "k_Th_reflux"
+      ]
+    },
+    {
+      "name": "Reaction_201",
       "reactants": [
         "V_C.Th"
       ],
@@ -6915,7 +7189,7 @@
       ]
     },
     {
-      "name": "Reaction_200",
+      "name": "Reaction_202",
       "reactants": [
         "V_P.Th"
       ],
@@ -6928,7 +7202,7 @@
       ]
     },
     {
-      "name": "Reaction_201",
+      "name": "Reaction_203",
       "reactants": [
         "V_C.Th"
       ],
@@ -6945,7 +7219,7 @@
       ]
     },
     {
-      "name": "Reaction_202",
+      "name": "Reaction_204",
       "reactants": [
         "V_LN.Th"
       ],
@@ -6958,44 +7232,44 @@
       ]
     },
     {
-      "name": "Reaction_203",
+      "name": "Reaction_205",
       "reactants": [],
       "products": [
         "V_T.Th"
       ],
-      "rate_law": "k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T*(1 + alpha_Th_cap*V_T.CD8/(V_T.CD8 + CD8_50_Tcap)) + cell))",
+      "rate_law": "k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T + cell))",
       "parameters": [
         "cell",
-        "CD8_50_Tcap",
         "k_Th_pro_tumor",
-        "rho_Th_max",
-        "alpha_Th_cap"
-      ]
-    },
-    {
-      "name": "Reaction_204",
-      "reactants": [],
-      "products": [
-        "V_LN.IL2"
-      ],
-      "rate_law": "k_IL2_sec*V_LN.aCD8",
-      "parameters": [
-        "k_IL2_sec"
-      ]
-    },
-    {
-      "name": "Reaction_205",
-      "reactants": [],
-      "products": [
-        "V_LN.IL2"
-      ],
-      "rate_law": "k_IL2_sec*V_LN.aTh",
-      "parameters": [
-        "k_IL2_sec"
+        "rho_Th_max"
       ]
     },
     {
       "name": "Reaction_206",
+      "reactants": [
+        "V_T.Th"
+      ],
+      "products": [],
+      "rate_law": "k_CD4_death*V_T.Th",
+      "parameters": [
+        "k_CD4_death"
+      ]
+    },
+    {
+      "name": "Reaction_207",
+      "reactants": [],
+      "products": [
+        "V_T.Th"
+      ],
+      "rate_law": "k_Th_seed*V_T*(C_total^2/(C_total^2 + K_C2_recruit))",
+      "parameters": [
+        "C_total",
+        "K_C2_recruit",
+        "k_Th_seed"
+      ]
+    },
+    {
+      "name": "Reaction_208",
       "reactants": [],
       "products": [
         "V_T.IFNg"
@@ -7006,7 +7280,7 @@
       ]
     },
     {
-      "name": "Reaction_207",
+      "name": "Reaction_209",
       "reactants": [],
       "products": [
         "V_T.IFNg"
@@ -7017,7 +7291,7 @@
       ]
     },
     {
-      "name": "Reaction_208",
+      "name": "Reaction_210",
       "reactants": [],
       "products": [
         "V_LN.IFNg"
@@ -7028,7 +7302,7 @@
       ]
     },
     {
-      "name": "Reaction_209",
+      "name": "Reaction_211",
       "reactants": [],
       "products": [
         "V_LN.IFNg"
@@ -7039,44 +7313,7 @@
       ]
     },
     {
-      "name": "Reaction_210",
-      "reactants": [
-        "V_LN.IL2"
-      ],
-      "products": [],
-      "rate_law": "k_IL2_deg*V_LN.IL2*V_LN",
-      "parameters": [
-        "k_IL2_deg"
-      ]
-    },
-    {
-      "name": "Reaction_211",
-      "reactants": [
-        "V_LN.IL2"
-      ],
-      "products": [],
-      "rate_law": "w_IL2_CD8*k_IL2_cons*V_LN.CD8*V_LN.IL2/(IL2_50+V_LN.IL2)",
-      "parameters": [
-        "k_IL2_cons",
-        "IL2_50",
-        "w_IL2_CD8"
-      ]
-    },
-    {
       "name": "Reaction_212",
-      "reactants": [
-        "V_LN.IL2"
-      ],
-      "products": [],
-      "rate_law": "w_IL2_Treg*k_IL2_cons*V_LN.Treg*V_LN.IL2/(IL2_50_Treg+V_LN.IL2)",
-      "parameters": [
-        "k_IL2_cons",
-        "IL2_50_Treg",
-        "w_IL2_Treg"
-      ]
-    },
-    {
-      "name": "Reaction_213",
       "reactants": [
         "V_T.IFNg"
       ],
@@ -7087,7 +7324,7 @@
       ]
     },
     {
-      "name": "Reaction_214",
+      "name": "Reaction_213",
       "reactants": [
         "V_LN.IFNg"
       ],
@@ -7098,7 +7335,7 @@
       ]
     },
     {
-      "name": "Reaction_215",
+      "name": "Reaction_214",
       "reactants": [],
       "products": [
         "V_T.TGFb"
@@ -7111,7 +7348,7 @@
       ]
     },
     {
-      "name": "Reaction_216",
+      "name": "Reaction_215",
       "reactants": [
         "V_T.TGFb"
       ],
@@ -7122,7 +7359,7 @@
       ]
     },
     {
-      "name": "Reaction_217",
+      "name": "Reaction_216",
       "reactants": [],
       "products": [
         "V_T.TGFb"
@@ -7134,7 +7371,7 @@
       ]
     },
     {
-      "name": "Reaction_218",
+      "name": "Reaction_217",
       "reactants": [],
       "products": [
         "V_T.CCL2"
@@ -7146,7 +7383,7 @@
       ]
     },
     {
-      "name": "Reaction_219",
+      "name": "Reaction_218",
       "reactants": [
         "V_T.CCL2"
       ],
@@ -7157,7 +7394,7 @@
       ]
     },
     {
-      "name": "Reaction_220",
+      "name": "Reaction_219",
       "reactants": [],
       "products": [
         "V_T.MDSC"
@@ -7171,7 +7408,7 @@
       ]
     },
     {
-      "name": "Reaction_221",
+      "name": "Reaction_220",
       "reactants": [
         "V_T.MDSC"
       ],
@@ -7182,7 +7419,7 @@
       ]
     },
     {
-      "name": "Reaction_222",
+      "name": "Reaction_221",
       "reactants": [
         "V_T.MDSC"
       ],
@@ -7195,7 +7432,7 @@
       ]
     },
     {
-      "name": "Reaction_223",
+      "name": "Reaction_222",
       "reactants": [
         "V_T.NO"
       ],
@@ -7206,7 +7443,7 @@
       ]
     },
     {
-      "name": "Reaction_224",
+      "name": "Reaction_223",
       "reactants": [
         "V_T.ArgI"
       ],
@@ -7217,7 +7454,7 @@
       ]
     },
     {
-      "name": "Reaction_225",
+      "name": "Reaction_224",
       "reactants": [],
       "products": [
         "V_T.NO"
@@ -7228,7 +7465,7 @@
       ]
     },
     {
-      "name": "Reaction_226",
+      "name": "Reaction_225",
       "reactants": [],
       "products": [
         "V_T.ArgI"
@@ -7239,7 +7476,7 @@
       ]
     },
     {
-      "name": "Reaction_227",
+      "name": "Reaction_226",
       "reactants": [],
       "products": [
         "V_T.VEGF"
@@ -7250,35 +7487,22 @@
       ]
     },
     {
-      "name": "Reaction_228",
+      "name": "Reaction_227",
       "reactants": [],
       "products": [
         "V_T.Mac_M1"
       ],
-      "rate_law": "k_Mac_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*H_vasc*(1 - phi_M2_skew)",
+      "rate_law": "k_Mac_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*H_vasc*(1 - (V_T.Mac_M1 + V_T.Mac_M2)/(rho_Mac_max*V_T + cell))",
       "parameters": [
+        "cell",
         "H_vasc",
         "CCL2_50",
         "k_Mac_rec",
-        "phi_M2_skew"
+        "rho_Mac_max"
       ]
     },
     {
-      "name": "Reaction_229",
-      "reactants": [],
-      "products": [
-        "V_T.Mac_M2"
-      ],
-      "rate_law": "k_Mac_rec*V_T*(V_T.CCL2/(V_T.CCL2 + CCL2_50))*H_vasc*phi_M2_skew",
-      "parameters": [
-        "H_vasc",
-        "CCL2_50",
-        "k_Mac_rec",
-        "phi_M2_skew"
-      ]
-    },
-    {
-      "name": "Reaction_230",
+      "name": "Reaction_228",
       "reactants": [
         "V_T.Mac_M1"
       ],
@@ -7291,7 +7515,7 @@
       ]
     },
     {
-      "name": "Reaction_231",
+      "name": "Reaction_229",
       "reactants": [
         "V_T.Mac_M2"
       ],
@@ -7304,7 +7528,7 @@
       ]
     },
     {
-      "name": "Reaction_232",
+      "name": "Reaction_230",
       "reactants": [
         "V_T.Mac_M1"
       ],
@@ -7315,7 +7539,7 @@
       ]
     },
     {
-      "name": "Reaction_233",
+      "name": "Reaction_231",
       "reactants": [
         "V_T.Mac_M2"
       ],
@@ -7326,7 +7550,7 @@
       ]
     },
     {
-      "name": "Reaction_234",
+      "name": "Reaction_232",
       "reactants": [],
       "products": [
         "V_T.IL12"
@@ -7337,7 +7561,7 @@
       ]
     },
     {
-      "name": "Reaction_235",
+      "name": "Reaction_233",
       "reactants": [],
       "products": [
         "V_T.IL12"
@@ -7348,7 +7572,7 @@
       ]
     },
     {
-      "name": "Reaction_236",
+      "name": "Reaction_234",
       "reactants": [
         "V_T.IL12"
       ],
@@ -7359,7 +7583,7 @@
       ]
     },
     {
-      "name": "Reaction_237",
+      "name": "Reaction_235",
       "reactants": [],
       "products": [
         "V_T.TGFb"
@@ -7371,7 +7595,7 @@
       ]
     },
     {
-      "name": "Reaction_238",
+      "name": "Reaction_236",
       "reactants": [],
       "products": [
         "V_T.IL10"
@@ -7382,7 +7606,7 @@
       ]
     },
     {
-      "name": "Reaction_239",
+      "name": "Reaction_237",
       "reactants": [],
       "products": [
         "V_T.ArgI"
@@ -7393,7 +7617,7 @@
       ]
     },
     {
-      "name": "Reaction_240",
+      "name": "Reaction_238",
       "reactants": [],
       "products": [
         "V_T.IL10"
@@ -7404,7 +7628,7 @@
       ]
     },
     {
-      "name": "Reaction_241",
+      "name": "Reaction_239",
       "reactants": [],
       "products": [
         "V_T.IL10"
@@ -7415,7 +7639,7 @@
       ]
     },
     {
-      "name": "Reaction_242",
+      "name": "Reaction_240",
       "reactants": [
         "V_T.IL10"
       ],
@@ -7426,7 +7650,7 @@
       ]
     },
     {
-      "name": "Reaction_243",
+      "name": "Reaction_241",
       "reactants": [
         "V_T.Mac_M1"
       ],
@@ -7440,7 +7664,7 @@
       ]
     },
     {
-      "name": "Reaction_244",
+      "name": "Reaction_242",
       "reactants": [
         "V_T.Mac_M2"
       ],
@@ -7455,7 +7679,7 @@
       ]
     },
     {
-      "name": "Reaction_245",
+      "name": "Reaction_243",
       "reactants": [],
       "products": [
         "syn_M_C.PDL1"
@@ -7470,7 +7694,7 @@
       ]
     },
     {
-      "name": "Reaction_246",
+      "name": "Reaction_244",
       "reactants": [],
       "products": [
         "syn_M_C.PDL2"
@@ -7486,7 +7710,7 @@
       ]
     },
     {
-      "name": "Reaction_247",
+      "name": "Reaction_245",
       "reactants": [],
       "products": [
         "syn_M_C.PDL1"
@@ -7499,7 +7723,7 @@
       ]
     },
     {
-      "name": "Reaction_248",
+      "name": "Reaction_246",
       "reactants": [],
       "products": [
         "syn_M_C.PDL2"
@@ -7513,7 +7737,7 @@
       ]
     },
     {
-      "name": "Reaction_249",
+      "name": "Reaction_247",
       "reactants": [
         "syn_M_C.CD47",
         "syn_M_C.SIRPa"
@@ -7528,7 +7752,7 @@
       ]
     },
     {
-      "name": "Reaction_250",
+      "name": "Reaction_248",
       "reactants": [
         "syn_M_C.PD1",
         "syn_M_C.PDL1"
@@ -7543,7 +7767,7 @@
       ]
     },
     {
-      "name": "Reaction_251",
+      "name": "Reaction_249",
       "reactants": [
         "syn_M_C.PD1",
         "syn_M_C.PDL2"
@@ -7558,7 +7782,7 @@
       ]
     },
     {
-      "name": "Reaction_252",
+      "name": "Reaction_250",
       "reactants": [
         "syn_M_C.PD1"
       ],
@@ -7573,7 +7797,7 @@
       ]
     },
     {
-      "name": "Reaction_253",
+      "name": "Reaction_251",
       "reactants": [
         "syn_M_C.PD1_aPD1",
         "syn_M_C.PD1"
@@ -7589,7 +7813,7 @@
       ]
     },
     {
-      "name": "Reaction_254",
+      "name": "Reaction_252",
       "reactants": [
         "syn_M_C.PDL1"
       ],
@@ -7604,7 +7828,7 @@
       ]
     },
     {
-      "name": "Reaction_255",
+      "name": "Reaction_253",
       "reactants": [
         "syn_M_C.PDL1_aPDL1",
         "syn_M_C.PDL1"
@@ -7620,7 +7844,7 @@
       ]
     },
     {
-      "name": "Reaction_256",
+      "name": "Reaction_254",
       "reactants": [
         "syn_M_C.CD80m",
         "syn_M_C.CD80m"
@@ -7635,7 +7859,7 @@
       ]
     },
     {
-      "name": "Reaction_257",
+      "name": "Reaction_255",
       "reactants": [
         "syn_M_C.CD80m",
         "syn_M_C.PDL1"
@@ -7650,7 +7874,7 @@
       ]
     },
     {
-      "name": "Reaction_258",
+      "name": "Reaction_256",
       "reactants": [
         "V_T.C1"
       ],
@@ -7668,7 +7892,7 @@
       ]
     },
     {
-      "name": "Reaction_259",
+      "name": "Reaction_257",
       "reactants": [],
       "products": [
         "V_T.TGFb"
@@ -7680,7 +7904,7 @@
       ]
     },
     {
-      "name": "Reaction_260",
+      "name": "Reaction_258",
       "reactants": [],
       "products": [
         "V_T.qPSC"
@@ -7692,7 +7916,7 @@
       ]
     },
     {
-      "name": "Reaction_261",
+      "name": "Reaction_259",
       "reactants": [
         "V_T.qPSC"
       ],
@@ -7706,7 +7930,7 @@
       ]
     },
     {
-      "name": "Reaction_262",
+      "name": "Reaction_260",
       "reactants": [
         "V_T.qPSC"
       ],
@@ -7722,7 +7946,7 @@
       ]
     },
     {
-      "name": "Reaction_263",
+      "name": "Reaction_261",
       "reactants": [
         "V_T.qPSC"
       ],
@@ -7735,7 +7959,7 @@
       ]
     },
     {
-      "name": "Reaction_264",
+      "name": "Reaction_262",
       "reactants": [
         "V_T.iCAF"
       ],
@@ -7749,7 +7973,7 @@
       ]
     },
     {
-      "name": "Reaction_265",
+      "name": "Reaction_263",
       "reactants": [
         "V_T.myCAF"
       ],
@@ -7765,7 +7989,7 @@
       ]
     },
     {
-      "name": "Reaction_266",
+      "name": "Reaction_264",
       "reactants": [],
       "products": [
         "V_T.myCAF"
@@ -7783,7 +8007,7 @@
       ]
     },
     {
-      "name": "Reaction_267",
+      "name": "Reaction_265",
       "reactants": [],
       "products": [
         "V_T.iCAF"
@@ -7801,7 +8025,7 @@
       ]
     },
     {
-      "name": "Reaction_268",
+      "name": "Reaction_266",
       "reactants": [],
       "products": [
         "V_T.apCAF"
@@ -7818,7 +8042,7 @@
       ]
     },
     {
-      "name": "Reaction_269",
+      "name": "Reaction_267",
       "reactants": [
         "V_T.qPSC"
       ],
@@ -7831,7 +8055,7 @@
       ]
     },
     {
-      "name": "Reaction_270",
+      "name": "Reaction_268",
       "reactants": [
         "V_T.iCAF"
       ],
@@ -7845,7 +8069,7 @@
       ]
     },
     {
-      "name": "Reaction_271",
+      "name": "Reaction_269",
       "reactants": [
         "V_T.myCAF"
       ],
@@ -7859,7 +8083,7 @@
       ]
     },
     {
-      "name": "Reaction_272",
+      "name": "Reaction_270",
       "reactants": [
         "V_T.apCAF"
       ],
@@ -7873,7 +8097,7 @@
       ]
     },
     {
-      "name": "Reaction_273",
+      "name": "Reaction_271",
       "reactants": [
         "V_T.qPSC"
       ],
@@ -7884,7 +8108,7 @@
       ]
     },
     {
-      "name": "Reaction_274",
+      "name": "Reaction_272",
       "reactants": [
         "V_T.iCAF"
       ],
@@ -7895,7 +8119,7 @@
       ]
     },
     {
-      "name": "Reaction_275",
+      "name": "Reaction_273",
       "reactants": [
         "V_T.myCAF"
       ],
@@ -7906,7 +8130,7 @@
       ]
     },
     {
-      "name": "Reaction_276",
+      "name": "Reaction_274",
       "reactants": [
         "V_T.apCAF"
       ],
@@ -7917,7 +8141,7 @@
       ]
     },
     {
-      "name": "Reaction_277",
+      "name": "Reaction_275",
       "reactants": [],
       "products": [
         "V_T.collagen"
@@ -7932,7 +8156,7 @@
       ]
     },
     {
-      "name": "Reaction_278",
+      "name": "Reaction_276",
       "reactants": [
         "V_T.collagen"
       ],
@@ -7945,7 +8169,7 @@
       ]
     },
     {
-      "name": "Reaction_279",
+      "name": "Reaction_277",
       "reactants": [],
       "products": [
         "V_T.CXCL12"
@@ -7956,7 +8180,7 @@
       ]
     },
     {
-      "name": "Reaction_280",
+      "name": "Reaction_278",
       "reactants": [],
       "products": [
         "V_T.CXCL12"
@@ -7968,7 +8192,7 @@
       ]
     },
     {
-      "name": "Reaction_281",
+      "name": "Reaction_279",
       "reactants": [
         "V_T.CXCL12"
       ],
@@ -7979,7 +8203,7 @@
       ]
     },
     {
-      "name": "Reaction_282",
+      "name": "Reaction_280",
       "reactants": [],
       "products": [
         "V_T.IL6"
@@ -7990,7 +8214,7 @@
       ]
     },
     {
-      "name": "Reaction_283",
+      "name": "Reaction_281",
       "reactants": [],
       "products": [
         "V_T.IL6"
@@ -8002,7 +8226,7 @@
       ]
     },
     {
-      "name": "Reaction_284",
+      "name": "Reaction_282",
       "reactants": [],
       "products": [
         "V_T.IL6"
@@ -8013,7 +8237,7 @@
       ]
     },
     {
-      "name": "Reaction_285",
+      "name": "Reaction_283",
       "reactants": [
         "V_T.IL6"
       ],
@@ -8024,7 +8248,7 @@
       ]
     },
     {
-      "name": "Reaction_286",
+      "name": "Reaction_284",
       "reactants": [],
       "products": [
         "V_T.IL1"
@@ -8036,7 +8260,7 @@
       ]
     },
     {
-      "name": "Reaction_287",
+      "name": "Reaction_285",
       "reactants": [
         "V_T.IL1"
       ],
@@ -8047,7 +8271,7 @@
       ]
     },
     {
-      "name": "Reaction_288",
+      "name": "Reaction_286",
       "reactants": [],
       "products": [
         "V_T.CCL5"
@@ -8058,7 +8282,7 @@
       ]
     },
     {
-      "name": "Reaction_289",
+      "name": "Reaction_287",
       "reactants": [
         "V_T.P1"
       ],
@@ -8069,7 +8293,7 @@
       ]
     },
     {
-      "name": "Reaction_290",
+      "name": "Reaction_288",
       "reactants": [
         "V_T.Th"
       ],
@@ -8084,7 +8308,7 @@
       ]
     },
     {
-      "name": "Reaction_291",
+      "name": "Reaction_289",
       "reactants": [],
       "products": [
         "V_T.VEGF"
@@ -8095,7 +8319,7 @@
       ]
     },
     {
-      "name": "Reaction_292",
+      "name": "Reaction_290",
       "reactants": [],
       "products": [
         "V_P.NK"
@@ -8107,7 +8331,7 @@
       ]
     },
     {
-      "name": "Reaction_293",
+      "name": "Reaction_291",
       "reactants": [
         "V_P.NK"
       ],
@@ -8118,7 +8342,7 @@
       ]
     },
     {
-      "name": "Reaction_294",
+      "name": "Reaction_292",
       "reactants": [],
       "products": [
         "V_T.NK"
@@ -8133,7 +8357,7 @@
       ]
     },
     {
-      "name": "Reaction_295",
+      "name": "Reaction_293",
       "reactants": [
         "V_T.NK"
       ],
@@ -8144,7 +8368,7 @@
       ]
     },
     {
-      "name": "Reaction_296",
+      "name": "Reaction_294",
       "reactants": [
         "V_T.NK"
       ],
@@ -8157,7 +8381,7 @@
       ]
     },
     {
-      "name": "Reaction_297",
+      "name": "Reaction_295",
       "reactants": [],
       "products": [
         "V_T.IFNg"
@@ -8170,7 +8394,7 @@
       ]
     },
     {
-      "name": "Reaction_298",
+      "name": "Reaction_296",
       "reactants": [],
       "products": [
         "V_T.XCL1"
@@ -8183,7 +8407,7 @@
       ]
     },
     {
-      "name": "Reaction_299",
+      "name": "Reaction_297",
       "reactants": [
         "V_T.XCL1"
       ],
@@ -8194,7 +8418,7 @@
       ]
     },
     {
-      "name": "Reaction_300",
+      "name": "Reaction_298",
       "reactants": [
         "V_T.C1"
       ],
@@ -8214,7 +8438,7 @@
       ]
     },
     {
-      "name": "Reaction_301",
+      "name": "Reaction_299",
       "reactants": [],
       "products": [
         "V_T.CXCL9"
@@ -8227,7 +8451,7 @@
       ]
     },
     {
-      "name": "Reaction_302",
+      "name": "Reaction_300",
       "reactants": [
         "V_T.CXCL9"
       ],
@@ -8238,7 +8462,7 @@
       ]
     },
     {
-      "name": "Reaction_303",
+      "name": "Reaction_301",
       "reactants": [
         "V_C.CD8"
       ],
@@ -8254,7 +8478,7 @@
       ]
     },
     {
-      "name": "Reaction_304",
+      "name": "Reaction_302",
       "reactants": [
         "V_C.Th"
       ],
@@ -8270,7 +8494,7 @@
       ]
     },
     {
-      "name": "Reaction_305",
+      "name": "Reaction_303",
       "reactants": [],
       "products": [
         "V_T.NK"
@@ -8485,6 +8709,127 @@
       "parameters": [
         "k_Cy_Treg_deplete",
         "Cy_50_Treg"
+      ]
+    },
+    {
+      "name": "Reaction_321",
+      "reactants": [
+        "V_T.CD8"
+      ],
+      "products": [
+        "V_T.CD8_TLA"
+      ],
+      "rate_law": "k_TLA_seq*a_TLA*V_T.CD8",
+      "parameters": [
+        "k_TLA_seq",
+        "a_TLA"
+      ]
+    },
+    {
+      "name": "Reaction_322",
+      "reactants": [
+        "V_T.CD8_TLA"
+      ],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_TLA_release*V_T.CD8_TLA",
+      "parameters": [
+        "k_TLA_release"
+      ]
+    },
+    {
+      "name": "Reaction_323",
+      "reactants": [
+        "V_T.CD8_TLA_act"
+      ],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_TLA_release*V_T.CD8_TLA_act",
+      "parameters": [
+        "k_TLA_release"
+      ]
+    },
+    {
+      "name": "Reaction_324",
+      "reactants": [
+        "V_T.CD8_TLA"
+      ],
+      "products": [
+        "V_T.CD8_TLA_act"
+      ],
+      "rate_law": "k_CD137_act*(f_act_base + (1 - f_act_base)*H_CD137_T)*V_T.CD8_TLA",
+      "parameters": [
+        "k_CD137_act",
+        "f_act_base",
+        "H_CD137_T"
+      ]
+    },
+    {
+      "name": "Reaction_325",
+      "reactants": [
+        "V_T.CD8_TLA_act"
+      ],
+      "products": [
+        "V_T.CD8_TLA"
+      ],
+      "rate_law": "k_CD137_deact*V_T.CD8_TLA_act",
+      "parameters": [
+        "k_CD137_deact"
+      ]
+    },
+    {
+      "name": "Reaction_326",
+      "reactants": [
+        "V_T.CD8_TLA_act"
+      ],
+      "products": [
+        "V_T.CD8_vic"
+      ],
+      "rate_law": "k_TLA_egress*V_T.CD8_TLA_act",
+      "parameters": [
+        "k_TLA_egress"
+      ]
+    },
+    {
+      "name": "Reaction_327",
+      "reactants": [
+        "V_T.CD8_vic"
+      ],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_vic_decay*V_T.CD8_vic",
+      "parameters": [
+        "k_vic_decay"
+      ]
+    },
+    {
+      "name": "Reaction_328",
+      "reactants": [
+        "V_T.C1"
+      ],
+      "products": [
+        "V_T.C_x"
+      ],
+      "rate_law": "k_C_vic_eff*V_T.C1",
+      "parameters": [
+        "k_C_vic_eff"
+      ]
+    },
+    {
+      "name": "Reaction_329",
+      "reactants": [
+        "V_T.CD8_pex"
+      ],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_CD137_reinvig*V_T.CD8_pex*H_CD137_T",
+      "parameters": [
+        "k_CD137_reinvig",
+        "H_CD137_T"
       ]
     }
   ]

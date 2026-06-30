@@ -54,9 +54,22 @@ p.UserData.Source = params.k_CD8_pro.Notes;
 p = addparameter(model,'k_CD8_T_pro',params.k_CD8_T_pro.Value,'ValueUnits',params.k_CD8_T_pro.Units, 'Notes', 'Tumor-local CD8 proliferation rate (antigen-gated, PD-1-suppressed)');
 p.UserData.Source = params.k_CD8_T_pro.Notes;
     p.UserData.derivedFrom = params.k_CD8_T_pro.derivedFrom;
+p = addparameter(model,'k_CD8_seed',params.k_CD8_seed.Value,'ValueUnits',params.k_CD8_seed.Units, 'Notes', 'Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated floor)');
+p.UserData.Source = params.k_CD8_seed.Notes;
+    p.UserData.derivedFrom = params.k_CD8_seed.derivedFrom;
 p = addparameter(model,'rho_CD8_max',params.rho_CD8_max.Value,'ValueUnits',params.rho_CD8_max.Units, 'Notes', 'Max CD8 density in tumor (carrying capacity for local proliferation)');
 p.UserData.Source = params.rho_CD8_max.Notes;
     p.UserData.derivedFrom = params.rho_CD8_max.derivedFrom;
+% IL-2-niche cap boost RETIRED 2026-06-22 (in-tumor restructure). The cd8_fc fix
+% (alpha_IL2_cap*H_IL2_cap scaling of rho_CD8_max) was a workaround for dead division
+% destiny: when N_aT was stuck ~4.7 the treated CD8 fold-change had no source, so the
+% CAP was made treatment-responsive to manufacture it. Now the IL2_niche QSS fires
+% division destiny (N_aT ~12) and fills the reservoir, so the treated fold comes from
+% the real mechanism (more help -> more divisions -> more reservoir -> more influx).
+% A trace confirmed CD8 sits at <9% of even the physical cap in both arms and the 3.8x
+% treated fold occurred with H_IL2_cap saturated flat -- the cap contributes nothing.
+% Cap reverts to the physical rho_CD8_max*V_T (a far safety ceiling for the
+% super-critical k_CD8_T_pro tail). H_IL2_cap, alpha_IL2_cap, IL2_cap_50 removed.
 % Mechanistic T cell activation parameters
 p = addparameter(model,'k_T_activation_per_APC',params.k_T_activation_per_APC.Value,'ValueUnits',params.k_T_activation_per_APC.Units, 'Notes', 'Rate of naive T cell activation per mature APC');
 p.UserData.Source = params.k_T_activation_per_APC.Notes;
@@ -127,9 +140,27 @@ p = addparameter(model,'k_CD8_exh_death',params.k_CD8_exh_death.Value,'ValueUnit
 p.UserData.Source = params.k_CD8_exh_death.Notes;
     p.UserData.derivedFrom = params.k_CD8_exh_death.derivedFrom;
 % Anti-PD-1 reinvigoration rate of progenitor-exhausted CD8 (mid-tier cA-C4)
-p = addparameter(model,'k_reinvig',params.k_reinvig.Value,'ValueUnits',params.k_reinvig.Units, 'Notes', 'Max anti-PD-1 reinvigoration rate of exhausted CD8 (at full PD-1 occupancy)');
+p = addparameter(model,'k_reinvig',params.k_reinvig.Value,'ValueUnits',params.k_reinvig.Units, 'Notes', 'Max anti-PD-1 reinvigoration rate of progenitor-exhausted CD8 (at full PD-1 occupancy)');
 p.UserData.Source = params.k_reinvig.Notes;
     p.UserData.derivedFrom = params.k_reinvig.derivedFrom;
+% Progenitor-exhausted (Tpex) reservoir parameters (gateway exhaustion topology)
+p = addparameter(model,'rho_pex_max',params.rho_pex_max.Value,'ValueUnits',params.rho_pex_max.Units, 'Notes', 'Niche carrying-capacity density for the progenitor-exhausted (Tpex) reservoir');
+p.UserData.Source = params.rho_pex_max.Notes;
+    p.UserData.derivedFrom = params.rho_pex_max.derivedFrom;
+% p_pex_renew RETIRED (2026-06-17): the generative self-renewal term it scaled
+% self-ignited the reservoir to the niche cap regardless of inflow, decoupling
+% terminal exhaustion from its biological drivers. Reservoir is now inflow-sourced
+% (the four CD8->CD8_pex exhaustion routes, niche-capped) with self-renewal folded
+% into slow turnover (k_pex_death). See toy: /tmp/pex_loop_toy.py, pex_reservoir_toy.py.
+p = addparameter(model,'k_pex_diff',params.k_pex_diff.Value,'ValueUnits',params.k_pex_diff.Units, 'Notes', 'Differentiation rate of Tpex -> terminal exhausted CD8');
+p.UserData.Source = params.k_pex_diff.Notes;
+    p.UserData.derivedFrom = params.k_pex_diff.derivedFrom;
+p = addparameter(model,'k_pex_death',params.k_pex_death.Value,'ValueUnits',params.k_pex_death.Units, 'Notes', 'Death rate of progenitor-exhausted (Tpex) CD8 (~0.4x k_CD8_exh_death, Miller 2019)');
+p.UserData.Source = params.k_pex_death.Notes;
+    p.UserData.derivedFrom = params.k_pex_death.derivedFrom;
+p = addparameter(model,'k_pex_reflux',params.k_pex_reflux.Value,'ValueUnits',params.k_pex_reflux.Units, 'Notes', 'Constitutive Tpex -> effector reflux rate (homeostatic stem-like replenishment)');
+p.UserData.Source = params.k_pex_reflux.Notes;
+    p.UserData.derivedFrom = params.k_pex_reflux.derivedFrom;
 % H_pore_T and H_stiff_Texh are defined in fibroblast_module_enhanced.m
 % (forward references resolved by SimBiology at simulation time)
 
@@ -137,20 +168,20 @@ p.UserData.Source = params.k_reinvig.Notes;
 H_CXCL12_Texcl = addparameter(model,'H_CXCL12_Texcl',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Hill function for CXCL12-mediated T cell exclusion');
 
 % Vascular-access gating of blood->tumor extravasation (PDAC hypovascularity).
-% V_T.K (vasculature-dependent carrying capacity, from cancer_module) grows
-% slower than V_T as the tumor progresses, so vascular density V_T.K/V_T falls.
+% V_T.K_vasc (vasculature-dependent carrying capacity, from cancer_module) grows
+% slower than V_T as the tumor progresses, so vascular density V_T.K_vasc/V_T falls.
 % H_vasc multiplies the per-volume extravasation rate of every blood->tumor
 % recruitment reaction (CD8 baseline here; CD8/Th/NK CXCR3 routes in
 % chemotaxis_module). vasc_ratio is a dimensionless intermediate so the ^n_vasc
 % term doesn't trip SimBiology dimensional analysis (same pattern as pO2_ratio).
-p = addparameter(model,'K50_vasc',params.K50_vasc.Value,'ValueUnits',params.K50_vasc.Units, 'Notes', 'EC50 for vascular-access gating of extravasation (V_T.K/V_T)');
+p = addparameter(model,'K50_vasc',params.K50_vasc.Value,'ValueUnits',params.K50_vasc.Units, 'Notes', 'EC50 for vascular-access gating of extravasation (V_T.K_vasc/V_T)');
 p.UserData.Source = params.K50_vasc.Notes;
     p.UserData.derivedFrom = params.K50_vasc.derivedFrom;
 p = addparameter(model,'n_vasc',params.n_vasc.Value,'ValueUnits',params.n_vasc.Units, 'Notes', 'Hill coefficient for vascular-access gating of extravasation');
 p.UserData.Source = params.n_vasc.Notes;
     p.UserData.derivedFrom = params.n_vasc.derivedFrom;
-addparameter(model,'vasc_ratio',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Vascular density (V_T.K/V_T) normalized by K50_vasc (dimensionless intermediate)');
-addrule(model,'vasc_ratio = (V_T.K/V_T)/K50_vasc','repeatedAssignment');
+addparameter(model,'vasc_ratio',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Vascular density (V_T.K_vasc/V_T) normalized by K50_vasc (dimensionless intermediate)');
+addrule(model,'vasc_ratio = (V_T.K_vasc/V_T)/K50_vasc','repeatedAssignment');
 H_vasc = addparameter(model,'H_vasc',0,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Vascular-access Hill: per-volume extravasation efficiency, falls as the tumor outgrows its vasculature');
 addrule(model,'H_vasc = vasc_ratio^n_vasc/(1 + vasc_ratio^n_vasc)','repeatedAssignment');
 
@@ -221,9 +252,22 @@ reaction = addreaction(model,'V_P.CD8 -> null');
 reaction = addreaction(model,'V_LN.CD8 -> null');
     set(reaction,'ReactionRate','k_CD8_death*V_LN.CD8');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-reaction = addreaction(model,'V_T.CD8 -> null');
-    set(reaction,'ReactionRate','k_CD8_death*V_T.CD8');
-    set(reaction,'Notes','T cell death in the tumor compartment');
+% NOTE (2026-06-22, in-tumor restructure): tumoral CD8 linear death is RESTORED
+% (it was removed 2026-06-18 to make the cap bind). The June removal was a numerical
+% convenience, not biology: death and exhaustion are distinct fates (a live effector
+% can die OR go dysfunctional), so both belong. Restoring death converts the level
+% from cap-set (rho_CD8_max-pinned, over-dispersed because the sigma=2 k_CD8_T_pro
+% prior straddles the prolif=exhaustion bifurcation and X* diverges as prolif->exh)
+% to an INFLUX/TURNOVER balance X* = influx/(k_CD8_death + exhaustion - prolif).
+% Restoring death raises the bifurcation threshold from exhaustion (~0.13/day,
+% backed out of the baseline trace) to k_CD8_death+exhaustion (~0.23/day), cutting
+% the cap-slam tail ~32%->22% of draws, AND keeps the balance denominator safely
+% off zero (~0.18 vs ~0.08) so X* no longer diverges near the bifurcation -- that is
+% the cd8_pct/cd4_pct over-dispersion fix. The physical cap rho_CD8_max*V_T is kept
+% as a far safety ceiling for the residual super-critical tail (CD8 sits <9% of it).
+% COUPLING: death ~2.3x lowers X*, so the influx side (door via V_C.CD8 / q_CD8_T_in,
+% seed) must rise in step to hold cd8_density -- tracked in the restructure plan.
+% k_CD8_death keeps its De Boer & Perelson 1995 anchor; k_CD8_T_pro keeps Blessin.
 % Tumor-local CD8 proliferation (PDAC TME-driven, capped by rho_CD8_max).
 % Captures in-tumor TIL clonal expansion. Rate k_CD8_T_pro is anchored by the
 % Blessin 2021 PDAC Ki67=12% submodel target — a *realized* in-vivo proliferation
@@ -243,7 +287,39 @@ reaction = addreaction(model,'V_T.CD8 -> null');
 % route drains V_T.CD8 — that, not H_P1, is the correct healthy-state attractor.
 reaction = addreaction(model,'null -> V_T.CD8');
     set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*V_T + cell))');
-    set(reaction,'Notes','Tumor-local CD8 proliferation (logistic; Blessin-anchored k_pro)');
+    set(reaction,'Notes','Tumor-local CD8 proliferation (logistic; Blessin-anchored k_pro). Carrying capacity is the physical rho_CD8_max*V_T (IL-2-niche cap boost retired 2026-06-22 -- division destiny now fires via IL2_niche, so the treated CD8 fold comes from influx/expansion, not a treatment-responsive cap). With in-tumor death restored, the cap is non-binding at the median (CD8 << cap) and only catches the super-critical k_CD8_T_pro tail; the level is set by the influx/turnover balance.');
+% Tumor-local CD8 homeostatic death (RESTORED 2026-06-22 in-tumor restructure).
+% Ordinary effector apoptosis/AICD, distinct from exhaustion (which is a separate
+% fate routing to CD8_pex/CD8_exh). Mirrors the circulating-compartment CD8 death
+% (V_C/V_P/V_LN) and shares the k_CD8_death De Boer & Perelson 1995 anchor. This is
+% the +k_CD8_death term in the influx/turnover balance that sets the in-tumor level.
+reaction = addreaction(model,'V_T.CD8 -> null');
+    set(reaction,'ReactionRate','k_CD8_death*V_T.CD8');
+    set(reaction,'Notes','Tumor-local homeostatic CD8 death (apoptosis/AICD; restored 2026-06-22). Distinct from exhaustion routing; sets the influx/turnover balance level with the trafficking + seed influx.');
+% Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector FLOOR).
+% Rationale (2026-06-18, v24): the in-tumor effector+Tpex block is a proportional
+% cascade (every birth/death/exhaustion term scales with its own pool), so V_T.CD8=0
+% is a fixed point whose stability flips on sign(k_CD8_T_pro - sum of exhaustion
+% drains ~0.15/day). k_CD8_T_pro is Blessin-anchored (invgamma median 0.245, cv=inf
+% = REAL inter-patient Ki67 spread, SD>mean), so ~1/3 of virtual patients draw
+% k_CD8_T_pro below the bifurcation and the in-tumor pool free-falls to ~0 (cd8_density
+% q05 = 3e-5 /mm^2, unphysical: real immune-cold PDAC has 5-30 /mm^2). The stable
+% circulating reservoir (V_C.CD8 ~constant across collapsed/filled tumors) does NOT
+% rescue it because the q_CD8_T_in trafficking link is numerically negligible (a
+% x1000 sweep lifts the collapse tail only 6->230 cells). This term restores the
+% missing baseline immunosurveillance inflow: a constant CD8 homing whenever a tumor
+% is present, cancer-gated by C_total^2/(C_total^2+K_C2_recruit) (matches the
+% trafficking/post-eradication cancer gate, so the floor switches OFF once antigen is
+% cleared and k_cell_clear can drain CD8 to the healthy attractor). The seed is small
+% (toy /tmp/cd8_collapse_toy.py: a ~1e5 cell/day floor lifts collapsed draws to ~3
+% /mm^2 while adding only ~4% to the filled branch), so it removes the unphysical
+% zero-collapse mode WITHOUT over-filling hot tumors and WITHOUT touching the Tpex
+% reservoir (exhaustion-coupling of cd8exh, reformulated 2026-06-17, stays intact --
+% the cascade just follows from a floored effector). k_CD8_seed is an SBI knob so the
+% data sets the floor magnitude. See notes/calibration/d21_composition_tension_diagnosis.md.
+% reaction = addreaction(model,'null -> V_T.CD8');
+%     set(reaction,'ReactionRate','k_CD8_seed*V_T*(C_total^2/(C_total^2 + K_C2_recruit))');
+%     set(reaction,'Notes','Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; restores the missing reservoir->tumor link that prevents unphysical zero-collapse)');
 % Baseline T cell exhaustion from chronic antigen exposure (PDL1-independent route).
 % Gated by (1-H_PD1_C1) to avoid additive double-counting with the PDL1-mediated
 % chronic-antigen exhaustion route below (k_C_CD8_exh × H_PD1_C1). Both routes
@@ -251,9 +327,9 @@ reaction = addreaction(model,'null -> V_T.CD8');
 % should *replace*, not add to, the PDL1-independent baseline as PD-1:PDL1
 % engagement increases. (Inverse of the proliferation-side reasoning at lines
 % 204-207 above, where gating by (1-H_PD1_C1) would *cause* double-counting.)
-reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-    set(reaction,'ReactionRate','k_CD8_basal_exh*V_T.CD8*C_total/(C_total+K_C_exh+cell)*(1-H_PD1_C1)');
-    set(reaction,'Notes','Baseline T cell exhaustion from chronic antigen exposure (PDL1-indep; gated by 1-H_PD1_C1 to avoid double-counting with route 4 below)');
+reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
+    set(reaction,'ReactionRate','k_CD8_basal_exh*V_T.CD8*C_total/(C_total+K_C_exh+cell)*(1-H_PD1_C1)*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
+    set(reaction,'Notes','Baseline T cell exhaustion from chronic antigen exposure (PDL1-indep; gated by 1-H_PD1_C1 to avoid double-counting with route 4 below). Gateway: enters the progenitor-exhausted (Tpex) reservoir, not terminal.');
 
 % T cell clearance upon Ag clearance
 reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
@@ -261,31 +337,66 @@ reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
     set(reaction,'Notes','T cell clearance upon antigen clearance');
 
 % T cell exhaustion from Treg (Treg-mediated suppression -> exhausted phenotype)
-reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-    set(reaction,'ReactionRate','k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)');
-    set(reaction,'Notes','T cell exhaustion from Tregs');
+reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
+    set(reaction,'ReactionRate','k_Treg_CD8_exh*V_T.CD8*Tregs_/(V_T.CD8+Tregs_+cell)*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
+    set(reaction,'Notes','T cell exhaustion from Tregs (gateway: enters Tpex reservoir)');
 % T cell exhaustion from cancer (PD-1/PD-L1 mediated)
-reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-    set(reaction,'ReactionRate','k_C_CD8_exh*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1');
-    set(reaction,'Notes','T cell exhaustion from cancer (PD-1 mediated)');
+reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
+    set(reaction,'ReactionRate','k_C_CD8_exh*V_T.CD8*C_total/(C_total+V_T.CD8+cell)*H_PD1_C1*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
+    set(reaction,'Notes','T cell exhaustion from cancer (PD-1 mediated; gateway: enters Tpex reservoir)');
 % T cell exhaustion from ECM (desmoplasia-induced)
-reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_exh');
-    set(reaction,'ReactionRate','k_stiff_CD8_exh*V_T.CD8*H_stiff_Texh');
-    set(reaction,'Notes','T cell exhaustion from ECM');
+reaction = addreaction(model,'V_T.CD8 -> V_T.CD8_pex');
+    set(reaction,'ReactionRate','k_stiff_CD8_exh*V_T.CD8*H_stiff_Texh*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
+    set(reaction,'Notes','T cell exhaustion from ECM (gateway: enters Tpex reservoir)');
 
-% Exhausted T cell death (prevents indefinite accumulation)
+% Terminal exhausted T cell death (prevents indefinite accumulation)
 reaction = addreaction(model,'V_T.CD8_exh -> null');
     set(reaction,'ReactionRate','k_CD8_exh_death*V_T.CD8_exh');
-    set(reaction,'Notes','Death of exhausted CD8 T cells');
-% Anti-PD-1 reinvigoration: exhausted CD8 rescued back to the live pool, gated by
-% anti-PD-1 occupancy (phi_aPD1_C1, =0 without nivo). The rescuable fraction emerges
-% from competition with k_CD8_exh_death: rescued/(rescued+died) =
-% k_reinvig*phi/(k_reinvig*phi + k_CD8_exh_death), capped at the Tpex (progenitor-
-% exhausted) fraction at therapeutic occupancy -- no terminal cells are rescued
-% because the death exit runs in parallel. (mid-tier cA-C4)
-reaction = addreaction(model,'V_T.CD8_exh -> V_T.CD8');
-    set(reaction,'ReactionRate','k_reinvig*V_T.CD8_exh*phi_aPD1_C1');
-    set(reaction,'Notes','Anti-PD-1 reinvigoration of progenitor-exhausted CD8 (rescuable fraction emerges from competition with k_CD8_exh_death; cA-C4)');
+    set(reaction,'Notes','Death of terminally exhausted CD8 T cells');
+
+% --- Progenitor-exhausted (Tpex) reservoir dynamics (INFLOW-SOURCED topology) ---
+% Effector CD8 exhaust into V_T.CD8_pex (the four exhaustion routes above, each now
+% niche-capped by (1 - CD8_pex/(rho_pex_max*V_T))), which differentiates to terminal
+% CD8_exh, turns over slowly (k_pex_death folds in self-renewal as persistence), and
+% refluxes to the effector pool. REFORMULATED 2026-06-17: the previous generative
+% self-renewal (null -> CD8_pex at p_pex_renew*P*(1-P/cap), net-positive vs outflow)
+% self-ignited the reservoir to the niche cap regardless of effector inflow. That
+% pinned terminal exhaustion to rho_pex_max*k_pex_diff and DECOUPLED it from the
+% Treg/cancer/stiffness/chronic-Ag routes that should drive it (toy: 1000x inflow
+% sweep moved terminal exhausted only ~5.7x; cap sweep moved it linearly). The niche
+% now caps the INFLOW (Jansen 2019 niche capacity preserved as a ceiling, not a
+% self-filling attractor); the reservoir is sustained by exhaustion inflow, so
+% cd8exh re-couples to exhaustion biology. Effector setpoint stability is carried by
+% the effector's own logistic cap (rho_CD8_max) + trafficking inflow, not by a
+% reservoir reflux floor (verified in /tmp/pex_loop_toy.py: effector smooth vs k_pro,
+% no knife-edge). See notes + feedback_misses_are_formulation_not_priors.
+% Tpex -> terminal exhausted differentiation
+reaction = addreaction(model,'V_T.CD8_pex -> V_T.CD8_exh');
+    set(reaction,'ReactionRate','k_pex_diff*V_T.CD8_pex');
+    set(reaction,'Notes','Differentiation of progenitor-exhausted (Tpex) to terminal exhausted CD8');
+% Tpex death (slower than terminal; Miller 2019 Fig 3f progenitor ~0.4x terminal)
+reaction = addreaction(model,'V_T.CD8_pex -> null');
+    set(reaction,'ReactionRate','k_pex_death*V_T.CD8_pex');
+    set(reaction,'Notes','Death of progenitor-exhausted (Tpex) CD8 (~0.4x terminal, Miller 2019)');
+% Constitutive (therapy-independent) Tpex -> effector reflux: stem-like progenitors
+% homeostatically replenish the functional effector pool even without checkpoint
+% blockade (Siddiqui 2019). Bounded by the effector carrying cap (rho_CD8_max in the
+% proliferation reaction), so it cannot run away. The anti-PD-1 k_reinvig arm above
+% boosts this same progenitor->effector transition under therapy.
+reaction = addreaction(model,'V_T.CD8_pex -> V_T.CD8');
+    set(reaction,'ReactionRate','k_pex_reflux*V_T.CD8_pex');
+    set(reaction,'Notes','Constitutive Tpex -> effector reflux (homeostatic stem-like replenishment of functional CD8)');
+% Anti-PD-1 reinvigoration (reflux arm): ONLY progenitor-exhausted (Tpex) cells are
+% rescued back to the effector pool; terminal CD8_exh cannot be reinvigorated
+% (Miller/Siddiqui 2019). Gated by anti-PD-1 occupancy (phi_aPD1_C1, =0 without nivo),
+% so this arm is INERT at baseline -- it does not affect the diagnosis-state CD8 count.
+% NOTE: the k_reinvig submodel anchor (k_reinvig_PDAC_deriv001) was derived from a
+% competition identity assuming the OLD lumped-pool topology (f = k_reinvig/(k_reinvig
+% +k_CD8_exh_death)); with Tpex now an explicit pool that mapping must be revisited in
+% the phase-2 checkpoint-coupling pass.
+reaction = addreaction(model,'V_T.CD8_pex -> V_T.CD8');
+    set(reaction,'ReactionRate','k_reinvig*V_T.CD8_pex*phi_aPD1_C1');
+    set(reaction,'Notes','Anti-PD-1 reinvigoration: progenitor-exhausted (Tpex) CD8 reflux to effector pool (terminal cells not rescued; cA-C4)');
 
 % T cell transport
 % Central & Peripheral

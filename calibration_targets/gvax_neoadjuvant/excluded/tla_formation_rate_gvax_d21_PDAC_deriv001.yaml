@@ -1,0 +1,239 @@
+study_interpretation: |
+  Lutz et al. (Cancer Immunol Res 2014) examined resected PDACs from a neoadjuvant
+  trial of GM-CSF-secreting allogeneic vaccine (GVAX, +/- low-dose cyclophosphamide)
+  given ~2 weeks before surgery. Vaccine-induced intratumoral tertiary lymphoid
+  aggregates (TLAs) formed in 33 of 39 patients 2 weeks after vaccination, and were
+  NOT seen in unvaccinated (GVAX-naive) tumors. This is the canonical evidence that
+  GVAX drives de novo lymphoid-aggregate neogenesis in PDAC on a ~2-week timescale.
+  It constrains the model's TLA-formation cascade (CXCL13 organizer -> niche fraction
+  TLA -> CD8 sequestration k_TLA_seq): by day 21 (model dose at day 7 + 14 days), an
+  appreciable fraction of intratumoral CD8 should have been pulled into aggregates in
+  most virtual patients. The observable is the fraction of intratumoral CD8 residing
+  in the within-TLA pools, (CD8_TLA + CD8_TLA_act) / (CD8 + CD8_TLA + CD8_TLA_act); a
+  virtual patient is classified "TLA-formed" when this exceeds a small detectability
+  threshold, and the population response rate is compared to the observed 33/39 = 85%.
+key_assumptions:
+- |
+  "TLA formed" (a histological lymphoid-aggregate present/absent call in Lutz) is
+  operationalized as the model niche fraction TLA exceeding 0.5 at resection. The niche
+  is switch-like (the CXCL13 feed-forward drives TLA to ~0.9 when it forms or leaves it
+  ~0), so the response rate is robust to the exact threshold anywhere in the (0, 0.9) gap;
+  0.5 sits in the middle.
+- |
+  The observable is the niche fraction TLA directly (logged as param:TLA, a rate-rule
+  state), which isolates the formation cascade (CXCL13 -> niche) rather than a downstream
+  CD8-sequestration readout.
+- |
+  Model day 21 (dose at day 7) corresponds to Lutz's "2 weeks after vaccine treatment".
+- |
+  Response rate modeled as a Beta posterior with uniform prior, Beta(34, 7), giving
+  median 0.835, CI95 [0.702, 0.927].
+key_study_limitations:
+- |
+  The unvaccinated 0% comparator is structurally guaranteed in the model (no GVAX depot
+  -> no CXCL13 source -> niche never forms), so only the vaccinated 33/39 rate is an
+  informative constraint; the untreated 0% is not authored as a separate target.
+- |
+  Lutz reports a binary present/absent histological call, not a graded aggregate size;
+  the model maps this to a thresholded continuous fraction.
+- |
+  Combined neoadjuvant cohort (GVAX +/- cyclophosphamide); the model GVAX scenario
+  includes low-dose cyclophosphamide, consistent with the trial backbone.
+- |
+  POPULATION-AGGREGATION TARGET (response_rate): a prevalence (proportion of patients
+  forming TLAs) is a population-level quantity and is NOT consumed by the per-theta joint
+  NPE likelihood — it belongs to the HIERARCHICAL SBI stage (population mu + omega).
+  Filed under excluded/ (matching the m2_predominance_rate response_rate precedent) so it
+  does not pollute the per-theta calibration; promote into the hierarchical workflow when
+  that stage evaluates population-aggregation targets.
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants):
+        # TLA is the dimensionless lymphoid-aggregate niche fraction (0-1), a
+        # rate-rule state logged as param:TLA. It is the direct model analog of
+        # "is an intratumoral lymphoid aggregate present".
+        return species_dict['TLA']
+
+  units: dimensionless
+  species:
+  - TLA
+  constants:
+  - name: tla_formed_threshold
+    value: 0.5
+    units: dimensionless
+    biological_basis: |
+      Niche fraction above which a tumor is scored "TLA-formed". The model niche is
+      switch-like (the CXCL13 feed-forward drives TLA to ~0.9 when it forms or leaves it
+      ~0), so any mid-gap cutoff reproduces Lutz's binary present/absent call; 0.5 sits
+      in the gap.
+    source_type: literature
+    reference_db_name: null
+    reference_db_names: null
+    source_tag: Lutz2014_CIR_PDAC_GVAX_TLA
+  support: unit_interval
+  mapping_rationale: |
+    Lutz scored intratumoral lymphoid-aggregate presence histologically. The observable
+    is the model's niche fraction TLA directly; the aggregation classifies a virtual
+    patient as TLA-formed when TLA exceeds the threshold at resection, and the population
+    response rate is compared to 33/39. Using TLA (not a downstream CD8 readout) isolates
+    the formation cascade (CXCL13 organizer -> niche), the quantity Lutz constrains.
+  experimental_denominator: null
+  model_denominator_species: null
+  unmodeled_denominator_components: null
+  aggregation:
+    type: response_rate
+    threshold_code: |
+      def classify_patient(time, species_dict, constants, ureg):
+          """Classify a virtual patient as TLA-formed at resection (end of sim).
+
+          True when the niche fraction TLA exceeds the threshold at the final
+          timepoint (day 21, model resection = 2 weeks post-vaccine).
+          """
+          tla = species_dict['TLA']
+          tla_v = tla[-1] if hasattr(tla, '__len__') else tla
+          if hasattr(tla_v, 'to'):
+              tla_v = tla_v.to('dimensionless')
+          return bool(tla_v >= constants['tla_formed_threshold'])
+    time_point: null
+    time_unit: null
+    rationale: |
+      The clinical observable is the proportion of GVAX-treated PDAC tumors that form
+      intratumoral lymphoid aggregates (33/39 = 85%) at 2 weeks. This is a population
+      summary requiring response-rate aggregation across virtual patients.
+experimental_context:
+  species: human
+  system: clinical.resection
+  mouse_subspecifier: null
+  indication: PDAC
+  treatment:
+    history:
+    - prior_immunotherapy
+    status: on_treatment
+    specifier: |
+      Neoadjuvant GM-CSF-secreting allogeneic PDAC vaccine (GVAX), as a single agent or
+      with low-dose cyclophosphamide, ~2 weeks before surgical resection.
+  stage:
+    extent: resectable
+    burden: moderate
+  cell_lines: null
+  culture_conditions: null
+  tissue_source: |
+    Resected primary PDAC tumors 2 weeks after neoadjuvant GVAX. Intratumoral lymphoid
+    aggregates scored histologically.
+  assay_type: |
+    Histology / immunohistochemistry; binary presence of intratumoral tertiary lymphoid
+    aggregates per tumor.
+scenario:
+  description: |
+    Neoadjuvant GVAX (+/- low-dose cyclophosphamide) in resectable PDAC, followed by
+    surgical resection ~2 weeks after vaccination.
+  interventions:
+  - intervention_description: |
+      Irradiated GM-CSF-secreting allogeneic PDAC vaccine (GVAX) with low-dose
+      cyclophosphamide, administered neoadjuvantly, followed by resection ~2 weeks later.
+empirical_data:
+  median:
+  - 0.8346
+  ci95:
+  - - 0.7016
+    - 0.9266
+  units: dimensionless
+  sample_size: 39
+  sample_size_rationale: |
+    n=39 vaccinated patients with evaluable resected PDACs (Lutz 2014); 33 formed
+    intratumoral TLAs.
+  index_values: null
+  index_unit: null
+  index_type: null
+  inputs:
+  - name: n_tla_formed
+    value: 33.0
+    units: dimensionless
+    description: |
+      Number of vaccinated patients whose resected PDAC formed intratumoral tertiary
+      lymphoid aggregates 2 weeks after GVAX.
+    source_ref: Lutz2014_CIR_PDAC_GVAX_TLA
+    value_location: Abstract / Results.
+    value_snippet: |
+      the formation of vaccine-induced intratumoral tertiary lymphoid aggregates in 33
+      of 39 patients 2 weeks after vaccine treatment
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: n_total
+    value: 39.0
+    units: dimensionless
+    description: |
+      Total number of vaccinated patients with evaluable resected PDACs scored for TLA.
+    source_ref: Lutz2014_CIR_PDAC_GVAX_TLA
+    value_location: Abstract / Results.
+    value_snippet: |
+      the formation of vaccine-induced intratumoral tertiary lymphoid aggregates in 33
+      of 39 patients 2 weeks after vaccine treatment
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: null
+    dispersion_type: null
+    dispersion_type_rationale: null
+  assumptions: []
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        from scipy import stats
+        n_pos = int(inputs['n_tla_formed'].magnitude)
+        n_tot = int(inputs['n_total'].magnitude)
+        # Beta posterior with uniform prior
+        a = n_pos + 1
+        b = (n_tot - n_pos) + 1
+        median_obs = stats.beta.median(a, b)
+        ci95_lower = stats.beta.ppf(0.025, a, b)
+        ci95_upper = stats.beta.ppf(0.975, a, b)
+        return {
+            'median_obs': median_obs * ureg.dimensionless,
+            'ci95_lower': ci95_lower * ureg.dimensionless,
+            'ci95_upper': ci95_upper * ureg.dimensionless,
+        }
+epistemic_basis: literature
+primary_data_source:
+  source_tag: Lutz2014_CIR_PDAC_GVAX_TLA
+  title: |
+    Immunotherapy Converts Nonimmunogenic Pancreatic Tumors into Immunogenic Foci of Immune Regulation
+  first_author: Lutz
+  year: 2014
+  doi: 10.1158/2326-6066.CIR-14-0027
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: |
+      Resected human PDAC after neoadjuvant GVAX, exactly the model GVAX neoadjuvant
+      scenario and indication.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: pharmacological
+    perturbation_relevance: |
+      Neoadjuvant GVAX vaccination — the intervention that drives TLA neogenesis in the
+      model via the GVAX-depot CXCL13 organizer signal.
+    tme_compatibility: high
+    tme_compatibility_notes: |
+      Resected PDAC tumors post-vaccine; intratumoral lymphoid aggregates correspond to
+      the model's TLA niche / within-TLA CD8 pools.
+    validation_warnings:
+    - |
+      Binary histological present/absent call mapped to a thresholded continuous model
+      fraction; the response rate is robust to the threshold given the switch-like niche.
+secondary_data_sources: []
+calibration_target_id: tla_formation_rate_gvax_d21
+cancer_type: PDAC
+tags:
+- ai-generated
+- human-verified
+- response-rate
+- population-aggregation
+- hierarchical-stage

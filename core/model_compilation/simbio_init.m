@@ -58,7 +58,9 @@ P = addparameter(model,'k_cell_clear',params.k_cell_clear.Value,'ValueUnits',par
 S = addspecies(comp_T,'C_x',0,'InitialAmountUnits','cell');
     set(S,'Notes','Dead cancer cells in the tumour compartment');
 S = addspecies(comp_T,'CD8_exh',0,'InitialAmountUnits','cell');
-    set(S,'Notes','Exhausted CD8 effector T cells');
+    set(S,'Notes','Terminally exhausted CD8 effector T cells (TCF1-)');
+S = addspecies(comp_T,'CD8_pex',0,'InitialAmountUnits','cell');
+    set(S,'Notes','Progenitor-exhausted (Tpex, TCF1+) CD8 reservoir; self-renews against a niche cap, differentiates to CD8_exh, refluxes to CD8 under checkpoint blockade');
 S = addspecies(comp_T,'Th_exh',0,'InitialAmountUnits','cell');
     set(S,'Notes','Exhausted CD4 effector T cells');
 R = addreaction(model,'V_T.C_x -> null');
@@ -142,7 +144,7 @@ p = addparameter(model,'V_Tmin',params.V_Tmin.Value,'ValueUnits',params.V_Tmin.U
 
 % Set Tumour Volume (Rule 1)
 % V_Tmin floor ensures V_T > 0 even when cell counts are near zero
-addrule(model,'V_T = V_Tmin + ((C_x+C_total)*vol_cell+(CD8_exh+Th_exh+T_total)*vol_Tcell)/Ve_T','repeatedAssignment');
+addrule(model,'V_T = V_Tmin + ((C_x+C_total)*vol_cell+(CD8_exh+CD8_pex+Th_exh+T_total)*vol_Tcell)/Ve_T','repeatedAssignment');
 
 % Set Total Number of Cancer Cells (Rule 2)
 p = addparameter(model,'C_total',0,'ValueUnits','cell','ConstantValue',false);

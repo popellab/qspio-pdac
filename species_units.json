@@ -89,7 +89,11 @@
   },
   "V_T.CD8_exh": {
     "units": "cell",
-    "description": "Exhausted CD8 effector T cells"
+    "description": "Terminally exhausted CD8 effector T cells (TCF1-)"
+  },
+  "V_T.CD8_pex": {
+    "units": "cell",
+    "description": "Progenitor-exhausted (Tpex, TCF1+) CD8 reservoir; self-renews against a niche cap, differentiates to CD8_exh, refluxes to CD8 under checkpoint blockade"
   },
   "V_T.Th_exh": {
     "units": "cell",
@@ -99,9 +103,9 @@
     "units": "cell",
     "description": "Number of cancer cells in tumor"
   },
-  "V_T.K": {
+  "V_T.K_vasc": {
     "units": "cell",
-    "description": "Tumor carrying capacity (vasculature-dependent)"
+    "description": "Vascular carrying capacity (Hahnfeldt angiogenesis). This is ONLY the vasculature term; the aggregate tumor carrying capacity C_max = (C_cap0 + K_vasc + CAF stromal support) * collagen barrier (see fibroblast_module_enhanced). K_vasc also gates immune access via vasc_ratio = K_vasc/V_T (H_vasc, Teff_module)."
   },
   "V_T.VEGF": {
     "units": "picogram/milliliter",
@@ -247,6 +251,18 @@
     "units": "nanomolarity",
     "description": "Concentration of CXCL9/10 (lumped CXCR3 ligands) in the tumor compartment"
   },
+  "V_T.CD8_TLA": {
+    "units": "cell",
+    "description": "Resting (CD137-) CD8 resident within the TLA"
+  },
+  "V_T.CD8_TLA_act": {
+    "units": "cell",
+    "description": "CD137+ activated CD8 within the TLA (Heumann within-TLA CD8+CD137+ observable)"
+  },
+  "V_T.CD8_vic": {
+    "units": "cell",
+    "description": "Egressed activated effector CD8 in the neoplastic vicinity outside the TLA (Heumann Fig 5d 2-4% subset); higher per-cell killing quality (phi_vic_kill) and effector-memory-like durability (k_vic_decay) \u2014 the urelumab antitumor/survival effector pool"
+  },
   "V_LN.nCD4": {
     "units": "cell",
     "description": "Number of naive Treg cells in the lymph node"
@@ -310,10 +326,6 @@
   "V_LN.Th": {
     "units": "cell",
     "description": "Number of Th cells in the lymph node compartment"
-  },
-  "V_LN.IL2": {
-    "units": "nanomolarity",
-    "description": "Concentration of IL2 in the lymph node compartment"
   },
   "V_LN.IFNg": {
     "units": "nanomolarity",
@@ -777,7 +789,7 @@
   },
   "C_max": {
     "units": "cell",
-    "description": "Current tumor carrying capacity"
+    "description": "Aggregate tumor carrying capacity (Gompertzian denominator). Initialized = K_vasc here, then RE-DEFINED in fibroblast_module_enhanced to (C_cap0 + K_vasc + CAF stromal support) * collagen barrier."
   },
   "k_C1_therapy": {
     "units": "1/day",
@@ -854,10 +866,6 @@
   "rho_Treg_max": {
     "units": "cell/milliliter",
     "description": "Max Treg density in tumor (carrying capacity for local proliferation)"
-  },
-  "CD8_50_Tcap": {
-    "units": "cell",
-    "description": "Half-maximal V_T.CD8 for Th-cap inflammation Hill"
   },
   "q_Treg_P_in": {
     "units": "1/minute",
@@ -955,6 +963,10 @@
     "units": "1/day",
     "description": "Tumor-local CD8 proliferation rate (antigen-gated, PD-1-suppressed)"
   },
+  "k_CD8_seed": {
+    "units": "cell/(milliliter*day)",
+    "description": "Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated floor)"
+  },
   "rho_CD8_max": {
     "units": "cell/milliliter",
     "description": "Max CD8 density in tumor (carrying capacity for local proliferation)"
@@ -1029,7 +1041,23 @@
   },
   "k_reinvig": {
     "units": "1/day",
-    "description": "Max anti-PD-1 reinvigoration rate of exhausted CD8 (at full PD-1 occupancy)"
+    "description": "Max anti-PD-1 reinvigoration rate of progenitor-exhausted CD8 (at full PD-1 occupancy)"
+  },
+  "rho_pex_max": {
+    "units": "cell/milliliter",
+    "description": "Niche carrying-capacity density for the progenitor-exhausted (Tpex) reservoir"
+  },
+  "k_pex_diff": {
+    "units": "1/day",
+    "description": "Differentiation rate of Tpex -> terminal exhausted CD8"
+  },
+  "k_pex_death": {
+    "units": "1/day",
+    "description": "Death rate of progenitor-exhausted (Tpex) CD8 (~0.4x k_CD8_exh_death, Miller 2019)"
+  },
+  "k_pex_reflux": {
+    "units": "1/day",
+    "description": "Constitutive Tpex -> effector reflux rate (homeostatic stem-like replenishment)"
   },
   "H_CXCL12_Texcl": {
     "units": "dimensionless",
@@ -1037,7 +1065,7 @@
   },
   "K50_vasc": {
     "units": "cell/milliliter",
-    "description": "EC50 for vascular-access gating of extravasation (V_T.K/V_T)"
+    "description": "EC50 for vascular-access gating of extravasation (V_T.K_vasc/V_T)"
   },
   "n_vasc": {
     "units": "dimensionless",
@@ -1045,7 +1073,7 @@
   },
   "vasc_ratio": {
     "units": "dimensionless",
-    "description": "Vascular density (V_T.K/V_T) normalized by K50_vasc (dimensionless intermediate)"
+    "description": "Vascular density (V_T.K_vasc/V_T) normalized by K50_vasc (dimensionless intermediate)"
   },
   "H_vasc": {
     "units": "dimensionless",
@@ -1663,6 +1691,14 @@
     "units": "cell",
     "description": "Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1"
   },
+  "Th_50_div": {
+    "units": "cell",
+    "description": "Half-max V_LN.Th for the division-destiny help-licensing Hill H_div_help (N_aT costim only)"
+  },
+  "H_div_help": {
+    "units": "dimensionless",
+    "description": "Division-destiny help-licensing multiplier (N_aT costim only; decoupled from priming-throughput H_CD4_help)"
+  },
   "p1_II_50": {
     "units": "molarity",
     "description": "Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating Th priming"
@@ -1674,6 +1710,14 @@
   "k_Th_basal_exh": {
     "units": "1/day",
     "description": "Baseline Th exhaustion rate from chronic TCR stimulation (mirrors k_CD8_basal_exh)"
+  },
+  "rho_Thexh_max": {
+    "units": "cell/milliliter",
+    "description": "Niche carrying-capacity density for the exhausted-Th reservoir (caps Th->Th_exh inflow; mirrors CD8 rho_pex_max)"
+  },
+  "k_Th_reflux": {
+    "units": "1/day",
+    "description": "Constitutive exhausted-Th -> functional-Th reflux rate (CD4 analog of k_pex_reflux)"
   },
   "k_TGFb_Th_exh": {
     "units": "1/day",
@@ -1687,9 +1731,9 @@
     "units": "cell/milliliter",
     "description": "Max Th density in tumor (carrying capacity for local proliferation)"
   },
-  "alpha_Th_cap": {
-    "units": "dimensionless",
-    "description": "Max fold-increase of Th cap under CD8 inflammation"
+  "k_Th_seed": {
+    "units": "cell/(milliliter*day)",
+    "description": "Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated floor)"
   },
   "k_IL2_deg": {
     "units": "1/minute",
@@ -1707,18 +1751,6 @@
     "units": "nanomolarity",
     "description": "T cell activation half-maximal IL2 concentration "
   },
-  "IL2_50_Treg": {
-    "units": "nanomolarity",
-    "description": "Treg activation half-maximal IL2 concentration "
-  },
-  "w_IL2_CD8": {
-    "units": "dimensionless",
-    "description": "IL-2 consumption weight for CD8 cells "
-  },
-  "w_IL2_Treg": {
-    "units": "dimensionless",
-    "description": "IL-2 consumption weight for Treg cells "
-  },
   "N_div_base": {
     "units": "dimensionless",
     "description": "number of activated T cell generations by TCR signaling only"
@@ -1735,17 +1767,17 @@
     "units": "dimensionless",
     "description": "maximum number of activated T cell generations due to IL2 (CD4) "
   },
-  "f_IL2_synaptic": {
+  "w_IL2_help": {
     "units": "dimensionless",
-    "description": "synaptic/niche-to-bulk IL-2 enhancement for division destiny "
+    "description": "paracrine weight of CD4-helper IL-2 vs CD8 autocrine in the IL-2 niche supply"
   },
-  "N_div_CD137": {
+  "kappa_IL2_Treg": {
     "units": "dimensionless",
-    "description": "additional activated T cell generations at saturating CD137 (4-1BB) agonism"
+    "description": "Treg IL-2 uptake weight in the niche demand (local IL-2 restriction)"
   },
-  "CD137_50": {
-    "units": "nanomolarity",
-    "description": "half-maximal urelumab (anti-CD137) concentration for CD137 engagement"
+  "V_niche": {
+    "units": "milliliter",
+    "description": "aggregate priming-niche volume for the local IL-2 QSS (<< V_LN)"
   },
   "k_IFNg_Tsec": {
     "units": "nanomole/cell/day",
@@ -1799,9 +1831,17 @@
     "units": "dimensionless",
     "description": "Bioactive fraction of secreted TGFb"
   },
-  "H_CD137": {
-    "units": "dimensionless",
-    "description": "Hill function of urelumab (anti-CD137) for division-destiny costim"
+  "IL2_supply": {
+    "units": "cell",
+    "description": "IL-2 niche supply: autocrine CD8 + paracrine CD4-helper (weighted cell count)"
+  },
+  "IL2_demand": {
+    "units": "cell",
+    "description": "IL-2 niche demand: priming CD8 + competing Tregs (weighted cell count)"
+  },
+  "IL2_niche": {
+    "units": "nanomolarity",
+    "description": "Local priming-niche IL-2 concentration at QSS (drives division destiny N_aT/N_aTh)"
   },
   "N_aT": {
     "units": "dimensionless",
@@ -1906,6 +1946,10 @@
   "k_Mac_death": {
     "units": "1/day",
     "description": "Death rate of macrophages into tumor compartment "
+  },
+  "rho_Mac_max": {
+    "units": "cell/milliliter",
+    "description": "Macrophage niche density ceiling (finite stromal niche) "
   },
   "k_TGFb_Msec": {
     "units": "nanomole/cell/day",
@@ -2607,6 +2651,18 @@
     "units": "cell/day",
     "description": ""
   },
+  "f_epitope_spread_CD8": {
+    "units": "dimensionless",
+    "description": "Max fold-broadening of the tumor-specific CD8 repertoire under saturating GVAX antigen (cross-presentation-limited epitope spreading; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated)."
+  },
+  "H_P1_spread": {
+    "units": "dimensionless",
+    "description": "Vaccine-antigen Hill gating epitope-spreading clonal recruitment (Path A); 0 at diagnosis"
+  },
+  "f_epitope_spread_CD4": {
+    "units": "dimensionless",
+    "description": "Max fold-broadening of the tumor-specific CD4 helper repertoire under saturating GVAX antigen (MHC-II default-pathway epitope spreading, broader than CD8; GM-CSF preferentially recruits cDC2/moDCs; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated)."
+  },
   "k_Cy_clear": {
     "units": "1/day",
     "description": "Cyclophosphamide clearance rate"
@@ -2634,6 +2690,102 @@
   "Cy_eff_50": {
     "units": "milligram",
     "description": "Half-saturation of the Cy effect compartment on tumor-Treg proliferation (structural; weakly identifiable, fixed)"
+  },
+  "CD137_50": {
+    "units": "nanomolarity",
+    "description": "Half-maximal TUMOR urelumab concentration for CD137/4-1BB engagement of the TLA-local CD8 activation-state conversion (H_CD137_T). ESTIMATED ~1 nM from 8 mg flat-dose PK; affinity-anchorable to the Leitner 4-1BB system. Used in tla_module."
+  },
+  "k_CXCL13_sec": {
+    "units": "nanomole/cell/day",
+    "description": "CXCL13 secretion per GVAX-depot matured DC (V_ID.mAPC). ESTIMATED; lit-anchorable to in vitro DC CXCL13 production. Used in tla_module."
+  },
+  "k_CXCL13_ff": {
+    "units": "nanomole/cell/day",
+    "description": "CXCL13 feed-forward from TLA-resident CD8 (sustains the aggregate after depot clearance; makes prevalence switch-like). ESTIMATED. Used in tla_module."
+  },
+  "k_CXCL13_deg": {
+    "units": "1/day",
+    "description": "CXCL13 first-order degradation/clearance. ESTIMATED; lit-anchorable to chemokine half-life. Used in tla_module."
+  },
+  "CXCL13_50_TLA": {
+    "units": "nanomolarity",
+    "description": "Half-maximal CXCL13 for TLA niche formation. PHENOMENOLOGICAL threshold on the model-internal CXCL13 signal (~500x below real biochemical CXCL13 because the FDC-like organizer cell is not modeled). The Cosgrove2020 B-cell-chemotaxis submodel anchor was demoted (wrong quantity, wrong scale; see submodel_targets/excluded/README.md and notes/model/tla_cxcl13_urelumab_investigation.md). CSV-only wide prior; SBI fits it against within-TLA CD8 targets. Used in tla_module."
+  },
+  "k_TLA_form": {
+    "units": "1/day",
+    "description": "TLA niche formation rate (logistic toward a CXCL13-set ceiling, dimensionless niche fraction capped at 1). ESTIMATED; pinned by TLA prevalence/timing (Li/Lutz). Used in tla_module."
+  },
+  "k_TLA_decay": {
+    "units": "1/day",
+    "description": "TLA niche dissolution/regression rate. ESTIMATED; lit-anchorable to TLS turnover. Used in tla_module."
+  },
+  "k_TLA_seq": {
+    "units": "1/day",
+    "description": "Rate of intratumoral CD8 sequestration into the TLA niche (scaled by the TLA area fraction a_TLA, NOT the 0-1 niche-formation dial TLA). ESTIMATED; identified by the LA/non-LA CD8 density-ratio submodel target via the product k_TLA_seq*a_TLA. Used in tla_module."
+  },
+  "k_TLA_release": {
+    "units": "1/day",
+    "description": "Rate of within-TLA CD8 return to the bulk intratumoral pool. ESTIMATED. Used in tla_module."
+  },
+  "a_TLA": {
+    "units": "dimensionless",
+    "description": "TLA area fraction of the tumor (Hiraoka 2015: intratumoral TLO area 0.1-1%% of tumor for grade 3, midpoint 0.55%%). Scales CD8 sequestration into the niche so the count partition CD8_TLA/CD8 = k_TLA_seq*a_TLA/(k_TLA_release+k_CD8_death) matches the tla_seq_release_partition submodel target, which uses this same Hiraoka value. FIXED constant, NOT varied in SBI: only the product k_TLA_seq*a_TLA is identifiable from the LA/non-LA density ratio, so a_TLA is pinned from data and k_TLA_seq carries the inference. Replaces the prior use of the 0-1 niche-formation dial TLA (~0.82 at QSS) in the sequestration term, which over-sequestered CD8 ~150x and drained the non-LA bulk pool (Li 2022 cd8_pct_nonLA). Used in tla_module."
+  },
+  "k_CD137_act": {
+    "units": "1/day",
+    "description": "Max rate of CD8_TLA -> CD8_TLA_act conversion (CD137+ activation state) at saturating urelumab. ESTIMATED; lit-anchorable to in vitro 4-1BB-agonism activation timecourse (Leitner). Used in tla_module."
+  },
+  "k_CD137_deact": {
+    "units": "1/day",
+    "description": "Rate of CD8_TLA_act -> CD8_TLA reversion (loss of CD137+ activation state). Durable CD137+ (slow reversion) so the within-TLA activated fraction stays high through d21; with k_CD137_act sets the activated-fraction asymptote (Heumann Arm C). ESTIMATED, free; wide prior. Used in tla_module."
+  },
+  "f_act_base": {
+    "units": "dimensionless",
+    "description": "Urelumab-independent baseline of the CD137 conversion drive, sets the no-urelumab within-TLA CD137+ fraction (low, between Heumann Arm A ~1.5% and Arm B ~0.6%). Lowered under the new durable-CD137+ regime (slow k_CD137_deact) so the no-urelumab arms stay low. ESTIMATED, free; wide prior; pinned by Arm A/B targets. Used in tla_module."
+  },
+  "k_TLA_egress": {
+    "units": "1/day",
+    "description": "Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the neoplastic vicinity (the 2-4% CD137+ subset outside TLA, Fig 5d) as the durable effector pool CD8_vic. ESTIMATED; pinned by the vicinity target. Used in tla_module."
+  },
+  "phi_vic_kill": {
+    "units": "dimensionless",
+    "description": "Per-cell tumor-killing quality multiplier for the egressed vicinity effector pool CD8_vic relative to bulk V_T.CD8 (4-1BB/CD137-agonism upgrades effector QUALITY, not quantity; Heumann 2023 reports flat bulk GZMB density but a survival-associated CD8+CD137+GZMB+ activated-cytotoxic subset that egresses to the neoplastic vicinity, Fig 5d). >1 means vicinity effectors kill better per cell. ESTIMATED, free; wide prior; constrained by the urelumab DFS/OS and Fig-5d vicinity targets. Urelumab-gated downstream (CD8_vic~0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
+  },
+  "k_vic_decay": {
+    "units": "1/day",
+    "description": "Turnover of the egressed vicinity effector pool CD8_vic back to bulk V_T.CD8. SLOW (half-life ~139 d at 0.005/day) = effector-memory-like durability: the urelumab vicinity pool is seeded during the brief neoadjuvant urelumab window (single dose, aCD137 clears in weeks) and must PERSIST for months so that, as the vaccine/nivo-driven bulk CD8 contracts post-treatment, the durable throttle-bypassing vicinity pool sustains tumor/recurrence control over the long horizon (the DFS/OS benefit). ESTIMATED, free; wide prior; long-horizon DFS/OS targets pull it. Used in tla_module."
+  },
+  "k_CD137_reinvig": {
+    "units": "1/day",
+    "description": "Max urelumab/4-1BB (CD137-agonist) reinvigoration rate of progenitor-exhausted (Tpex) CD8 back to functional effectors, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION arm of Tpex reinvigoration, parallel to the anti-PD-1 k_reinvig arm on the same CD8_pex reservoir (Siddiqui/Miller 2019: only progenitor-exhausted TCF1+ cells are rescuable; terminal CD8_exh is not). Captures Muth 2023 (PMID via Zotero 39X6WHRF): aCD137 added to GVAX+aPD-1 increased IFNg in EOMES+ exhausted TILs and effector-memory T cells, synergizing with aPD-1 to re-functionalize exhausted CD8 and prolong survival. Taps the LARGE Tpex reservoir (unlike the ~0.3%-of-bulk vicinity pool), so it is the dominant urelumab antitumor lever. Default ~k_reinvig (0.0375/day); SUBMODEL-ANCHOR queued (4-1BB Tpex reinvigoration kinetics). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
+  },
+  "H_CD137_T": {
+    "units": "dimensionless",
+    "description": "Hill of tumor urelumab (V_T.aCD137) gating TLA CD8 CD137-activation"
+  },
+  "CXCL13": {
+    "units": "nanomolarity",
+    "description": "CXCL13 organizer chemokine (quasi-steady; GVAX-depot source + TLA-resident-CD8 feed-forward)"
+  },
+  "H_CXCL13": {
+    "units": "dimensionless",
+    "description": "Hill of CXCL13 driving TLA niche formation"
+  },
+  "TLA": {
+    "units": "dimensionless",
+    "description": "TLA niche fraction (0-1); intratumoral tertiary lymphoid aggregate presence/size"
+  },
+  "CD8_T_tot": {
+    "units": "cell",
+    "description": "Total intratumoral CD8 (bulk + within-TLA resting + within-TLA activated + egressed vicinity effector); carrying-capacity denominator"
+  },
+  "k_C_vic_eff": {
+    "units": "1/day",
+    "description": "Effective vicinity-effector (CD8_vic) tumor-killing rate; throttle-bypassing (no pore exclusion / Treg) with phi_vic_kill quality multiplier"
+  },
+  "CD8_total_T": {
+    "units": "cell",
+    "description": "Total CD8 T cells in V_T (effector + terminal-exhausted + progenitor-exhausted + egressed vicinity effector). Aggregate alias for total-CD8 observables."
   },
   "nucleated_total_T": {
     "units": "cell",

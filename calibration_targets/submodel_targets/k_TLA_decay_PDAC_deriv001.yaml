@@ -1,0 +1,385 @@
+target_id: k_TLA_decay
+inputs:
+- name: balt_day14_p1_percent
+  value: 0.32679738562091565
+  units: percent
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I, 14-day infection group
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 0.3268 percent
+    description: Individual digitized mouse data point for BALT percent of lung area
+      in the 14-day infection group.
+    context: Figure 6I plots percentage of lung sectional area occupied by BALT under
+      pathogen-free, 14-day infection, 28-day infection plus vehicle, and 28-day infection
+      plus oxytetracycline conditions.
+- name: balt_day14_p2_percent
+  value: 7.189542483660131
+  units: percent
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I, 14-day infection group
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 7.1895 percent
+    description: Individual digitized mouse data point for BALT percent of lung area
+      in the 14-day infection group.
+    context: Figure 6I plots percentage of lung sectional area occupied by BALT under
+      pathogen-free, 14-day infection, 28-day infection plus vehicle, and 28-day infection
+      plus oxytetracycline conditions.
+- name: balt_day14_p3_percent
+  value: 14.836601307189543
+  units: percent
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I, 14-day infection group
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 14.8366 percent
+    description: Individual digitized mouse data point for BALT percent of lung area
+      in the 14-day infection group.
+    context: Figure 6I plots percentage of lung sectional area occupied by BALT under
+      pathogen-free, 14-day infection, 28-day infection plus vehicle, and 28-day infection
+      plus oxytetracycline conditions.
+- name: balt_day14_p4_percent
+  value: 18.49673202614379
+  units: percent
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I, 14-day infection group
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 18.4967 percent
+    description: Individual digitized mouse data point for BALT percent of lung area
+      in the 14-day infection group.
+    context: Figure 6I plots percentage of lung sectional area occupied by BALT under
+      pathogen-free, 14-day infection, 28-day infection plus vehicle, and 28-day infection
+      plus oxytetracycline conditions.
+- name: balt_day14_p5_percent
+  value: 20.26143790849673
+  units: percent
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I, 14-day infection group
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 20.2614 percent
+    description: Individual digitized mouse data point for BALT percent of lung area
+      in the 14-day infection group.
+    context: Figure 6I plots percentage of lung sectional area occupied by BALT under
+      pathogen-free, 14-day infection, 28-day infection plus vehicle, and 28-day infection
+      plus oxytetracycline conditions.
+- name: balt_day28_oxy_p1_percent
+  value: 1.307189542483659
+  units: percent
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I, 28-day infection with oxytetracycline during final 14
+    days
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 1.3072 percent
+    description: Individual digitized mouse data point for BALT percent of lung area
+      after 14 days infection followed by 14 days oxytetracycline.
+    context: Figure 6I plots percentage of lung sectional area occupied by BALT; oxytetracycline-treated
+      mice provide the stimulus-removal regression endpoint.
+- name: balt_day28_oxy_p2_percent
+  value: 0.6535947712418295
+  units: percent
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I, 28-day infection with oxytetracycline during final 14
+    days
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 0.6536 percent
+    description: Individual digitized mouse data point for BALT percent of lung area
+      after 14 days infection followed by 14 days oxytetracycline.
+    context: Figure 6I plots percentage of lung sectional area occupied by BALT; oxytetracycline-treated
+      mice provide the stimulus-removal regression endpoint.
+- name: balt_day28_oxy_p3_percent
+  value: 2.2222222222222223
+  units: percent
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I, 28-day infection with oxytetracycline during final 14
+    days
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 2.2222 percent
+    description: Individual digitized mouse data point for BALT percent of lung area
+      after 14 days infection followed by 14 days oxytetracycline.
+    context: Figure 6I plots percentage of lung sectional area occupied by BALT; oxytetracycline-treated
+      mice provide the stimulus-removal regression endpoint.
+- name: balt_day28_oxy_p4_percent
+  value: 3.9215686274509807
+  units: percent
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I, 28-day infection with oxytetracycline during final 14
+    days
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 3.9216 percent
+    description: Individual digitized mouse data point for BALT percent of lung area
+      after 14 days infection followed by 14 days oxytetracycline.
+    context: Figure 6I plots percentage of lung sectional area occupied by BALT; oxytetracycline-treated
+      mice provide the stimulus-removal regression endpoint.
+- name: balt_background_percent
+  value: 0.0
+  units: percent
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I, pathogen-free group
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 0 percent
+    description: Pathogen-free baseline/background floor for BALT percent lung area;
+      plotted at the bottom axis with no detectable BALT.
+    context: Figure 6I compares pathogen-free mice with infected and antibiotic-treated
+      mice. The paper text states that BALT was sparse or absent after antibiotic
+      treatment and absent under pathogen-free conditions.
+- name: decay_duration_days
+  value: 14.0
+  units: day
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Results, Persistence of Lung Lymphatics after Resolution of Infection;
+    Figure 6 caption
+  value_snippet: Mice infected for 14 days were then treated for a further 14 days
+    with vehicle or with oxytetracycline to eliminate the infection.
+- name: n_day14_mice
+  value: 5.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I digitized points; Figure 6 caption
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 5 mice
+    description: Five individual data points are plotted and digitized for the 14-day
+      infection group.
+    context: Figure 6 caption states N = 4 to 5 mice per group.
+- name: n_day28_oxy_mice
+  value: 4.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Baluk2014
+  source_location: Figure 6I digitized points; Figure 6 caption
+  figure_excerpt:
+    figure_id: Figure 6I
+    value: 4 mice
+    description: Four individual data points are plotted and digitized for the 28-day
+      infection plus oxytetracycline group.
+    context: Figure 6 caption states N = 4 to 5 mice per group.
+- name: balt_day14_mean_percent
+  value: 12.222222222222221
+  units: percent
+  input_type: derived_arithmetic
+  rationale: Mean of the five digitized Figure 6I mouse-level BALT area percentages
+    in the 14-day infection group.
+  source_ref: Baluk2014
+  source_location: Figure 6I, 14-day infection group
+  source_inputs:
+  - balt_day14_p1_percent
+  - balt_day14_p2_percent
+  - balt_day14_p3_percent
+  - balt_day14_p4_percent
+  - balt_day14_p5_percent
+  formula: (balt_day14_p1_percent + balt_day14_p2_percent + balt_day14_p3_percent
+    + balt_day14_p4_percent + balt_day14_p5_percent) / 5
+- name: balt_day28_oxy_mean_percent
+  value: 2.0261437908496727
+  units: percent
+  input_type: derived_arithmetic
+  rationale: Mean of the four digitized Figure 6I mouse-level BALT area percentages
+    in the 28-day infection plus oxytetracycline group.
+  source_ref: Baluk2014
+  source_location: Figure 6I, 28-day infection with oxytetracycline during final 14
+    days
+  source_inputs:
+  - balt_day28_oxy_p1_percent
+  - balt_day28_oxy_p2_percent
+  - balt_day28_oxy_p3_percent
+  - balt_day28_oxy_p4_percent
+  formula: (balt_day28_oxy_p1_percent + balt_day28_oxy_p2_percent + balt_day28_oxy_p3_percent
+    + balt_day28_oxy_p4_percent) / 4
+- name: active_balt_fraction_remaining_point
+  value: 0.16577540106951866
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Point estimate of active BALT remaining after stimulus removal, subtracting
+    the pathogen-free background floor.
+  source_ref: Baluk2014
+  source_location: Figure 6I
+  source_inputs:
+  - balt_day14_mean_percent
+  - balt_day28_oxy_mean_percent
+  - balt_background_percent
+  formula: (balt_day28_oxy_mean_percent - balt_background_percent) / (balt_day14_mean_percent
+    - balt_background_percent)
+- name: k_TLA_decay_point_per_day
+  value: 0.12831330457558046
+  units: 1/day
+  input_type: derived_arithmetic
+  rationale: First-order decay point estimate from the active BALT remaining fraction
+    over 14 days; included for documentation only, not as a fixed calibration input.
+  source_ref: Baluk2014
+  source_location: Figure 6I
+  source_inputs:
+  - active_balt_fraction_remaining_point
+  - decay_duration_days
+  formula: -log(active_balt_fraction_remaining_point) / decay_duration_days
+calibration:
+  parameters:
+  - name: k_TLA_decay
+    units: 1/day
+    nuisance: false
+  forward_model:
+    data_rationale: 'Baluk2014 Figure 6I is a stimulus-withdrawal regression experiment:
+      BALT area fraction was measured after 14 days of M. pulmonis infection, then
+      again after 14 days of oxytetracycline treatment that eliminated the infection.
+      The ratio of residual active BALT area to pre-withdrawal active BALT area directly
+      constrains a first-order lymphoid niche dissolution rate.'
+    submodel_rationale: The PDAC TLA module uses k_TLA_decay as the dissolution or
+      regression rate of a tertiary lymphoid aggregate niche when maintenance stimuli
+      decline. The algebraic model is the analytical solution of dA/dt = -k_TLA_decay
+      * A for the active TLA/BALT component above a background floor.
+    type: algebraic
+    formula: active_BALT_fraction_remaining = (BALT_t - BALT_background) / (BALT_0
+      - BALT_background) = exp(-k_TLA_decay * decay_duration_days)
+    code: "def compute(params, inputs):\n    import numpy as np\n    return np.exp(-params['k_TLA_decay']\
+      \ * inputs['decay_duration_days'])\n"
+  error_model:
+  - name: active_balt_fraction_remaining_after_14d_oxytetracycline
+    units: dimensionless
+    uses_inputs:
+    - balt_day14_p1_percent
+    - balt_day14_p2_percent
+    - balt_day14_p3_percent
+    - balt_day14_p4_percent
+    - balt_day14_p5_percent
+    - balt_day28_oxy_p1_percent
+    - balt_day28_oxy_p2_percent
+    - balt_day28_oxy_p3_percent
+    - balt_day28_oxy_p4_percent
+    - balt_background_percent
+    - n_day14_mice
+    - n_day28_oxy_mice
+    sample_size_input: n_day28_oxy_mice
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    bg = inputs['balt_background_percent']\n    day14\
+      \ = np.array([\n        inputs['balt_day14_p1_percent'],\n        inputs['balt_day14_p2_percent'],\n\
+      \        inputs['balt_day14_p3_percent'],\n        inputs['balt_day14_p4_percent'],\n\
+      \        inputs['balt_day14_p5_percent']\n    ]) - bg\n    day28 = np.array([\n\
+      \        inputs['balt_day28_oxy_p1_percent'],\n        inputs['balt_day28_oxy_p2_percent'],\n\
+      \        inputs['balt_day28_oxy_p3_percent'],\n        inputs['balt_day28_oxy_p4_percent']\n\
+      \    ]) - bg\n    i14 = rng.integers(0, day14.size, size=(n_bootstrap, day14.size))\n\
+      \    i28 = rng.integers(0, day28.size, size=(n_bootstrap, day28.size))\n   \
+      \ init_mean = np.mean(day14[i14], axis=1)\n    final_mean = np.mean(day28[i28],\
+      \ axis=1)\n    return final_mean / init_mean\n"
+    n_bootstrap: 10000
+  identifiability_notes: With one stimulus-withdrawal endpoint pair, only k_TLA_decay
+    is identifiable, and it is constrained through the ratio of post-treatment to
+    pre-treatment active BALT area. Absolute BALT formation, maintenance stimulus
+    strength, and any nonzero irreducible residual floor are not separately identifiable.
+    Because the pathogen-free floor is digitized as zero, a small nonzero floor would
+    make the inferred decay faster if subtracted from both numerator and denominator;
+    this should be handled as sensitivity analysis rather than adding an unidentified
+    nuisance floor to this single-pair target.
+experimental_context:
+  species: mouse
+  system: animal_in_vivo
+  cell_types:
+  - name: bronchus-associated lymphoid tissue
+    phenotype: induced tertiary lymphoid aggregate containing B-cell follicles, T-cell
+      zones, HEVs, and lymphatics
+    isolation_method: histologic quantification of H&E-stained lung sections
+    source: left lung sections from C57BL/6 mice infected with M. pulmonis
+  indication: sustained bacterial lung inflammation; used as proxy for PDAC tertiary
+    lymphoid aggregate regression
+study_interpretation: Baluk2014 provides a clean in vivo withdrawal experiment for
+  inducible lymphoid aggregate regression. After 14 days of M. pulmonis infection,
+  oxytetracycline treatment for 14 days caused BALT area to regress from about 12.2%
+  to about 2.0% of lung sectional area. Interpreting BALT area above pathogen-free
+  background as proportional to active TLA niche mass gives a first-order point estimate
+  near 0.13 1/day, broadly consistent with a week-scale dissolution half-life.
+key_assumptions:
+- Digitized BALT percent lung area is proportional to the active TLA niche abundance
+  represented in the PDAC QSP TLA module.
+- Oxytetracycline treatment removes the inflammatory maintenance stimulus sufficiently
+  that the observed BALT decrease is dominated by niche dissolution rather than continued
+  formation.
+- Regression over the 14-day withdrawal window is approximated by first-order decay
+  toward the pathogen-free background floor.
+- The pathogen-free BALT floor is treated as zero because Figure 6I plots no detectable
+  BALT in pathogen-free mice; a small nonzero residual floor is reserved for sensitivity
+  analysis.
+- Mouse inflammatory lung BALT is an acceptable mechanistic proxy for human PDAC TLA/TLS
+  turnover, with substantial translation uncertainty due to species, organ, and disease-context
+  differences.
+key_study_limitations:
+- The source is mouse lung bacterial inflammation, not human PDAC, and BALT may regress
+  differently from tumor-associated TLS/TLA in desmoplastic pancreatic tumors.
+- Only an endpoint pair is available after stimulus withdrawal, so the time course
+  shape cannot be distinguished from alternative kinetics or multiphasic regression.
+- Figure digitization introduces manual extraction uncertainty; inputs are flagged
+  for manual review.
+- BALT area fraction is a histologic area endpoint rather than a direct measurement
+  of the molecular TLA niche variable in the QSP model.
+- Oxytetracycline is a pharmacological intervention that clears bacteria; the observed
+  rate may reflect abrupt removal of antigenic stimulus rather than spontaneous decay
+  under gradually waning tumor-derived signals.
+primary_data_source:
+  doi: 10.1016/j.ajpath.2014.01.021
+  title: Preferential Lymphatic Growth in Bronchus-Associated Lymphoid Tissue in Sustained
+    Lung Inflammation
+  authors:
+  - Baluk
+  - Adams
+  - Phillips
+  - Feng
+  - Hong
+  - Brown
+  - McDonald
+  year: 2014
+  source_tag: Baluk2014
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The data are from mouse bronchus-associated lymphoid
+      tissue after bacterial lung inflammation, not PDAC. They are nevertheless a
+      mechanistic proxy for tertiary lymphoid aggregate regression after removal of
+      a maintenance stimulus, which is the process represented by k_TLA_decay.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: pharmacological
+    perturbation_relevance: Oxytetracycline is used to eliminate the M. pulmonis inflammatory
+      stimulus after BALT is established. The measured regression rate should be interpreted
+      as stimulus-withdrawal niche dissolution rather than baseline turnover under
+      ongoing antigen exposure.
+    tme_compatibility: moderate
+    tme_compatibility_notes: Both BALT and PDAC TLA/TLS are organized lymphoid aggregates
+      with B-cell and T-cell zones, but the lung infection setting lacks PDAC desmoplasia,
+      tumor antigen persistence, CAF-derived chemokines, and human tumor immunosuppression.
+      Translation uncertainty is expected to be substantial.
+    measurement_directness: single_inversion
+    temporal_resolution: endpoint_pair
+    experimental_system: animal_in_vivo
+    validation_warnings:
+    - Proxy indication and cross-species extrapolation from mouse lung BALT to human
+      PDAC TLA.
+    - Figure-derived values require manual review.
+tags:
+- PDAC
+- TLA
+- TLS
+- BALT
+- lymphoid_aggregate_regression
+- first_order_decay
+- stimulus_withdrawal
+- mouse_in_vivo
+- figure_digitization
+extraction_model: gpt-4.1
+extraction_reasoning_effort: high

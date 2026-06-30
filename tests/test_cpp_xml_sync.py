@@ -39,6 +39,29 @@ STAGE2_SNAPSHOT = REPO_ROOT / "figures/sbi_stage2_current/delta_analysis/input/p
 # snapshot is re-promoted against a post-retirement training.
 RETIRED_ALLOWLIST: set[str] = {
     "IFNg_50",  # replaced by k_IFNg_response in the averaged-polarization refresh
+    # Route-2 Th cap fix (2026-06-22): the dead CD8-inflammation Hill on the Th
+    # carrying cap was retired, orphaning both its params. Drop these once the
+    # stage-2 run is re-promoted against the post-retirement training.
+    "alpha_Th_cap",
+    "CD8_50_Tcap",
+    # IL2_niche QSS reformulation (2026-06-22): bulk V_LN.IL2 pool removed; IL-2
+    # is now a local QSS niche concentration. The bulk-consumption Treg EC50 and
+    # the bulk->niche enhancement factor were orphaned (replaced by kappa_IL2_Treg
+    # and V_niche). Drop these once stage-2 is re-promoted against the new training.
+    "IL2_50_Treg",
+    "f_IL2_synaptic",
+    # sbi_multi promotion (Jun 26) predates several module refactors that retired
+    # these from the XML (APC cDC1/cDC2 homeostatic-density re-parameterization,
+    # averaged-polarization cytokine EC50s, Th activation/expansion-burst cleanup).
+    # The promoted snapshot still carries them. Drop these once the fresh stage-2
+    # run (with the CD4 epitope-spreading split) is promoted against current training.
+    "APC0_cDC1_T",
+    "APC0_cDC2_T",
+    "DAMP_50",
+    "IL10_50",
+    "TGFb_50",
+    "k_Th_act",
+    "n_T_expansion_burst",
 }
 
 

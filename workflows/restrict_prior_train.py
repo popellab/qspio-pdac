@@ -20,14 +20,18 @@ from qsp_inference.inference import train_restriction_classifier
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "cache" / "restriction_classifier"
 
-# 2026-06-06: baseline-only retrain for the NK-pin cycle (nk_fraction_baseline
-# target added + TGFb_EC50_immune submodel group freshened). The restriction
-# classifier gates evolve-to-diagnosis success — the baseline gate shared by all
-# scenarios — so a 10k baseline unfiltered pool (config hash c7e3898c, the fresh
-# priors + new observable set) captures the current boundary. Earlier hashes
-# (6de5d0bf C_cap0 cycle, v6_cy_durable) are stale w.r.t. the refreshed priors.
+# 2026-06-16: baseline retrain for the CD8 Tpex-reservoir cycle — 5 new
+# progenitor-exhausted reservoir params (rho_pex_max, p_pex_renew, k_pex_diff,
+# k_pex_death, k_pex_reflux) added to the prior (theta 250->255) plus the gateway
+# exhaustion topology + CD8_total_T aggregate, which shift the evolve-to-diagnosis
+# validity boundary. The classifier gates evolve-to-diagnosis success — the baseline
+# gate shared by all scenarios — so it must train on the current-structure baseline
+# pool. Updated 2026-06-17 to the v9 Treg/Th-niche pool (config hash 2a2d5e0c, after
+# the rho_Treg_max re-scope + binding-cap Treg/Th fixes): 5k baseline run,
+# 2704/5000 = 54.1% all-obs-finite. Earlier v8_tpex hash 225584f5 (Tpex features,
+# 10k) is now stale w.r.t. the binding-cap Treg/Th structure.
 POOLS = {
-    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v5_qual_migration_c7e3898c_baseline_no_treatment/test_stats/*/test_stats.parquet",
+    "baseline_no_treatment": "cache/sbi_simulations/multi_scenario_v9_treg_th_niche_2a2d5e0c_baseline_no_treatment/test_stats/*/test_stats.parquet",
 }
 
 

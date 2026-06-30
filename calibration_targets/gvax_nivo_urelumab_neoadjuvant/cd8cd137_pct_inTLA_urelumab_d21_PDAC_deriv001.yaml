@@ -1,0 +1,284 @@
+study_interpretation: |
+  Heumann et al. (Nat Commun 2023) ran a randomized neoadjuvant/adjuvant platform
+  trial (NCT02451982 / J1568) in resectable PDAC. Arm C received Cy/GVAX + nivolumab
+  (anti-PD-1) + urelumab (anti-CD137/4-1BB agonist) ~2 weeks before resection. Figure
+  5b reports, by multiplex IHC of resected tumors, the percentage of CD8+CD137+ cells
+  among CD8+ T cells WITHIN intratumoral tertiary lymphoid aggregates (TLA). This
+  within-TLA CD137+ fraction of CD8 is the direct readout of the urelumab activation-
+  state effect and maps to the model observable CD8_TLA_act / (CD8_TLA + CD8_TLA_act)
+  in tla_module.m, where CD8_TLA_act is the CD137+ activated within-TLA CD8 sub-pool.
+  Per-patient values were taken from the published Source Data file (Fig 5 sheet),
+  not eyeballed from the plot, so they are exact. The model dose is given at day 7 and
+  resection is at day 21 (14 days post-dose, matching Heumann's ~2-week priming window),
+  so the observable is evaluated at day 21.
+key_assumptions:
+- |
+  mIHC CD8+ cells within TLA correspond to the model within-TLA CD8 pool
+  (V_T.CD8_TLA + V_T.CD8_TLA_act); CD8+CD137+ corresponds to the activated sub-pool
+  V_T.CD8_TLA_act.
+- |
+  The Fig 5b denominator is CD8+ cells (not all TLA cells), so the ratio is independent
+  of the unmodeled B-cell-dominated TLA census — no B-cell correction is needed.
+- |
+  Resection at model day 21 (dose at day 7) corresponds to the ~2-week post-priming
+  surgical window (Heumann time-to-surgery medians 12.5-14 days after the priming dose).
+key_study_limitations:
+- |
+  Small mIHC subset (n=8 patients with evaluable TLA ROIs in Arm C).
+- |
+  Single neoadjuvant priming dose; the readout is a snapshot at resection, not a
+  timecourse, so it constrains the activated-fraction asymptote but not its kinetics.
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants):
+        import numpy as np
+        # In the trajectory evaluator species_dict holds plain numpy arrays over
+        # the time axis (NOT Pint Quantities), so do array math directly — no
+        # .magnitude / .units (those raise AttributeError here, NaN-ing the row).
+        act = np.asarray(species_dict['V_T.CD8_TLA_act'], dtype=float)
+        total = np.asarray(species_dict['V_T.CD8_TLA'], dtype=float) + act
+        # Empty within-TLA niche (TLA never formed) -> 0/0. Return 0 activated
+        # fraction elementwise so the draw survives the joint NaN filter and the
+        # miss is scored, instead of NaN nuking the whole scenario.
+        return np.divide(act, total, out=np.zeros_like(act), where=total > 0.0)
+
+  units: dimensionless
+  species:
+  - V_T.CD8_TLA
+  - V_T.CD8_TLA_act
+  constants: []
+  support: unit_interval
+  mapping_rationale: |
+    CD137+ activated within-TLA CD8 (CD8_TLA_act) as a fraction of all within-TLA CD8
+    (resting CD8_TLA + activated CD8_TLA_act). Direct readout of the urelumab-driven
+    activation-state conversion; at saturating agonist this fraction approaches the
+    k_CD137_act/(k_CD137_act + k_CD137_deact + k_TLA_egress) asymptote.
+  experimental_denominator: CD8+ T cells within intratumoral TLA (mIHC)
+  model_denominator_species:
+  - V_T.CD8_TLA
+  - V_T.CD8_TLA_act
+  unmodeled_denominator_components: |
+    None — the denominator is CD8+ cells only, which the model represents explicitly as
+    the within-TLA CD8 sub-pools. No B-cell or other unmodeled census enters this ratio.
+  aggregation: null
+experimental_context:
+  species: human
+  system: clinical.resection
+  mouse_subspecifier: null
+  indication: PDAC
+  treatment:
+    history:
+    - prior_immunotherapy
+    status: on_treatment
+    specifier: |
+      Neoadjuvant cyclophosphamide-modulated GVAX + nivolumab (anti-PD-1) + urelumab
+      (anti-CD137/4-1BB agonist), administered ~2 weeks before surgical resection
+      (Arm C of NCT02451982 / J1568).
+  stage:
+    extent: resectable
+    burden: moderate
+  cell_lines: null
+  culture_conditions: null
+  tissue_source: |
+    Resected primary PDAC tumor following neoadjuvant Cy/GVAX + nivolumab + urelumab.
+    Intratumoral tertiary lymphoid aggregate (TLA) regions analyzed by multiplex IHC.
+  assay_type: |
+    Multiplex immunohistochemistry (mIHC) with digital image analysis; CD8+CD137+ as
+    percentage of CD8+ cells within TLA ROIs.
+scenario:
+  description: |
+    Neoadjuvant Cy/GVAX + nivolumab + urelumab in resectable PDAC (Arm C of
+    NCT02451982), followed by surgical resection ~2 weeks after the priming dose.
+  interventions:
+  - intervention_description: |
+      Irradiated GM-CSF-secreting allogeneic PDAC vaccine (GVAX) with low-dose
+      cyclophosphamide, plus nivolumab (anti-PD-1) and urelumab (anti-CD137 agonist),
+      administered in the neoadjuvant setting, followed by pancreaticoduodenectomy
+      approximately 2 weeks later.
+empirical_data:
+  median:
+  - 0.82718
+  ci95:
+  - - 0.62804
+    - 0.91834
+  units: dimensionless
+  sample_size: 8
+  sample_size_rationale: |
+    n=8 patients with evaluable TLA ROIs in Arm C (Cy/GVAX+nivo+urelumab), Fig 5b
+    Source Data.
+  index_values:
+  - 21.0
+  index_unit: day
+  index_type: time
+  inputs:
+  - name: val_01
+    value: 0.8308216
+    units: dimensionless
+    description: Patient 1 CD8+CD137+ fraction of CD8+ within TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Figure 5b, Arm C (Cy/GVAX+anti-PD-1+anti-CD137)
+    value_snippet: "Fig 5b: CD8+CD137+ as % of CD8+ cells within TLA, Arm C"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Figure 5b
+    extraction_method: manual
+    extraction_notes: Exact value from published Source Data file (Fig 5 sheet), Arm C.
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_02
+    value: 0.8235294
+    units: dimensionless
+    description: Patient 2 CD8+CD137+ fraction of CD8+ within TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Figure 5b, Arm C (Cy/GVAX+anti-PD-1+anti-CD137)
+    value_snippet: "Fig 5b: CD8+CD137+ as % of CD8+ cells within TLA, Arm C"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Figure 5b
+    extraction_method: manual
+    extraction_notes: Exact value from published Source Data file (Fig 5 sheet), Arm C.
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_03
+    value: 0.9237887
+    units: dimensionless
+    description: Patient 3 CD8+CD137+ fraction of CD8+ within TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Figure 5b, Arm C (Cy/GVAX+anti-PD-1+anti-CD137)
+    value_snippet: "Fig 5b: CD8+CD137+ as % of CD8+ cells within TLA, Arm C"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Figure 5b
+    extraction_method: manual
+    extraction_notes: Exact value from published Source Data file (Fig 5 sheet), Arm C.
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_04
+    value: 0.8757041
+    units: dimensionless
+    description: Patient 4 CD8+CD137+ fraction of CD8+ within TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Figure 5b, Arm C (Cy/GVAX+anti-PD-1+anti-CD137)
+    value_snippet: "Fig 5b: CD8+CD137+ as % of CD8+ cells within TLA, Arm C"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Figure 5b
+    extraction_method: manual
+    extraction_notes: Exact value from published Source Data file (Fig 5 sheet), Arm C.
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_05
+    value: 0.6280359
+    units: dimensionless
+    description: Patient 5 CD8+CD137+ fraction of CD8+ within TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Figure 5b, Arm C (Cy/GVAX+anti-PD-1+anti-CD137)
+    value_snippet: "Fig 5b: CD8+CD137+ as % of CD8+ cells within TLA, Arm C"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Figure 5b
+    extraction_method: manual
+    extraction_notes: Exact value from published Source Data file (Fig 5 sheet), Arm C.
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_06
+    value: 0.9183406
+    units: dimensionless
+    description: Patient 6 CD8+CD137+ fraction of CD8+ within TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Figure 5b, Arm C (Cy/GVAX+anti-PD-1+anti-CD137)
+    value_snippet: "Fig 5b: CD8+CD137+ as % of CD8+ cells within TLA, Arm C"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Figure 5b
+    extraction_method: manual
+    extraction_notes: Exact value from published Source Data file (Fig 5 sheet), Arm C.
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_07
+    value: 0.4432563
+    units: dimensionless
+    description: Patient 7 CD8+CD137+ fraction of CD8+ within TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Figure 5b, Arm C (Cy/GVAX+anti-PD-1+anti-CD137)
+    value_snippet: "Fig 5b: CD8+CD137+ as % of CD8+ cells within TLA, Arm C"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Figure 5b
+    extraction_method: manual
+    extraction_notes: Exact value from published Source Data file (Fig 5 sheet), Arm C.
+    dispersion_type: null
+    dispersion_type_rationale: null
+  - name: val_08
+    value: 0.7167492
+    units: dimensionless
+    description: Patient 8 CD8+CD137+ fraction of CD8+ within TLA
+    source_ref: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+    value_location: Figure 5b, Arm C (Cy/GVAX+anti-PD-1+anti-CD137)
+    value_snippet: "Fig 5b: CD8+CD137+ as % of CD8+ cells within TLA, Arm C"
+    input_type: inferred_estimate
+    conversion_formula: null
+    source_type: figure
+    figure_id: Figure 5b
+    extraction_method: manual
+    extraction_notes: Exact value from published Source Data file (Fig 5 sheet), Arm C.
+    dispersion_type: null
+    dispersion_type_rationale: null
+  assumptions: []
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        rng = np.random.default_rng(42)
+        values = np.array([inputs['val_01'].magnitude, inputs['val_02'].magnitude, inputs['val_03'].magnitude, inputs['val_04'].magnitude, inputs['val_05'].magnitude, inputs['val_06'].magnitude, inputs['val_07'].magnitude, inputs['val_08'].magnitude])
+        n = len(values)
+        boot_medians = [np.median(rng.choice(values, size=n, replace=True)) for _ in range(10000)]
+        dl = ureg('dimensionless')
+        return {
+            'median_obs': np.median(values) * dl,
+            'ci95_lower': np.percentile(boot_medians, 2.5) * dl,
+            'ci95_upper': np.percentile(boot_medians, 97.5) * dl,
+        }
+primary_data_source:
+  source_tag: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+  title: |
+    A platform trial of neoadjuvant and adjuvant antitumor vaccination alone or in combination with PD-1 antagonist and CD137 agonist antibodies in patients with resectable pancreatic adenocarcinoma
+  first_author: Heumann
+  year: 2023
+  doi: 10.1038/s41467-023-39196-9
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: |
+      Primary cohort is human resectable PDAC treated with neoadjuvant Cy/GVAX +
+      nivolumab + urelumab, matching the model indication and the Arm C scenario.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: pharmacological
+    perturbation_relevance: |
+      Cy/GVAX + anti-PD-1 + anti-CD137 agonist neoadjuvant immunotherapy — exactly the
+      urelumab arm the model's tla_module CD137 activation-state mechanism represents.
+    tme_compatibility: high
+    tme_compatibility_notes: |
+      Resected PDAC tumors post-immunotherapy; within-TLA CD8 compartment is exactly
+      the model's CD8_TLA / CD8_TLA_act pools.
+    validation_warnings:
+    - |
+      Small mIHC subset (n=8). Per-patient values from published Source Data (exact),
+      corresponding to Figure 5b.
+secondary_data_sources: []
+calibration_target_id: cd8cd137_pct_inTLA_urelumab_d21
+cancer_type: PDAC
+tags:
+- ai-generated
+- source-data-exact
+- human-verified
+logfire_trace_id: null
+extraction_model: claude-opus-4-8
+extraction_reasoning_effort: high

@@ -1,0 +1,348 @@
+target_id: k_CXCL13_ff
+inputs:
+- name: cxcl13_til_antiCD3CD28_mean_pg_per_ml
+  value: 75.6756756756754
+  units: picogram / milliliter
+  input_type: direct_measurement
+  source_ref: Workel2019
+  source_location: Figure 1I, CD103+ CD8 TIL, anti-CD3/CD28 condition
+  figure_excerpt:
+    figure_id: Figure 1I
+    value: ~75.7 pg/ml
+    description: Digitized mean bar height for CXCL13 secreted by CD103+ CD8 TILs
+      after overnight anti-CD3/CD28 bead stimulation.
+    context: Figure 1I shows CXCL13 secretion by CD103+ TILs and control CD4+ TILs
+      after overnight anti-CD3/CD28 or PMA/ionomycin; mean plus SEM of TILs from ovarian
+      tumors (n=3).
+- name: cxcl13_til_antiCD3CD28_mean_plus_sem_pg_per_ml
+  value: 118.91891891891868
+  units: picogram / milliliter
+  input_type: direct_measurement
+  source_ref: Workel2019
+  source_location: Figure 1I, CD103+ CD8 TIL, anti-CD3/CD28 condition
+  figure_excerpt:
+    figure_id: Figure 1I
+    value: ~118.9 pg/ml
+    description: Digitized top of the positive SEM error bar for the anti-CD3/CD28
+      CD103+ CD8 TIL condition.
+    context: Figure 1I plots mean plus SEM; n=3 ovarian tumor TIL samples.
+- name: cxcl13_til_antiCD3CD28_sem_pg_per_ml
+  value: 43.24324324324328
+  units: picogram / milliliter
+  input_type: derived_arithmetic
+  rationale: SEM is the error-bar tip minus the mean (Figure 1I plots mean plus SEM).
+  source_ref: Workel2019
+  source_location: Figure 1I
+  source_inputs:
+  - cxcl13_til_antiCD3CD28_mean_plus_sem_pg_per_ml
+  - cxcl13_til_antiCD3CD28_mean_pg_per_ml
+  formula: cxcl13_til_antiCD3CD28_mean_plus_sem_pg_per_ml - cxcl13_til_antiCD3CD28_mean_pg_per_ml
+- name: cxcl13_til_antiCD3CD28_mean_ng_per_ml
+  value: 0.0756756756756754
+  units: nanogram / milliliter
+  input_type: derived_arithmetic
+  rationale: Convert pg/mL to ng/mL for the batch-accumulation mass-to-mole conversion
+    (divide by 1000).
+  source_ref: Workel2019
+  source_location: Figure 1I
+  source_inputs:
+  - cxcl13_til_antiCD3CD28_mean_pg_per_ml
+  formula: cxcl13_til_antiCD3CD28_mean_pg_per_ml / 1000
+- name: cxcl13_til_antiCD3CD28_se_ng_per_ml
+  value: 0.04324324324324328
+  units: nanogram / milliliter
+  input_type: derived_arithmetic
+  rationale: SEM expressed in ng/mL for the observation model.
+  source_ref: Workel2019
+  source_location: Figure 1I
+  source_inputs:
+  - cxcl13_til_antiCD3CD28_sem_pg_per_ml
+  formula: cxcl13_til_antiCD3CD28_sem_pg_per_ml / 1000
+- name: n_til_samples
+  value: 3.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Workel2019
+  source_location: Figure 1I legend
+  value_snippet: Mean plus SEM of TILs from ovarian tumors (n = 3) are depicted.
+- name: til_bead_cell_basis
+  value: 100000.0
+  units: cell
+  input_type: reference_value
+  rationale: 1e5 (1 x 10^5) cells per condition, taken from the anti-CD3/CD28 bead
+    dosing ratio (2 uL Dynabeads per 1 x 10^5 cells) stated in the Figure 1I legend;
+    this is the standard per-well cell basis for the study's ELISA assays.
+  source_ref: Workel2019
+  source_location: Figure 1I legend; Materials and Methods, ELISA
+  value_snippet: anti-CD3/CD28 T-cell activation beads (2 mL Dynabeads per 1  105
+    cells)
+- name: til_culture_volume_ml
+  value: 0.1
+  units: milliliter
+  input_type: direct_measurement
+  rationale: Standard ELISA culture format used throughout the study; CD8 T cells
+    were incubated in 100 uL AIM-V medium per well.
+  source_ref: Workel2019
+  source_location: Materials and Methods, ELISA
+  value_snippet: Peripheral blood CD8 T cells were incubated in 100 mL AIM-V medium
+- name: til_density_cells_per_ml
+  value: 1000000.0
+  units: cell / milliliter
+  input_type: derived_arithmetic
+  rationale: 1e5 cells per 100 uL well gives 1e6 cells/mL.
+  source_ref: Workel2019
+  source_location: Materials and Methods, ELISA
+  source_inputs:
+  - til_bead_cell_basis
+  - til_culture_volume_ml
+  formula: til_bead_cell_basis / til_culture_volume_ml
+- name: incubation_time_hours
+  value: 16.0
+  units: hour
+  input_type: reference_value
+  rationale: Stimulation was overnight at 37 C; 16 h is used as the standard overnight
+    duration because the exact hours are not stated. Assumption, flagged in limitations.
+  source_ref: Workel2019
+  source_location: Figure 1I legend
+  value_snippet: after stimulation overnight at 37 C
+- name: hours_per_day
+  value: 24.0
+  units: hour / day
+  input_type: unit_conversion
+  rationale: Convert hours to days for the per-day QSP parameter units.
+  source_ref: Workel2019
+  source_location: Unit conversion applied to incubation time
+- name: incubation_time_days
+  value: 0.6666666666666666
+  units: day
+  input_type: derived_arithmetic
+  rationale: Convert the 16 h overnight accumulation period into days.
+  source_ref: Workel2019
+  source_location: Figure 1I legend
+  source_inputs:
+  - incubation_time_hours
+  - hours_per_day
+  formula: incubation_time_hours / hours_per_day
+- name: cxcl13_molecular_weight_g_per_mol
+  value: 10400.0
+  units: gram / mole
+  input_type: reference_value
+  rationale: Approximate molecular weight of mature human CXCL13 (~10.4 kDa) for mass-to-mole
+    conversion.
+  source_ref: UniProt_CXCL13
+  source_location: UniProtKB P55774, human CXCL13 sequence record
+- name: assay_volume_basis_ml
+  value: 1.0
+  units: milliliter
+  input_type: unit_conversion
+  rationale: Because the readout is ng/mL and the cell loading is cells/mL, the conversion
+    is performed on a 1 mL culture basis; the actual culture volume cancels.
+  source_ref: Workel2019
+  source_location: Materials and Methods, ELISA
+- name: secretion_rate_from_fig1i_mean_nmol_per_cell_day
+  value: 1.0914e-11
+  units: nanomole / cell / day
+  input_type: derived_arithmetic
+  rationale: 'Sanity-check inversion of the batch accumulation model: k = concentration
+    * volume / (cell_count * time * molecular_weight), with concentration in ng/mL
+    and molecular weight in g/mol so that nmol*MW gives ng.'
+  source_ref: Workel2019
+  source_location: Figure 1I plus Materials and Methods, ELISA
+  source_inputs:
+  - cxcl13_til_antiCD3CD28_mean_ng_per_ml
+  - assay_volume_basis_ml
+  - til_density_cells_per_ml
+  - incubation_time_days
+  - cxcl13_molecular_weight_g_per_mol
+  formula: cxcl13_til_antiCD3CD28_mean_ng_per_ml * assay_volume_basis_ml / (til_density_cells_per_ml
+    * incubation_time_days * cxcl13_molecular_weight_g_per_mol)
+calibration:
+  parameters:
+  - name: k_CXCL13_ff
+    units: nanomole / cell / day
+    nuisance: false
+  forward_model:
+    data_rationale: Workel2019 measured accumulated CXCL13 in culture supernatant
+      by ELISA after overnight anti-CD3/CD28 bead stimulation of sorted CD103+ CD8
+      tumor-infiltrating lymphocytes (the tissue-resident phenotype that resides within
+      tumor lymphoid aggregates). This is an in vitro batch secretion assay, where
+      concentration equals per-cell secretion rate times cell number and time, converted
+      from nmol to ng using CXCL13 molecular weight.
+    submodel_rationale: The QSP parameter k_CXCL13_ff is the per-cell CXCL13 feed-forward
+      secretion rate of within-TLA resident CD8 T cells, the term that sustains the
+      CXCL13 organizer signal after the GVAX depot clears. The submodel keeps that
+      parameterization - each activated tumor-resident CD8 contributes linearly and
+      independently to extracellular CXCL13 accumulation over the short assay interval.
+      No degradation or receptor consumption is included because the observable is
+      a closed-culture supernatant accumulation measurement.
+    type: batch_accumulation
+    secretion_rate: k_CXCL13_ff
+    cell_count:
+      input_ref: til_density_cells_per_ml
+    incubation_time:
+      input_ref: incubation_time_days
+    molecular_weight:
+      input_ref: cxcl13_molecular_weight_g_per_mol
+    medium_volume:
+      input_ref: assay_volume_basis_ml
+    unit_conversion_factor: '1.0'
+  error_model:
+  - name: fig1i_cd103_cd8_til_antiCD3CD28_cxcl13_concentration
+    units: nanogram / milliliter
+    uses_inputs:
+    - cxcl13_til_antiCD3CD28_mean_ng_per_ml
+    - cxcl13_til_antiCD3CD28_se_ng_per_ml
+    - n_til_samples
+    sample_size_input: n_til_samples
+    observation_code: |
+      def derive_observation(inputs, sample_size, rng, n_bootstrap):
+          import numpy as np
+          mean = inputs['cxcl13_til_antiCD3CD28_mean_ng_per_ml']
+          se = inputs['cxcl13_til_antiCD3CD28_se_ng_per_ml']
+          sd = se * np.sqrt(sample_size)
+          cv = sd / mean
+          sigma_ln = np.sqrt(np.log(1 + cv**2))
+          mu_ln = np.log(mean) - sigma_ln**2 / 2
+          return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)
+    n_bootstrap: 10000
+  identifiability_notes: This target identifies k_CXCL13_ff through one batch-accumulation
+    endpoint because cell density, incubation duration, molecular weight, and volume
+    basis are fixed from the paper or assumption. The per-cell estimate (point
+    ~1.1e-11 nmol/cell/day) is roughly four orders of magnitude below
+    the 1e-7 placeholder prior median, consistent with the same overestimate seen
+    for the sibling k_CXCL13_sec DC secretion target. The posterior reflects donor-to-donor
+    variability and translation uncertainty from ex vivo ovarian-tumor CD103+ CD8
+    TILs to PDAC within-TLA CD8. The data do not constrain CXCL13 degradation, receptor
+    binding, or the downstream TLA formation threshold. The peripheral-blood CD8 +
+    TGF-beta condition (Figure 2A) gives a consistent ~10^-11 order estimate and is
+    retained as a cross-check rather than a separate likelihood term.
+experimental_context:
+  species: human
+  system: in_vitro_primary_cells
+  cell_types:
+  - name: CD103+ CD8 tumor-infiltrating lymphocytes
+    phenotype: tissue-resident memory CD8 T cells (CD3+/TCRab+/CD8ab+/CD103+) sorted
+      from high-grade serous ovarian tumor digests; the CXCL13-producing intraepithelial
+      TIL population
+    isolation_method: FACS sorting from enzymatically digested ovarian tumors
+    source: high-grade serous ovarian cancer surgical specimens
+  culture_conditions:
+    oxygen_level: normoxic
+    culture_type: 2d_suspension
+    medium: AIM-V medium
+    supplements: anti-CD3/CD28 Dynabeads (2 uL per 1e5 cells) for overnight activation
+    duration: overnight (~16 h) stimulation for CXCL13 ELISA
+    notes: The digitized calibration measurement uses the Figure 1I CD103+ CD8 TIL
+      anti-CD3/CD28 condition.
+  indication: PDAC
+study_interpretation: Sorted tumor-resident CD103+ CD8 TILs secrete measurable CXCL13
+  into supernatant after overnight TCR/CD28 activation. Combining the Figure 1I ELISA
+  concentration (~75.7 pg/mL) with the 1e5-cell, 100 uL, overnight assay normalization
+  gives a per-cell secretion-rate estimate near 1.1e-11 nmol/cell/day, far below the
+  1e-7 placeholder prior. The TGF-beta-induced peripheral-blood CD8 condition (Figure
+  2A, ~553 pg/mL over 7 days) yields a consistent ~10^-11 order rate, supporting the
+  anchor despite the longer culture.
+key_assumptions:
+- CXCL13 accumulation over the overnight culture is approximately linear in time and
+  cell number.
+- Loss of CXCL13 by degradation, adsorption, or receptor-mediated uptake during the
+  short in vitro culture is negligible relative to secretion.
+- The Figure 1I TIL ELISA used the same 1e5-cell, 100 uL culture format documented
+  for the peripheral-blood CD8 ELISA, supported by the reported 2 uL beads per 1e5
+  cells dosing.
+- The overnight duration is treated as 16 h; the exact incubation time is not stated.
+- Sorted ovarian-tumor CD103+ CD8 TILs are an acceptable tumor-resident-CD8 proxy
+  for PDAC within-TLA CD8, with substantial translation uncertainty.
+key_study_limitations:
+- The TILs are from ovarian cancer, not PDAC, and not specifically from tertiary lymphoid
+  aggregates.
+- The exact culture volume for the Figure 1I TIL assay is inferred from the study's
+  standard ELISA format rather than stated for that panel.
+- The overnight incubation duration is not numerically specified.
+- Only n=3 tumor samples contribute to the Figure 1I anti-CD3/CD28 mean, so donor
+  variability is large.
+- The most relevant CD103+ CD8 TIL values were digitized from a bar chart rather than
+  reported numerically.
+primary_data_source:
+  doi: 10.1158/2326-6066.CIR-18-0517
+  title: A Transcriptionally Distinct CXCL13+CD103+CD8+ T-cell Population Is Associated
+    with B-cell Recruitment and Neoantigen Load in Human Cancer
+  authors:
+  - Workel
+  - Lubbers
+  - Arnold
+  - Prins
+  - van der Vlies
+  - de Lange
+  - Bosse
+  - van Gool
+  - Eggink
+  - Wouters
+  - Komdeur
+  - van der Slikke
+  - Creutzberg
+  - Kol
+  - Plat
+  - Glaire
+  - Church
+  - Nijman
+  - de Bruyn
+  year: 2019
+  source_tag: Workel2019
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The source uses sorted CD103+ CD8 tumor-infiltrating
+      lymphocytes from human ovarian cancer rather than PDAC TLA. It is a strong mechanistic
+      proxy because the calibrated quantity is the intrinsic per-cell CXCL13 secretion
+      rate of tumor-resident CD8 T cells, the same cell program the QSP within-TLA
+      CD8 feed-forward term represents.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: anti-CD3/CD28 bead activation is a physiological TCR/costimulation
+      stimulus that drives the CXCL13 program in tumor-resident CD8 T cells; it is
+      an ex vivo activation rather than a PDAC-specific or vaccine-specific stimulus.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The assay lacks PDAC desmoplastic stroma and the TLA microarchitecture,
+      but the modeled source is a within-aggregate resident CD8 and CD103+ TILs are
+      the tissue-resident phenotype, so the compatibility is moderate.
+    measurement_directness: direct
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_primary
+secondary_data_sources:
+- url: https://www.uniprot.org/uniprotkb/P55774/entry
+  title: 'UniProtKB P55774: C-X-C motif chemokine 13, human'
+  authors:
+  - UniProt
+  year: 2026
+  source_tag: UniProt_CXCL13
+  contribution: Provided the approximate molecular weight (10.4 kDa) for human CXCL13
+    mass-to-mole conversion.
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Molecular weight is analyte-specific, not disease-specific;
+      the human CXCL13 sequence applies directly.
+    species_source: human
+    species_target: human
+    source_quality: textbook
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Protein molecular weight is a fixed biochemical property.
+    tme_compatibility: high
+    tme_compatibility_notes: Independent of tumor microenvironment context.
+    measurement_directness: direct
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: in_vitro_primary
+tags:
+- PDAC
+- CXCL13
+- CD8_T_cell
+- tumor_resident
+- TLA
+- secretion_rate
+- feed_forward
+- batch_accumulation
+- human_in_vitro
+- figure_digitization
+extraction_model: manual
+extraction_reasoning_effort: high

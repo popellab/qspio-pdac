@@ -22,24 +22,32 @@ inputs:
     context: CD8+ T cell infiltrate (cells/mm2) for resected PDAC patients; points
       and boxplot showing distribution with upper whisker near 200 cells/mm2.
 - name: section_thickness_mm
-  value: 0.004
+  value: 0.011
   units: millimeter
   input_type: reference_value
-  rationale: "Typical thickness for FFPE IHC sections in surgical pathology is 4 micrometers\
-    \ (0.004 mm). Bernard2020 used standard whole-slide IHC on FFPE pancreatic resections,\
-    \ so we approximate section thickness as 4 \xB5m for volume conversion from cells/mm2\
-    \ to cells/mL."
+  rationale: "Abercrombie EFFECTIVE optical-section thickness = physical FFPE section\
+    \ (4 \xB5m) + mean CD8 cell diameter (7 \xB5m) = 11 \xB5m (0.011 mm). A cell is\
+    \ counted in a 2D section whenever its centre lies within \xB1(d/2) of the section\
+    \ boundaries, so the slab actually sampled has thickness (section + cell_diameter).\
+    \ This 11 \xB5m value is used (not the bare 4 \xB5m) so the areal→volumetric\
+    \ inversion here matches the model's own cd8_density 3D→2D projection in\
+    \ cd8_density_baseline_pooled.yaml (CD8_total_T / V_T * (section_thickness_um +\
+    \ cell_diameter_um) * 1e-6 with section=4, cell=7). The bare 4 \xB5m section\
+    \ over-counts volumetric density by ~2.75\xD7 and is inconsistent with the model."
   source_ref: Bernard2020
   source_location: Methods, Quantitative immunohistology for infiltrating immune cells
     in pancreatic cancer
 - name: rho_CD8_hi_cell_per_mL
-  value: 50000000.0
+  value: 18181818.0
   units: cell/milliliter
   input_type: derived_arithmetic
   rationale: "Convert an upper-tail CD8+ T cell density of 200 cells/mm2 (approximate\
     \ 90th\u201395th percentile in CD8-high PDAC tumors) into a volumetric density\
-    \ using a 4 \xB5m (0.004 mm) section thickness: cells/mm3 = cells/mm2 / thickness_mm;\
-    \ cells/mL = cells/mm3 * 1e3. Thus 200 / 0.004 * 1e3 = 5e7 cells/mL."
+    \ using the 11 \xB5m (0.011 mm) Abercrombie effective optical-section thickness\
+    \ (section 4 \xB5m + cell diameter 7 \xB5m), which matches the model's cd8_density\
+    \ projection: cells/mm3 = cells/mm2 / thickness_mm; cells/mL = cells/mm3 * 1e3.\
+    \ Thus 200 / 0.011 * 1e3 = 1.82e7 cells/mL. (The prior 4 \xB5m / 5e7 value was\
+    \ inconsistent with the model's 11 \xB5m projection.)"
   source_ref: Bernard2020
   source_location: Figure 1a(ii) and Methods
   source_inputs:
@@ -124,12 +132,17 @@ study_interpretation: "Quantitative IHC in Bernard2020 shows that treatment-naiv
   \ resected PDAC tumors exhibit a wide range of CD8+ T-cell infiltration, with a\
   \ subset of CD8-high tumors reaching on the order of 10^2 cells/mm2 in cross-sectional\
   \ density. Converting an approximate 90th\u201395th percentile density (~200 cells/mm2)\
-  \ to a volumetric scale using a standard 4 \xB5m section thickness yields ~5\xD7\
+  \ to a volumetric scale using the 11 \xB5m Abercrombie effective optical-section\
+  \ thickness (matching the model's cd8_density 3D\u21922D projection) yields ~1.8\xD7\
   10^7 CD8 cells/mL, which is interpreted as an empirical upper-tail estimate of the\
-  \ tumor CD8 carrying capacity in PDAC and mapped to rho_CD8_max in the QSP model."
+  \ tumor CD8 carrying capacity in PDAC and mapped to rho_CD8_max in the QSP model.\
+  \ This cap sits ~3\xD7 above the pooled baseline cd8_density target (61.8 cells/mm2),\
+  \ so it is non-binding at the median and engages only for hot/treated draws."
 key_assumptions:
-- "Bernard2020 IHC sections used a thickness close to 4 \xB5m, consistent with standard\
-  \ FFPE IHC practice, so 0.004 mm is an appropriate value for volumetric conversion."
+- "Bernard2020 IHC used standard FFPE sections (~4 \xB5m physical); the areal→volumetric\
+  \ conversion here uses the 11 \xB5m Abercrombie effective thickness (section + 7 \xB5m\
+  \ cell diameter) so it matches the model's cd8_density projection rather than the bare\
+  \ section thickness."
 - "The most CD8-high PDAC tumors in Bernard2020 (upper ~5\u201310% of CD8 densities)\
   \ are near, but not greatly exceeding, the effective carrying capacity for intratumoral\
   \ CD8 effector proliferation under baseline clinical conditions."
@@ -146,15 +159,15 @@ key_assumptions:
   Blessin2021_Prognostic, which reports a mean intratumoural CD8 density of 288
   cells/mm² (SD 482, n=451 pancreatic cancer cores) — a mean that exceeds the ~200
   cells/mm² P95 read here from Bernard2020. The two cohorts likely differ in TMA-core
-  selection (Blessin) vs whole-section (Bernard) sampling and possibly in patient
-  selection. Blessin densities are kept as inputs only (not used in any error model)
-  to avoid imposing a logistic inconsistency where baseline mean CD8 density would
-  exceed the carrying capacity rho_CD8_max. If Blessin densities are ever promoted
-  to observables in a later target, rho_CD8_max should be re-evaluated against the
-  highest cohort mean+1SD (~770 cells/mm² → ~1.9e8 cell/mL at 4 µm), or a
-  CAF-fraction-of-stroma-style explicit area-vs-volume conversion should mediate the
-  comparison. Section thickness (4 µm) is held consistent across both targets as the
-  conversion key."
+  selection (Blessin, which can over-sample hot regions) vs whole-section (Bernard)
+  sampling. This is cohort heterogeneity, not a logistic inconsistency for the active
+  model: the cd8_density observable actually fit by SBI is the POOLED baseline target
+  (61.8 cells/mm²), well below this ~200 cells/mm² cap, so CD8 stays under rho_CD8_max.
+  The Blessin mean is not used as an observable anywhere. The 11 µm Abercrombie
+  effective thickness is now used consistently across BOTH targets (k_CD8_T_pro's
+  occupancy conversion and this cap conversion) and matches the model's cd8_density
+  projection — correcting the earlier inconsistency where this target used a bare 4 µm
+  section while k_CD8_T_pro used 11 µm."
 key_study_limitations:
 - The data are cross-sectional CD8+ T-cell densities from resected tumors, not longitudinal
   measurements showing approach to a true logistic carrying capacity; the inferred

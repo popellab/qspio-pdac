@@ -28,21 +28,19 @@ observable:
         # Fraction of Foxp3+ regulatory T cells among all T cells
         # in the primary tumor compartment (analogous to Foxp3+/CD3+ from IHC).
         treg = species_dict['V_T.Treg']
-        cd8 = species_dict['V_T.CD8']
+        cd8 = species_dict['CD8_total_T']
         th = species_dict['V_T.Th']
-        cd8_exh = species_dict['V_T.CD8_exh']
         th_exh = species_dict['V_T.Th_exh']
 
-        total_t = treg + cd8 + th + cd8_exh + th_exh
+        total_t = treg + cd8 + th + th_exh
         frac = (treg / total_t)
         return frac
 
   units: dimensionless
   species:
   - V_T.Treg
-  - V_T.CD8
+  - CD8_total_T
   - V_T.Th
-  - V_T.CD8_exh
   - V_T.Th_exh
   constants: []
   support: unit_interval

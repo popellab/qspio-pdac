@@ -214,6 +214,24 @@ params.VEGF_conc_initial.Notes = 'Baseline VEGF concentration (varied). From ang
 params.n_clones_tum.Value = 120;
 params.n_clones_tum.Units = 'dimensionless';
 params.n_clones_tum.Notes = '(Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 30832597)';
+% Vaccine-driven epitope spreading (Path A): max fold-broadening of the
+% tumor-specific CD8 repertoire under saturating GVAX antigen. GVAX (whole-cell,
+% GM-CSF) cross-primes new specificities (Thomas 2004 J Exp Med PMID 15289501:
+% mesothelin-specific CD8 induced by a vaccine that does not define that antigen).
+% Epitope-spreading intensities: scale n_CD8_clones / n_CD4_clones in the
+% naive->aCD8 / naive->aTh commitment reactions via the vaccine-antigen Hill
+% H_P1_spread (=0 at diagnosis). SEPARATE for CD8 and CD4: CD8 broadening runs
+% through the rate-limiting, cDC1-restricted cross-presentation pathway and is
+% downstream of CD4 help, whereas CD4 broadening uses the promiscuous MHC-II
+% default pathway -- so f_..._CD4 >= f_..._CD8. Both estimated, SBI-calibrated.
+params.f_epitope_spread_CD8.Value = 4;
+params.f_epitope_spread_CD8.Units = 'dimensionless';
+params.f_epitope_spread_CD8.Notes = 'Max fold-broadening of the tumor-specific CD8 repertoire under saturating GVAX antigen (cross-presentation-limited epitope spreading; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated).';
+params.f_epitope_spread_CD8.derivedFrom = {};
+params.f_epitope_spread_CD4.Value = 6;
+params.f_epitope_spread_CD4.Units = 'dimensionless';
+params.f_epitope_spread_CD4.Notes = 'Max fold-broadening of the tumor-specific CD4 helper repertoire under saturating GVAX antigen (MHC-II default-pathway epitope spreading, broader than CD8; GM-CSF preferentially recruits cDC2/moDCs; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated).';
+params.f_epitope_spread_CD4.derivedFrom = {};
 % Self-antigen-specific T cell clone number
 params.n_clones_slf.Value = 100;
 params.n_clones_slf.Units = 'dimensionless';
@@ -251,16 +269,115 @@ params.k_CD8_T_pro.derivedFrom = {};
 % Maximum CD8 density in tumor (carrying capacity for in-tumor proliferation).
 % Set to match rho_Treg_max (1e7 cell/mL) as a default scale; allows inflamed-tumor TIL
 % densities of order 100-200 cells/mm^2 without unbounded growth. Not separately anchored.
-params.rho_CD8_max.Value = 1e7;
+params.rho_CD8_max.Value = 5e6;
 params.rho_CD8_max.Units = 'cell/milliliter';
-params.rho_CD8_max.Notes = 'PLACEHOLDER: max CD8 density in tumor (carrying cap). Set equal to rho_Treg_max as default; not separately literature-anchored.';
+params.rho_CD8_max.Notes = 'Max CD8 density in tumor (carrying cap). Re-centered 1e7 -> 5e6 on 2026-06-18 (v26) toward the live cd8_density_baseline_pooled target (61.8 cells/mm^2 via the model 11um Abercrombie projection -> ~5.6e6 cell/mL). Free placeholder (NOT submodel-anchored); once the v24 CD8 seed floored the cold-tumor collapse, the realized cd8_density was dominated by the filled branch at rho_CD8_max*V_T (~291/mm^2 at the old posterior 2.65e7 -> 2.7x over the pooled 62). Lowering the cap is an unambiguous multi-target win: cd8_density, cd8_pct (was 1.4x over post-seed) and cd8exh_pct (4x over) ALL want less CD8, and the shrunk nucleated_total LIFTS cd4_pct (Th absolute is correct but its fraction was diluted). Same placeholder-re-center as rho_Treg_max v23; the seed floor prevents re-collapse. sigma 1.5 keeps the densest tumors reachable.';
 params.rho_CD8_max.derivedFrom = {};
+% (alpha_IL2_cap / IL2_cap_50 retired 2026-06-22, in-tumor restructure: the
+% IL-2-niche cap boost was a workaround for dead division destiny. Now IL2_niche
+% fires N_aT, the treated CD8 fold comes from influx/expansion, and a trace showed
+% CD8 at <9% of the physical cap with H_IL2_cap saturated flat -- the boost is inert.
+% Cap reverts to the physical rho_CD8_max*V_T.)
+
+% Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; v24, 2026-06-18).
+% Density-rate of constitutive CD8 homing into a tumor that is present (gated by
+% C_total^2/(C_total^2+K_C2_recruit)); flux = k_CD8_seed * V_T(mL) * gate (cell/day).
+% PURPOSE: the in-tumor effector+Tpex cascade is proportional to its own pools (V_T.CD8=0
+% is a fixed point), and the q_CD8_T_in trafficking link to the stable circulating CD8
+% reservoir is numerically negligible (a x1000 sweep only lifts the collapse tail 6->230
+% cells), so ~1/3 of virtual patients (whose Blessin-anchored k_CD8_T_pro falls below the
+% ~0.15/day exhaustion-drain bifurcation) collapse to an UNPHYSICAL ~0 (cd8_density q05 =
+% 3e-5 /mm^2; real immune-cold PDAC = 5-30 /mm^2). This seed restores the missing baseline
+% immunosurveillance inflow so the collapse branch lands at a realistic cold-tumor level.
+% Default 1e4 cell/(mL*day) -> ~1e5 cell/day at V_T~9.6 mL -> collapsed CD8 ~ a few /mm^2
+% (toy /tmp/cd8_collapse_toy.py); ~+4% on the filled (hot) branch, so it removes the
+% zero-collapse mode without over-filling hot tumors. SBI knob (wide prior) -> data sets
+% the floor. Does NOT touch the Tpex reservoir (cd8exh exhaustion-coupling stays intact).
+params.k_CD8_seed.Value = 0;
+params.k_CD8_seed.Units = 'cell/(milliliter*day)';
+params.k_CD8_seed.Notes = 'Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated effector floor). SBI-tunable; default 1e4 gives a realistic cold-tumor CD8 floor (~few /mm^2) that removes the unphysical zero-collapse branch.';
+params.k_CD8_seed.derivedFrom = {};
+
+% === Progenitor-exhausted (Tpex) reservoir ===
+% Gateway exhaustion topology: effector CD8 exhaust into a self-renewing TCF1+
+% progenitor-exhausted pool (V_T.CD8_pex), which differentiates to terminal
+% CD8_exh, refluxes to effectors under checkpoint blockade (k_reinvig, gated by
+% anti-PD-1 occupancy), and is maintained against a niche carrying capacity
+% (Jansen 2019, Nature 576:465 -- intratumoral niche maintains stem-like CD8).
+% The capacity (not a drain balance) sets the in-tumor CD8 setpoint, taking the
+% counted pool off the near-cancellation knife-edge that otherwise makes the
+% baseline CD8 count both vanishingly small and SBI-unidentifiable. All four
+% rates are SBI knobs (wide priors); cross-indication anchors below.
+% Niche carrying-capacity density for the Tpex reservoir.
+params.rho_pex_max.Value = 1e7;
+params.rho_pex_max.Units = 'cell/milliliter';
+params.rho_pex_max.Notes = 'Niche carrying-capacity density for the progenitor-exhausted (Tpex) reservoir (Jansen 2019 intratumoral stem-like CD8 niche). Sets the in-tumor CD8 setpoint; SBI-calibrated, default = rho_CD8_max scale.';
+params.rho_pex_max.derivedFrom = {};
+% p_pex_renew RETIRED 2026-06-17 (reservoir reformulation): the generative
+% self-renewal it scaled self-ignited the reservoir to the niche cap regardless
+% of inflow, decoupling terminal exhaustion from its drivers. Reservoir is now
+% inflow-sourced + niche-capped on the inflow (Teff_module.m); self-renewal is
+% folded into slow turnover (k_pex_death). The niche cap (rho_pex_max) is now a
+% ceiling on inflow, not a self-filling target.
+% Tpex -> terminal differentiation rate (days timescale; Miller 2019 longitudinal
+% progenitor->terminal transition over tumor days 6-21).
+params.k_pex_diff.Value = 0.1;
+params.k_pex_diff.Units = '1/day';
+params.k_pex_diff.Notes = 'Differentiation rate of progenitor-exhausted (Tpex) -> terminal exhausted CD8 (Miller 2019 longitudinal progenitor->terminal transition); SBI-calibrated.';
+params.k_pex_diff.derivedFrom = {};
+% Tpex death rate. Anchored at 0.4x the terminal exhausted death rate: Miller 2019
+% Fig 3f, progenitor (Slamf6+Tim-3-) ~40% Annexin-V+ vs terminal ~70%, so
+% progenitors die slower: Miller 2019 Fig 3f Annexin-V+ ~41% (progenitor) vs ~72% (terminal).
+% Scaling uses the progenitor's ABSOLUTE fraction (~0.4 * k_CD8_exh_death = 0.06); the literal
+% fraction-RATIO 41/72~0.57 would give ~0.085. This is a net turnover/persistence rate (folds
+% in slow self-renewal), not a pure death rate, so the absolute-fraction choice is defensible;
+% sigma=0.5 spans 0.06-0.085 either way.
+params.k_pex_death.Value = 0.06;
+params.k_pex_death.Units = '1/day';
+params.k_pex_death.Notes = 'Net turnover/persistence rate of progenitor-exhausted (Tpex) CD8 (Miller 2019 Fig 3f: Annexin-V+ ~41% progenitor vs ~72% terminal -> progenitors die slower; ~0.4x k_CD8_exh_death on the absolute fraction, the literal 41/72 ratio would give ~0.085); SBI-calibrated.';
+params.k_pex_death.derivedFrom = {'Miller2019'};
+% Constitutive (therapy-independent) Tpex -> effector reflux. Tpex homeostatically
+% replenish the effector pool even without checkpoint blockade (Siddiqui 2019 --
+% stem-like cells continuously generate effector progeny); the anti-PD-1 k_reinvig
+% arm boosts this. Bounded by the effector carrying cap (rho_CD8_max), so it cannot
+% run away. SBI-calibrated; sets the functional-effector fraction of the counted pool.
+params.k_pex_reflux.Value = 0.005;
+params.k_pex_reflux.Units = '1/day';
+params.k_pex_reflux.Notes = 'Constitutive Tpex -> effector reflux rate (homeostatic stem-like replenishment, Siddiqui 2019); capped by rho_CD8_max; SBI-calibrated.';
+params.k_pex_reflux.derivedFrom = {};
+
+% === Exhausted-Th (Th_exh) reservoir: CD4 analog of the CD8 Tpex gateway ===
+% The tumoral Th pool was bistable (collapse vs saturate) because its three
+% Th->Th_exh exhaustion routes are unbounded linear drains with no reservoir-
+% fullness throttle and no reflux -- so once the (TGFb-saturated) drain exceeds
+% k_Th_pro_tumor the live Th pool drains to ~0 and treg_fraction_cd4 -> 1. CD8
+% escapes this exact pathology via its gateway: exhaustion INFLOW is niche-capped
+% (shuts off as the reservoir fills) and a constitutive reflux replenishes the
+% functional pool. We mirror that for Th: (1) rho_Thexh_max niche-caps the three
+% Th->Th_exh inflows in Th_module, (2) k_Th_reflux returns Th_exh -> Th. Toy ODE
+% (notes/calibration/d21_composition_tension_diagnosis.md, 2026-06-18) shows the
+% niche-cap ALONE fails (reservoir cannot fill from a collapsed Th, throttle stays
+% ~1) but cap+reflux together are MONO-STABLE: Th rides its rho_Th_max cap instead
+% of the collapse, eliminating the bistability. Biological basis: CD4 exhaustion is
+% partially reversible; Tfh/Th1 progenitors are a CD4 analog of CD8 Tpex. Both rates
+% are SBI knobs with sibling-informed priors (CD8 analogs rho_pex_max, k_pex_reflux).
+% Niche carrying-capacity density for the exhausted-Th reservoir (= rho_Th_max scale = 5e6).
+params.rho_Thexh_max.Value = 5e6;
+params.rho_Thexh_max.Units = 'cell/milliliter';
+params.rho_Thexh_max.Notes = 'Niche carrying-capacity density for the exhausted-Th (Th_exh) reservoir; caps the Th->Th_exh exhaustion inflow (mirrors CD8 rho_pex_max). Set to rho_Th_max scale (5e6) so the reservoir ceiling does not exceed its parent functional-Th cap (was 8.5e6, an inverted reservoir>parent ordering flagged in new_param_magnitude_review.md); SBI-calibrated.';
+params.rho_Thexh_max.derivedFrom = {};
+% Constitutive Th_exh -> Th reflux (CD4 analog of k_pex_reflux). Breaks the Th
+% collapse so the rho_Th_max niche cap binds (mono-stable). SBI-calibrated.
+params.k_Th_reflux.Value = 0.01;
+params.k_Th_reflux.Units = '1/day';
+params.k_Th_reflux.Notes = 'Constitutive exhausted-Th -> functional-Th reflux rate (partial reversibility of CD4 exhaustion; CD4 analog of CD8 k_pex_reflux); capped by rho_Th_max; SBI-calibrated.';
+params.k_Th_reflux.derivedFrom = {};
 
 % === Mechanistic T Cell Activation Parameters ===
 % Rate of naive T cell activation per mature APC
-params.k_T_activation_per_APC.Value =  1e-6;  % Calibrated: 5× from baseline (1e-7)
+params.k_T_activation_per_APC.Value =  3.2e-4;  % Bousso2003-derived (was 1e-6 placeholder)
 params.k_T_activation_per_APC.Units = '1/(day*cell)';
-params.k_T_activation_per_APC.Notes = 'Rate of naive T cell activation per mature APC in lymph node (encounter frequency × activation probability). Calibrated for PDAC (5× increase from baseline for enhanced activation efficiency)';
+params.k_T_activation_per_APC.Notes = 'Per-DC naive T cell activation rate in lymph node (encounter frequency × activation probability). Anchored to Bousso 2003 (PMID: 14563317) two-photon imaging: ~55% of cognate P14 CD8 engaged in long-lived contacts with 1uM gp33-pulsed DCs by 20h. Inverting the well-mixed capture model f=1-exp(-k*N_DC*t) with ~3000 antigen-bearing DCs/node gives k~3.2e-4 /(day*cell). Replaces the prior 1e-6 placeholder (the old fraction-valued submodel target did not bind k because a [0,1] observable was swamped by the proxy/species discrepancy sigma; reformulated to a direct per-DC-rate inversion). See k_T_activation_per_APC_PDAC_deriv001.yaml.';
 params.k_T_activation_per_APC.derivedFrom = 'Miller et al. 2004 (PMID: 15240696) - T cell scanning rate ~500-5000 APCs/hour';
 % CD4-help / CD40L licensing of cDC1->CD8 priming (mechanism #7; H_CD4_help in
 % Teff_module.m, rule in Th_module.m). Additive amplifier with a help-independent
@@ -273,6 +390,17 @@ params.Th_50_help.Value = 1500;  % cells; centered on the simulated V_LN.Th oper
 params.Th_50_help.Units = 'cell';
 params.Th_50_help.Notes = 'Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1. Centered on the simulated V_LN.Th operating range (C++ trace 2026-06-04: ~1023 cells at diagnosis, rising to ~1356/1458 under GVAX / GVAX+nivo) so H_CD4_help is responsive (diagnosis just below half-max -> PDAC help-limited; GVAX Th boost raises help). The earlier 1e5 placeholder pinned H_CD4_help at the floor (~0.21), inert. Still queued for a literature submodel anchor, but the scale is now set.';
 params.Th_50_help.derivedFrom = {};
+% Dedicated EC50 for the DIVISION-DESTINY help-licensing Hill (H_div_help), used ONLY in
+% the N_aT costim term -- separate from Th_50_help (priming throughput). Set into the
+% realized V_LN.Th operating band (~2.3e5 d0 -> 3e6 d21 in the 2026-06-29 posterior) so
+% H_div_help is cold at diagnosis and swings under GVAX, restoring Path B's costim swing
+% WITHOUT throttling baseline priming (which keeps the saturated H_CD4_help). Higher EC50
+% than Th_50_help by design: licensing a cell to PRIME needs only baseline help; programming
+% EXTENSIVE division needs vaccine-level help. Estimated/scale-centered placeholder, SBI-tunable.
+params.Th_50_div.Value = 1e6;
+params.Th_50_div.Units = 'cell';
+params.Th_50_div.Notes = 'Half-max V_LN.Th for the division-destiny help-licensing Hill H_div_help (N_aT costim only; decoupled from the priming-throughput Th_50_help). Set into the realized V_LN.Th band so the costim divisions swing under vaccine without throttling baseline priming. Estimated, SBI-tunable.';
+params.Th_50_div.derivedFrom = {};
 % n_T_expansion_burst REMOVED (audit V12, 2026-06-04): it was a fixed fold-expansion
 % multiplier on the naive->activated step that DOUBLE-COUNTED the clonal expansion
 % already carried by the 2^N_aT proliferation cascade (N_aT = N_div_base +
@@ -326,17 +454,25 @@ params.gamma_T.Value = 0.02;
 params.gamma_T.Units = 'dimensionless';
 params.gamma_T.Notes = '(Finley 2012, PMID: 22547351; Stamatelos 2014, PMID: 24342178)';
 % Activated CD8+ T Cell Transport C->P
-params.q_CD8_P_in.Value = [];
+% Re-anchored 2026-06-24: was derived as k_CD8_mig*rho_adh*gamma_P*V_P = 2.436/min,
+% a 25-second blood residence (146:1 periphery:blood) — unphysical (~100% extravasation
+% per cardiac pass). The k_mig*rho_adh composite multiplied by the full 60 L peripheral
+% volume is the source of the inflation; the tumor door q_CD8_T_in correctly omits the
+% V_P factor. Now set on a steady-state balance: q_P_in = q_P_out * R, with q_P_out =
+% 24/day and R = periphery:blood partition ~15 (blood residence ~4 min, periphery
+% residence ~1 h, internally consistent). 24/day * 15 = 360/day = 0.25/min. Free SBI
+% param anchored by submodel target q_CD8_P_in_PDAC_deriv001.yaml.
+params.q_CD8_P_in.Value = 0.25;
 params.q_CD8_P_in.Units = '1/minute';
-params.q_CD8_P_in.Notes = ['calculated based on T cell transmigration rate ' params.k_CD8_mig.Notes ' and T cell adhesion density ' params.rho_adh.Notes];
-params.q_CD8_P_in.Factors = ["k_CD8_mig", "rho_adh", "gamma_P", "V_P"];
-params.q_CD8_P_in.Equation = 'p(1)*p(2)*p(3)*p(4)';
+params.q_CD8_P_in.Notes = 'Steady-state balance q_P_in = q_P_out(24/day) * periphery:blood ratio(~15); blood residence ~4 min. Replaces unphysical derived 2.436/min (25-sec residence). See q_CD8_P_in_PDAC_deriv001.yaml';
 % Activated CD4+ T Cell Transport C->P
-params.q_CD4_P_in.Value = [];
+% NB: q_CD4_P_in is not itself a SimBiology parameter — it only SEEDS the value of
+% the real model param q_Treg_P_in (Treg_module.m:81), which governs both V_C.Th->V_P.Th
+% (Th_module) and V_C.Treg->V_P.Treg. So the submodel target and priors-CSV row are on
+% q_Treg_P_in, not q_CD4_P_in.
+params.q_CD4_P_in.Value = 0.25;
 params.q_CD4_P_in.Units = '1/minute';
-params.q_CD4_P_in.Notes = ['calculated based on T cell transmigration rate ' params.k_CD4_mig.Notes ' and T cell adhesion density ' params.rho_adh.Notes];
-params.q_CD4_P_in.Factors = ["k_CD4_mig", "rho_adh", "gamma_P", "V_P"];
-params.q_CD4_P_in.Equation = 'p(1)*p(2)*p(3)*p(4)';
+params.q_CD4_P_in.Notes = 'Seeds q_Treg_P_in. Steady-state balance q_P_in = q_P_out(24/day) * periphery:blood ratio(~15); blood residence ~4 min. Replaces unphysical derived 2.436/min (25-sec residence). See q_Treg_P_in_PDAC_deriv001.yaml';
 % Activated CD8+ T Cell Transport C->T
 params.q_CD8_T_in.Value = [];
 params.q_CD8_T_in.Units = '1/(centimeter^3*minute)';
@@ -439,10 +575,8 @@ params.k_IL2_sec.Notes = '(Han 2012, PMID: 22160692; Thurley 2015, PMID: 2592370
 params.IL2_50.Value = 0.32;
 params.IL2_50.Units = 'nanomolarity';
 params.IL2_50.Notes = '(Marchingo 2014, PMID: 25430770)';
-% IL2 Concentration for Half-Maximal Treg Proliferation
-params.IL2_50_Treg.Value = 0.01; % 0.0032
-params.IL2_50_Treg.Units = 'nanomolarity';
-params.IL2_50_Treg.Notes = '(Wang and Smith 1987, PMID: 3116143)';
+% (IL2_50_Treg retired: bulk IL-2 consumption removed in the IL2_niche QSS
+% reformulation; Treg IL-2 competition is now carried by kappa_IL2_Treg.)
 % Baseline Number of Activated T Cell Generations
 params.N_div_base.Value = 2;
 params.N_div_base.Units = 'dimensionless';
@@ -459,48 +593,154 @@ params.N_IL2_CD8.Notes = '(Marchingo 2014, PMID: 25430770)';
 params.N_IL2_CD4.Value = 8.5;
 params.N_IL2_CD4.Units = 'dimensionless';
 params.N_IL2_CD4.Notes = '(Marchingo 2014, PMID: 25430770)';
-% --- CD137 / 4-1BB agonist (urelumab) costimulation -------------------------
-% CD137 (4-1BB, TNFRSF9) is a costimulatory receptor upregulated on activated
-% T cells. Like CD28, it adds to the division-destiny signal-integration sum
-% (Marchingo 2014 PMID 25430770 showed CD27/CD28/IL-2 each contribute additively
-% to the number of divisions; 4-1BB is the TNFR-family analogue). The urelumab
-% agonist mAb engages CD137 and adds N_div_CD137 generations at saturating drug.
-% Enters N_aT/N_aTh as +N_div_CD137*H_CD137 with H_CD137 a Hill on the LN drug
-% concentration (priming compartment). When urelumab is not dosed, V_LN.aCD137=0
-% so H_CD137=0 and this term vanishes — baseline behaviour is unchanged.
-% N_div_CD137 default ~1 (one extra division, TNFR-family costim magnitude per
-% Marchingo); ESTIMATED, flagged for submodel anchoring via the treatment-PRCC.
-params.N_div_CD137.Value = 1;
-params.N_div_CD137.Units = 'dimensionless';
-params.N_div_CD137.Notes = 'Additional activated T cell generations at saturating CD137 (4-1BB) agonism. ESTIMATED (TNFR-family costim ~1 division, cf. Marchingo 2014 PMID 25430770); to be anchored by treatment-PRCC + submodel target.';
-params.N_div_CD137.derivedFrom = {'estimated'};
-% Half-maximal urelumab (anti-CD137) concentration for CD137 engagement, in the
-% LN priming compartment. ESTIMATED at ~1 nM: an 8 mg flat IV dose gives a peak
-% central concentration ~10 nM (8e-3 g / 1.46e5 g/mol / 5 L), with LN exposure
-% sub-central; 1 nM places H_CD137 in the responsive regime. Flagged for anchoring.
-params.CD137_50.Value = 1;
+% --- CD137 / 4-1BB agonist (urelumab) + tertiary lymphoid aggregate (TLA) ----
+% Consumed by tla_module.m (assembled after gvax_module). Heumann 2023
+% (Nat Commun 14:3650, NCT02451982 Arm C) reports the urelumab effect not as a
+% bulk CD8 expansion but as an activation-STATE conversion of CD8 inside
+% vaccine-induced intratumoral TLAs: the CD137+ fraction of within-TLA CD8 goes
+% from ~10% (Arm A, GVAX) / ~0% (Arm B, GVAX+nivo) to ~75% (Arm C, +urelumab,
+% Fig 5b), while general TLA CD8 NUMBER is flat (Suppl Fig 9) and the bulk
+% cytotoxic fraction is unchanged (Fig 5c). So urelumab no longer touches LN
+% division destiny (the retired N_div_CD137 term below); its entire effect is a
+% TLA-local conversion V_T.CD8_TLA -> V_T.CD8_TLA_act gated by H_CD137_T, a Hill
+% on the TUMOR urelumab concentration V_T.aCD137.
+%
+% N_div_CD137 is RETIRED (was: extra LN division-destiny generations at
+% saturating CD137; the 30k fit showed it was unidentified and the wrong shape
+% — the data shows flat bulk CD8). Removed from N_aT/N_aTh in
+% cytokine_tcell_module and from pdac_priors.csv. Its "extra generations"
+% meaning is replaced by the TLA conversion-rate + max-activated-fraction params
+% below.
+%
+% CD137_50 SURVIVES — re-tasked as the EC50 of the TLA-local conversion Hill
+% H_CD137_T = V_T.aCD137/(V_T.aCD137 + CD137_50) (was the LN division-destiny
+% Hill). The Leitner 4-1BB-agonism EC50 anchor still applies as an affinity.
+params.CD137_50.Value = 0.3;
 params.CD137_50.Units = 'nanomolarity';
-params.CD137_50.Notes = 'Half-maximal urelumab concentration for CD137/4-1BB engagement (division-destiny costim). ESTIMATED ~1 nM from 8 mg flat-dose PK; to be anchored.';
+params.CD137_50.Notes = 'Half-maximal TUMOR urelumab concentration for CD137/4-1BB engagement of the TLA-local CD8 activation-state conversion (H_CD137_T). ESTIMATED ~1 nM from 8 mg flat-dose PK; affinity-anchorable to the Leitner 4-1BB system. Used in tla_module.';
 params.CD137_50.derivedFrom = {'estimated'};
+%
+% --- TLA niche dynamics (CXCL13 organizer -> aggregate -> CD8 residence) ------
+% CXCL13 is the nucleating chemokine for lymphoid neogenesis (recruits CXCR5+
+% B/Tfh, builds the follicle). In this GVAX system it is sourced from the
+% vaccine depot's matured DCs (V_ID.mAPC, zero unless GVAX is dosed -> TLAs are
+% vaccine-specific, consistent with Lutz 2014 33/39 vaccinated vs 0/54 not),
+% with a light positive feedback from TLA-resident CD8 that makes aggregate
+% presence switch-like (the binary prevalence: Li 2022 0/19 -> 19/19 by d14).
+% All ESTIMATED defaults; lit-anchorable kinetics (k_CXCL13_deg, k_CXCL13_sec,
+% k_CD137_act, k_TLA_decay) flagged for submodel extraction; the EC50/scale
+% (CXCL13_50_TLA) is a Bin-B scale-center (feature/binb-structural-ec50s).
+params.k_CXCL13_sec.Value = 1e-6;   % nanomole/cell/day, per depot mature DC
+params.k_CXCL13_sec.Units = 'nanomole/cell/day';
+params.k_CXCL13_sec.Notes = 'CXCL13 secretion per GVAX-depot matured DC (V_ID.mAPC). ESTIMATED; lit-anchorable to in vitro DC CXCL13 production. Used in tla_module.';
+params.k_CXCL13_sec.derivedFrom = {'estimated'};
+params.k_CXCL13_ff.Value = 1e-7;    % nanomole/cell/day, per resident CD8
+params.k_CXCL13_ff.Units = 'nanomole/cell/day';
+params.k_CXCL13_ff.Notes = 'CXCL13 feed-forward from TLA-resident CD8 (sustains the aggregate after depot clearance; makes prevalence switch-like). ESTIMATED. Used in tla_module.';
+params.k_CXCL13_ff.derivedFrom = {'estimated'};
+params.k_CXCL13_deg.Value = 10;     % 1/day, chemokine fast turnover
+params.k_CXCL13_deg.Units = '1/day';
+params.k_CXCL13_deg.Notes = 'CXCL13 first-order degradation/clearance. ESTIMATED; lit-anchorable to chemokine half-life. Used in tla_module.';
+params.k_CXCL13_deg.derivedFrom = {'estimated'};
+params.CXCL13_50_TLA.Value = 2e-4;  % nanomolarity
+params.CXCL13_50_TLA.Units = 'nanomolarity';
+params.CXCL13_50_TLA.Notes = 'Half-maximal CXCL13 for TLA niche formation. PHENOMENOLOGICAL threshold on the model-internal CXCL13 signal (~500x below real biochemical CXCL13 because the FDC-like organizer cell is not modeled). The Cosgrove2020 B-cell-chemotaxis submodel anchor was demoted (wrong quantity, wrong scale; see submodel_targets/excluded/README.md and notes/model/tla_cxcl13_urelumab_investigation.md). CSV-only wide prior; SBI fits it against within-TLA CD8 targets. Used in tla_module.';
+params.CXCL13_50_TLA.derivedFrom = {'estimated'};
+params.k_TLA_form.Value = 0.5;      % 1/day
+params.k_TLA_form.Units = '1/day';
+params.k_TLA_form.Notes = 'TLA niche formation rate (logistic toward a CXCL13-set ceiling, dimensionless niche fraction capped at 1). ESTIMATED; pinned by TLA prevalence/timing (Li/Lutz). Used in tla_module.';
+params.k_TLA_form.derivedFrom = {'estimated'};
+params.k_TLA_decay.Value = 0.05;    % 1/day, slow TLS regression
+params.k_TLA_decay.Units = '1/day';
+params.k_TLA_decay.Notes = 'TLA niche dissolution/regression rate. ESTIMATED; lit-anchorable to TLS turnover. Used in tla_module.';
+params.k_TLA_decay.derivedFrom = {'estimated'};
+% --- CD8 residence + CD137 activation-state conversion inside the TLA ---------
+% Residence: a fraction of intratumoral CD8 relocates into the aggregate in
+% proportion to niche size (reversible; relabels existing cells, no new
+% proliferation — decision 4). Conversion: V_T.CD8_TLA -> V_T.CD8_TLA_act gated
+% by H_CD137_T with a small urelumab-independent baseline so no-urelumab arms
+% sit near baseline (~8%) while Arm C is driven to the ~75% asymptote
+% k_CD137_act/(k_CD137_act+k_CD137_deact+k_TLA_egress).
+params.k_TLA_seq.Value = 0.5;       % 1/day, CD8 sequestration into the niche
+params.k_TLA_seq.Units = '1/day';
+params.k_TLA_seq.Notes = 'Rate of intratumoral CD8 sequestration into the TLA niche (scaled by the TLA area fraction a_TLA, NOT the 0-1 niche-formation dial TLA). ESTIMATED; identified by the LA/non-LA CD8 density-ratio submodel target via the product k_TLA_seq*a_TLA. Used in tla_module.';
+params.k_TLA_seq.derivedFrom = {'estimated'};
+params.k_TLA_release.Value = 0.1;   % 1/day, CD8 return to bulk
+params.k_TLA_release.Units = '1/day';
+params.k_TLA_release.Notes = 'Rate of within-TLA CD8 return to the bulk intratumoral pool. ESTIMATED. Used in tla_module.';
+params.k_TLA_release.derivedFrom = {'estimated'};
+params.a_TLA.Value = 0.0055;        % dimensionless, intratumoral TLA area fraction (Hiraoka 2015)
+params.a_TLA.Units = 'dimensionless';
+params.a_TLA.Notes = ['TLA area fraction of the tumor (Hiraoka 2015: intratumoral TLO area 0.1-1%% of tumor for grade 3, midpoint 0.55%%). Scales CD8 sequestration into the niche so the count partition CD8_TLA/CD8 = k_TLA_seq*a_TLA/(k_TLA_release+k_CD8_death) matches the tla_seq_release_partition submodel target, which uses this same Hiraoka value. FIXED constant, NOT varied in SBI: only the product k_TLA_seq*a_TLA is identifiable from the LA/non-LA density ratio, so a_TLA is pinned from data and k_TLA_seq carries the inference. Replaces the prior use of the 0-1 niche-formation dial TLA (~0.82 at QSS) in the sequestration term, which over-sequestered CD8 ~150x and drained the non-LA bulk pool (Li 2022 cd8_pct_nonLA). Used in tla_module.'];
+params.a_TLA.derivedFrom = {'Hiraoka2015'};
+params.k_CD137_act.Value = 1.0;     % 1/day, conversion at saturating urelumab
+params.k_CD137_act.Units = '1/day';
+params.k_CD137_act.Notes = 'Max rate of CD8_TLA -> CD8_TLA_act conversion (CD137+ activation state) at saturating urelumab. ESTIMATED; lit-anchorable to in vitro 4-1BB-agonism activation timecourse (Leitner). Used in tla_module.';
+params.k_CD137_act.derivedFrom = {'estimated'};
+params.k_CD137_deact.Value = 0.05;  % 1/day, slow reversion (durable CD137+)
+params.k_CD137_deact.Units = '1/day';
+params.k_CD137_deact.Notes = 'Rate of CD8_TLA_act -> CD8_TLA reversion (loss of CD137+ activation state). Durable CD137+ (slow reversion) so the within-TLA activated fraction stays high through d21; with k_CD137_act sets the activated-fraction asymptote (Heumann Arm C). ESTIMATED, free; wide prior. Used in tla_module.';
+params.k_CD137_deact.derivedFrom = {'estimated'};
+params.f_act_base.Value = 0.0015;   % dimensionless, urelumab-independent floor (lowered from 0.01: realized no-urelumab CD137+ ran ~4.6% vs Heumann Arm B ~0.6% intent)
+params.f_act_base.Units = 'dimensionless';
+params.f_act_base.Notes = 'Urelumab-independent baseline of the CD137 conversion drive, sets the no-urelumab within-TLA CD137+ fraction (low, between Heumann Arm A ~1.5% and Arm B ~0.6%). Lowered under the new durable-CD137+ regime (slow k_CD137_deact) so the no-urelumab arms stay low. ESTIMATED, free; wide prior; pinned by Arm A/B targets. Used in tla_module.';
+params.f_act_base.derivedFrom = {'estimated'};
+params.k_TLA_egress.Value = 0.03;   % 1/day, activated egress to vicinity
+params.k_TLA_egress.Units = '1/day';
+params.k_TLA_egress.Notes = 'Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the neoplastic vicinity (the 2-4% CD137+ subset outside TLA, Fig 5d) as the durable effector pool CD8_vic. ESTIMATED; pinned by the vicinity target. Used in tla_module.';
+params.k_TLA_egress.derivedFrom = {'estimated'};
+params.phi_vic_kill.Value = 2.0;    % dimensionless, per-cell killing quality multiplier of egressed vicinity effectors
+params.phi_vic_kill.Units = 'dimensionless';
+params.phi_vic_kill.Notes = ['Per-cell tumor-killing quality multiplier for the egressed vicinity effector pool CD8_vic relative to bulk V_T.CD8 (4-1BB/CD137-agonism upgrades effector QUALITY, not quantity; Heumann 2023 reports flat bulk GZMB density but a survival-associated CD8+CD137+GZMB+ activated-cytotoxic subset that egresses to the neoplastic vicinity, Fig 5d). >1 means vicinity effectors kill better per cell. ESTIMATED, free; wide prior; constrained by the urelumab DFS/OS and Fig-5d vicinity targets. Urelumab-gated downstream (CD8_vic~0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module.'];
+params.phi_vic_kill.derivedFrom = {'estimated'};
+params.k_vic_decay.Value = 0.005;   % 1/day, slow (half-life ~139 d): effector-memory durability of the vicinity pool
+params.k_vic_decay.Units = '1/day';
+params.k_vic_decay.Notes = ['Turnover of the egressed vicinity effector pool CD8_vic back to bulk V_T.CD8. SLOW (half-life ~139 d at 0.005/day) = effector-memory-like durability: the urelumab vicinity pool is seeded during the brief neoadjuvant urelumab window (single dose, aCD137 clears in weeks) and must PERSIST for months so that, as the vaccine/nivo-driven bulk CD8 contracts post-treatment, the durable throttle-bypassing vicinity pool sustains tumor/recurrence control over the long horizon (the DFS/OS benefit). ESTIMATED, free; wide prior; long-horizon DFS/OS targets pull it. Used in tla_module.'];
+params.k_vic_decay.derivedFrom = {'estimated'};
+params.k_CD137_reinvig.Value = 0.0375; % 1/day, urelumab/4-1BB reinvigoration of Tpex (parallels k_reinvig)
+params.k_CD137_reinvig.Units = '1/day';
+params.k_CD137_reinvig.Notes = ['Max urelumab/4-1BB (CD137-agonist) reinvigoration rate of progenitor-exhausted (Tpex) CD8 back to functional effectors, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION arm of Tpex reinvigoration, parallel to the anti-PD-1 k_reinvig arm on the same CD8_pex reservoir (Siddiqui/Miller 2019: only progenitor-exhausted TCF1+ cells are rescuable; terminal CD8_exh is not). Captures Muth 2023 (PMID via Zotero 39X6WHRF): aCD137 added to GVAX+aPD-1 increased IFNg in EOMES+ exhausted TILs and effector-memory T cells, synergizing with aPD-1 to re-functionalize exhausted CD8 and prolong survival. Taps the LARGE Tpex reservoir (unlike the ~0.3%-of-bulk vicinity pool), so it is the dominant urelumab antitumor lever. Default ~k_reinvig (0.0375/day); SUBMODEL-ANCHOR queued (4-1BB Tpex reinvigoration kinetics). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module.'];
+params.k_CD137_reinvig.derivedFrom = {'estimated'};
 % ---------------------------------------------------------------------------
-% Synaptic-to-bulk IL-2 enhancement for the division-destiny Hill.
-% IL-2 acts over only tens of micrometres and self-assembles into sharp local
-% niches whose concentration far exceeds the lymph-node bulk average (avid CD25
-% consumption; Oyler-Yaniv 2017 PMID 28389069, Busse 2010 PMID 20133667). The
-% division-destiny EC50 (IL2_50, de Jong 1998 PMID 9607589) was measured against
-% the concentration a cell actually SENSES (Busse: 0.1-1 nM near secreting cells,
-% which brackets IL2_50), but the model stores a well-mixed bulk V_LN.IL2 ~1e2-1e4x
-% lower. Applying a sensed-concentration EC50 to a bulk-average species leaves the
-% N_IL2 division channel dead (H_IL2 ~ 1e-4). f_IL2_synaptic = (local sensed)/(bulk)
-% restores the niche concentration for the convex division-destiny readout only;
-% it does NOT touch the mass-balance IL-2 consumption (which is correctly bulk).
-% Range from Busse local/supernatant ratio (>=~1e2) to (0.1-1 nM)/(bulk ~5e-5 nM)
-% ~ 1e3-2e4. Applied identically to N_aT (CD8) and N_aTh (CD4): one IL-2 field,
-% one spatial structure; cell-type difference is carried by N_IL2_CD8 vs N_IL2_CD4.
-params.f_IL2_synaptic.Value = 3000;
-params.f_IL2_synaptic.Units = 'dimensionless';
-params.f_IL2_synaptic.Notes = 'Synaptic/niche-to-bulk IL-2 enhancement for division destiny (spatial-averaging correction). Busse 2010 PMID 20133667 (local 0.1-1 nM vs pM supernatant), Oyler-Yaniv 2017 PMID 28389069 (tens-of-um IL-2 niches), de Jong 1998 PMID 9607589 (sensed-concentration EC50).';
-params.f_IL2_synaptic.derivedFrom = {'Busse 2010 PMID: 20133667', 'Oyler-Yaniv 2017 PMID: 28389069', 'de Jong 1998 PMID: 9607589'};
+% Local IL-2 niche params (quasi-steady-state supply/demand reformulation).
+% IL-2 is no longer a bulk dynamic species. The bulk V_LN.IL2 pool was
+% degradation-limited (~1e-7 nM, ~1e2-1e4x below the local niche), which left the
+% division-destiny IL-2 channel dead (H_IL2 ~ 1e-4) and Treg IL-2 competition
+% inert. IL-2 is now an algebraic niche concentration at QSS (it equilibrates in
+% minutes vs the ~day division-programming window):
+%   IL2_niche = k_IL2_sec*(w_IL2_help*aTh + aCD8)
+%               / ( k_IL2_cons*(aCD8 + kappa_IL2_Treg*Treg) + k_IL2_deg*V_niche )
+% then N_aT += N_IL2_CD8 * IL2_niche/(IL2_50 + IL2_niche). Supply = autocrine CD8
+% + paracrine CD4-helper IL-2 (paracrine dominant for primary expansion, Cell
+% Reports 2022); demand = priming CD8 + competing Tregs (local IL-2 restriction =
+% dominant Treg suppression, J Immunol 2011); clearance volume V_niche << V_LN is
+% the physical replacement for the old f_IL2_synaptic enhancement. This keeps the
+% k_IL2_sec / k_IL2_cons / k_IL2_deg / IL2_50 submodel anchors all live.
+params.w_IL2_help.Value = 5;
+params.w_IL2_help.Units = 'dimensionless';
+params.w_IL2_help.Notes = 'Paracrine CD4-helper IL-2 weight vs CD8 autocrine in the niche supply (paracrine dominates primary CD8 expansion + higher per-cell CD4 secretion, Cell Reports 2022 PMID 35417701); estimated.';
+params.w_IL2_help.derivedFrom = {};
+params.kappa_IL2_Treg.Value = 1;
+params.kappa_IL2_Treg.Units = 'dimensionless';
+params.kappa_IL2_Treg.Notes = 'Treg IL-2 uptake weight in the niche demand (Tregs are CD25-high and out-compete; local IL-2 restriction is the dominant Treg suppression of CD8, J Immunol 2011 PMID 21849684); estimated.';
+params.kappa_IL2_Treg.derivedFrom = {};
+% V_niche: clearance volume of a single active IL-2 priming niche in the local QSS.
+% SUBMODEL-ANCHORED to the measured IL-2 diffusion-consumption length (Oyler-Yaniv
+% 2017, lambda 80-120 um) as a sphere of radius lambda: V_niche = (4*pi/3)*lambda^3
+% ~ 4.2e-6 mL at lambda~100 um (submodel_targets/V_niche_PDAC_deriv001.yaml). This is
+% the single-niche volume, NOT the aggregate N_clusters*v: the single-niche scale
+% gives an IL2_niche consumer-sparse cap of ~0.4-4 nM (matching Busse 2010's 0.1-1 nM
+% near-source IL-2, PMID 20133667), whereas the aggregate would force a degradation-
+% dominated, sub-IL2_50 niche (~0.005-0.05 nM). The Oyler-Yaniv length is set BY
+% consumption (their tunable diffusion-consumption thesis), so at the niche's own
+% consumer density the clearance is uptake-dominated by construction -- consistent
+% with V_niche being sub-dominant when consumers are present and load-bearing only as
+% the consumer-sparse saturation cap. Physical replacement for the retired dimensionless
+% f_IL2_synaptic enhancement. SBI fits it over a wide prior around the anchored center.
+params.V_niche.Value = 4.18879e-6;
+params.V_niche.Units = 'milliliter';
+params.V_niche.Notes = 'Single IL-2 priming-niche clearance volume for the local QSS (<< V_LN). SUBMODEL-ANCHORED to Oyler-Yaniv 2017 (PMID 28389069): V_niche = (4*pi/3)*lambda^3 with niche radius = measured IL-2 diffusion-consumption length lambda (80-120 um), ~4.2e-6 mL; reproduces the Busse 2010 (PMID 20133667) near-source 0.1-1 nM IL-2 cap. Physical replacement for the retired f_IL2_synaptic; single-niche (not aggregate N_clusters) volume.';
+params.V_niche.derivedFrom = {};
 
 %% Naive T Cell Parameters
 % Naive CD8+ T Cell Density in Blood
@@ -688,14 +928,14 @@ params.APC0_LN.Notes = '(Catron 2004, PMID: 15357945)';
 % notes/model/cdc1_homeostasis_vs_recruitment.md for the biology rationale
 % (Hegde 2020 / Lin 2020 / Salmon 2016: tumor cDC1 are recruitment-and-apoptosis
 % dominated, not homeostatically defended).
-params.cDC1_recruit_target_T.Value = 5e4;   % = 0.2 * 2.7e6 (legacy default; σ widened in priors CSV)
+params.cDC1_recruit_target_T.Value = 5.4e5;   % anchored to cdc1_density_baseline_PDAC (Plesca 2022): realized cDC1 ~9.84 cells/mm^2 needs ~4.6e5 cell/mL pre pore/maturation attenuation. (Prior Lavin/Hegde + 0.2*APC0_T=2.7e6 framing was wrong provenance: Lavin is lung %, Hegde is a cDC-paucity paper. was 5e4 -> cdc1_density ran ~30x low.)
 params.cDC1_recruit_target_T.Units = 'cell/milliliter';
-params.cDC1_recruit_target_T.Notes = 'cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via realized-density observable. Lavin 2017 PMID: 28475900, Hegde 2020 PMID: 31932165';
-params.cDC1_recruit_target_T.derivedFrom = {'Lavin 2017 PMID: 28475900', 'Hegde 2020 PMID: 31932165'};
-params.cDC2_recruit_target_T.Value = 2e5;  % = 0.8 * 2.7e6
+params.cDC1_recruit_target_T.Notes = 'cDC1 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via the cdc1_density_baseline_PDAC realized-density observable (Plesca 2022, Cancers, DOI 10.3390/cancers14051216: PDAC mIHC CLEC9A+ cDC1 ~9.84/mm^2).';
+params.cDC1_recruit_target_T.derivedFrom = {'Plesca 2022 DOI: 10.3390/cancers14051216 (via cdc1_density_baseline_PDAC observable)'};
+params.cDC2_recruit_target_T.Value = 2e5;  % anchored to cdc2_density_baseline_PDAC (Plesca 2022): realized cDC2 ~2.98 cells/mm^2 needs ~1.1e5 cell/mL pre attenuation. (NOT 0.8*2.7e6=2.16e6 -- PDAC inverts the usual ordering, cDC1>cDC2, so the legacy f_cDC2*APC0_T formula does not apply.)
 params.cDC2_recruit_target_T.Units = 'cell/milliliter';
-params.cDC2_recruit_target_T.Notes = 'cDC2 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via realized-density observable. Lavin 2017 PMID: 28475900';
-params.cDC2_recruit_target_T.derivedFrom = {'Lavin 2017 PMID: 28475900'};
+params.cDC2_recruit_target_T.Notes = 'cDC2 recruitment-target density in tumor (recruit-rate / k_APC_death numerator); calibrated via the cdc2_density_baseline_PDAC realized-density observable (Plesca 2022, Cancers, DOI 10.3390/cancers14051216: PDAC mIHC cDC2 ~2.98/mm^2, below cDC1 ~9.84 -- PDAC-inverted ordering).';
+params.cDC2_recruit_target_T.derivedFrom = {'Plesca 2022 DOI: 10.3390/cancers14051216 (via cdc2_density_baseline_PDAC observable)'};
 params.APC0_cDC1_LN.Value = 2.4e5;  % = 0.2 * 1.2e6
 params.APC0_cDC1_LN.Units = 'cell/milliliter';
 params.APC0_cDC1_LN.Notes = 'cDC1 homeostatic density in LN (Catron 2004 PMID: 15357945)';
@@ -880,9 +1120,9 @@ params.p_50.Equation = 'p(1)/p(2)';
 % center it on the simulated V_e.P1 band (cf. the Th_50_help re-centering) or it
 % risks pinning H_P1_II at 0/1 and rendering the MHC-II axis inert. Submodel target
 % p1_II_50_PDAC_deriv queued in notes/reconciliation_targets.csv.
-params.p1_II_50.Value = 1e-9;  % molarity; PLACEHOLDER, scale not yet trace-centered
+params.p1_II_50.Value = 1e-11;  % molarity; trace-centered 2026-06-17 to V_e.P1 scale
 params.p1_II_50.Units = 'molarity';
-params.p1_II_50.Notes = 'Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating conventional Th priming (mechanism #3). Algebraic-derived from the ~50-200 pMHC-II/APC CD4-activation threshold; realized molarity is the open factor (loading-geometry mapping collapsed to QSS). Placeholder value, scale not yet trace-centered; submodel target p1_II_50_PDAC_deriv queued.';
+params.p1_II_50.Notes = 'Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating conventional Th priming (mechanism #3). Algebraic-derived from the ~50-200 pMHC-II/APC CD4-activation threshold; realized molarity is the open factor (loading-geometry mapping collapsed to QSS). Re-centered 1e-9 -> 1e-11 on 2026-06-17: a posterior-cloud trace found V_e.P1 ~1.2e-11 M, so the old 1e-9 placeholder sat ~80x above the antigen supply and clamped H_P1_II ~= 0.01 (CD4 activation throttled ~80x, Th starved, treg_fraction_cd4 pegged at 1). Centering on V_e.P1 puts the gate in its responsive mid-range (H_P1_II ~0.5). Confirmed lever (sweep: gate-open raises aTh ~34x, V_T.Th ~12x) but NECESSARY-AND-INSUFFICIENT: Th remains ~450x below the treg_fraction_cd4 target because Th lacks the tumor-local self-renewal niche Treg has (see notes/calibration/cd4_treg_collapse_rediagnosis.md, Th-niche asymmetry). sigma=2.0 left wide for SBI. submodel target p1_II_50_PDAC_deriv still queued (only worth extracting if the pMHC-II -> V_e.P1 molarity mapping is tractable).';
 params.p1_II_50.derivedFrom = {};
 
 % TCR signal - kinetic proofreading with limited signaling
@@ -1584,11 +1824,18 @@ params.k_vas_growth.Value = 0.15;
 params.k_vas_growth.Units = '1/day';
 params.k_vas_growth.Notes = 'Reduced ~50x from HCC value (Xiang 2014) for PDAC hypo-vascularity. PDAC MVD 5-10x lower than HCC.';
 % Tumour vasculature inhibition rate
-% Original HCC value: 4e-5 (Xiang 2014). Increased for PDAC where desmoplastic
-% stroma compresses vessels, increasing vascular regression (Provenzano 2012, Jacobetz 2013).
-params.k_vas_decay.Value =  0.004;
+% Original HCC value: 4e-5 (Xiang 2014). This is the INTRINSIC (size-independent)
+% rate: production applies the Hahnfeldt surface term (C_total*vas_inhib_vol_scale)^(2/3)
+% on top, which is ~50x at the ~9 mm Cao2014 xenograft and ~580x at a 3 cm tumour.
+% The former 0.004 value double-counted that geometric amplification (it was the
+% macroscopic EFFECTIVE rate, which production then re-multiplied by ^(2/3) → an
+% implausible ~2/day vascular collapse at diagnosis size). The corrected intrinsic
+% rate is re-derived from the Cao2014 control Fp time course with the surface term
+% carried in the forward model (k_vas_decay_PDAC_deriv001.yaml): ~9e-5/day, i.e. only
+% ~2x above the HCC baseline, consistent with modestly increased PDAC vessel regression.
+params.k_vas_decay.Value =  0.0001;
 params.k_vas_decay.Units = '1/day';
-params.k_vas_decay.Notes = 'Increased 10x from HCC value for PDAC stromal vessel compression (Provenzano 2012, Jacobetz 2013).';
+params.k_vas_decay.Notes = 'Intrinsic vascular-decay rate; production applies Hahnfeldt (C)^(2/3) surface term on top. Re-derived from Cao2014 with surface term carried in the submodel forward model (was 0.004, which double-counted the geometric factor). ~2x HCC baseline (Xiang 2014).';
 % Per-cell tumor-volume scaling for the Hahnfeldt 1999 endogenous-inhibition
 % surface term in the vascular-decay reaction: k_vas_decay*V_T.K*(C_total/cell *
 % vas_inhib_vol_scale)^(2/3) (cancer_module.m). C_total/cell * vas_inhib_vol_scale
@@ -1671,6 +1918,15 @@ params.k_Mac_rec.Notes = '(Ren 2017, PMID: 28656201)';
 params.k_Mac_death.Value = 0.05;
 params.k_Mac_death.Units = '1/day';
 params.k_Mac_death.Notes = '(Ginhoux 2016, PMID: 26982352)';
+% Macrophage niche carrying capacity (density ceiling on TAM recruitment).
+% Finite stromal/spatial niche: TAMs saturate rather than accumulate without
+% bound. Sized from the v26 d21 trace (total TAM ~3.2x over target -> ceiling
+% ~0.31x current total TAM density); SBI-calibrated. See
+% notes/calibration/d21_composition_tension_diagnosis.md (macrophage trace+toy).
+params.rho_Mac_max.Value = 1e7;
+params.rho_Mac_max.Units = 'cell/milliliter';
+params.rho_Mac_max.Notes = 'Macrophage niche density ceiling (finite stromal niche). Set just-non-binding vs the Chen2015-anchored recruitment/death equilibrium Total_Mac = k_Mac_rec*H_CCL2/k_Mac_death (~9e6 cell/mL at H_CCL2->1), so TAM density is governed by the anchored kinetics, not this (unanchored) ceiling. The prior 1.5e6 capped TAM density at ~36/mm^2, below both the anchored balance and the observed PDAC density (Sivagnanam2021 ~100-120/mm^2 = 5e6 cell/mL); confirmed via rho_Mac_max sweep at the diagnosis posterior cloud (tam_density 42->100->143/mm^2 for x1/x3.3/x6.7).';
+params.rho_Mac_max.derivedFrom = {};
 % Secretion rate of TGFb by M2 macrophage
 params.k_TGFb_Msec.Value = 2e-11;
 params.k_TGFb_Msec.Units = 'nanomole/cell/day';
@@ -1711,9 +1967,10 @@ params.k_IL10_sec_MDSC.Units = 'nanomole/cell/day';
 params.k_IL10_sec_MDSC.Notes = 'IL-10 secretion by MDSCs. Pan 2025 DOI:10.3389/fimmu.2025.1582305. Initial estimate, SBI-calibrated.';
 params.k_IL10_sec_MDSC.derivedFrom = {'Pan 2025 DOI:10.3389/fimmu.2025.1582305'};
 % Degradation rate of IL10
-params.k_IL10_deg.Value = 4;
+params.k_IL10_deg.Value = 2.5;
 params.k_IL10_deg.Units = '1/day';
-params.k_IL10_deg.Notes = '(Saxena 2015, PMID: 25481648)';
+params.k_IL10_deg.Notes = 'Effective tumor-tissue IL-10 degradation/clearance (lumps proteolysis + local IL-10R-mediated uptake). SUBMODEL-ANCHORED to Yeung 2025 (JHLT Open, DOI 10.1016/j.jhlto.2024.100192, submodel_targets/k_IL10_deg_PDAC_deriv002.yaml): rIL-10 in human ex-vivo-lung-perfusion perfusate decayed 2493->909 pg/mL over 3-12h, t1/2 ~6-8h (k ~2.0-2.7/day) -- a tissue compartment stripped of renal/hepatic clearance and circulating soluble IL-10R, the correct structural match for this lumped first-order term. Replaces the renal-inflated serum PK (Huhn 1996, t1/2 2.3-3.7h, k~5.4/day), now retained only as the fast-side secondary bound. 2.5/day is the prior center; tumor TAM IL-10R density + acidic pH may push effective clearance back up, so the EVLP rate is a soft lower bound and the wide sigma lets SBI calibrate the IL-10 balance (free pool vs Herremans homogenate via the R_total_to_free_IL10 observation aux).';
+params.k_IL10_deg.derivedFrom = {};
 % Secretion rate of IL13
 params.k_IL13_sec.Value = 5.35e-11;
 params.k_IL13_sec.Units = 'nanomole/cell/day';
@@ -1952,9 +2209,9 @@ params.Emax_XCL1.derivedFrom = {};
 % (Mikucki 2015 / Dangaj 2019 transwell migration).
 
 % CXCL9/10 secretion rate by tumor + M1 + mcDC1 (IFNg-induced)
-params.k_CXCL9_sec.Value = 1.0e-12;
+params.k_CXCL9_sec.Value = 1.43e-9;
 params.k_CXCL9_sec.Units = 'nanomole/cell/day';
-params.k_CXCL9_sec.Notes = 'Initial estimate; per-cell IFNg-induced CXCL9 secretion (sources: tumor, M1, mcDC1). Pending extraction.';
+params.k_CXCL9_sec.Notes = 'Re-anchored 2026-06-24 to Antonelli 2010 (DOI 10.1016/j.cyto.2010.01.009, same paper as IFNg_50_CXCL9): IFNg-saturated CXCL9 secretion 256.7 pg/mL/24h from 3000 cells/well (Fig 1a), -> 1.43e-9 nmole/cell/day. ~1400x the old 1e-12 placeholder, which had kept bulk V_T.CXCL9 at ~pM; real production lifts it to ~10-30 nM. Maximal rate (IFNg 10000 U/ml is ~5900x IFNg_50_CXCL9, H->1). Epithelial (thyrocyte) proxy for the model''s producers (tumor/M1/cDC1). Submodel target k_CXCL9_sec_PDAC_deriv001.yaml.';
 params.k_CXCL9_sec.derivedFrom = {};
 
 % CXCL9/10 degradation rate
@@ -1972,13 +2229,13 @@ params.IFNg_50_CXCL9.derivedFrom = {};
 % CXCL9 EC50 for CXCR3-mediated CD8/Th/NK recruitment
 params.CXCL9_50_Trec.Value = 1.0;
 params.CXCL9_50_Trec.Units = 'nanomolarity';
-params.CXCL9_50_Trec.Notes = 'Initial estimate; CXCL9 EC50 for CXCR3 chemotaxis (Mikucki 2015 transwell). Pending submodel.';
+params.CXCL9_50_Trec.Notes = 'EFFECTIVE bulk-referenced EC50, free SBI param (NOT a submodel target). Reconciled 2026-06-24: was split 1.0 (here) vs 0.0003 (priors). CXCR3 chemotaxis reads a near-vessel/endothelium-presented (GAG-bound) CXCL9 gradient, not the well-mixed bulk V_T.CXCL9 the Hill uses, so this EC50 absorbs the unmeasured bulk->local enrichment factor on top of the ~1-10 nM biochemical transwell EC50 (Mikucki 2015). Centered at the biochemical value (1.0 nM) with a wide prior (sigma 2.0) so SBI fits the effective gain; the down-tail covers the geometry discount. The old 0.0003 nM hack was mostly compensating for k_CXCL9_sec being ~1000x too low (placeholder), which kept bulk CXCL9 at ~pM. Bin-B scale-center (see submodel_priors EC50 audit).';
 params.CXCL9_50_Trec.derivedFrom = {};
 
 % CXCR3-driven CD8 recruitment rate (additive to baseline q_CD8_T_in)
-params.k_CXCR3_rec.Value = 1.0e-4;
+params.k_CXCR3_rec.Value = 0.1;
 params.k_CXCR3_rec.Units = '1/(milliliter*day)';
-params.k_CXCR3_rec.Notes = 'Initial estimate; CXCR3-driven CD8 recruitment rate, OOM similar to q_CD8_T_in (5.8e-5). Pending fit.';
+params.k_CXCR3_rec.Notes = 'Re-centered 2026-06-24: was 1e-4, anchored to q_CD8_T_in via a per-minute/per-day unit slip — the note compared 1e-4 (1/(mL*day)) against q_CD8_T_in''s per-minute value 5.8e-5 (1/(cm^3*min)). q_CD8_T_in is actually 5.8e-5*1440 = 0.0835/(mL*day), so saturated CXCR3 at 1e-4 delivered ~835x less than the baseline door (mechanistically inert, and unreachable under the old prior). Now set to ~door parity (0.1) so a hot, CXCL9-high tumor roughly doubles its CD8 influx via this additive route.';
 params.k_CXCR3_rec.derivedFrom = {};
 
 % CXCR3-driven NK recruitment rate. For null -> V_T.NK (creation), rate must
@@ -1987,15 +2244,15 @@ params.k_CXCR3_rec.derivedFrom = {};
 % 1/(mL*day) because their reactions are transfer-from-V_C (V_C.CD8 supplies
 % the cell unit), but NK creates from null and needs the cell unit explicitly
 % in the rate constant.
-params.k_CXCR3_NK_rec.Value = 1.0e-4;
+params.k_CXCR3_NK_rec.Value = 4.5e4;
 params.k_CXCR3_NK_rec.Units = 'cell/(milliliter*day)';
-params.k_CXCR3_NK_rec.Notes = 'Initial estimate; CXCR3-driven NK recruitment to tumor (additive to k_NK_rec). Units differ from CD8/Th CXCR3 rates because NK reaction is null-source.';
+params.k_CXCR3_NK_rec.Notes = 'Re-centered 2026-06-24: was 1e-4, the same uniform placeholder used for the CD8/Th CXCR3 rates — but the NK route is null-source (creates cells), so its baseline k_NK_rec = 4.5e4 cell/(mL*day) is 8-9 OOM larger than the CD8/Th door, and 1e-4 made the CXCR3-NK route ~4.5e8x too weak (inert). Both reactions share the form V_T*(C^2/(C^2+K_C2_recruit))*..., so set to k_NK_rec parity: saturated CXCR3 roughly doubles NK influx in a hot (IFNg-high) tumor. SBI-fit (wide prior); k_NK_rec is itself a pending-submodel placeholder.';
 params.k_CXCR3_NK_rec.derivedFrom = {};
 
 % CXCR3-driven Th recruitment rate
-params.k_CXCR3_Th_rec.Value = 1.0e-4;
+params.k_CXCR3_Th_rec.Value = 0.1;
 params.k_CXCR3_Th_rec.Units = '1/(milliliter*day)';
-params.k_CXCR3_Th_rec.Notes = 'Initial estimate; CXCR3-driven Th1 recruitment (CXCR3+ Th1, not Treg).';
+params.k_CXCR3_Th_rec.Notes = 'Re-centered 2026-06-24 alongside k_CXCR3_rec (same per-minute/per-day unit slip vs the q_CD4_T_in door). CXCR3+ Th1 recruitment, additive; set to ~door parity (0.1).';
 params.k_CXCR3_Th_rec.derivedFrom = {};
 
 
@@ -2768,10 +3025,10 @@ params.k_Treg_pro_tumor.Value = 0.2;
 params.k_Treg_pro_tumor.Units = '1/day';
 params.k_Treg_pro_tumor.Notes = 'Tumor-local Treg proliferation rate. Reduced from 0.3 to 0.2; Ki67+ data supports ~1.3x Th rate (Treg 30-60% vs Th 20-30%), not the previous 2x. PMID: 28007400 (Balli 2017), PMID: 29089587 (Plitas 2016).';
 params.k_Treg_pro_tumor.derivedFrom = {'PMID: 28007400', 'PMID: 29089587'};
-% Maximum Treg density in tumor (carrying capacity for tumor-local proliferation)
-params.rho_Treg_max.Value = 1e7;
+% Maximum Treg density in tumor (NICHE CARRYING CAPACITY — now the level-setter)
+params.rho_Treg_max.Value = 1.3e6;
 params.rho_Treg_max.Units = 'cell/milliliter';
-params.rho_Treg_max.Notes = 'Maximum Treg density in tumor. Reduced from 2e7 to 1e7; no lit justification for 4x Th carrying capacity (5e6). 2x asymmetry retained since Tregs are modestly more abundant than effector Th in PDAC IHC data.';
+params.rho_Treg_max.Notes = 'Niche carrying capacity for the tumoral Treg pool. Re-centered 9.12e6 -> 1.3e6 on 2026-06-18 (v23). The tumoral linear Treg death was removed (Treg_module.m), so this cap BINDS and sets the in-tumor Treg level (was inert when the level rode the k_Treg_pro_tumor - k_Treg_death knife-edge); the cap therefore equals the OPERATING Treg density. The 9.12e6 value was a STALE residue of the EXCLUDED Brouwer2022 submodel anchor (rho_Treg_max_PDAC_deriv001, now in submodel_targets/excluded/) and carried a PROJECTION BUG: Brouwer mapped 36.5 cells/mm^2 -> 9.12e6 cell/mL using a thickness-only (4 um) 2D->3D projection, but the full-model treg_density observable uses the Abercrombie (thickness + cell_diameter = 11 um) projection, so 9.12e6 reads back as ~100 cells/mm^2 in-model -- 2.75x inflated even on Brouwer''s own data. Because rho_Treg_max is NOT submodel-anchored (Brouwer excluded), SBI could not overcome the high prior median (posterior 3.95e6, treg density 48.6 vs target 14 -- 3.5x over; cd8:treg ratio ~1 vs target ~10-24). Re-centered to the LIVE full-model density target (Sivagnanam 2021, 14 cells/mm^2, n=113 treatment-naive PDAC) via the model''s own 11-um projection: 14 / 1.1e-5 = 1.27e6 cell/mL -> rounded 1.3e6. sigma=1.5 keeps the densest-tumor / Brouwer / Kiryu cohorts reachable in the upper tail. Diagnostic traces (2026-06-18): sweeping rho_Treg_max down lowers Treg proportionally while leaving in-tumor CD8 and cancer C1 UNCHANGED at both diagnosis and gvax_nivo d21 -- the Treg pool is supply/cap-set, not load-bearing for CD8 suppression or tumor control, so the re-center is safe for the growth and CD8 structural wins. Old note: prior 2e7->1e7->9.12e6 lineage had no live lit justification once the Brouwer anchor was excluded.';
 params.rho_Treg_max.derivedFrom = {};
 % Fraction of naturally-occurring Tregs
 params.f_nTreg.Value = 0.25;
@@ -2779,13 +3036,9 @@ params.f_nTreg.Units = 'dimensionless';
 params.f_nTreg.Notes = 'Fraction of Tregs that are naturally-occurring (antigen-independent) vs induced (antigen-dependent)';
 
 
-% IL2 Consumption Weighting Factors
-params.w_IL2_CD8.Value = 1.0;
-params.w_IL2_CD8.Units = 'dimensionless';
-params.w_IL2_CD8.Notes = 'IL-2 consumption weight for CD8 cells (CD8 << Treg)';
-params.w_IL2_Treg.Value = 1.0;
-params.w_IL2_Treg.Units = 'dimensionless';
-params.w_IL2_Treg.Notes = 'IL-2 consumption weight for Treg cells (Treg dominant)';
+% (w_IL2_CD8 / w_IL2_Treg retired: the bulk IL-2 consumption reactions they
+% weighted were removed in the IL2_niche QSS reformulation. The CD8-vs-Treg uptake
+% asymmetry is now carried by kappa_IL2_Treg in the niche demand term.)
 
 %% GVAX Parameters
 params.k_GVAX_clearance.Value = 0.1;
@@ -3009,18 +3262,36 @@ params.rho_Th_max.Units = 'cell/milliliter';
 params.rho_Th_max.Notes = 'Maximum Th density in tumor. Lower than Treg carrying capacity (2e7) reflecting that Th cells are less abundant than Tregs in PDAC TME. Estimated from IHC Th densities (50-200 cells/mm^2 ~ 1e6-1e7 cells/mL volumetrically).';
 params.rho_Th_max.derivedFrom = {};
 
-%% Inflammation-scaled carrying capacity
-% The logistic cap on V_T.Th is scaled by a CD8-inflammation Hill so the
-% Th pool's cap follows the T-cell-inflamed phenotype:
-%
-%   V_T.Th cap *= (1 + alpha_Th_cap * H_CD8_Tcap)
-%       with H_CD8_Tcap = V_T.CD8 / (V_T.CD8 + CD8_50_Tcap)
-%
-% Th cap scales with effector CD8 infiltration (T-cell-inflamed TME →
-%   chemokine/adhesion-molecule upregulation → higher effector Th density;
-%   Peng 2012 PMID: 22437871, Spranger 2015 Nature PMID: 25970248). CD8 is
-%   not dominated by the Th pool itself, so this avoids a circular
-%   Th → IFNg → Th-cap coupling.
+% Baseline tumor-immunosurveillance CD4 Th seeding (cancer-gated floor; v25, 2026-06-18).
+% Direct analog of k_CD8_seed (v24, Teff_module.m). The in-tumor Th renewal is logistic
+% (proportional to V_T.Th -> V_T.Th=0 is a fixed point), so live Th bistable-collapses for
+% draws where k_Th_pro_tumor < its drain stack -- the v20 Th_exh gateway floored Th_exh but
+% NOT live Th (cd4_helper_density median 0.1 vs obs 17, q95 1671 = multimodal). Flux =
+% k_Th_seed * V_T(mL) * C_total^2/(C_total^2+K_C2_recruit) (cell/day). Restores the missing
+% baseline CD4 TIL inflow so cold tumors keep a realistic Th floor and cd4_pct / cd4_helper
+% stop cratering (the v24 CD8 seed diluted cd4_pct further by adding CD8 to nucleated_total).
+% ROUTE-2 FIX 2026-06-22: FIRMED 3e4 -> 1e5 (and prior sigma 1.5 -> 0.5 in
+% pdac_priors.csv). Retiring the inflation Hill bounded the cap and killed the
+% saturation (right) tail, but the collapse (left) tail persists: for draws where
+% k_Th_pro_tumor < drain stack the renewal-vs-drain net rate goes negative and the
+% attractor drops to seed/|net| -- a too-weak seed lets it crater. A 2-compartment
+% toy on the real posterior (Th+Th_exh steady state) gives q95/q05: old inflated cap
+% 797x -> Hill-retired alone 144x -> Hill-retired + this ~1e5 floor 18x (CD8 family is
+% 14-15x). Mirrors the CD8 v24 seed + v26 cap recipe. Still an SBI knob (sigma 0.5 keeps
+% it firm but not pinned); the data sets the final floor. See cd4_pct_bistability_formulation.md.
+params.k_Th_seed.Value = 1e5;
+params.k_Th_seed.Units = 'cell/(milliliter*day)';
+params.k_Th_seed.Notes = 'Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated effector floor; analog of k_CD8_seed). Route-2 firmed to 1e5 (2026-06-22) so the collapse branch lands at a physical cold level after the inflation-Hill cap fix. NOTE: the analogous CD8 seed (k_CD8_seed) is INTENTIONALLY disabled (=0 + reaction commented out in Teff_module) post in-tumor restructure; the Th seed is retained on purpose because the CD4 pool still has the prolif-vs-drain bistability the CD8 restructure removed (see in_tumor_cd8_terms_realism.md, cd4_pct_bistability_formulation.md). Estimated -- no literature rate anchor; observable-anchored via cd4_helper_density. SBI-tunable (sigma 0.5).';
+params.k_Th_seed.derivedFrom = {};
+
+%% Th carrying capacity (route-2 fix, 2026-06-22)
+% The CD8-inflammation Hill cap-scaling (alpha_Th_cap, CD8_50_Tcap) was RETIRED.
+% It was dead: realized V_T.CD8 (1e6-1e9) >> CD8_50_Tcap (1e5), so the Hill sat
+% pinned at ~1 in 94% of posterior draws (verified at overlay), turning
+% alpha_Th_cap into an unidentified multiplier that inflated the
+% Karakhanova-anchored rho_Th_max cap ~6x and drove the cd4_pct over-dispersion.
+% The Th cap is now the clean data-anchored rho_Th_max*V_T (mirrors the CD8 base
+% cap). V_T.Treg cap is likewise rho_Treg_max*V_T.
 %
 % V_T.Treg cap = rho_Treg_max * V_T (no apCAF-driven additive term).
 %   The apCAF-driven extra Treg cap (rho_Treg_apCAF_extra * H_apCAF) was
@@ -3032,14 +3303,10 @@ params.rho_Th_max.derivedFrom = {};
 %   formulation introduced in the 2026-05-01 PR was rolled back to the
 %   simpler logistic. The remaining apCAF→Treg coupling is the direct
 %   Th→Treg conversion via k_apCAF_Treg in fibroblast_module_enhanced.
-params.alpha_Th_cap.Value = 5;
-params.alpha_Th_cap.Units = 'dimensionless';
-params.alpha_Th_cap.Notes = 'Max fold-increase of Th carrying cap under full CD8 saturation. Supports ~6x baseline cap when tumor is fully T-cell-inflamed.';
-params.alpha_Th_cap.derivedFrom = {};
-params.CD8_50_Tcap.Value = 1e5;
-params.CD8_50_Tcap.Units = 'cell';
-params.CD8_50_Tcap.Notes = 'Half-maximal V_T.CD8 count for scaling Th carrying capacity. Chosen between baseline (~5e4) and GVAX-driven (~8e5) values so Hill is responsive in the treatment regime.';
-params.CD8_50_Tcap.derivedFrom = {};
+% alpha_Th_cap and CD8_50_Tcap RETIRED 2026-06-22 (route-2 Th cap fix): the
+% CD8-inflammation Hill they parameterized was dead (H_CD8~1 everywhere) and
+% only inflated the data-anchored rho_Th_max cap. Removed from Th_module +
+% Treg_module + pdac_priors.csv. See notes/calibration/cd4_pct_bistability_formulation.md.
 % Retired 2026-05-01: rho_Treg_apCAF_extra (additive Treg-cap apCAF
 % pathway) and apCAF_50_Tcap (Hill EC50 for that pathway) removed after
 % counterfactual SBI showed the data prefers the pathway off. See the

@@ -1,0 +1,511 @@
+target_id: CXCL13_50_TLA
+inputs:
+- name: cxcl13_conc_5nM
+  value: 5.0
+  units: nanomolarity
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 dose-response
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: 5 nM
+    description: X-axis concentration category for intact full-length CXCL13 primary
+      human B-cell migration curve.
+    context: Primary human B-cell migration in response to intact and truncated CXCL13
+      was evaluated using 5 um pore size Transwell filters; y-axis digitized as chemotactic
+      index/percent migrated axis units.
+- name: migration_mean_5nM
+  value: 0.88718
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 5 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: mean ~0.887
+    description: 'Mean of digitized individual points for intact CXCL13 at 5 nM: 1.000,
+      0.908, 0.754.'
+    context: Panel 5g reports primary human B-cell migration versus CXCL13 concentration;
+      values shown as mean +/- SD from at least three independent experiments.
+- name: migration_sd_5nM
+  value: 0.12435
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 5 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: SD ~0.124
+    description: Sample SD computed from digitized individual points for intact CXCL13
+      at 5 nM.
+    context: Figure legend indicates values are mean +/- SD from at least three independent
+      experiments.
+- name: migration_n_5nM
+  value: 3.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 5 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: n = 3 digitized points
+    description: Number of individual digitized points for intact CXCL13 at 5 nM.
+    context: Figure legend states values represent at least three independent experiments;
+      the visible replicate points for this bar were digitized.
+- name: cxcl13_conc_10nM
+  value: 10.0
+  units: nanomolarity
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 dose-response
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: 10 nM
+    description: X-axis concentration category for intact full-length CXCL13 primary
+      human B-cell migration curve.
+    context: Primary human B-cell migration in response to intact and truncated CXCL13
+      was evaluated using 5 um pore size Transwell filters.
+- name: migration_mean_10nM
+  value: 0.93077
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 10 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: mean ~0.931
+    description: 'Mean of digitized individual points for intact CXCL13 at 10 nM:
+      1.185, 0.954, 0.892, 0.692.'
+    context: Panel 5g reports primary human B-cell migration versus CXCL13 concentration.
+- name: migration_sd_10nM
+  value: 0.20275
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 10 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: SD ~0.203
+    description: Sample SD computed from digitized individual points for intact CXCL13
+      at 10 nM.
+    context: Figure legend indicates values are mean +/- SD from at least three independent
+      experiments.
+- name: migration_n_10nM
+  value: 4.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 10 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: n = 4 digitized points
+    description: Number of individual digitized points for intact CXCL13 at 10 nM.
+    context: The visible replicate points for this bar were digitized.
+- name: cxcl13_conc_50nM
+  value: 50.0
+  units: nanomolarity
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 dose-response
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: 50 nM
+    description: X-axis concentration category for intact full-length CXCL13 primary
+      human B-cell migration curve.
+    context: Primary human B-cell migration in response to intact and truncated CXCL13
+      was evaluated using 5 um pore size Transwell filters.
+- name: migration_mean_50nM
+  value: 1.39385
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 50 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: mean ~1.394
+    description: 'Mean of digitized individual points for intact CXCL13 at 50 nM:
+      1.569, 1.508, 1.369, 1.385, 1.138.'
+    context: Panel 5g reports primary human B-cell migration versus CXCL13 concentration.
+- name: migration_sd_50nM
+  value: 0.16556
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 50 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: SD ~0.166
+    description: Sample SD computed from digitized individual points for intact CXCL13
+      at 50 nM.
+    context: Figure legend indicates values are mean +/- SD from at least three independent
+      experiments.
+- name: migration_n_50nM
+  value: 5.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 50 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: n = 5 digitized points
+    description: Number of individual digitized points for intact CXCL13 at 50 nM.
+    context: The visible replicate points for this bar were digitized.
+- name: cxcl13_conc_100nM
+  value: 100.0
+  units: nanomolarity
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 dose-response
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: 100 nM
+    description: X-axis concentration category for intact full-length CXCL13 primary
+      human B-cell migration curve.
+    context: Primary human B-cell migration in response to intact and truncated CXCL13
+      was evaluated using 5 um pore size Transwell filters.
+- name: migration_mean_100nM
+  value: 2.15077
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 100 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: mean ~2.151
+    description: 'Mean of digitized individual points for intact CXCL13 at 100 nM:
+      2.523, 2.446, 2.185, 2.015, 1.585.'
+    context: Panel 5g reports primary human B-cell migration versus CXCL13 concentration.
+- name: migration_sd_100nM
+  value: 0.37613
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 100 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: SD ~0.376
+    description: Sample SD computed from digitized individual points for intact CXCL13
+      at 100 nM.
+    context: Figure legend indicates values are mean +/- SD from at least three independent
+      experiments.
+- name: migration_n_100nM
+  value: 5.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 100 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: n = 5 digitized points
+    description: Number of individual digitized points for intact CXCL13 at 100 nM.
+    context: The visible replicate points for this bar were digitized.
+- name: cxcl13_conc_200nM
+  value: 200.0
+  units: nanomolarity
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 dose-response
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: 200 nM
+    description: X-axis concentration category for intact full-length CXCL13 primary
+      human B-cell migration curve.
+    context: Primary human B-cell migration in response to intact and truncated CXCL13
+      was evaluated using 5 um pore size Transwell filters.
+- name: migration_mean_200nM
+  value: 5.13231
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 200 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: mean ~5.132
+    description: 'Mean of digitized individual points for intact CXCL13 at 200 nM:
+      6.108, 5.846, 5.569, 4.862, 3.277.'
+    context: Panel 5g reports primary human B-cell migration versus CXCL13 concentration.
+- name: migration_sd_200nM
+  value: 1.1366
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 200 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: SD ~1.137
+    description: Sample SD computed from digitized individual points for intact CXCL13
+      at 200 nM.
+    context: Figure legend indicates values are mean +/- SD from at least three independent
+      experiments.
+- name: migration_n_200nM
+  value: 5.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Cosgrove2020
+  source_location: Figure 5g, intact CXCL13 at 200 nM
+  figure_excerpt:
+    figure_id: Figure 5g
+    value: n = 5 digitized points
+    description: Number of individual digitized points for intact CXCL13 at 200 nM.
+    context: The visible replicate points for this bar were digitized.
+calibration:
+  parameters:
+  - name: CXCL13_50_TLA
+    units: nanomolarity
+    nuisance: false
+  - name: CXCL13_TLA_baseline_response
+    units: dimensionless
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 0.0
+      sigma: 0.5
+  - name: CXCL13_TLA_max_response
+    units: dimensionless
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 2.079
+      sigma: 1.0
+  - name: n_CXCL13_TLA_hill
+    units: dimensionless
+    nuisance: true
+    prior:
+      distribution: lognormal
+      mu: 0.0
+      sigma: 0.25
+  forward_model:
+    data_rationale: Cosgrove et al. Fig. 5g is a primary human B-cell transwell chemotaxis
+      dose-response to intact full-length CXCL13. TLA niche formation in the QSP model
+      is represented as a CXCL13-dependent organizer/chemotactic gate; fitting the
+      rising limb of this migration curve directly constrains the half-maximal CXCL13
+      concentration for that gate.
+    submodel_rationale: The TLA module uses CXCL13_50_TLA as a structural EC50 for
+      CXCL13-driven lymphoid aggregate/niche formation. A monotone increasing Hill/Emax
+      function preserves the mechanistic use of the QSP parameter as the concentration
+      yielding half-maximal CXCL13-driven organization, while nuisance baseline, maximum,
+      and Hill coefficient absorb assay-scale migration readout and response steepness.
+    type: algebraic
+    formula: migration_response = baseline + (max_response - baseline) * CXCL13^n
+      / (CXCL13_50_TLA^n + CXCL13^n)
+    code: "def compute(params, inputs):\n    import numpy as np\n    ec50 = params['CXCL13_50_TLA']\n\
+      \    baseline = params['CXCL13_TLA_baseline_response']\n    max_response = params['CXCL13_TLA_max_response']\n\
+      \    hill_n = params['n_CXCL13_TLA_hill']\n    def response(x):\n        x_pow\
+      \ = np.power(x, hill_n)\n        ec50_pow = np.power(ec50, hill_n)\n       \
+      \ return baseline + (max_response - baseline) * x_pow / (ec50_pow + x_pow)\n\
+      \    return {\n        'resp_5nM': response(inputs['cxcl13_conc_5nM']),\n  \
+      \      'resp_10nM': response(inputs['cxcl13_conc_10nM']),\n        'resp_50nM':\
+      \ response(inputs['cxcl13_conc_50nM']),\n        'resp_100nM': response(inputs['cxcl13_conc_100nM']),\n\
+      \        'resp_200nM': response(inputs['cxcl13_conc_200nM'])\n    }"
+  error_model:
+  - name: migration_5nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['resp_5nM']"
+    units: dimensionless
+    uses_inputs:
+    - cxcl13_conc_5nM
+    - migration_mean_5nM
+    - migration_sd_5nM
+    - migration_n_5nM
+    sample_size_input: migration_n_5nM
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['migration_mean_5nM']\n    sd = inputs['migration_sd_5nM']\n\
+      \    return rng.normal(mean, sd / np.sqrt(sample_size), n_bootstrap)"
+    n_bootstrap: 10000
+  - name: migration_10nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['resp_10nM']"
+    units: dimensionless
+    uses_inputs:
+    - cxcl13_conc_10nM
+    - migration_mean_10nM
+    - migration_sd_10nM
+    - migration_n_10nM
+    sample_size_input: migration_n_10nM
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['migration_mean_10nM']\n    sd =\
+      \ inputs['migration_sd_10nM']\n    return rng.normal(mean, sd / np.sqrt(sample_size),\
+      \ n_bootstrap)"
+    n_bootstrap: 10000
+  - name: migration_50nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['resp_50nM']"
+    units: dimensionless
+    uses_inputs:
+    - cxcl13_conc_50nM
+    - migration_mean_50nM
+    - migration_sd_50nM
+    - migration_n_50nM
+    sample_size_input: migration_n_50nM
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['migration_mean_50nM']\n    sd =\
+      \ inputs['migration_sd_50nM']\n    return rng.normal(mean, sd / np.sqrt(sample_size),\
+      \ n_bootstrap)"
+    n_bootstrap: 10000
+  - name: migration_100nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['resp_100nM']"
+    units: dimensionless
+    uses_inputs:
+    - cxcl13_conc_100nM
+    - migration_mean_100nM
+    - migration_sd_100nM
+    - migration_n_100nM
+    sample_size_input: migration_n_100nM
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['migration_mean_100nM']\n    sd =\
+      \ inputs['migration_sd_100nM']\n    return rng.normal(mean, sd / np.sqrt(sample_size),\
+      \ n_bootstrap)"
+    n_bootstrap: 10000
+  - name: migration_200nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['resp_200nM']"
+    units: dimensionless
+    uses_inputs:
+    - cxcl13_conc_200nM
+    - migration_mean_200nM
+    - migration_sd_200nM
+    - migration_n_200nM
+    sample_size_input: migration_n_200nM
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    mean = inputs['migration_mean_200nM']\n    sd =\
+      \ inputs['migration_sd_200nM']\n    return rng.normal(mean, sd / np.sqrt(sample_size),\
+      \ n_bootstrap)"
+    n_bootstrap: 10000
+  identifiability_notes: CXCL13_50_TLA is constrained by the position of the rising
+    limb between approximately 50 and 200 nM in the intact CXCL13 primary B-cell chemotaxis
+    curve. Because the response has not clearly plateaued by 200 nM, CXCL13_50_TLA
+    is correlated with the nuisance maximum response and Hill coefficient; the target
+    is most informative as an order-of-magnitude chemotactic EC50 anchor rather than
+    a precise TLA-formation threshold. The baseline response is constrained by the
+    5 and 10 nM points. Absolute translation to the QSP TLA module also depends on
+    how model-internal CXCL13 concentration is mapped to local free or immobilized
+    CXCL13 in PDAC TLS/TLA niches.
+experimental_context:
+  species: human
+  system: in_vitro_primary_cells
+  cell_types:
+  - name: B cells
+    phenotype: primary human CXCR5-positive B cells
+    source: primary human B cells used in transwell migration assays
+  culture_conditions:
+    substrate: 5 um pore size Transwell filters
+    serum_concentration: 10.0
+    serum_concentration_units: percent
+    oxygen_level: normoxic
+    culture_type: transwell_chemotaxis
+    medium: RPMI containing 10% FBS
+    supplements: L-glutamate, sodium pyruvate and 2-mercaptoethanol
+    duration: 2 h migration assay at 37 C and 5% CO2
+    notes: Chemokines were placed in the lower wells and primary B cells in filter
+      inserts; migrated cells were counted by flow cytometry.
+  indication: lymphoid tissue biology; used as proxy for PDAC tertiary lymphoid aggregate
+    formation
+study_interpretation: Digitized Cosgrove2020 Fig. 5g provides a chemotaxis dose-response
+  for primary human B cells exposed to intact CXCL13. Fitting an increasing Hill/Emax
+  curve estimates the CXCL13 concentration giving half-maximal B-cell migratory response,
+  used here as the mechanistic anchor for CXCL13_50_TLA in the PDAC TLA module.
+key_assumptions:
+- The intact full-length CXCL13 curve, not the cathepsin-B-cleaved CXCL13[1-72] curve,
+  represents the generic CXCL13 signal used by the QSP TLA module.
+- Primary human B-cell transwell chemotaxis is an appropriate surrogate for CXCL13-driven
+  B-cell recruitment and organizer activity during TLA niche formation.
+- A monotone Hill/Emax rising-limb model is adequate over 5 to 200 nM, even though
+  a full plateau is not clearly observed.
+- Digitized visible points approximate the independent experimental replicates shown
+  in the figure and the reported mean +/- SD.
+- The model's CXCL13_50_TLA nanomolarity scale is interpreted as local bioavailable
+  CXCL13 concentration comparable to the in vitro soluble CXCL13 concentration.
+key_study_limitations:
+- The assay measures short-term B-cell migration, not de novo PDAC tertiary lymphoid
+  aggregate formation.
+- The tissue context is lymphoid/B-cell biology rather than PDAC tumor stroma, and
+  PDAC desmoplasia may alter CXCL13 availability and B-cell access.
+- The digitized intact CXCL13 curve does not clearly plateau by 200 nM, so EC50 and
+  maximum response are correlated.
+- The figure readout labeling is not fully unambiguous between chemotactic index and
+  percent migrated; this affects response-scale nuisance parameters but not the concentration
+  EC50.
+- Only intact CXCL13 is modeled; the paper shows cathepsin-B-cleaved CXCL13[1-72]
+  has greater chemotactic potency.
+primary_data_source:
+  doi: 10.1038/s41467-020-17135-2
+  title: B cell zone reticular cell microenvironments shape CXCL13 gradient formation
+  authors:
+  - Cosgrove
+  - Novkovic
+  - Albrecht
+  - Pikor
+  - Zhou
+  - Onder
+  - Morbe
+  - Cupovic
+  - Miller
+  - Alden
+  - Thuery
+  - OToole
+  - Pinter
+  - Jarrett
+  - Taylor
+  - Venetz
+  - Heller
+  - Uguccioni
+  - Legler
+  - Lacey
+  - Coatesworth
+  - Polak
+  - Cupedo
+  - Manoury
+  - Thelen
+  - Stein
+  - Wolf
+  - Leake
+  - Timmis
+  - Ludewig
+  - Coles
+  year: 2020
+  source_tag: Cosgrove2020
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: The source is human lymphoid/B-cell chemotaxis
+      rather than PDAC. It is acceptable as a mechanistic proxy because CXCL13-CXCR5-driven
+      B-cell recruitment and organization are core conserved processes in tertiary
+      lymphoid aggregate formation, but tumor-specific stromal barriers and immobilized
+      chemokine gradients may shift apparent potency.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: The experiment titrates exogenous recombinant CXCL13 to
+      define a concentration-response relationship. This is the appropriate perturbation
+      for estimating an EC50-like model parameter, but it does not represent endogenous
+      PDAC CXCL13 gradients or matrix immobilization directly.
+    tme_compatibility: moderate
+    tme_compatibility_notes: The cell-intrinsic CXCR5 chemotaxis mechanism is relevant
+      to PDAC TLS/TLA biology, but the assay lacks PDAC cancer cells, CAFs, dense
+      collagen, CXCL12-mediated exclusion, and immobilized CXCL13 gradients. These
+      differences mainly add translation uncertainty to the EC50 rather than invalidating
+      the direction of the response.
+    measurement_directness: single_inversion
+    temporal_resolution: timecourse
+    experimental_system: in_vitro_primary
+    validation_warnings:
+    - Figure-derived digitized values require manual review.
+    - The dose-response is an in vitro chemotaxis surrogate for an in vivo PDAC TLA
+      structural EC50.
+tags:
+- CXCL13
+- CXCR5
+- B-cell chemotaxis
+- TLA
+- TLS
+- PDAC
+- dose-response
+- human primary cells
+extraction_model: gpt-4.1
+extraction_reasoning_effort: high

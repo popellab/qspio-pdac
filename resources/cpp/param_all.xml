@@ -51,9 +51,10 @@
       <V_P_NK>5000000.0</V_P_NK>
       <V_T_C_x>0.0</V_T_C_x>
       <V_T_CD8_exh>0.0</V_T_CD8_exh>
+      <V_T_CD8_pex>0.0</V_T_CD8_pex>
       <V_T_Th_exh>0.0</V_T_Th_exh>
       <V_T_C1>1.0</V_T_C1>
-      <V_T_K>10300.0</V_T_K>
+      <V_T_K_vasc>10300.0</V_T_K_vasc>
       <V_T_VEGF>0.0</V_T_VEGF>
       <V_T_Treg>0.0</V_T_Treg>
       <V_T_CCL5>0.0</V_T_CCL5>
@@ -90,6 +91,9 @@
       <V_T_NK>0.0</V_T_NK>
       <V_T_XCL1>0.0</V_T_XCL1>
       <V_T_CXCL9>0.0</V_T_CXCL9>
+      <V_T_CD8_TLA>0.0</V_T_CD8_TLA>
+      <V_T_CD8_TLA_act>0.0</V_T_CD8_TLA_act>
+      <V_T_CD8_vic>0.0</V_T_CD8_vic>
       <V_LN_nCD4>155.689655172414</V_LN_nCD4>
       <V_LN_aTreg>0.0</V_LN_aTreg>
       <V_LN_Treg>0.0</V_LN_Treg>
@@ -106,7 +110,6 @@
       <V_LN_aCD137>0.0</V_LN_aCD137>
       <V_LN_aTh>0.0</V_LN_aTh>
       <V_LN_Th>0.0</V_LN_Th>
-      <V_LN_IL2>0.00019</V_LN_IL2>
       <V_LN_IFNg>0.0</V_LN_IFNg>
       <V_e_P0>1e-18</V_e_P0>
       <V_e_p0>1e-18</V_e_p0>
@@ -202,6 +205,7 @@
       <V_ID_mAPC>0.0</V_ID_mAPC>
       <V_ID_GMCSF>0.0</V_ID_GMCSF>
       <V_ID_P1_GVAX>0.0</V_ID_P1_GVAX>
+      <TLA>0.0</TLA>
     </Species>
     <Parameter>
       <k_cell_clear>0.1</k_cell_clear>
@@ -229,7 +233,7 @@
       <initial_tumour_diameter>3.2</initial_tumour_diameter>
       <K_initial>10300.0</K_initial>
       <k_vas_growth>0.15</k_vas_growth>
-      <k_vas_decay>0.004</k_vas_decay>
+      <k_vas_decay>0.0001</k_vas_decay>
       <vas_inhib_vol_scale>2.57e-06</vas_inhib_vol_scale>
       <k_vas_Csec>0.1</k_vas_Csec>
       <k_vas_deg>16.6</k_vas_deg>
@@ -243,9 +247,8 @@
       <k_Treg_pro>0.05</k_Treg_pro>
       <k_Treg_death>0.1</k_Treg_death>
       <k_Treg_pro_tumor>0.2</k_Treg_pro_tumor>
-      <rho_Treg_max>10000000.0</rho_Treg_max>
-      <CD8_50_Tcap>100000.0</CD8_50_Tcap>
-      <q_Treg_P_in>2.436</q_Treg_P_in>
+      <rho_Treg_max>1300000.0</rho_Treg_max>
+      <q_Treg_P_in>0.25</q_Treg_P_in>
       <q_Treg_P_out>24.0</q_Treg_P_out>
       <q_Treg_T_in>5.8e-05</q_Treg_T_in>
       <q_nCD4_P_in>0.1764</q_nCD4_P_in>
@@ -269,11 +272,12 @@
       <q_nCD8_LN_out>1.8</q_nCD8_LN_out>
       <k_CD8_pro>1.0</k_CD8_pro>
       <k_CD8_T_pro>0.05</k_CD8_T_pro>
-      <rho_CD8_max>10000000.0</rho_CD8_max>
-      <k_T_activation_per_APC>1e-06</k_T_activation_per_APC>
+      <k_CD8_seed>0.0</k_CD8_seed>
+      <rho_CD8_max>5000000.0</rho_CD8_max>
+      <k_T_activation_per_APC>0.00032</k_T_activation_per_APC>
       <H_CD4_help>1.0</H_CD4_help>
       <k_CD8_death>0.1</k_CD8_death>
-      <q_CD8_P_in>2.436</q_CD8_P_in>
+      <q_CD8_P_in>0.25</q_CD8_P_in>
       <q_CD8_P_out>24.0</q_CD8_P_out>
       <q_CD8_T_in>5.8e-05</q_CD8_T_in>
       <q_nCD8_P_in>0.1764</q_nCD8_P_in>
@@ -288,6 +292,10 @@
       <K_C_exh>100000000.0</K_C_exh>
       <k_CD8_exh_death>0.15</k_CD8_exh_death>
       <k_reinvig>0.0375</k_reinvig>
+      <rho_pex_max>10000000.0</rho_pex_max>
+      <k_pex_diff>0.1</k_pex_diff>
+      <k_pex_death>0.06</k_pex_death>
+      <k_pex_reflux>0.005</k_pex_reflux>
       <H_CXCL12_Texcl>0.0</H_CXCL12_Texcl>
       <K50_vasc>10000000.0</K50_vasc>
       <n_vasc>3.0</n_vasc>
@@ -305,7 +313,7 @@
       <k_APC_mig>4.0</k_APC_mig>
       <k_APC_death>0.15</k_APC_death>
       <k_mAPC_death>0.3</k_mAPC_death>
-      <cDC1_recruit_target_T>50000.0</cDC1_recruit_target_T>
+      <cDC1_recruit_target_T>540000.0</cDC1_recruit_target_T>
       <cDC2_recruit_target_T>200000.0</cDC2_recruit_target_T>
       <APC0_cDC1_LN>240000.0</APC0_cDC1_LN>
       <APC0_cDC2_LN>960000.0</APC0_cDC2_LN>
@@ -446,27 +454,28 @@
       <K_C2_recruit>20200000.0</K_C2_recruit>
       <f_help_indep>0.2</f_help_indep>
       <Th_50_help>1500.0</Th_50_help>
-      <p1_II_50>1e-09</p1_II_50>
+      <Th_50_div>1000000.0</Th_50_div>
+      <H_div_help>1.0</H_div_help>
+      <p1_II_50>1e-11</p1_II_50>
       <H_P1_II>1.0</H_P1_II>
       <k_Th_basal_exh>0.05</k_Th_basal_exh>
+      <rho_Thexh_max>5000000.0</rho_Thexh_max>
+      <k_Th_reflux>0.01</k_Th_reflux>
       <k_TGFb_Th_exh>0.3</k_TGFb_Th_exh>
       <k_Th_pro_tumor>0.15</k_Th_pro_tumor>
       <rho_Th_max>5000000.0</rho_Th_max>
-      <alpha_Th_cap>5.0</alpha_Th_cap>
+      <k_Th_seed>100000.0</k_Th_seed>
       <k_IL2_deg>0.0907984488525718</k_IL2_deg>
       <k_IL2_sec>1e-11</k_IL2_sec>
       <k_IL2_cons>5e-11</k_IL2_cons>
       <IL2_50>0.32</IL2_50>
-      <IL2_50_Treg>0.01</IL2_50_Treg>
-      <w_IL2_CD8>1.0</w_IL2_CD8>
-      <w_IL2_Treg>1.0</w_IL2_Treg>
       <N_div_base>2.0</N_div_base>
       <N_div_costim>3.0</N_div_costim>
       <N_IL2_CD8>11.0</N_IL2_CD8>
       <N_IL2_CD4>8.5</N_IL2_CD4>
-      <f_IL2_synaptic>3000.0</f_IL2_synaptic>
-      <N_div_CD137>1.0</N_div_CD137>
-      <CD137_50>1.0</CD137_50>
+      <w_IL2_help>5.0</w_IL2_help>
+      <kappa_IL2_Treg>1.0</kappa_IL2_Treg>
+      <V_niche>4.18879e-06</V_niche>
       <k_IFNg_Tsec>2e-13</k_IFNg_Tsec>
       <k_IFNg_Thsec>40.1476057133333</k_IFNg_Thsec>
       <k_IFNg_deg>7.68</k_IFNg_deg>
@@ -480,7 +489,9 @@
       <TGFb_50_Teff>0.14</TGFb_50_Teff>
       <TGFb_50_Th_exh>0.14</TGFb_50_Th_exh>
       <f_active_TGFb>0.1</f_active_TGFb>
-      <H_CD137>0.0</H_CD137>
+      <IL2_supply>1.0</IL2_supply>
+      <IL2_demand>1.0</IL2_demand>
+      <IL2_niche>1.0</IL2_niche>
       <N_aT>1.0</N_aT>
       <N_aTh>1.0</N_aTh>
       <H_TGFb_Th2Treg>1.0</H_TGFb_Th2Treg>
@@ -507,6 +518,7 @@
       <Emax_ArgI_Treg>0.75</Emax_ArgI_Treg>
       <k_Mac_rec>450000.0</k_Mac_rec>
       <k_Mac_death>0.05</k_Mac_death>
+      <rho_Mac_max>10000000.0</rho_Mac_max>
       <k_TGFb_Msec>2e-11</k_TGFb_Msec>
       <k_vas_Msec>0.05</k_vas_Msec>
       <k_IL12_sec>8.5e-12</k_IL12_sec>
@@ -515,7 +527,7 @@
       <k_IL10_sec>3e-12</k_IL10_sec>
       <k_IL10_sec_Treg>1.5e-12</k_IL10_sec_Treg>
       <k_IL10_sec_MDSC>1e-12</k_IL10_sec_MDSC>
-      <k_IL10_deg>4.0</k_IL10_deg>
+      <k_IL10_deg>2.5</k_IL10_deg>
       <k_M2_pol>0.1</k_M2_pol>
       <k_M1_pol>0.045</k_M1_pol>
       <IL10_50_M2>8.0</IL10_50_M2>
@@ -650,15 +662,15 @@
       <XCL1_50_cDC1>1.0</XCL1_50_cDC1>
       <Emax_XCL1>3.0</Emax_XCL1>
       <H_XCL1_cDC1>0.0</H_XCL1_cDC1>
-      <k_CXCL9_sec>1e-12</k_CXCL9_sec>
+      <k_CXCL9_sec>1.43e-09</k_CXCL9_sec>
       <k_CXCL9_deg>10.0</k_CXCL9_deg>
       <IFNg_50_CXCL9>0.005</IFNg_50_CXCL9>
       <CXCL9_50_Trec>1.0</CXCL9_50_Trec>
-      <k_CXCR3_rec>0.0001</k_CXCR3_rec>
-      <k_CXCR3_NK_rec>0.0001</k_CXCR3_NK_rec>
+      <k_CXCR3_rec>0.1</k_CXCR3_rec>
+      <k_CXCR3_NK_rec>45000.0</k_CXCR3_NK_rec>
       <H_IFNg_CXCL9>0.0</H_IFNg_CXCL9>
       <H_CXCL9_Trec>0.0</H_CXCL9_Trec>
-      <k_CXCR3_Th_rec>0.0001</k_CXCR3_Th_rec>
+      <k_CXCR3_Th_rec>0.1</k_CXCR3_Th_rec>
       <k_GVAX_clearance>0.1</k_GVAX_clearance>
       <V_ID_volume>0.0001</V_ID_volume>
       <k_GMCSF_prod>1e-08</k_GMCSF_prod>
@@ -682,6 +694,9 @@
       <HMGB1_50_ID>10000000.0</HMGB1_50_ID>
       <H_HMGB1_ID>0.0</H_HMGB1_ID>
       <J_mature_ID>0.0</J_mature_ID>
+      <f_epitope_spread_CD8>4.0</f_epitope_spread_CD8>
+      <H_P1_spread>0.0</H_P1_spread>
+      <f_epitope_spread_CD4>6.0</f_epitope_spread_CD4>
       <k_Cy_clear>2.5</k_Cy_clear>
       <k_Cy_Treg_deplete>0.15</k_Cy_Treg_deplete>
       <Cy_50_Treg>50.0</Cy_50_Treg>
@@ -689,6 +704,29 @@
       <Emax_Cy_Treg>0.8</Emax_Cy_Treg>
       <k_Cy_on>10.0</k_Cy_on>
       <Cy_eff_50>1.0</Cy_eff_50>
+      <CD137_50>0.3</CD137_50>
+      <k_CXCL13_sec>1e-06</k_CXCL13_sec>
+      <k_CXCL13_ff>1e-07</k_CXCL13_ff>
+      <k_CXCL13_deg>10.0</k_CXCL13_deg>
+      <CXCL13_50_TLA>0.0002</CXCL13_50_TLA>
+      <k_TLA_form>0.5</k_TLA_form>
+      <k_TLA_decay>0.05</k_TLA_decay>
+      <k_TLA_seq>0.5</k_TLA_seq>
+      <k_TLA_release>0.1</k_TLA_release>
+      <a_TLA>0.0055</a_TLA>
+      <k_CD137_act>1.0</k_CD137_act>
+      <k_CD137_deact>0.05</k_CD137_deact>
+      <f_act_base>0.0015</f_act_base>
+      <k_TLA_egress>0.03</k_TLA_egress>
+      <phi_vic_kill>2.0</phi_vic_kill>
+      <k_vic_decay>0.005</k_vic_decay>
+      <k_CD137_reinvig>0.0375</k_CD137_reinvig>
+      <H_CD137_T>0.0</H_CD137_T>
+      <CXCL13>0.0</CXCL13>
+      <H_CXCL13>0.0</H_CXCL13>
+      <CD8_T_tot>0.0</CD8_T_tot>
+      <k_C_vic_eff>0.0</k_C_vic_eff>
+      <CD8_total_T>0.0</CD8_total_T>
       <nucleated_total_T>0.0</nucleated_total_T>
     </Parameter>
   </init_value>

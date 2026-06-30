@@ -228,6 +228,89 @@ if ~didReplaceMaturation_ID
     addrule(model, maturationFluxRuleTxt_ID, 'repeatedAssignment');
 end
 
+%% ---- Path A: vaccine-driven epitope spreading / clonal recruitment ----
+% GVAX (whole-cell, GM-CSF) broadens the tumor-specific CD8 repertoire: new clones
+% are cross-primed against antigens not in the original response (Thomas 2004 J Exp
+% Med, PMID 15289501 -- mesothelin-specific CD8 induced by a vaccine not defining
+% that antigen, via APC cross-priming). The model's n_CD8_clones (tumor-specific
+% clone count) is otherwise constant, so the committed-clone base aCD8 is pinned and
+% cannot broaden under vaccine (cd8_fc deficit Path A; see
+% notes/calibration/cd8_fc_vaccine_expansion_deficit.md). Here we scale the recruited
+% clone count in the naive-CD8 -> aCD8 commitment reaction by a vaccine-antigen-gated
+% spreading factor (1 + f_epitope_spread_CD8*H_P1_spread). H_P1_spread reuses the same
+% P1_GVAX-concentration Hill the maturation flux uses, so it is identically 0 at
+% diagnosis (P1_GVAX = 0 -> multiplier = 1, baseline untouched) and rises under GVAX
+% (~0.83 at d21). Only the commitment reaction (uniquely identified by the
+% H_CD4_help*n_CD8_clones substring) is rewritten; the n_CD8_clones PARAMETER is
+% unchanged, so the antigen_rate.m and TCR_KPR_module.m clone-count usages are
+% unaffected.
+% CD4 and CD8 spreading intensities are SEPARATE: CD8 broadening runs through the
+% rate-limiting, cDC1-restricted cross-presentation pathway and is downstream of CD4
+% help (licensed cross-priming), whereas CD4 broadening uses the promiscuous MHC-II
+% default pathway -- so the helper repertoire broadens more readily and f_..._CD4 >=
+% f_..._CD8 is the prior expectation. (The CD8 commitment already carries H_CD4_help,
+% but it sits saturated, so the explicit CD8 term currently carries the CD8 broadening
+% directly; the cleaner long-term form routes CD8 spreading through a *responsive* help
+% signal and retires this explicit CD8 term -- same caveat shape as the B7-licensing
+% note in checkpoint_module.) Both medians are estimates; SBI finds the ratio.
+f_spread_CD8 = sbioselect(model,'Type','parameter','Name','f_epitope_spread_CD8');
+if isempty(f_spread_CD8)
+    addparameter(model,'f_epitope_spread_CD8',params.f_epitope_spread_CD8.Value, ...
+        'ValueUnits',params.f_epitope_spread_CD8.Units,'Notes',params.f_epitope_spread_CD8.Notes);
+end
+H_P1_spread = sbioselect(model,'Type','parameter','Name','H_P1_spread');
+if isempty(H_P1_spread)
+    addparameter(model,'H_P1_spread',0,'ValueUnits','dimensionless','ConstantValue',false, ...
+        'Notes','Vaccine-antigen Hill gating epitope-spreading clonal recruitment (Path A); 0 at diagnosis');
+    addrule(model,'H_P1_spread = (V_ID.P1_GVAX / V_ID) / ((V_ID.P1_GVAX / V_ID) + EC50_P1_mature)','repeatedAssignment');
+end
+rxnACD8 = sbioselect(model,'Type','reaction','Where','ReactionRate','regexp','H_CD4_help\*n_CD8_clones');
+if isempty(rxnACD8)
+    warning('gvax_module:noACD8commit', ...
+        'Naive-CD8->aCD8 commitment reaction (H_CD4_help*n_CD8_clones) not found; epitope-spreading clonal recruitment not applied.');
+else
+    for i = 1:numel(rxnACD8)
+        rate = get(rxnACD8(i),'ReactionRate');
+        newrate = strrep(rate,'n_CD8_clones','(n_CD8_clones*(1 + f_epitope_spread_CD8*H_P1_spread))');
+        if ~strcmp(rate,newrate)
+            set(rxnACD8(i),'ReactionRate',newrate);
+        end
+    end
+end
+
+% Path A (CD4 arm): the helper repertoire broadens under GVAX by the same cross-
+% priming mechanism, and is in fact where GM-CSF acts most directly (GM-CSF recruits/
+% matures the cDC2/moDCs that prime CD4 -- see V_LN.mcDC2 routing). CD4 help is also
+% mechanistically central to epitope spreading: sustained cross-presentation of newly
+% released tumor antigen requires CD40L licensing (Thomas 2004, same provenance as the
+% CD8 arm). Without this term the CD4 commitment is gated only by mcDC2*H_P1_II*nCD4 --
+% and a trace shows the naive-CD4 pool craters under vaccine (nCD4 ~0.27x at d21), so
+% the antigen-presentation gain is cancelled and V_LN.aTh barely rises (1.19x) while
+% V_LN.aCD8 (which has this term) reaches 3.9x. The clone factor sits on the aTh
+% PRODUCTION (null -> V_LN.aTh) not the naive-pool drain, so scaling it boosts helper
+% output without accelerating the naive depletion. Uses the dedicated f_epitope_spread_CD4
+% intensity (>= the CD8 one; see the asymmetry note above). The reaction is uniquely
+% identified by the H_P1_II*V_LN.nCD4*n_CD4_clones substring; the n_CD4_clones PARAMETER
+% is unchanged so antigen_rate.m / TCR_KPR_module.m are untouched.
+f_spread_CD4 = sbioselect(model,'Type','parameter','Name','f_epitope_spread_CD4');
+if isempty(f_spread_CD4)
+    addparameter(model,'f_epitope_spread_CD4',params.f_epitope_spread_CD4.Value, ...
+        'ValueUnits',params.f_epitope_spread_CD4.Units,'Notes',params.f_epitope_spread_CD4.Notes);
+end
+rxnATh = sbioselect(model,'Type','reaction','Where','ReactionRate','regexp','H_P1_II\*V_LN\.nCD4\*n_CD4_clones');
+if isempty(rxnATh)
+    warning('gvax_module:noAThcommit', ...
+        'Naive-CD4->aTh commitment reaction (H_P1_II*V_LN.nCD4*n_CD4_clones) not found; CD4 epitope-spreading clonal recruitment not applied.');
+else
+    for i = 1:numel(rxnATh)
+        rate = get(rxnATh(i),'ReactionRate');
+        newrate = strrep(rate,'n_CD4_clones','(n_CD4_clones*(1 + f_epitope_spread_CD4*H_P1_spread))');
+        if ~strcmp(rate,newrate)
+            set(rxnATh(i),'ReactionRate',newrate);
+        end
+    end
+end
+
 %% ---- Injection site GVAX cell dynamics ----
 % GVAX cell clearance at injection site
 clearanceRxn = sbioselect(model, 'Type', 'reaction', 'Name', 'GVAX_clearance_ID');

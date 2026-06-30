@@ -41,17 +41,24 @@ DEFAULT_SCENARIOS = {
         ],
     },
     # Arm C of Heumann 2023 (GVAX + nivo + urelumab/CD137 agonist), neoadjuvant
-    # day-21 resection. Reuses the gvax_nivo day-21 mIHC observable set (same
-    # resected-tumor panel; Arm C only adds urelumab dosing, supplied by the
-    # scenario YAML). Shared observables include the bulk activated-CD8 proxies
-    # (cd8_fc, cd8gzmb_fc, cd8exh_pct) used to screen the CD137 division-destiny
-    # params — the model has no within-TLA compartment, so N_div_CD137 / CD137_50
-    # sensitivity is assessed against the bulk proxy. Used for the treatment-
-    # scenario identifiability screen of the CD137 params.
+    # day-21 resection. Carries ONLY its own genuine Arm-C measurement: the
+    # within-TLA CD8+CD137+ fraction (cd8cd137_pct_inTLA_urelumab_d21). The model
+    # HAS a within-TLA compartment (tla_module.m); urelumab is a within-TLA CD8
+    # activation-STATE conversion, so this target anchors the CD137 effect.
+    #
+    # It deliberately does NOT inherit the gvax_nivo bulk d21 panel. That panel is
+    # Li 2022 (GVAX+nivo, Arms A/B only — Li has no urelumab arm), and Heumann
+    # reports no bulk-tumor mIHC composition for any arm. Reusing the Li 2022
+    # Arm-B bulk targets here would (1) double-count the same measurements that
+    # already constrain the gvax_nivo scenario in the joint likelihood, and
+    # (2) wrongly score the Arm-B no-urelumab within-TLA value (0.6%) against the
+    # urelumab simulation, which by construction drives that fraction high (it was
+    # 0% joint-reachable). Bulk-TME parameters stay constrained globally via the
+    # shared theta across baseline/gvax/gvax_nivo; Arm C just adds the urelumab
+    # fingerprint on top.
     'gvax_nivo_urelumab_neoadjuvant_heumann2023': {
         'calibration_targets': [
-            'calibration_targets/gvax_nivo_neoadjuvant',
-            'calibration_targets/mechanistic/gvax_nivo_neoadjuvant',
+            'calibration_targets/gvax_nivo_urelumab_neoadjuvant',
         ],
     },
 }
@@ -193,18 +200,18 @@ class RunConfig:
     # no-op (preserves pre-aux runner behavior).
     auxiliary_config_path: str = 'auxiliary_config.yaml'
 
-    # --- cross-scenario calibration targets (Phase D-2 / Option D3+) ---
+    # --- cross-scenario calibration targets ---
     # List of directories holding CrossScenarioCalibrationTarget YAMLs
-    # (sibling schema in maple). Empty by default — when set, the runner
-    # loads + composes after per-scenario alignment, surfacing one virtual
-    # "_cross_scenario" block that flows through joint NaN filter, noise
-    # injection, copula transform, and concatenation alongside real
-    # scenarios. Currently only `input_kind=test_statistic` (scalar
-    # composition over per-scenario test_stats matrices) is wired
-    # end-to-end — `input_kind=timeseries` requires HPC sim_df plumbing
-    # not yet in run_hpc(), and any cross-scenario YAML that references
-    # a timeseries input will raise at compose time.
-    cross_scenario_targets: list = field(default_factory=list)
+    # (sibling schema in maple). Each target's per-arm inputs are
+    # self-contained observables; the runner appends them to each scenario's
+    # test stats so they derive in-band ({target}::{role}), strips them out of
+    # the NPE training x after gather, and composes the cross-arm reduction
+    # into one virtual "_cross_scenario" block that flows through the joint
+    # NaN filter, noise injection, copula transform, and concatenation
+    # alongside real scenarios. Empty disables the whole path.
+    cross_scenario_targets: list = field(
+        default_factory=lambda: ['calibration_targets/cross_scenario']
+    )
 
     # --- C++ backend (qsp_sim) ---
     # qsp_sim binary + template XML on the local filesystem. Used for the
@@ -281,6 +288,64 @@ class RunConfig:
         # classifier usable until next regen. Structurally inert — the legacy
         # parameter no longer exists in the model.
         "IL10_50": 8.0,
+        # p_pex_renew retired 2026-06-17: the Tpex reservoir self-renewal was
+        # reformulated from a generative source (which self-ignited the reservoir
+        # to the niche cap, decoupling exhaustion) to inflow-sourced + niche-capped
+        # (see Teff_module.m). Classifier was trained with p_pex_renew as a feature;
+        # fill at the legacy default (0.3) keeps the fixture usable until next regen.
+        # Structurally inert — the parameter no longer exists in the model.
+        "p_pex_renew": 0.3,
+        # alpha_Th_cap + CD8_50_Tcap retired 2026-06-22 (route-2 Th cap fix):
+        # the CD8-inflammation Hill on the Th carrying cap was dead (H_CD8~1 in
+        # 94% of draws) and only inflated the data-anchored rho_Th_max cap, so
+        # the Hill was retired and the cap is now rho_Th_max*V_T. Classifier was
+        # trained with both as features; fill at legacy defaults (alpha_Th_cap=5,
+        # CD8_50_Tcap=1e5) to keep the fixture usable until next regen.
+        # Structurally inert — neither parameter exists in the model anymore.
+        "alpha_Th_cap": 5.0,
+        "CD8_50_Tcap": 1e5,
+        # f_IL2_synaptic + IL2_50_Treg retired 2026-06-22 (IL2_niche QSS
+        # reformulation): the bulk V_LN.IL2 pool was removed and IL-2 is now a
+        # local QSS niche concentration. The bulk->niche enhancement factor and
+        # the bulk-consumption Treg EC50 were orphaned (replaced by V_niche and
+        # kappa_IL2_Treg). Classifier was trained with both as features; fill at
+        # legacy defaults (f_IL2_synaptic=3000, IL2_50_Treg=0.01) to keep the
+        # fixture usable until next regen. Structurally inert — neither parameter
+        # exists in the model anymore. (The new niche params w_IL2_help,
+        # kappa_IL2_Treg, V_niche are outside the classifier's feature_order and
+        # are simply ignored until retraining.)
+        "f_IL2_synaptic": 3000.0,
+        "IL2_50_Treg": 0.01,
+        # q_CD8_T_in pinned 2026-06-23 (transport-identifiability fix): the tumor
+        # CD8 door coefficient is an anatomically-derived product
+        # (k_CD8_mig*rho_adh*gamma_T) whose subcomponents are all fixed, yet the
+        # composite was varied freely at sigma=2.0. That single degenerate
+        # direction made cd8_density uninformative (prior predictive spanned
+        # 0.6-298 cells/mm^2, so the obs at 62 was only ~0.7sigma above the prior
+        # median -> flat likelihood -> posterior=prior, leaving CD8 cold no matter
+        # the data; verified by a direct q_CD8_T_in leverage trace + the
+        # iqr_ratio~1.06 / posterior=prior diagnostic). Pinned at its derived
+        # value (5.8e-5) and removed from the priors CSV so infiltration
+        # variability must come from the modeled door gates (H_vasc,
+        # 1-H_CXCL12_Texcl) and the supply chain, not a free anatomic coefficient.
+        # NOT retired from the model -- still lives in param_all.xml at 5.8e-5;
+        # the classifier was trained with it as a feature, so fill at the pinned
+        # value to keep the fixture usable until next regen.
+        "q_CD8_T_in": 5.8e-5,
+        # k_CD8_seed pinned ~0 2026-06-23 (seed-removal experiment): the cancer-gated
+        # immunosurveillance floor (k_CD8_seed*V_T*gate) was the DOMINANT tumor CD8
+        # influx (~2e5 cell/day vs door ~0.04) and treatment-blind, so it (a) decoupled
+        # the tumor from the circulating pool -- cd8_density never constrained the
+        # trafficking chain, leaving the pool unconstrained -- and (b) made the treated
+        # CD8 fold ~1.3x vs observed 6.6x. Pinned to ~0 (1 cell/mL/day, negligible vs
+        # the ~1.2e6/day turnover) and removed from the priors CSV so cd8_density MUST
+        # be refilled by the (now revived) treatment-responsive CXCR3 recruitment drawing
+        # on a pool that SBI is free to raise (k_T_activation_per_APC cv=3.0,
+        # Q_nCD8_thym, k_CXCR3_rec all loose/free). Paired with the CXCL9_50_Trec
+        # recenter (Loetscher transwell EC50 excluded -- model CXCL9 runs ~4000x below
+        # biochemical scale, CXCL13 precedent). NOT retired from the model; lives in
+        # param_all.xml, classifier trained with it as a feature -> fill at the pin.
+        "k_CD8_seed": 1.0,
     })
 
     # --- PRCC tiers ---
@@ -320,6 +385,14 @@ class RunConfig:
     # (1 day for PDAC, ~7300 rows per sim — chunky). 14 is a reasonable
     # biweekly default.
     evolve_trajectory_dt_days: float | None = 14.0
+    # PPC simulator backend. 'hpc' (default) runs the posterior-predictive
+    # sims as ONE fused HPC array via
+    # ``MultiScenarioRunner.simulate_with_parameters_all(backend='hpc')`` —
+    # one evolve_to_diagnosis per theta shared across scenarios, matching the
+    # training fan-out. 'local' keeps the per-scenario local loop (the only
+    # mode that supports save_evolve_trajectories, since burn-in dumps need
+    # the full per-sim evolve the fused array doesn't expose).
+    ppc_backend: str = 'hpc'
     misspec_detection_mode: bool = False
     llm_elicited_targets_csv: str = 'notes/inference/llm_elicitation/llm_elicited_consensus.csv'
 
@@ -352,6 +425,25 @@ class RunConfig:
     # Empty default = no-op. List of regexes; an observable is dropped if
     # *any* regex matches.
     drop_observables: list = field(default_factory=list)
+
+    # --- sequential (TSNPE) refinement ---
+    # When > 0, run that many truncated-sequential-NPE rounds AFTER the initial
+    # prior-pool round. Each round: threshold the current posterior at x_obs to a
+    # high-posterior-density region (sbi get_density_thresholder at
+    # tsnpe_quantile), sample sequential_sims_per_round proposals from the prior
+    # restricted to that region, simulate them via the fused HPC array
+    # (MultiScenarioRunner.simulate_with_parameters_all), process them with the
+    # FIXED round-0 copula quantiles, append, and retrain the NPE with the
+    # standard (first-round) loss — the TSNPE recipe (Deistler et al. 2022), which
+    # avoids SNPE-C leakage. Focuses simulation budget where the data actually is,
+    # so out-of-support observables (e.g. cdc1_density) stop being conditioned in
+    # the flow's extrapolation regime. Cross-scenario observables are excluded
+    # from the sequential x (their per-arm cross-inputs aren't recoverable from the
+    # fused PPC sim path); '^_cross_scenario/' is auto-added to drop_observables so
+    # round 0 trains on the same column set and dims stay consistent across rounds.
+    sequential_rounds: int = 0
+    sequential_sims_per_round: int = 0
+    tsnpe_quantile: float = 1e-4  # HPR threshold for get_density_thresholder
 
     # --- diagnostics ---
     n_plot_params: int = 20

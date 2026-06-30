@@ -1,0 +1,225 @@
+target_id: V_niche_oyleryaniv2017
+inputs:
+- name: lambda_niche_lo_um
+  value: 80.0
+  units: micrometer
+  input_type: direct_measurement
+  source_ref: OylerYaniv2017
+  source_location: In vivo IL-2 niche length scale (lower bound)
+  value_snippet: length scales of 80–120 micrometers
+  rationale: 'Oyler-Yaniv 2017 measured the spatial length scale of cytokine
+    communication in dense lymphoid tissue in vivo as interactions over 80-120 um.
+    This is the e-folding decay length lambda = sqrt(D/k) of the IL-2
+    diffusion-consumption field, set by competition between diffusion and avid CD25
+    consumption. Lower bound 80 um; taken as the radius of the active priming niche.'
+- name: lambda_niche_hi_um
+  value: 120.0
+  units: micrometer
+  input_type: direct_measurement
+  source_ref: OylerYaniv2017
+  source_location: In vivo IL-2 niche length scale (upper bound)
+  value_snippet: length scales of 80–120 micrometers
+  rationale: 'Upper bound of the in vivo IL-2 niche length scale (80-120 um). The
+    in vitro determination (3.5 cell diameters at 100% consumers to 13.5 at 10%
+    consumers) is consistent and density-dependent; the in vivo 80-120 um matches the
+    lymph-node context and is used as the niche radius.'
+- name: sphere_vol_coeff
+  value: 4.188790204786391
+  units: dimensionless
+  input_type: reference_value
+  rationale: 'Sphere volume coefficient 4*pi/3, so the priming-niche volume is
+    sphere_vol_coeff * lambda^3 with the niche radius taken as the diffusion-consumption
+    length lambda. A pure geometric constant.'
+  source_ref: OylerYaniv2017
+  source_location: Spherical niche volume geometry
+- name: um3_to_mL
+  value: 1.0e-12
+  units: dimensionless
+  input_type: unit_conversion
+  rationale: '1 cubic micrometre = 1e-12 millilitre (1 mL = 1 cm^3 = (1e4 um)^3 =
+    1e12 um^3). Converts the geometric niche volume in um^3 to the model V_niche units
+    (millilitre).'
+  source_ref: OylerYaniv2017
+  source_location: General unit conversion
+- name: n_representative
+  value: 1.0
+  units: dimensionless
+  input_type: reference_value
+  rationale: 'The IL-2 niche length is a single representative biophysical scale; the
+    reported 80-120 um is the measurement uncertainty on that scale, not a sample of
+    independent draws to be averaged. n=1 so the geometric spread is not shrunk by
+    sqrt(n); the mouse-lymphoid -> human-PDAC-draining-LN transfer is carried by the
+    translation sigma.'
+  source_ref: OylerYaniv2017
+  source_location: Single representative niche length scale
+calibration:
+  parameters:
+  - name: V_niche
+    units: milliliter
+    nuisance: false
+  forward_model:
+    data_rationale: 'V_niche is the clearance volume of a single active IL-2 priming
+      niche in the local QSS (cytokine_tcell_module.m): IL2_niche = k_IL2_sec*supply /
+      (k_IL2_cons*demand/IL2_50 + k_IL2_deg*V_niche). With aggregate supply/demand the
+      uptake term dominates while consumers are present, so V_niche is a sub-dominant
+      regularizer; its load-bearing role is the saturation cap reached when consumers
+      are sparse, IL2_niche_max = k_IL2_sec*supply/(k_IL2_deg*V_niche). The niche
+      radius is the measured IL-2 diffusion-consumption length lambda (Oyler-Yaniv
+      80-120 um), so V_niche = (4*pi/3)*lambda^3. At lambda~100 um this is ~4e-6 mL,
+      giving an IL2_niche cap of ~0.4-4 nM at reactive-LN supply -- matching the
+      0.1-1 nM near-source IL-2 measured/modelled by Busse 2010 (PMID 20133667), and
+      consistent with the de Jong/Marchingo division-destiny EC50 (IL2_50 ~0.32 nM).
+      The aggregate N_clusters*(4/3)pi*lambda^3 volume (used for the retired RATIO
+      f_IL2_synaptic = V_LN/V_aggregate) would instead push the cap to ~0.005-0.05 nM,
+      far below IL2_50, flipping the niche into a degradation-dominated regime that
+      contradicts the uptake-dominated diffusion-consumption physics; it is therefore
+      not the right scale for V_niche, and N_clusters drops out of this anchor.'
+    submodel_rationale: 'In cytokine_tcell_module.m V_niche enters the IL2_niche QSS
+      denominator as k_IL2_deg*V_niche. It is the physical replacement for the retired
+      dimensionless f_IL2_synaptic enhancement: rather than rescaling the bulk V_LN.IL2
+      pool, the model now computes the local niche concentration directly, and V_niche
+      sets the niche size. We anchor it to the single-niche sphere volume from the
+      measured diffusion-consumption length.'
+    independent_variable: null
+    state_variables: null
+    type: algebraic
+    formula: predicted V_niche = V_niche (identity; the observed value is the
+      single-niche sphere volume (4*pi/3)*lambda^3 derived in the error model)
+    code: |
+      def compute(params, inputs):
+          # V_niche is a model parameter (priming-niche clearance volume, mL). The
+          # observed value is the single-niche sphere volume from the measured
+          # diffusion-consumption length, derived in the error model; here the
+          # forward model is the algebraic identity.
+          return params['V_niche']
+  error_model:
+  - name: niche_volume
+    observable: null
+    units: milliliter
+    uses_inputs:
+    - lambda_niche_lo_um
+    - lambda_niche_hi_um
+    - sphere_vol_coeff
+    - um3_to_mL
+    evaluation_points: null
+    sample_size_input: n_representative
+    observation_code: |
+      def derive_observation(inputs, sample_size, rng, n_bootstrap):
+          import numpy as np
+          # V_niche = (4*pi/3) * lambda^3, the volume of a single active IL-2
+          # priming niche whose radius is the measured diffusion-consumption length
+          # lambda (Oyler-Yaniv 80-120 um in vivo). lambda ~ uniform over the
+          # measured range; convert um^3 -> mL.
+          lam = rng.uniform(inputs['lambda_niche_lo_um'],
+                            inputs['lambda_niche_hi_um'], n_bootstrap)
+          coeff = inputs['sphere_vol_coeff']
+          conv = inputs['um3_to_mL']
+          return coeff * lam * lam * lam * conv
+    n_bootstrap: 20000
+  identifiability_notes: 'V_niche is constrained by an algebraic identity to the
+    single-niche sphere volume (4*pi/3)*lambda^3 with lambda the measured IL-2
+    diffusion-consumption length (Oyler-Yaniv 80-120 um). With lambda~100 um this gives
+    V_niche ~2-7e-6 mL (geomean ~4e-6 mL), a ~4x upward pull from the seeded 1e-6 mL.
+    The only QSP parameter is V_niche; the absolute IL-2 concentration parameters
+    (k_IL2_sec, k_IL2_deg, k_IL2_cons, IL2_50 -- all separately anchored) do not appear,
+    so this target sets the niche size, not the IL-2 mass balance. Its behavioural
+    consequence is the IL2_niche saturation cap (consumer-sparse limit); in the
+    uptake-dominated regime with consumers present, V_niche is sub-dominant.'
+experimental_context:
+  species: mouse
+  system: in_vivo
+  cell_lines: null
+  culture_conditions:
+    notes: 'Oyler-Yaniv 2017 quantified IL-2/cytokine niche dimensions in dense
+      lymphoid tissue by two-photon imaging in vivo (80-120 um) and in vitro
+      (3.5-13.5 cell diameters, density-dependent). Busse 2010 modelling predicts
+      0.1-1 nM near secreting cells vs pM supernatant, corroborating the single-niche
+      volume scale used here.'
+  cell_types:
+  - name: antigen-specific T cells and dendritic cells
+    phenotype: IL-2-secreting/consuming cells forming local diffusion-consumption niches
+    source: reactive lymph node imaged in vivo
+  indication: mechanistic proxy (IL-2 niche geometry is a conserved property of
+    diffusion-consumption physics, independent of tumor type)
+study_interpretation: 'The local IL-2 concentration a responding T cell senses in an
+  active antigen-specific niche (0.1-1 nM, Busse 2010; matching the de Jong/Marchingo
+  division-destiny EC50) is set over only tens of micrometres by the balance of IL-2
+  diffusion and avid CD25 consumption. In the QSP model this niche is carried by the
+  local QSS IL2_niche, whose clearance volume V_niche is the size of a single active
+  priming niche. Taking the niche radius as the measured diffusion-consumption length
+  (Oyler-Yaniv 80-120 um) gives V_niche = (4*pi/3)*lambda^3 ~4e-6 mL, which reproduces
+  the Busse near-source 0.1-1 nM cap. V_niche is the physical replacement for the
+  retired dimensionless f_IL2_synaptic enhancement.'
+key_assumptions:
+- The active IL-2 priming niche is spherical with radius equal to the measured
+  diffusion-consumption length lambda (Oyler-Yaniv 80-120 um in vivo); V_niche is the
+  volume of one such niche, the clearance volume in the local QSS.
+- Unlike the retired f_IL2_synaptic RATIO (which needed the LN volume and the
+  antigen-specific cluster count to form an occupancy fraction), the absolute niche
+  VOLUME depends only on the niche length, so the cluster count N_clusters does not
+  enter and its order-of-magnitude uncertainty is removed.
+- The single-niche volume (not the aggregate N_clusters*v) is the correct scale because
+  the QSS denominator pairs V_niche with aggregate supply/demand; the single-niche value
+  keeps the niche uptake-dominated and reproduces the Busse 0.1-1 nM near-source cap,
+  whereas the aggregate value would force a degradation-dominated, sub-IL2_50 niche.
+- Oyler-Yaniv measured the niche length in mouse lymphoid tissue; the conserved
+  diffusion-consumption physics is assumed to transfer to the human PDAC draining-LN
+  context, with species/indication uncertainty carried by the translation sigma.
+key_study_limitations:
+- The niche radius is taken as exactly the diffusion-consumption length lambda; a
+  different multiple of lambda would scale V_niche by that factor cubed. This geometric
+  prefactor uncertainty is the dominant one and is bracketed by the measured 80-120 um
+  range plus the translation sigma.
+- Oyler-Yaniv measured mouse lymphoid tissue; transfer to the human PDAC draining LN
+  assumes the diffusion-consumption length is conserved (the underlying IL-2 diffusivity
+  and CD25 consumption avidity are species-conserved biophysics).
+- V_niche is treated as a constant, whereas the true niche size varies with the dynamic
+  active-source density; the constant is anchored to a representative responding-LN state.
+primary_data_source:
+  doi: 10.1016/j.immuni.2017.03.011
+  pmid: '28389069'
+  title: A Tunable Diffusion-Consumption Mechanism of Cytokine Propagation Enables
+    Plasticity in Cell-to-Cell Communication in the Immune System
+  authors:
+  - Oyler-Yaniv A
+  - Oyler-Yaniv J
+  - Whitlock BM
+  - Liu Z
+  - Germain RN
+  - Huse M
+  - Altan-Bonnet G
+  - Krichevsky O
+  year: 2017
+  source_tag: OylerYaniv2017
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: 'The IL-2 diffusion-consumption niche length scale is
+      a conserved biophysical property (set by IL-2 diffusivity and avid CD25 consumption),
+      independent of tumor type. V_niche is a geometric volume derived from the measured
+      niche length, so the mouse-measured length transfers to the human PDAC draining-LN
+      context with only the species/indication translation uncertainty.'
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: physiological_baseline
+    perturbation_relevance: 'In vivo two-photon imaging of cytokine niches in reactive
+      lymphoid tissue measures the native diffusion-consumption length scale, exactly
+      the quantity setting the priming-niche volume.'
+    tme_compatibility: moderate
+    tme_compatibility_notes: 'Measured in reactive lymphoid tissue, the same compartment
+      (draining LN) where the model applies the IL2_niche QSS. The geometric niche
+      volume is robust to the absolute cytokine milieu.'
+    measurement_directness: single_inversion
+    temporal_resolution: snapshot_or_equilibrium
+    experimental_system: animal_in_vivo
+    validation_warnings: null
+secondary_data_sources: []
+tags:
+- IL-2
+- niche
+- division-destiny
+- diffusion-consumption
+- niche-volume
+- mechanistic
+extraction_model: claude-opus-4-8
+extraction_reasoning_effort: high

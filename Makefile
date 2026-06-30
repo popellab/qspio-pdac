@@ -14,6 +14,11 @@ CPP_ODE_DIR   := cpp/qsp/ode
 CPP_PARAM_XML := resources/cpp/param_all.xml
 CPP_SIM_DIR   := cpp/sim
 CPP_BUILD_DIR := $(CPP_SIM_DIR)/build
+# ccache: cache the unchanging translation units (qsp_sim_main, QSPParam, SUNDIALS
+# glue) across rebuilds so only the regenerated ODE_system.cpp recompiles. Guarded
+# so it's a no-op where ccache isn't installed (e.g. HPC).
+CCACHE        := $(shell command -v ccache 2>/dev/null)
+CCACHE_FLAGS  := $(if $(CCACHE),-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache,)
 
 .PHONY: help refresh-all refresh-model-artifacts \
         model-structure audit test-fast test-slow \
@@ -148,6 +153,7 @@ refresh-cpp: export-sbml model-structure
 	@# `python -m qsp_codegen.cmake --prefix` lookup hits the qsp-codegen
 	@# wheel installed there, not whatever system python3 is first on PATH.
 	cmake -S $(CPP_SIM_DIR) -B $(CPP_BUILD_DIR) -DCMAKE_BUILD_TYPE=Release \
+	      $(CCACHE_FLAGS) \
 	      -DPython3_EXECUTABLE=$(CURDIR)/.venv/bin/python
 	cmake --build $(CPP_BUILD_DIR) --target qsp_sim -j 4
 	@echo

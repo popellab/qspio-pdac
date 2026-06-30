@@ -54,7 +54,7 @@ p = addparameter(model,'H_therapy_cabo',0,'ValueUnits','dimensionless','Constant
 addrule(model,'H_therapy_cabo = V_T.a/(V_T.a+IC50_VEGFR2)','repeatedAssignment');
 for i = 1:length(model.reaction)
     % Update Th-to-Treg transdifferentiation
-    if strcmp(model.reaction(i).reaction, 'null -> V_T.K')
+    if strcmp(model.reaction(i).reaction, 'null -> V_T.K_vasc')
         model.reaction(i).ReactionRate = [model.reaction(i).ReactionRate, '*(1-k_K_cabo*H_therapy_cabo)'];
     end
 end

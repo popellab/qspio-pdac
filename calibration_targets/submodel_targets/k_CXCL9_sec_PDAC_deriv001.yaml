@@ -1,0 +1,275 @@
+target_id: k_CXCL9_sec
+inputs:
+- name: cxcl9_10000U_mean_pgml
+  value: 256.7
+  units: picogram/milliliter
+  input_type: direct_measurement
+  source_ref: Antonelli2010
+  source_location: Figure 1a
+  figure_excerpt:
+    figure_id: Figure 1a
+    value: ~257
+    description: Mean CXCL9 (pg/ml) in 24 h supernatant at the highest IFNgamma dose
+      (10000 U/ml), where the CXCL9 dose-response has plateaued (near-maximal).
+    context: CXCL9 release from thyroid follicular cells stimulated by increasing
+      doses of IFNgamma; bars are means +/- S.E.M.
+- name: cxcl9_10000U_sem_pgml
+  value: 18.5
+  units: picogram/milliliter
+  input_type: direct_measurement
+  source_ref: Antonelli2010
+  source_location: Figure 1a
+  figure_excerpt:
+    figure_id: Figure 1a
+    value: +/- ~19
+    description: SEM error bar on mean CXCL9 (pg/ml) at IFNgamma 10000 U/ml.
+    context: Bars are means +/- S.E.M.
+- name: n_preparations
+  value: 3.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Antonelli2010
+  source_location: Materials and Methods, Section 2.2
+  value_snippet: All experiments were repeated three times with the three different
+    cell preparations.
+- name: cells_per_well
+  value: 3000.0
+  units: cell
+  input_type: direct_measurement
+  source_ref: Antonelli2010
+  source_location: Materials and Methods, CXCL9 and CXCL10 assay
+  value_snippet: For CXCL9 and CXCL10 secretion assays, 3000 cells were seeded onto
+    96-well plates in growth medium.
+- name: incubation_time_hour
+  value: 24.0
+  units: hour
+  input_type: direct_measurement
+  source_ref: Antonelli2010
+  source_location: Materials and Methods, CXCL9 and CXCL10 assay
+  value_snippet: 'Cells were incubated (24 h) with IFNgamma (R&D Systems, Minneapolis,
+    MN; 500, 1000, 5000, 10,000 U/ml)'
+- name: well_volume_mL
+  value: 0.2
+  units: milliliter
+  input_type: reference_value
+  source_ref: Antonelli2010
+  source_location: Materials and Methods, CXCL9 and CXCL10 assay
+  rationale: Working medium volume per well during the 24 h IFNgamma stimulation is
+    not stated in Antonelli2010. A standard 96-well tissue-culture working volume of
+    0.2 mL is assumed (same convention as the Jensen2010 IL-12 secretion target).
+    The inferred per-cell rate scales linearly with this assumed volume.
+- name: hours_per_day
+  value: 24.0
+  units: hour/day
+  input_type: reference_value
+  source_ref: Antonelli2010
+  source_location: Materials and Methods, CXCL9 and CXCL10 assay
+  rationale: Unit conversion factor between hours and days, used to convert the 24 h
+    incubation time into days for a per-day secretion rate (nmole/cell/day).
+- name: CXCL9_MW_gmol
+  value: 12000.0
+  units: gram/mole
+  input_type: reference_value
+  source_ref: Antonelli2010
+  source_location: Materials and Methods, CXCL9 and CXCL10 assay
+  rationale: Molecular weight of mature human CXCL9/MIG is approximately 12 kDa (103-residue
+    secreted chain). Used to convert the ELISA mass concentration (pg/ml) into a molar
+    secretion rate. Numerically, MW in g/mol equals MW in pg/pmol (1 pmol of a species
+    of MW M g/mol weighs M pg).
+- name: pmol_per_nmol
+  value: 1000.0
+  units: dimensionless
+  input_type: reference_value
+  source_ref: Antonelli2010
+  source_location: Materials and Methods, CXCL9 and CXCL10 assay
+  rationale: Unit conversion factor (1000 pmol per nmol) used to express the per-cell
+    secretion rate in nmole/cell/day, the units of k_CXCL9_sec in the QSP model.
+calibration:
+  parameters:
+  - name: k_CXCL9_sec
+    units: nanomole/cell/day
+    nuisance: false
+  forward_model:
+    data_rationale: Antonelli2010 measured CXCL9 (MIG) protein by ELISA in 24 h supernatants
+      from a fixed number of IFNgamma-stimulated primary human thyrocytes (3000 cells/well,
+      96-well plate). At the highest IFNgamma dose (10000 U/ml) the CXCL9 dose-response
+      has plateaued (248.9 pg/ml at 5000 U/ml vs 256.7 pg/ml at 10000 U/ml, a ~3% rise),
+      so the measured concentration reflects near-maximal, IFNgamma-saturated CXCL9
+      secretion. With known cell number, incubation time, and assumed medium volume,
+      the batch accumulation gives the maximal per-cell CXCL9 secretion rate.
+    submodel_rationale: 'In the QSP model the CXCL9/10 source term is k_CXCL9_sec *
+      (C_total + V_T.Mac_M1 + V_T.mcDC1) * H_IFNg_CXCL9, where H_IFNg_CXCL9 = IFNg/(IFNg_50_CXCL9
+      + IFNg). k_CXCL9_sec is therefore the MAXIMAL per-cell CXCL9 secretion rate under
+      saturating IFNgamma (H_IFNg_CXCL9 -> 1). Because the Antonelli2010 datapoint is
+      taken at a saturating IFNgamma dose (>5000x the model EC50 of ~0.005 nM, and on
+      the empirical plateau), the measured per-cell rate maps directly onto k_CXCL9_sec.
+      The forward model returns k_CXCL9_sec itself; the observation model derives the
+      same per-cell rate from the supernatant concentration via batch accumulation,
+      so the parameter binds one-to-one to a positive continuous secretion rate.'
+    type: algebraic
+    formula: k_CXCL9_sec_predicted = k_CXCL9_sec
+    code: "def compute(params, inputs):\n    # The observable is the maximal per-cell\
+      \ CXCL9 secretion rate itself (nmole/cell/day).\n    # The observation model derives\
+      \ this same quantity from the Antonelli2010\n    # supernatant concentration via\
+      \ batch accumulation, so k_CXCL9_sec binds\n    # one-to-one to a positive continuous\
+      \ rate.\n    return params['k_CXCL9_sec']\n"
+  error_model:
+  - name: cxcl9_secretion_rate
+    units: nanomole/cell/day
+    uses_inputs:
+    - cxcl9_10000U_mean_pgml
+    - cxcl9_10000U_sem_pgml
+    - cells_per_well
+    - well_volume_mL
+    - incubation_time_hour
+    - hours_per_day
+    - CXCL9_MW_gmol
+    - pmol_per_nmol
+    sample_size_input: n_preparations
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
+      \    import numpy as np\n    conc = inputs['cxcl9_10000U_mean_pgml']   # pg/mL,\
+      \ near-maximal (saturating IFNg)\n    sem = inputs['cxcl9_10000U_sem_pgml']  \
+      \   # pg/mL\n    vol = inputs['well_volume_mL']            # mL\n    cells = inputs['cells_per_well']\
+      \          # cells\n    t_h = inputs['incubation_time_hour']      # h\n    hpd\
+      \ = inputs['hours_per_day']              # h/day\n    mw = inputs['CXCL9_MW_gmol']\
+      \              # g/mol == pg/pmol\n    pmol_per_nmol = inputs['pmol_per_nmol']\
+      \   # pmol/nmol\n\n    # Recover SD of the mean concentration from the reported\
+      \ SEM (SEM = SD/sqrt(n)).\n    sd = sem * np.sqrt(sample_size)\n    t_days = t_h\
+      \ / hpd\n\n    def conc_to_rate(c_pgml):\n        # batch accumulation: supernatant\
+      \ pg/mL -> per-cell nmole/cell/day\n        total_pg = c_pgml * vol            \
+      \      # pg in the well\n        total_pmol = total_pg / mw                # pmol\
+      \ (MW g/mol == pg/pmol)\n        rate_pmol = total_pmol / cells / t_days   # pmol/cell/day\n\
+      \        return rate_pmol / pmol_per_nmol          # nmole/cell/day\n\n    # Lognormal\
+      \ (positive) sampling distribution of the mean concentration,\n    # propagated\
+      \ linearly through the batch-accumulation map to a positive rate.\n    cv = sd\
+      \ / conc\n    sigma_ln = np.sqrt(np.log(1.0 + cv ** 2))\n    mu_ln = np.log(conc)\
+      \ - sigma_ln ** 2 / 2.0\n    conc_draws = rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size),\
+      \ n_bootstrap)\n    return conc_to_rate(conc_draws)\n"
+    n_bootstrap: 10000
+  identifiability_notes: 'k_CXCL9_sec is directly and structurally identifiable from
+    this single batch-accumulation observable: the predicted observable IS k_CXCL9_sec,
+    and the observation model maps the supernatant CXCL9 concentration to the same
+    per-cell rate via a linear (concentration-proportional) conversion. The parameter
+    therefore binds one-to-one to a positive continuous rate fit lognormal, with no
+    confounding QSP parameters entering the mapping. The dominant uncertainties are
+    translational rather than numerical: (1) the assumed 0.2 mL well volume (rate scales
+    linearly with it), (2) the ~12 kDa CXCL9 molecular weight, (3) the figure-digitized
+    mean/SEM, and (4) the use of a saturating but single IFNgamma dose, so the rate
+    is interpreted as the maximal (H_IFNg_CXCL9 -> 1) per-cell secretion rate. Cross-cell-type
+    translation (thyrocyte epithelium as a proxy for the model''s tumor-cell / M1-macrophage
+    / cDC1 producers) is absorbed by the translation sigma.'
+experimental_context:
+  species: human
+  system: in_vitro_primary_cells
+  cell_lines:
+  - name: primary human thyrocytes
+    source: Normal thyroid tissue from patients undergoing parathyroidectomy or laryngeal
+      intervention
+  cell_types:
+  - name: thyroid follicular cell
+    phenotype: primary normal epithelial thyrocytes in monolayer culture
+    isolation_method: enzymatic digestion of normal thyroid tissue, primary culture
+    source: primary cultures from normal human thyroid tissue
+  culture_conditions:
+    culture_type: 2d_monolayer
+    medium: Growth medium for seeding; phenol red- and serum-free medium during the
+      24 h IFNgamma stimulation
+    duration: 3000 cells/well seeded in 96-well plates; after 24 h, medium replaced
+      with serum-free medium and cells stimulated 24 h with IFNgamma (500-10000 U/ml);
+      CXCL9 measured by ELISA (R&D Systems).
+    notes: CXCL9 dose-response plateaus by 5000-10000 U/ml IFNgamma; the 10000 U/ml
+      point is used as the near-maximal (saturating-IFNgamma) secretion level.
+  indication: normal thyroid epithelium used as an IFNgamma-responsive epithelial proxy
+    for PDAC CXCL9-producing cells (tumor cells, M1 macrophages, cDC1s)
+study_interpretation: 'Antonelli2010 stimulated primary human thyrocytes with graded
+  IFNgamma (500-10000 U/ml) and measured CXCL9/MIG secretion by ELISA in 24 h supernatants
+  from 3000 cells/well. CXCL9 release rises with dose and plateaus by 5000-10000 U/ml
+  (248.9 -> 256.7 pg/ml), indicating near-maximal, IFNgamma-saturated secretion at
+  the top dose. In the QSPIO-PDAC model, CXCL9/10 is produced by tumor cells, M1 macrophages
+  and cDC1s with a maximal per-cell rate k_CXCL9_sec gated by the IFNgamma Hill function
+  H_IFNg_CXCL9. Because the top-dose datapoint sits on the empirical plateau and far
+  above the model EC50 (~0.005 nM), H_IFNg_CXCL9 -> 1 and the measured per-cell secretion
+  rate maps directly onto k_CXCL9_sec. Converting 256.7 pg/ml accumulated over 24 h
+  from 3000 cells in ~0.2 mL (CXCL9 MW ~12 kDa) gives a maximal per-cell rate of order
+  1e-9 nmole/cell/day, ~3 orders of magnitude above the 1e-12 placeholder.'
+key_assumptions:
+- The IFNgamma 10000 U/ml datapoint is on the CXCL9 dose-response plateau (only ~3%
+  above the 5000 U/ml value) and far above the model EC50 (~0.005 nM), so it reflects
+  near-maximal, IFNgamma-saturated secretion with H_IFNg_CXCL9 -> 1, matching the
+  meaning of k_CXCL9_sec.
+- CXCL9 accumulates approximately linearly over the 24 h incubation (constant per-cell
+  secretion, negligible degradation/consumption in serum-free supernatant), so total
+  protein is proportional to rate x time x cell number.
+- Working medium volume in the 96-well plate is approximately 0.2 mL (standard practice;
+  not reported); the inferred rate scales linearly with this value.
+- Mature human CXCL9/MIG molecular weight is approximately 12 kDa.
+- All 3000 seeded cells are viable and secreting; the count does not change appreciably
+  over the 24 h stimulation.
+- Per-cell maximal CXCL9 secretion by IFNgamma-stimulated thyroid epithelium is a reasonable
+  order-of-magnitude proxy for the model's CXCL9 producers (tumor cells, M1 macrophages,
+  cDC1s), all of which induce CXCL9 via the conserved IFNgamma / JAK-STAT1 pathway.
+key_study_limitations:
+- Primary thyrocytes are normal thyroid epithelium, not PDAC TME producer cells (tumor
+  cells, M1 macrophages, cDC1s); per-cell secretion capacity may differ by cell type.
+- Medium volume per well is not reported; the assumed 0.2 mL directly scales the inferred
+  rate (a 2x volume error gives a 2x rate error).
+- CXCL9 concentrations are digitized from a bar chart (Figure 1a), adding read-off
+  uncertainty beyond the reported SEM.
+- Only a single saturating IFNgamma dose is used; non-linear secretion kinetics within
+  the 24 h window (early lag or late feedback) are not resolved.
+- IFNgamma specific activity (U/mg) is lot-dependent; while not needed to compute the
+  rate here, it underlies the claim that 10000 U/ml is saturating relative to the model
+  EC50.
+- The model lumps three producer cell types under one k_CXCL9_sec; a single epithelial
+  measurement cannot resolve per-cell-type differences.
+primary_data_source:
+  doi: 10.1016/j.cyto.2010.01.009
+  source_tag: Antonelli2010
+  title: 'Interferon-alpha, -beta and -gamma induce CXCL9 and CXCL10 secretion by human
+    thyrocytes: Modulation by peroxisome proliferator-activated receptor-gamma agonists'
+  authors:
+  - Antonelli
+  - Ferrari SM
+  - Fallahi P
+  - Ghiri E
+  - Crescioli C
+  - Romagnani P
+  - Vitti P
+  - Serio M
+  - Ferrannini E
+  year: 2010
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: 'Primary human thyrocytes are used as an IFNgamma-responsive
+      epithelial model for CXCL9/MIG secretion. The IFNgamma -> JAK-STAT1 -> CXCL9
+      induction pathway is conserved across epithelial, myeloid and dendritic cells.
+      In the PDAC model, CXCL9/10 is produced by tumor cells, M1 macrophages and cDC1s
+      via this same pathway, so the maximal per-cell secretion rate measured in saturated
+      thyrocytes is a reasonable order-of-magnitude anchor for k_CXCL9_sec, with cross-cell-type
+      translation absorbed by the translation sigma.'
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: 'Exogenous recombinant IFNgamma at a saturating dose (10000
+      U/ml, on the CXCL9 plateau and far above the model EC50). This directly probes
+      the maximal IFNgamma-induced CXCL9 secretion rate, which is exactly what k_CXCL9_sec
+      represents (the rate under H_IFNg_CXCL9 -> 1).'
+    tme_compatibility: moderate
+    tme_compatibility_notes: 'In vitro thyrocyte monoculture lacks the desmoplastic
+      stroma, hypoxia, and competing immunosuppressive cytokines of the PDAC TME, which
+      could modulate effective CXCL9 output in vivo. However, the per-cell maximal
+      secretion machinery downstream of IFNgamma/STAT1 should be broadly conserved,
+      making this a moderate-compatibility anchor for the maximal rate parameter.'
+    measurement_directness: single_inversion
+    temporal_resolution: endpoint_pair
+    experimental_system: in_vitro_primary
+tags:
+- CXCL9
+- MIG
+- secretion_rate
+- IFNgamma
+- JAK-STAT1
+- thyrocytes
+- PDAC_proxy
+- k_CXCL9_sec

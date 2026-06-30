@@ -88,6 +88,19 @@ p.UserData.Source = params.Th_50_help.Notes;
     p.UserData.derivedFrom = params.Th_50_help.derivedFrom;
 addrule(model,'H_CD4_help = f_help_indep + (1-f_help_indep)*V_LN.Th/(V_LN.Th+Th_50_help)','repeatedAssignment');
 
+% Dedicated division-destiny help-licensing gate, DECOUPLED from the priming-throughput
+% H_CD4_help above. Used ONLY in the N_aT costim term (cytokine_tcell_module). Th_50_div
+% sits in the realized V_LN.Th band (~1e6) so H_div_help is cold at diagnosis (~0.2) and
+% swings under GVAX (~0.75), restoring Path B's costim differential WITHOUT throttling the
+% activation reaction's throughput (which keeps the saturated H_CD4_help). No f_help_indep
+% floor -- the help-independent baseline divisions live in N_div_base. See cd8_fc doc / the
+% double-duty guardrail trace that motivated splitting these two licensing roles.
+p = addparameter(model,'Th_50_div',params.Th_50_div.Value,'ValueUnits',params.Th_50_div.Units, 'Notes', 'Half-max V_LN.Th for the division-destiny help-licensing Hill H_div_help (N_aT costim only)');
+p.UserData.Source = params.Th_50_div.Notes;
+    p.UserData.derivedFrom = params.Th_50_div.derivedFrom;
+p = addparameter(model,'H_div_help',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Division-destiny help-licensing multiplier (N_aT costim only; decoupled from priming-throughput H_CD4_help)');
+addrule(model,'H_div_help = V_LN.Th/(V_LN.Th+Th_50_div)','repeatedAssignment');
+
 % MHC-II antigen-presentation gate for conventional Th priming (mechanism #3).
 % H_P1_II saturates on the internalized endosomal tumor antigen (V_e.P1, added by
 % antigen_module('1') which runs before this module), decoupled from the MHC-I
@@ -130,9 +143,19 @@ reaction = addreaction(model,'V_P.Th -> null');
 reaction = addreaction(model,'V_LN.Th -> null');
     set(reaction,'ReactionRate','k_CD4_death*V_LN.Th');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-reaction = addreaction(model,'V_T.Th -> null');
-    set(reaction,'ReactionRate','k_CD4_death*V_T.Th');
-    set(reaction,'Notes','Th cell death in the tumor compartment (regular turnover, not exhaustion)');
+% NOTE (2026-06-22, in-tumor restructure): tumoral Th death is RESTORED, mirroring
+% the CD8 fix. It was removed 2026-06-17 to make the cap bind (the drain stack --
+% death + TGFb/basal exhaustion + Th->Treg conversion -- nearly cancelled the
+% logistic renewal, net ~+0.004/day, so the cap was inert and Th sat ~950 cells far
+% below cap). That removal fixed the MEDIAN level but, like CD8, left the no-death
+% logistic with a prolif-vs-drain bifurcation that over-disperses cd4_pct (the
+% 2026-06-21 bistability diagnosis). Restoring death + relying on the influx floor
+% (k_Th_seed*V_T ~1.7e6/day, added AFTER the 2026-06-17 analysis, plus the q_Treg_T_in
+% door) puts the level on the same INFLUX/TURNOVER balance as CD8 instead of the
+% near-cancellation knife-edge: Th* = influx/(k_CD4_death + Th-drains - k_Th_pro_tumor).
+% VERIFIED BY TRACE (not the stale 2026-06-17 collapse arithmetic, which predates the
+% seed floor). The data-anchored cap rho_Th_max*V_T is kept as a far safety ceiling.
+% Circulating-compartment Th death (V_C/V_P/V_LN above) is unchanged.
 
 % Th exhaustion mechanisms (mirrors CD8 exhaustion routes; previously Th_exh
 % was a relabeled death pool, which made Th_exh fraction structurally tied to
@@ -141,22 +164,44 @@ reaction = addreaction(model,'V_T.Th -> null');
 p = addparameter(model,'k_Th_basal_exh',params.k_Th_basal_exh.Value,'ValueUnits',params.k_Th_basal_exh.Units, 'Notes','Baseline Th exhaustion rate from chronic TCR stimulation (mirrors k_CD8_basal_exh)');
 p.UserData.Source = params.k_Th_basal_exh.Notes;
     p.UserData.derivedFrom = params.k_Th_basal_exh.derivedFrom;
+
+% Exhausted-Th (Th_exh) reservoir gateway params (CD4 analog of the CD8 Tpex
+% gateway in Teff_module). rho_Thexh_max niche-caps the three Th->Th_exh inflows
+% below; k_Th_reflux returns Th_exh -> Th. Cap+reflux together make the Th pool
+% mono-stable (rides its rho_Th_max cap) instead of bistable-collapsing. The
+% niche-cap ALONE fails (toy ODE: reservoir cannot fill from a collapsed Th).
+p = addparameter(model,'rho_Thexh_max',params.rho_Thexh_max.Value,'ValueUnits',params.rho_Thexh_max.Units, 'Notes','Niche carrying-capacity density for the exhausted-Th reservoir (caps Th->Th_exh inflow; mirrors CD8 rho_pex_max)');
+p.UserData.Source = params.rho_Thexh_max.Notes;
+    p.UserData.derivedFrom = params.rho_Thexh_max.derivedFrom;
+p = addparameter(model,'k_Th_reflux',params.k_Th_reflux.Value,'ValueUnits',params.k_Th_reflux.Units, 'Notes','Constitutive exhausted-Th -> functional-Th reflux rate (CD4 analog of k_pex_reflux)');
+p.UserData.Source = params.k_Th_reflux.Notes;
+    p.UserData.derivedFrom = params.k_Th_reflux.derivedFrom;
+
 reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
-    set(reaction,'ReactionRate','k_Th_basal_exh*V_T.Th*C_total/(C_total+K_C_exh+cell)');
-    set(reaction,'Notes','Baseline Th exhaustion from chronic antigen exposure');
+    set(reaction,'ReactionRate','k_Th_basal_exh*V_T.Th*C_total/(C_total+K_C_exh+cell)*(1 - V_T.Th_exh/(rho_Thexh_max*V_T + cell))');
+    set(reaction,'Notes','Baseline Th exhaustion from chronic antigen exposure (niche-capped inflow: shuts off as Th_exh reservoir fills, mirrors CD8 gateway)');
 
 % TGFβ-driven Th exhaustion (chronic immunosuppression)
 p = addparameter(model,'k_TGFb_Th_exh',params.k_TGFb_Th_exh.Value,'ValueUnits',params.k_TGFb_Th_exh.Units, 'Notes','Maximal Th exhaustion rate driven by TGFβ (chronic immunosuppression)');
 p.UserData.Source = params.k_TGFb_Th_exh.Notes;
     p.UserData.derivedFrom = params.k_TGFb_Th_exh.derivedFrom;
 reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
-    set(reaction,'ReactionRate','k_TGFb_Th_exh*V_T.Th*H_TGFb_Th_exh');
-    set(reaction,'Notes','Th exhaustion driven by TGFβ (cell-specific EC50 via H_TGFb_Th_exh)');
+    set(reaction,'ReactionRate','k_TGFb_Th_exh*V_T.Th*H_TGFb_Th_exh*(1 - V_T.Th_exh/(rho_Thexh_max*V_T + cell))');
+    set(reaction,'Notes','Th exhaustion driven by TGFβ (cell-specific EC50 via H_TGFb_Th_exh; niche-capped inflow, mirrors CD8 gateway)');
 
 % Th clearance upon antigen clearance (post-tumor-eradication funneling)
 reaction = addreaction(model,'V_T.Th -> V_T.Th_exh');
-    set(reaction,'ReactionRate','k_cell_clear*V_T.Th*(K_C2_recruit/(C_total^2 + K_C2_recruit))');
-    set(reaction,'Notes','Th clearance upon antigen clearance');
+    set(reaction,'ReactionRate','k_cell_clear*V_T.Th*(K_C2_recruit/(C_total^2 + K_C2_recruit))*(1 - V_T.Th_exh/(rho_Thexh_max*V_T + cell))');
+    set(reaction,'Notes','Th clearance upon antigen clearance (niche-capped inflow)');
+
+% Constitutive Th_exh -> Th reflux (CD4 analog of CD8 k_pex_reflux). Partial
+% reversibility of CD4 exhaustion homeostatically replenishes the functional Th
+% pool. With the niche-capped inflows above, this makes Th mono-stable (rides its
+% rho_Th_max cap) rather than bistable-collapsing to ~0 (toy ODE 2026-06-18).
+% Bounded by the Th renewal cap (rho_Th_max), so it cannot run away.
+reaction = addreaction(model,'V_T.Th_exh -> V_T.Th');
+    set(reaction,'ReactionRate','k_Th_reflux*V_T.Th_exh');
+    set(reaction,'Notes','Constitutive exhausted-Th -> functional-Th reflux (homeostatic replenishment; breaks the Th collapse so rho_Th_max binds)');
 
 % T cell transport
 % Central & Peripheral
@@ -187,23 +232,42 @@ rho_Th_max = addparameter(model,'rho_Th_max',params.rho_Th_max.Value,...
     'Notes', 'Max Th density in tumor (carrying capacity for local proliferation)');
 rho_Th_max.UserData.Source = params.rho_Th_max.Notes;
     rho_Th_max.UserData.derivedFrom = params.rho_Th_max.derivedFrom;
+k_Th_seed = addparameter(model,'k_Th_seed',params.k_Th_seed.Value,...
+    'ValueUnits',params.k_Th_seed.Units,...
+    'Notes', 'Baseline tumor-immunosurveillance CD4 Th seeding density-rate (cancer-gated floor)');
+k_Th_seed.UserData.Source = params.k_Th_seed.Notes;
+    k_Th_seed.UserData.derivedFrom = params.k_Th_seed.derivedFrom;
 
-% Inflammation-scaled carrying-capacity parameter (Fix 2).
-% CD8_50_Tcap is already registered by Treg_module (runs earlier).
-alpha_Th_cap = addparameter(model,'alpha_Th_cap',params.alpha_Th_cap.Value,...
-    'ValueUnits',params.alpha_Th_cap.Units,...
-    'Notes','Max fold-increase of Th cap under CD8 inflammation');
-alpha_Th_cap.UserData.Source = params.alpha_Th_cap.Notes;
-    alpha_Th_cap.UserData.derivedFrom = params.alpha_Th_cap.derivedFrom;
-
-% Carrying capacity scales with CD8 infiltration (Fix 2): inflamed tumors
-% sustain higher T-cell densities. CD8 is used (not IFNg) to avoid a
-% circular Th->IFNg->Th-cap coupling: the Th pool dominates IFNg production,
-% so an IFNg-scaled cap cannot respond to GVAX when Th itself is capped.
+% ROUTE-2 FIX 2026-06-22: the CD8-inflammation cap-scaling (alpha_Th_cap +
+% CD8_50_Tcap) was RETIRED. The Hill was dead (H_CD8~1 in 94% of posterior
+% draws), so it only inflated the data-anchored rho_Th_max cap and injected
+% unidentified variance. The Th cap is now the clean rho_Th_max*V_T.
 reaction = addreaction(model,'null -> V_T.Th');
     set(reaction,'ReactionRate',...
-        'k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T*(1 + alpha_Th_cap*V_T.CD8/(V_T.CD8 + CD8_50_Tcap)) + cell))');
-    set(reaction,'Notes','Tumor-local Th proliferation with CD8-scaled carrying capacity');
+        'k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local Th renewal, logistic with a clean data-anchored cap rho_Th_max*V_T. The CD8-inflammation Hill (alpha_Th_cap, route-2) was retired 2026-06-22. In-tumor restructure 2026-06-22: k_CD4_death*V_T.Th death is now RESTORED (see below), so the cap is non-binding at the median and the level is set by the influx/turnover balance (k_Th_seed + q_Treg_T_in door vs k_CD4_death + Th-drains - k_Th_pro_tumor); the cap is a far safety ceiling. k_Th_pro_tumor keeps its Ki67 anchor. Mechanism-specific losses: Th->Treg conversion, Th->Th_exh exhaustion, Th_exh death via k_cell_clear.');
+% Tumor-local Th homeostatic death (RESTORED 2026-06-22 in-tumor restructure;
+% mirrors CD8). Ordinary CD4 apoptosis, distinct from exhaustion (Th->Th_exh) and
+% Th->Treg conversion. Shares the k_CD4_death De Boer & Perelson 1995 anchor with
+% the circulating-compartment Th death. Sets the influx/turnover balance level.
+reaction = addreaction(model,'V_T.Th -> null');
+    set(reaction,'ReactionRate','k_CD4_death*V_T.Th');
+    set(reaction,'Notes','Tumor-local homeostatic Th death (apoptosis; restored 2026-06-22). Distinct from exhaustion/conversion; sets the influx/turnover balance level with the trafficking + seed influx.');
+% Baseline tumor-immunosurveillance CD4 Th seeding (cancer-gated effector FLOOR; v25, 2026-06-18).
+% Direct analog of the v24 CD8 seed (Teff_module.m): the in-tumor Th renewal above is logistic
+% (proportional to V_T.Th), so V_T.Th=0 is a fixed point and live Th still bistable-collapses for
+% draws where k_Th_pro_tumor falls below its drain stack -- the v20 Th_exh gateway (niche-cap +
+% reflux) stabilized the Th_exh pool but did NOT floor LIVE Th, which still craters at the median
+% (cd4_helper_density median 0.1 vs obs 17; q95 1671 -> multimodal). The v24 CD8 seed then ADDED
+% CD8 to nucleated_total, diluting the already-low cd4_pct further (gvax 9.4->12.1 sigma). This
+% restores the missing baseline CD4 TIL immunosurveillance: a minimum Th homing whenever a tumor is
+% present, cancer-gated by C_total^2/(C_total^2+K_C2_recruit) (matches the trafficking / Th_exh
+% clearance gate, so it switches OFF once antigen is cleared). Seeds LIVE Th, so the Th->Treg /
+% Th->Th_exh cascade and the v20 reflux follow naturally. k_Th_seed is an SBI knob (data sets the
+% floor). See Teff_module.m k_CD8_seed (v24) and notes/calibration/d21_composition_tension_diagnosis.md.
+reaction = addreaction(model,'null -> V_T.Th');
+    set(reaction,'ReactionRate','k_Th_seed*V_T*(C_total^2/(C_total^2 + K_C2_recruit))');
+    set(reaction,'Notes','Baseline tumor-immunosurveillance CD4 Th seeding (cancer-gated effector floor; analog of k_CD8_seed; prevents unphysical live-Th zero-collapse so cd4_helper_density / cd4_pct stop cratering)');
 
 % Get Model Rules for Updating
 model_rules = get(model,'Rules');

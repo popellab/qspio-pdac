@@ -27,21 +27,19 @@ observable:
         # (T + NK), matching Lim 2019's flow lymphocyte gate (the model has
         # no B-cell species, ~3.6% of that gate).
         nk = species_dict['V_T.NK']
-        cd8 = species_dict['V_T.CD8']
-        cd8_exh = species_dict['V_T.CD8_exh']
+        cd8 = species_dict['CD8_total_T']
         th = species_dict['V_T.Th']
         th_exh = species_dict['V_T.Th_exh']
         treg = species_dict['V_T.Treg']
 
-        lymphocytes = nk + cd8 + cd8_exh + th + th_exh + treg
+        lymphocytes = nk + cd8 + th + th_exh + treg
         frac = (nk / lymphocytes)
         return frac
 
   units: dimensionless
   species:
   - V_T.NK
-  - V_T.CD8
-  - V_T.CD8_exh
+  - CD8_total_T
   - V_T.Th
   - V_T.Th_exh
   - V_T.Treg

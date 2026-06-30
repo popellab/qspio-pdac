@@ -1,0 +1,545 @@
+calibration_target_id: cd8_density_baseline_pooled
+cancer_type: PDAC
+tags:
+- meta-analysis
+- multi-source-cd8-density
+- pooled-anchor
+- manual-extraction
+epistemic_basis: literature
+study_interpretation: |
+  Three independent human PDAC cohorts each quantify the SAME intratumoral CD8+ T-cell
+  surface density (cells/mm^2 of section) and each was previously extracted as a standalone
+  calibration target mapping to the identical QSP observable
+  (CD8_total_T / V_T * (section_thickness_um + cell_diameter_um) * 1e-6):
+
+    - Golesworthy 2022 (Front Oncol; 1.5-mm TMA cores, multiplex IF, HR/MMR-intact n=166):
+      derived patient-level median 25.231 cells/mm^2, 95% CI [3.770, 167.889].
+    - Liu 2015 (Cancer Immunol Immunother; whole-section 400x HPF counting, n=92):
+      derived patient-level median 62.914 cells/mm^2, 95% CI [30.261, 131.875].
+    - Jansen 2021 (PeerJ; 0.6-mm TMA cores, IHC + digital image analysis, n=444):
+      derived patient-level median 138.777 cells/mm^2, 95% CI [20.312, 965.178].
+
+  Because these are three measurements of one quantity, keeping them as three independent
+  likelihood terms over-constrains the SBI: it triple-counts a single observable and
+  triple-penalizes the model on the same axis. This target replaces them with a single
+  meta-analytic anchor. The three cohort summaries are pooled by inverse-variance
+  random-effects meta-analysis on the log scale (DerSimonian-Laird). Cross-study
+  heterogeneity is not significant (Q = 1.53 < df = 2), so tau^2 = 0 and the random-effects
+  estimate collapses to the fixed-effect estimate. The pooled patient-level anchor is a
+  lognormal with median 61.8 cells/mm^2 and 95% CI [32.4, 118.0]. The model currently
+  predicts ~188-226 cells/mm^2, genuinely above the pooled CI upper bound; this target
+  honestly reflects the pooled published literature rather than the model and is intended
+  to retire the three single-cohort targets (which become an excluded redundant set).
+key_assumptions:
+- |
+  The three cohorts measure the identical observable (intratumoral CD8+ T-cell density,
+  cells/mm^2 of section), so they constrain one model quantity and should enter the
+  likelihood once, not three times. Pooling avoids the triple-penalty / over-constraint
+  that three independent likelihood terms on the same observable would impose.
+- |
+  Each cohort's patient-level summary (median, 95% CI) is taken verbatim from its
+  standalone calibration target (cd8_density_baseline_golesworthy2022,
+  cd8_density_baseline_liu2015, cd8_density_baseline_PDAC_deriv001/Jansen2021). No new
+  literature is introduced; this is a transparent re-derivation that pools the three
+  already-extracted summaries.
+- |
+  The log-scale 95% CI of each cohort is symmetric enough that its half-width recovers a
+  log-scale standard error via log_SE = (ln(hi) - ln(lo)) / (2 * 1.96). This is exact for
+  the lognormal summaries used here (each cohort target sampled a lognormal).
+- |
+  Inverse-variance random-effects pooling (DerSimonian-Laird) is the appropriate combiner.
+  With Q = 1.53 < df = 2 the between-study variance tau^2 estimates to 0, so the
+  random-effects and fixed-effect pooled estimates coincide.
+- |
+  CD8 IHC / multiplex IF detects all CD8+ T cells (effector and exhausted) equivalently;
+  in the QSP model this is represented by summing V_T.CD8 and V_T.CD8_exh (CD8_total_T)
+  before the V_T-based 3D->2D projection. Observable block copied verbatim from
+  cd8_density_baseline_liu2015.
+key_study_limitations:
+- |
+  The three cohorts use different sampling methods (1.5-mm TMA cores, whole-section HPF
+  counting, 0.6-mm TMA cores), introducing methodological heterogeneity in how tumor area
+  is sampled. Random-effects pooling is used precisely to absorb this; here the observed
+  heterogeneity (Q = 1.53) is below the degrees of freedom (2), so it is not statistically
+  significant and tau^2 = 0.
+- |
+  The cohort-level inputs are themselves derived patient-level summaries (lognormal Monte
+  Carlo from each paper's reported mean +/- SD or mean +/- SEM), not raw individual-patient
+  data. The pooled estimate therefore inherits the moment-matching and SD-vs-SEM
+  determinations made in each source target.
+- |
+  CD8+ T-cell density is measured in 2D histologic sections (cells/mm^2), whereas the model
+  represents a 3D tumor compartment; the Abercrombie correction (cell_diameter_um = 7) is
+  applied identically to all three source targets and to this pooled target via the shared
+  observable block.
+- |
+  All three cohorts are resected PDAC assumed treatment-naive; neoadjuvant status is not
+  uniformly reported across the three studies.
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants):
+        """mIHC-equivalent CD8 density via V_T-based 3D->2D projection.
+
+        Identical to cd8_density_baseline_PDAC_deriv001 (Jansen 2021): sums effector
+        and exhausted CD8 T cells, divides by V_T, and scales by section thickness
+        plus cell diameter (Abercrombie correction).
+        """
+        cd8_total = species_dict['CD8_total_T']
+        V_T = species_dict['V_T']
+        thickness = constants['section_thickness_um']
+        cell_diameter = constants['cell_diameter_um']
+        density = cd8_total / V_T * (thickness + cell_diameter)
+        return (density) * 1e-06
+
+  units: cell / millimeter**2
+  species:
+  - CD8_total_T
+  - V_T
+  constants:
+  - name: section_thickness_um
+    value: 4.0
+    units: micrometer
+    biological_basis: |
+      Standard FFPE tissue section thickness for IHC (typical 3-5 micrometer); 4 micrometer
+      matches the convention used for cd8_density_baseline_PDAC_deriv001.
+    source_type: reference_db
+    reference_db_name: ffpe_section_thickness
+    reference_db_names: null
+    source_tag: null
+  - name: cell_diameter_um
+    value: 7.0
+    units: micrometer
+    biological_basis: |
+      Resting T lymphocyte diameter ~7 micrometer (Bufi 2015). Abercrombie overcounting
+      term in 2D->3D projection.
+    source_type: reference_db
+    reference_db_name: t_cell_diameter
+    reference_db_names: null
+    source_tag: null
+  support: positive
+  mapping_rationale: |
+    CD8 IHC detects all CD8+ T cells regardless of functional or exhaustion state. The
+    observable sums (V_T.CD8 + V_T.CD8_exh) and uses V_T-based projection to match the
+    cells/mm^2 of section convention used in Jansen 2021, Golesworthy 2022, and Liu 2015.
+    The observable block is identical across all three single-cohort targets and is copied
+    verbatim here so the pooled anchor maps to the same model observable.
+  experimental_denominator: mm^2 of intratumoral tumor section area (pooled across the three cohorts)
+  model_denominator_species:
+  - V_T
+  aggregation: null
+experimental_context:
+  species: human
+  system: clinical.resection
+  mouse_subspecifier: null
+  indication: PDAC
+  treatment:
+    history:
+    - treatment_naive
+    status: off_treatment
+    specifier: |
+      All three cohorts are resected primary PDAC; assumed treatment-naive consistent with
+      surgical-first cohorts reported in Golesworthy 2022, Liu 2015, and Jansen 2021.
+  stage:
+    extent: resectable
+    burden: moderate
+  cell_lines: null
+  culture_conditions: null
+  tissue_source: |
+    Primary pancreatic ductal adenocarcinoma resections quantified for intratumoral CD8+
+    T-cell density across three cohorts (TMA cores and whole-section IHC/IF).
+  assay_type: |
+    CD8 immunohistochemistry / multiplex immunofluorescence with cell-density quantification
+    (cells/mm^2 of section), pooled across three cohorts by inverse-variance meta-analysis.
+scenario:
+  description: |
+    Baseline primary PDAC tumors resected by pancreatectomy without modeled prior systemic
+    or radiation therapy; intratumoral CD8+ T-cell density measured by IHC/IF and pooled
+    across three independent cohorts to a single meta-analytic anchor.
+  interventions:
+  - intervention_description: |
+      No experimental therapeutic intervention modeled prior to surgical resection; tumors
+      progress under natural disease course until pancreatectomy, after which resected tumor
+      tissue is analyzed for CD8+ T-cell density.
+empirical_data:
+  median:
+  - 61.8
+  ci95:
+  - - 32.4
+    - 118.0
+  units: cell / millimeter**2
+  sample_size: 702
+  sample_size_rationale: |
+    Pooled n = 702 patients across the three cohorts (Golesworthy 2022 n=166 + Liu 2015 n=92
+    + Jansen 2021 n=444). Pooled median and CI95 derived by inverse-variance random-effects
+    meta-analysis (DerSimonian-Laird) on the log scale; see distribution_code. tau^2 = 0
+    (Q = 1.53 < df = 2), so random-effects = fixed-effect.
+  index_values: null
+  index_unit: null
+  index_type: null
+  inputs:
+  - name: gol_median
+    value: 25.231
+    units: cell / millimeter**2
+    description: |
+      Derived patient-level median intratumoral CD8 density for the Golesworthy 2022
+      HR/MMR-intact cohort (1.5-mm TMA cores, multiplex IF, n=166).
+    source_ref: Golesworthy2022_HRD_PDAC
+    value_location: |
+      cd8_density_baseline_golesworthy2022.yaml empirical_data (derived from Golesworthy
+      2022 Results: intra-tumoral CD8 mean 40.5 +/- 50.9 cells/mm^2, HR/MMR-intact n=166).
+    value_snippet: |
+      cd8_density_baseline_golesworthy2022 empirical_data: median 25.231 cell/mm^2;
+      ci95 [3.770, 167.889] cell/mm^2; sample_size 166. Derived by lognormal Monte Carlo
+      from Golesworthy 2022 intra-tumoral CD8 mean 40.5 +/- 50.9 cells/mm^2 (HR/MMR-intact).
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: |
+      Cohort summary taken from the standalone calibration target; used as one of three
+      effect sizes in the inverse-variance meta-analysis.
+  - name: gol_ci_lo
+    value: 3.770
+    units: cell / millimeter**2
+    description: |
+      Lower 95% CI bound of the Golesworthy 2022 derived patient-level CD8 density.
+    source_ref: Golesworthy2022_HRD_PDAC
+    value_location: |
+      cd8_density_baseline_golesworthy2022.yaml empirical_data ci95 lower bound.
+    value_snippet: |
+      cd8_density_baseline_golesworthy2022 empirical_data: median 25.231 cell/mm^2;
+      ci95 [3.770, 167.889] cell/mm^2; sample_size 166. Derived by lognormal Monte Carlo
+      from Golesworthy 2022 intra-tumoral CD8 mean 40.5 +/- 50.9 cells/mm^2 (HR/MMR-intact).
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: null
+  - name: gol_ci_hi
+    value: 167.889
+    units: cell / millimeter**2
+    description: |
+      Upper 95% CI bound of the Golesworthy 2022 derived patient-level CD8 density.
+    source_ref: Golesworthy2022_HRD_PDAC
+    value_location: |
+      cd8_density_baseline_golesworthy2022.yaml empirical_data ci95 upper bound.
+    value_snippet: |
+      cd8_density_baseline_golesworthy2022 empirical_data: median 25.231 cell/mm^2;
+      ci95 [3.770, 167.889] cell/mm^2; sample_size 166. Derived by lognormal Monte Carlo
+      from Golesworthy 2022 intra-tumoral CD8 mean 40.5 +/- 50.9 cells/mm^2 (HR/MMR-intact).
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: null
+  - name: gol_n
+    value: 166.0
+    units: dimensionless
+    description: |
+      Sample size of the Golesworthy 2022 HR/MMR-intact PDAC cohort.
+    source_ref: Golesworthy2022_HRD_PDAC
+    value_location: |
+      cd8_density_baseline_golesworthy2022.yaml empirical_data sample_size.
+    value_snippet: |
+      cd8_density_baseline_golesworthy2022 empirical_data: median 25.231 cell/mm^2;
+      ci95 [3.770, 167.889] cell/mm^2; sample_size 166. Derived by lognormal Monte Carlo
+      from Golesworthy 2022 intra-tumoral CD8 mean 40.5 +/- 50.9 cells/mm^2 (HR/MMR-intact).
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: |
+      Documented for the pooled sample size; inverse-variance weighting uses the
+      CI-derived log-SE, not n directly.
+  - name: liu_median
+    value: 62.914
+    units: cell / millimeter**2
+    description: |
+      Derived patient-level median intratumoral CD8 density for the Liu 2015 cohort
+      (whole-section 400x HPF counting, n=92).
+    source_ref: Liu2015_PDAC_TIL
+    value_location: |
+      cd8_density_baseline_liu2015.yaml empirical_data (derived from Liu 2015 intratumoral
+      CD8 mean 16.07 +/- 6.25 cells/HPF, n=92, converted via standard 400x HPF area).
+    value_snippet: |
+      cd8_density_baseline_liu2015 empirical_data: median 62.914 cell/mm^2;
+      ci95 [30.261, 131.875] cell/mm^2; sample_size 92. Derived by lognormal Monte Carlo
+      from Liu 2015 intratumoral CD8 mean 16.07 +/- 6.25 cells/HPF.
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: |
+      Cohort summary taken from the standalone calibration target; used as one of three
+      effect sizes in the inverse-variance meta-analysis.
+  - name: liu_ci_lo
+    value: 30.261
+    units: cell / millimeter**2
+    description: |
+      Lower 95% CI bound of the Liu 2015 derived patient-level CD8 density.
+    source_ref: Liu2015_PDAC_TIL
+    value_location: |
+      cd8_density_baseline_liu2015.yaml empirical_data ci95 lower bound.
+    value_snippet: |
+      cd8_density_baseline_liu2015 empirical_data: median 62.914 cell/mm^2;
+      ci95 [30.261, 131.875] cell/mm^2; sample_size 92. Derived by lognormal Monte Carlo
+      from Liu 2015 intratumoral CD8 mean 16.07 +/- 6.25 cells/HPF.
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: null
+  - name: liu_ci_hi
+    value: 131.875
+    units: cell / millimeter**2
+    description: |
+      Upper 95% CI bound of the Liu 2015 derived patient-level CD8 density.
+    source_ref: Liu2015_PDAC_TIL
+    value_location: |
+      cd8_density_baseline_liu2015.yaml empirical_data ci95 upper bound.
+    value_snippet: |
+      cd8_density_baseline_liu2015 empirical_data: median 62.914 cell/mm^2;
+      ci95 [30.261, 131.875] cell/mm^2; sample_size 92. Derived by lognormal Monte Carlo
+      from Liu 2015 intratumoral CD8 mean 16.07 +/- 6.25 cells/HPF.
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: null
+  - name: liu_n
+    value: 92.0
+    units: dimensionless
+    description: |
+      Sample size of the Liu 2015 PDAC cohort.
+    source_ref: Liu2015_PDAC_TIL
+    value_location: |
+      cd8_density_baseline_liu2015.yaml empirical_data sample_size.
+    value_snippet: |
+      cd8_density_baseline_liu2015 empirical_data: median 62.914 cell/mm^2;
+      ci95 [30.261, 131.875] cell/mm^2; sample_size 92. Derived by lognormal Monte Carlo
+      from Liu 2015 intratumoral CD8 mean 16.07 +/- 6.25 cells/HPF.
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: |
+      Documented for the pooled sample size; inverse-variance weighting uses the
+      CI-derived log-SE, not n directly.
+  - name: jansen_median
+    value: 138.777
+    units: cell / millimeter**2
+    description: |
+      Derived patient-level median intratumoral CD8 density for the Jansen 2021 cohort
+      (0.6-mm TMA cores, IHC + digital image analysis, n=444).
+    source_ref: Jansen2021_DOG1_PDAC
+    value_location: |
+      cd8_density_baseline_PDAC_deriv001.yaml empirical_data (derived from Jansen 2021
+      Table 4 DOG1-negative/positive stromal CD8 densities, n=368+76=444).
+    value_snippet: |
+      cd8_density_baseline (Jansen2021) empirical_data: median 138.777 cell/mm^2;
+      ci95 [20.312, 965.178] cell/mm^2; sample_size 444. Derived by mixture-of-lognormals
+      Monte Carlo from Jansen 2021 Table 4 CD8 densities (227.7 and 220.1 cells/mm^2).
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: |
+      Cohort summary taken from the standalone calibration target; used as one of three
+      effect sizes in the inverse-variance meta-analysis.
+  - name: jansen_ci_lo
+    value: 20.312
+    units: cell / millimeter**2
+    description: |
+      Lower 95% CI bound of the Jansen 2021 derived patient-level CD8 density.
+    source_ref: Jansen2021_DOG1_PDAC
+    value_location: |
+      cd8_density_baseline_PDAC_deriv001.yaml empirical_data ci95 lower bound.
+    value_snippet: |
+      cd8_density_baseline (Jansen2021) empirical_data: median 138.777 cell/mm^2;
+      ci95 [20.312, 965.178] cell/mm^2; sample_size 444. Derived by mixture-of-lognormals
+      Monte Carlo from Jansen 2021 Table 4 CD8 densities (227.7 and 220.1 cells/mm^2).
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: null
+  - name: jansen_ci_hi
+    value: 965.178
+    units: cell / millimeter**2
+    description: |
+      Upper 95% CI bound of the Jansen 2021 derived patient-level CD8 density.
+    source_ref: Jansen2021_DOG1_PDAC
+    value_location: |
+      cd8_density_baseline_PDAC_deriv001.yaml empirical_data ci95 upper bound.
+    value_snippet: |
+      cd8_density_baseline (Jansen2021) empirical_data: median 138.777 cell/mm^2;
+      ci95 [20.312, 965.178] cell/mm^2; sample_size 444. Derived by mixture-of-lognormals
+      Monte Carlo from Jansen 2021 Table 4 CD8 densities (227.7 and 220.1 cells/mm^2).
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: null
+  - name: jansen_n
+    value: 444.0
+    units: dimensionless
+    description: |
+      Sample size of the Jansen 2021 PDAC cohort (368 DOG1-negative + 76 DOG1-positive).
+    source_ref: Jansen2021_DOG1_PDAC
+    value_location: |
+      cd8_density_baseline_PDAC_deriv001.yaml empirical_data sample_size.
+    value_snippet: |
+      cd8_density_baseline (Jansen2021) empirical_data: median 138.777 cell/mm^2;
+      ci95 [20.312, 965.178] cell/mm^2; sample_size 444. Derived by mixture-of-lognormals
+      Monte Carlo from Jansen 2021 Table 4 CD8 densities (227.7 and 220.1 cells/mm^2).
+    input_type: direct_parameter
+    conversion_formula: null
+    source_type: text
+    figure_id: null
+    extraction_method: manual
+    extraction_notes: |
+      Documented for the pooled sample size; inverse-variance weighting uses the
+      CI-derived log-SE, not n directly.
+  assumptions:
+  - name: z_975
+    value: 1.959963984540054
+    units: dimensionless
+    description: |
+      97.5th percentile of the standard normal distribution; used to back out each cohort's
+      log-scale standard error from its reported 95% CI half-width.
+    rationale: |
+      Standard normal quantile for a two-sided 95% interval (log_SE = (ln hi - ln lo)/(2 z)).
+  - name: n_mc_samples
+    value: 200000.0
+    units: dimensionless
+    description: |
+      Number of Monte Carlo samples drawn from the pooled lognormal to summarize the pooled
+      median and 95% CI.
+    rationale: |
+      200,000 samples give stable pooled median and 95% CI estimates at negligible cost.
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+
+        rng = np.random.default_rng(45)
+        out_units = ureg('cell / millimeter**2')
+        z = 1.959963984540054  # standard-normal 97.5th percentile
+
+        # Three independent PDAC cohorts measuring the IDENTICAL intratumoral CD8
+        # surface-density observable. Each cohort's patient-level summary (median,
+        # 95% CI) is taken verbatim from its standalone calibration target.
+        cohorts = [
+            (inputs['gol_median'].magnitude,
+             inputs['gol_ci_lo'].magnitude,
+             inputs['gol_ci_hi'].magnitude),
+            (inputs['liu_median'].magnitude,
+             inputs['liu_ci_lo'].magnitude,
+             inputs['liu_ci_hi'].magnitude),
+            (inputs['jansen_median'].magnitude,
+             inputs['jansen_ci_lo'].magnitude,
+             inputs['jansen_ci_hi'].magnitude),
+        ]
+
+        # Per-cohort effect size on the log scale: log-median and its SE,
+        # backing the SE out of the reported (symmetric, lognormal) 95% CI.
+        log_med = np.array([np.log(m) for (m, lo, hi) in cohorts])
+        log_se = np.array([(np.log(hi) - np.log(lo)) / (2.0 * z)
+                           for (m, lo, hi) in cohorts])
+        var = log_se ** 2
+        w = 1.0 / var
+
+        # DerSimonian-Laird between-study variance from the fixed-effect Q.
+        mu_fixed = np.sum(w * log_med) / np.sum(w)
+        Q = np.sum(w * (log_med - mu_fixed) ** 2)
+        df = len(cohorts) - 1
+        C = np.sum(w) - np.sum(w ** 2) / np.sum(w)
+        tau2 = max(0.0, (Q - df) / C) if C > 0 else 0.0
+
+        # Random-effects pooled mean and its SE (collapses to fixed-effect when
+        # tau2 == 0, which holds here: Q = 1.53 < df = 2 -> no excess heterogeneity).
+        w_re = 1.0 / (var + tau2)
+        mu_pool = np.sum(w_re * log_med) / np.sum(w_re)
+        se_pool = np.sqrt(1.0 / np.sum(w_re))
+
+        # Pooled anchor: lognormal at the pooled log-mean with the pooled log-SE.
+        n_mc = 200000
+        samples = rng.lognormal(mu_pool, se_pool, n_mc) * out_units
+
+        median_obs = np.median(samples)
+        ci95_lower = np.percentile(samples, 2.5)
+        ci95_upper = np.percentile(samples, 97.5)
+
+        return {
+            'median_obs': median_obs,
+            'ci95_lower': ci95_lower,
+            'ci95_upper': ci95_upper,
+        }
+primary_data_source:
+  source_tag: Jansen2021_DOG1_PDAC
+  title: |
+    DOG1 is commonly expressed in pancreatic adenocarcinoma but unrelated to cancer aggressiveness
+  first_author: Jansen
+  year: 2021
+  doi: 10.7717/peerj.11905
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Human PDAC patient specimens, directly matching the model indication and disease context.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no experimental perturbation applied.
+    tme_compatibility: high
+    tme_compatibility_notes: Largest cohort (n=444) of the three pooled; resected PDAC specimens with characteristic
+      desmoplastic, immune-excluded TME matching model assumptions. Designated primary source by sample size.
+    validation_warnings: []
+secondary_data_sources:
+- source_tag: Golesworthy2022_HRD_PDAC
+  title: |
+    Intra-Tumoral CD8+ T-Cell Infiltration and PD-L1 Positivity in Homologous Recombination
+    Deficient Pancreatic Ductal Adenocarcinoma
+  first_author: Golesworthy
+  year: 2022
+  doi_or_url: 10.3389/fonc.2022.860767
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Human PDAC patient specimens, directly matching the model indication.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive PDAC specimens; no perturbation.
+    tme_compatibility: high
+    tme_compatibility_notes: Resected PDAC specimens (HR/MMR-intact, n=166) measured on 1.5-mm TMA cores by
+      multiplex IF; pooled here as a secondary cohort.
+    validation_warnings: []
+- source_tag: Liu2015_PDAC_TIL
+  title: |
+    Low intratumoral regulatory T cells and high peritumoral CD8+ T cells relate to
+    long-term survival in patients with pancreatic ductal adenocarcinoma after pancreatectomy
+  first_author: Liu
+  year: 2015
+  doi_or_url: 10.1007/s00262-015-1775-4
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: Human PDAC patient specimens, directly matching the model indication.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: physiological_baseline
+    perturbation_relevance: Observational measurement of treatment-naive resected PDAC; no perturbation.
+    tme_compatibility: high
+    tme_compatibility_notes: Resected PDAC specimens (n=92) measured by whole-section 400x HPF counting; pooled
+      here as a secondary cohort.
+    validation_warnings: []
