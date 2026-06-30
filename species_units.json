@@ -1691,6 +1691,14 @@
     "units": "cell",
     "description": "Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1"
   },
+  "Th_50_div": {
+    "units": "cell",
+    "description": "Half-max V_LN.Th for the division-destiny help-licensing Hill H_div_help (N_aT costim only)"
+  },
+  "H_div_help": {
+    "units": "dimensionless",
+    "description": "Division-destiny help-licensing multiplier (N_aT costim only; decoupled from priming-throughput H_CD4_help)"
+  },
   "p1_II_50": {
     "units": "molarity",
     "description": "Half-maximal internalized endosomal tumor-antigen (V_e.P1) concentration for MHC-II presentation gating Th priming"
@@ -2643,13 +2651,17 @@
     "units": "cell/day",
     "description": ""
   },
-  "f_epitope_spread": {
+  "f_epitope_spread_CD8": {
     "units": "dimensionless",
-    "description": "Max fold-broadening of the tumor-specific CD8 repertoire under saturating GVAX antigen (epitope spreading; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated)."
+    "description": "Max fold-broadening of the tumor-specific CD8 repertoire under saturating GVAX antigen (cross-presentation-limited epitope spreading; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated)."
   },
   "H_P1_spread": {
     "units": "dimensionless",
     "description": "Vaccine-antigen Hill gating epitope-spreading clonal recruitment (Path A); 0 at diagnosis"
+  },
+  "f_epitope_spread_CD4": {
+    "units": "dimensionless",
+    "description": "Max fold-broadening of the tumor-specific CD4 helper repertoire under saturating GVAX antigen (MHC-II default-pathway epitope spreading, broader than CD8; GM-CSF preferentially recruits cDC2/moDCs; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated)."
   },
   "k_Cy_clear": {
     "units": "1/day",

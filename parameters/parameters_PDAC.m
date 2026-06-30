@@ -218,12 +218,20 @@ params.n_clones_tum.Notes = '(Morisaki 2021 PMID: 34193879; Narang 2019, PMID: 3
 % tumor-specific CD8 repertoire under saturating GVAX antigen. GVAX (whole-cell,
 % GM-CSF) cross-primes new specificities (Thomas 2004 J Exp Med PMID 15289501:
 % mesothelin-specific CD8 induced by a vaccine that does not define that antigen).
-% Scales n_CD8_clones in the naive->aCD8 commitment reaction via the vaccine-
-% antigen Hill H_P1_spread (=0 at diagnosis). Estimated, SBI-calibrated.
-params.f_epitope_spread.Value = 4;
-params.f_epitope_spread.Units = 'dimensionless';
-params.f_epitope_spread.Notes = 'Max fold-broadening of the tumor-specific CD8 repertoire under saturating GVAX antigen (epitope spreading; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated).';
-params.f_epitope_spread.derivedFrom = {};
+% Epitope-spreading intensities: scale n_CD8_clones / n_CD4_clones in the
+% naive->aCD8 / naive->aTh commitment reactions via the vaccine-antigen Hill
+% H_P1_spread (=0 at diagnosis). SEPARATE for CD8 and CD4: CD8 broadening runs
+% through the rate-limiting, cDC1-restricted cross-presentation pathway and is
+% downstream of CD4 help, whereas CD4 broadening uses the promiscuous MHC-II
+% default pathway -- so f_..._CD4 >= f_..._CD8. Both estimated, SBI-calibrated.
+params.f_epitope_spread_CD8.Value = 4;
+params.f_epitope_spread_CD8.Units = 'dimensionless';
+params.f_epitope_spread_CD8.Notes = 'Max fold-broadening of the tumor-specific CD8 repertoire under saturating GVAX antigen (cross-presentation-limited epitope spreading; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated).';
+params.f_epitope_spread_CD8.derivedFrom = {};
+params.f_epitope_spread_CD4.Value = 6;
+params.f_epitope_spread_CD4.Units = 'dimensionless';
+params.f_epitope_spread_CD4.Notes = 'Max fold-broadening of the tumor-specific CD4 helper repertoire under saturating GVAX antigen (MHC-II default-pathway epitope spreading, broader than CD8; GM-CSF preferentially recruits cDC2/moDCs; qualitatively anchored to Thomas 2004 PMID 15289501; estimated, SBI-calibrated).';
+params.f_epitope_spread_CD4.derivedFrom = {};
 % Self-antigen-specific T cell clone number
 params.n_clones_slf.Value = 100;
 params.n_clones_slf.Units = 'dimensionless';
@@ -382,6 +390,17 @@ params.Th_50_help.Value = 1500;  % cells; centered on the simulated V_LN.Th oper
 params.Th_50_help.Units = 'cell';
 params.Th_50_help.Notes = 'Half-maximal LN conventional-helper (V_LN.Th) density for CD40L licensing of cDC1. Centered on the simulated V_LN.Th operating range (C++ trace 2026-06-04: ~1023 cells at diagnosis, rising to ~1356/1458 under GVAX / GVAX+nivo) so H_CD4_help is responsive (diagnosis just below half-max -> PDAC help-limited; GVAX Th boost raises help). The earlier 1e5 placeholder pinned H_CD4_help at the floor (~0.21), inert. Still queued for a literature submodel anchor, but the scale is now set.';
 params.Th_50_help.derivedFrom = {};
+% Dedicated EC50 for the DIVISION-DESTINY help-licensing Hill (H_div_help), used ONLY in
+% the N_aT costim term -- separate from Th_50_help (priming throughput). Set into the
+% realized V_LN.Th operating band (~2.3e5 d0 -> 3e6 d21 in the 2026-06-29 posterior) so
+% H_div_help is cold at diagnosis and swings under GVAX, restoring Path B's costim swing
+% WITHOUT throttling baseline priming (which keeps the saturated H_CD4_help). Higher EC50
+% than Th_50_help by design: licensing a cell to PRIME needs only baseline help; programming
+% EXTENSIVE division needs vaccine-level help. Estimated/scale-centered placeholder, SBI-tunable.
+params.Th_50_div.Value = 1e6;
+params.Th_50_div.Units = 'cell';
+params.Th_50_div.Notes = 'Half-max V_LN.Th for the division-destiny help-licensing Hill H_div_help (N_aT costim only; decoupled from the priming-throughput Th_50_help). Set into the realized V_LN.Th band so the costim divisions swing under vaccine without throttling baseline priming. Estimated, SBI-tunable.';
+params.Th_50_div.derivedFrom = {};
 % n_T_expansion_burst REMOVED (audit V12, 2026-06-04): it was a fixed fold-expansion
 % multiplier on the naive->activated step that DOUBLE-COUNTED the clonal expansion
 % already carried by the 2^N_aT proliferation cascade (N_aT = N_div_base +

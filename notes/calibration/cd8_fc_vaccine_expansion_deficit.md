@@ -638,6 +638,111 @@ a full HPC run: local prior-PC smoke / the sub-critical fraction of a restricted
 Paths A & B are kept regardless — correct LN-chain biology that the sub-critical influx
 now rides on.
 
+## POST-SBI VALIDATION (2026-06-29 stage-2 fit, promoted)
+
+The fresh multi-scenario fit (5 scenarios incl. urelumab; figures/sbi_multi,
+promoted to sbi_stage2_current) **validated the structural fix but did NOT center
+cd8_fc**. Honest status: cd8_fc went from a structural wall to "covered, not
+centered."
+
+**What worked (the in-tumor fix held):**
+- `k_CD8_T_pro` contracted to median **0.072** (σ 2.0→0.43, 95% local contraction)
+  — sub-critical, right on its submodel anchor. The degeneracy resolved.
+- cd8_fc flipped from OUTSIDE (z −4.88, the worst target, 7.6% reach) to INSIDE the
+  posterior 90% band (in_90ci=True both arms, p≈0.29).
+- Overall coverage 52/63 → **56/63**; big gains on cd8cd137_urelumab (Δ+4.10),
+  m2tam (both arms), th_exhausted_fraction (+1.29).
+
+**What did NOT happen — the fold is covered by a wide tail, not centered:**
+- cd8_fc post-predictive **median ≈ 1.9–2.1** vs obs ~6; the band is huge and
+  right-skewed (q95 ≈ 43×, an unphysical overshoot). The obs sits ~71st percentile.
+  So the posterior CAN reach 6 (~30% of draws) but the typical draw undershoots.
+
+**Why the median undershoots — chain trace on the new posterior (d21/d0 folds):**
+
+| species | new fold | (had been, k_pro forced sub-crit on old post.) |
+|---|---|---|
+| `V_LN.aCD8` | 5.0× | 31× |
+| `V_C.CD8` (circulating supply) | 2.6× | 80× |
+| `N_aT` (division destiny) | **0.98 — FLAT** | ~1.9× |
+| `CD8_total_T` (the fold) | 1.9× | — |
+
+The tumor now tracks its influx (fold corr +0.99 with V_T.CD8, +0.83 with V_C.CD8)
+— the self-renewal fix is real. But the **vaccine-response chain is muted**: influx
+rises only 2.6× (not the 80× it managed elsewhere) and division destiny is FLAT.
+
+**Root cause of the flat N_aT — Path B is defeated by baseline Th inflation:**
+At diagnosis in this posterior, `V_LN.Th` median = **2.3e5** (≈440× the ~525 cells
+Path B was designed against), which saturates the licensing gate
+`H_CD4_help = 0.997` (because `Th_50_help`=1452 is now ~200× below the realized
+`V_LN.Th` range). With H_CD4_help pinned at ~1 at BOTH d0 and d21, the costim term
+`N_div_costim·H_CD28_APC·H_CD4_help` has no treatment swing — and the IL-2 niche
+term is near-saturated at baseline too, so `N_aT` is maxed at ~11 at diagnosis with
+zero headroom. **This is the H_CD28_APC failure mode one layer up:** we re-gated
+costim onto H_CD4_help precisely because H_CD28_APC was saturated at baseline; in
+this posterior H_CD4_help is *also* saturated at baseline, because the CD4 Th pool
+it rides on blew up. The licensing differential got eaten by the **cd4_pct
+over-dispersion/bistability** ([[project_cd4_pct_bistability]],
+[[cd4_pct_bistability_formulation]]) — V_LN.Th p05–p95 spans 1.5e3→5.2e7, the
+bistability signature.
+
+**Two upstream caps on the fold, both CD4/LN-side:**
+1. Weak influx (2.6×) — the expansion levers (`f_epitope_spread`,
+   `k_T_activation_per_APC`) are weakly identified and sit at their priors; cd8_fc
+   is too wide to pull them up.
+2. Flat division destiny — `V_LN.Th` inflated at baseline saturates `H_CD4_help`.
+
+**Next lever = the CD4 Th baseline inflation** (V_LN.Th cold at diagnosis), which
+should both let Path B's licensing swing AND fix the cd4_pct over-dispersion — a
+shared root. Pivoting there. (Also worth: re-anchor `Th_50_help` to the realized
+V_LN.Th range so the licensing Hill is responsive rather than saturated.)
+
+## RESOLUTION — CD4 epitope spreading + dedicated H_div_help (2026-06-30)
+
+The "re-anchor Th_50_help" idea above turned out to be a level-mover, not a
+fold-mover: a guardrail trace showed raising Th_50_help craters the baseline
+V_LN.Th (and d21 with it), so the fold only rose by suppressing the denominator.
+We backed it out and traced the CD4-help chain properly. Two findings settled it.
+
+First, the licensing Hill needed to be its own object. H_CD4_help does double duty
+— it gates cDC1→CD8 priming throughput AND was carrying the Path B costim license —
+and it sits saturated (~0.999), so it could never be a vaccine-cold gate. We split
+out a dedicated `H_div_help = V_LN.Th/(V_LN.Th+Th_50_div)` (Th_50_div ≈ 1e6, in the
+realized V_LN.Th band) used *only* in the N_aT costim term. H_CD4_help stays as the
+priming-throughput gate, untouched.
+
+Second — and this was the real blocker — the dedicated Hill still moved the *wrong
+way*, because V_LN.Th itself *drops* under vaccine (0.76× at submodel medians). A
+chain trace (gvax_nivo, d0 vs d21) showed why: the matured cDC2 and antigen signal
+both rise (mcDC2 2.5×, H_P1_II 1.9×), but the CD4 commitment reaction is first-order
+in the naive pool `V_LN.nCD4`, which is tiny (~26 cells) and *craters* to ~7 (0.27×)
+as the activation drain ramps. The product 2.5 × 1.9 × 0.27 ≈ 1.3× — the naive-pool
+collapse almost exactly cancels the antigen gain — and the 2^N_aTh cascade is
+vaccine-flat. So V_LN.aTh barely rose (1.19×) while V_LN.aCD8 reached 3.9×.
+
+The asymmetry was the tell: the CD8 commitment already had Path A epitope spreading;
+the CD4 commitment did not. So we mirrored Path A onto the CD4 arm (gvax_module
+assembly-time rewrite of the `null -> V_LN.aTh` reaction, scaling n_CD4_clones by
+`1 + f_epitope_spread_CD4*H_P1_spread`). Because the clone factor sits on the aTh
+*production*, not the naive-pool drain, it rides over the nCD4 crater. Result at
+submodel medians: V_LN.aTh 1.19×→4.7×, V_LN.Th flips 0.76×→4.8× (rising), so
+H_div_help now swings 0.61→0.88 (forward), N_aT rises (0.92×→1.09×) — Path B finally
+fires — and cd8_fc moves 1.6×→2.26×. Baseline d0 is bit-identical (purely
+vaccine-gated: H_P1_spread = 0 at diagnosis).
+
+We then split the single intensity into `f_epitope_spread_CD8` (median 4) and
+`f_epitope_spread_CD4` (median 6): CD4 broadening uses the promiscuous MHC-II default
+pathway and is where GM-CSF acts most directly, whereas CD8 broadening is rate-limited
+by cDC1 cross-presentation and is downstream of CD4 help — so f_CD4 ≥ f_CD8 is the
+prior, and SBI finds the ratio. With CD8=4/CD4=6: aTh 6.5×, Th 7.1×, cd8_fc 2.43×.
+
+**Status:** the division-destiny lever is now LIVE (it was provably dead before — flat
+N_aT), so a fresh stage-2 fit is finally worth running. The residual median gap to ~6×
+is now a *different* bottleneck: the LN/central pool responds well (V_C.CD8 ~4.4×) but
+it dilutes to ~2.4× in-tumor. **LN→tumor translation is the next thing to look at**,
+after SBI quantifies how far the now-live levers (f_epitope_spread_CD4/CD8, Th_50_div,
+N_div_costim) carry cd8_fc on their own.
+
 ## Provenance caveat — GVAX-only target patient 06 (the 82.1× fold)
 
 The wide Arm-A CI is correctly bootstrapped but rests on a digitization

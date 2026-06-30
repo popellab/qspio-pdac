@@ -186,18 +186,27 @@ addrule(model, 'IL2_niche = k_IL2_sec*IL2_supply/(k_IL2_cons*IL2_demand/IL2_50 +
 % concentration IL2_niche against the sensed-concentration EC50 IL2_50 (de Jong
 % 1998). The 4-1BB/urelumab term was RETIRED (TLA-local, tla_module).
 %
-% CD8 costim term is licensed by CD4 help (H_CD4_help, *H_CD4_help): productive
-% CD28-costim that programs division destiny requires CD40L licensing of the
-% cross-presenting cDC1 by helped CD4 (Bevan/Janssen/Schoenberger licensed-DC),
-% the same H_CD4_help that already gates cDC1->CD8 priming (Teff_module). The
-% bare H_CD28_APC B7-CD28 Hill is saturated (~0.98) and treatment-invariant at
-% the cold-tumor baseline, so on its own the costim term fires as hard at
-% diagnosis as under vaccine (no fold). H_CD4_help is genuinely vaccine-cold
-% (~0.32 at diagnosis, near its help-independent floor — PDAC is help-limited —
-% rising to ~0.84 under GVAX as V_LN.Th expands), so licensing makes the costim
-% divisions a treatment differential (cd8_fc deficit fix, Path B; see
-% notes/calibration/cd8_fc_vaccine_expansion_deficit.md). N_aTh (CD4) keeps the
-% unlicensed bare-H_CD28_APC form — helper division destiny is not CD40L-gated.
+% CD8 costim term is licensed by CD4 help (*H_div_help): productive CD28-costim
+% that programs division destiny requires CD40L licensing of the cross-presenting
+% cDC1 by helped CD4 (Bevan/Janssen/Schoenberger licensed-DC). The bare H_CD28_APC
+% B7-CD28 Hill is saturated (~0.98) and treatment-invariant at the cold-tumor
+% baseline, so on its own the costim term fires as hard at diagnosis as under
+% vaccine (no fold). The licensing gate is H_div_help (Th_module), a DEDICATED Hill
+% on V_LN.Th against a higher EC50 (Th_50_div) -- NOT the priming-throughput
+% H_CD4_help, which does double duty gating cDC1->CD8 priming and sits saturated
+% (~0.999), so it cannot serve as a vaccine-cold costim gate (a trace confirmed it
+% is flat, 0.999->1.00). H_div_help is genuinely vaccine-cold (~0.61 at diagnosis,
+% rising to ~0.92 under GVAX) so licensing makes the costim divisions a treatment
+% differential (cd8_fc deficit fix, Path B; see
+% notes/calibration/cd8_fc_vaccine_expansion_deficit.md).
+%
+% CRITICAL DEPENDENCY: H_div_help only swings the RIGHT way because the CD4 help
+% arm now responds to vaccine -- which required CD4-arm epitope spreading
+% (gvax_module Path A, f_epitope_spread_CD4). WITHOUT it the naive-CD4 pool craters
+% and V_LN.Th *drops* under vaccine (0.76x), so H_div_help would move backwards
+% (0.61->0.54) and N_aT would FALL. With CD4 spreading, V_LN.Th rises ~7x and the
+% gate fires forward. N_aTh (CD4) keeps the unlicensed bare-H_CD28_APC form --
+% helper division destiny is not CD40L-gated.
 %
 % CAVEAT (cleaner long-term form): the *truly* faithful fix is to make
 % H_CD28_APC itself licensing-dependent — B7 (CD80/CD86) is upregulated by CD40L,
@@ -206,7 +215,7 @@ addrule(model, 'IL2_niche = k_IL2_sec*IL2_supply/(k_IL2_cons*IL2_demand/IL2_50 +
 % effective-costim-is-licensing-dependent behavior; the deeper form scales the B7
 % terms inside H_CD28_APC by H_CD4_help (see the matching note in checkpoint_module).
 p = addparameter(model, 'N_aT', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated CD8+ T Cell Generations (see Rules)');
-addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC*H_CD4_help + N_IL2_CD8*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
+addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC*H_div_help + N_IL2_CD8*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
 
 p = addparameter(model, 'N_aTh', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated T Helper Cell Generations (see Rules)');
 addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');

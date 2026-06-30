@@ -452,6 +452,8 @@
       <K_C2_recruit>20200000.0</K_C2_recruit>
       <f_help_indep>0.2</f_help_indep>
       <Th_50_help>1500.0</Th_50_help>
+      <Th_50_div>1000000.0</Th_50_div>
+      <H_div_help>1.0</H_div_help>
       <p1_II_50>1e-11</p1_II_50>
       <H_P1_II>1.0</H_P1_II>
       <k_Th_basal_exh>0.05</k_Th_basal_exh>
@@ -690,8 +692,9 @@
       <HMGB1_50_ID>10000000.0</HMGB1_50_ID>
       <H_HMGB1_ID>0.0</H_HMGB1_ID>
       <J_mature_ID>0.0</J_mature_ID>
-      <f_epitope_spread>4.0</f_epitope_spread>
+      <f_epitope_spread_CD8>4.0</f_epitope_spread_CD8>
       <H_P1_spread>0.0</H_P1_spread>
+      <f_epitope_spread_CD4>6.0</f_epitope_spread_CD4>
       <k_Cy_clear>2.5</k_Cy_clear>
       <k_Cy_Treg_deplete>0.15</k_Cy_Treg_deplete>
       <Cy_50_Treg>50.0</Cy_50_Treg>

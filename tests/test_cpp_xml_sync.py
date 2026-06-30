@@ -50,6 +50,18 @@ RETIRED_ALLOWLIST: set[str] = {
     # and V_niche). Drop these once stage-2 is re-promoted against the new training.
     "IL2_50_Treg",
     "f_IL2_synaptic",
+    # sbi_multi promotion (Jun 26) predates several module refactors that retired
+    # these from the XML (APC cDC1/cDC2 homeostatic-density re-parameterization,
+    # averaged-polarization cytokine EC50s, Th activation/expansion-burst cleanup).
+    # The promoted snapshot still carries them. Drop these once the fresh stage-2
+    # run (with the CD4 epitope-spreading split) is promoted against current training.
+    "APC0_cDC1_T",
+    "APC0_cDC2_T",
+    "DAMP_50",
+    "IL10_50",
+    "TGFb_50",
+    "k_Th_act",
+    "n_T_expansion_burst",
 }
 
 

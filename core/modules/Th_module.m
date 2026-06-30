@@ -88,6 +88,19 @@ p.UserData.Source = params.Th_50_help.Notes;
     p.UserData.derivedFrom = params.Th_50_help.derivedFrom;
 addrule(model,'H_CD4_help = f_help_indep + (1-f_help_indep)*V_LN.Th/(V_LN.Th+Th_50_help)','repeatedAssignment');
 
+% Dedicated division-destiny help-licensing gate, DECOUPLED from the priming-throughput
+% H_CD4_help above. Used ONLY in the N_aT costim term (cytokine_tcell_module). Th_50_div
+% sits in the realized V_LN.Th band (~1e6) so H_div_help is cold at diagnosis (~0.2) and
+% swings under GVAX (~0.75), restoring Path B's costim differential WITHOUT throttling the
+% activation reaction's throughput (which keeps the saturated H_CD4_help). No f_help_indep
+% floor -- the help-independent baseline divisions live in N_div_base. See cd8_fc doc / the
+% double-duty guardrail trace that motivated splitting these two licensing roles.
+p = addparameter(model,'Th_50_div',params.Th_50_div.Value,'ValueUnits',params.Th_50_div.Units, 'Notes', 'Half-max V_LN.Th for the division-destiny help-licensing Hill H_div_help (N_aT costim only)');
+p.UserData.Source = params.Th_50_div.Notes;
+    p.UserData.derivedFrom = params.Th_50_div.derivedFrom;
+p = addparameter(model,'H_div_help',1,'ValueUnits','dimensionless','ConstantValue',false, 'Notes', 'Division-destiny help-licensing multiplier (N_aT costim only; decoupled from priming-throughput H_CD4_help)');
+addrule(model,'H_div_help = V_LN.Th/(V_LN.Th+Th_50_div)','repeatedAssignment');
+
 % MHC-II antigen-presentation gate for conventional Th priming (mechanism #3).
 % H_P1_II saturates on the internalized endosomal tumor antigen (V_e.P1, added by
 % antigen_module('1') which runs before this module), decoupled from the MHC-I
