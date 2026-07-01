@@ -167,6 +167,7 @@ empirical_data:
   - - 32.4
     - 118.0
   units: cell / millimeter**2
+  population_spread: across_patient
   sample_size: 702
   sample_size_rationale: |
     Pooled n = 702 patients across the three cohorts (Golesworthy 2022 n=166 + Liu 2015 n=92
@@ -472,18 +473,35 @@ empirical_data:
         mu_pool = np.sum(w_re * log_med) / np.sum(w_re)
         se_pool = np.sqrt(1.0 / np.sum(w_re))
 
-        # Pooled anchor: lognormal at the pooled log-mean with the pooled log-SE.
+        # CENTER (median_obs/ci95): the meta-analytic pooled anchor -- a lognormal at
+        # the pooled log-mean with the pooled log-SE. Its width is the uncertainty in
+        # the pooled CENTER (inverse-variance meta-analysis of the three cohort
+        # medians), NOT an across-patient spread, so it is used only as the center +
+        # its measurement noise in the non-hierarchical stage.
         n_mc = 200000
-        samples = rng.lognormal(mu_pool, se_pool, n_mc) * out_units
+        anchor = rng.lognormal(mu_pool, se_pool, n_mc) * out_units
+        median_obs = np.median(anchor)
+        ci95_lower = np.percentile(anchor, 2.5)
+        ci95_upper = np.percentile(anchor, 97.5)
 
-        median_obs = np.median(samples)
-        ci95_lower = np.percentile(samples, 2.5)
-        ci95_upper = np.percentile(samples, 97.5)
+        # POPULATION ('samples', omega signal): the genuine across-patient spread,
+        # rebuilt as an EQUAL-WEIGHT mixture of the three cohorts' patient-level
+        # lognormals (each cohort's reported 95% CI is a within-cohort patient spread,
+        # so log_se[i] is that cohort's patient log-SD). Cohorts are mixed equally --
+        # each is an equally-valid sample of the PDAC population; inverse-variance
+        # weighting would suppress the wide cohorts and understate real heterogeneity,
+        # and n-weighting would let the largest cohort's center dominate (median ~83,
+        # off the anchor). The equal-weight mixture median (~61) ties the anchor while
+        # capturing the full between- and within-cohort spread.
+        n_pop = 300000
+        comp = rng.integers(0, len(cohorts), n_pop)
+        pop = rng.lognormal(log_med[comp], log_se[comp]) * out_units
 
         return {
             'median_obs': median_obs,
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
+            'samples': pop,
         }
 primary_data_source:
   source_tag: Jansen2021_DOG1_PDAC

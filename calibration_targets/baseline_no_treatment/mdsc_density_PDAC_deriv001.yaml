@@ -85,6 +85,7 @@ empirical_data:
   - - 2.07
     - 1165.82
   units: cell / millimeter**2
+  population_spread: across_patient
   sample_size: 113
   sample_size_rationale: n=113 from Sivagnanam et al. 2021, Table S5.
   index_values: null
@@ -157,6 +158,7 @@ empirical_data:
             'median_obs': np.median(samples),
             'ci95_lower': np.percentile(samples, 2.5),
             'ci95_upper': np.percentile(samples, 97.5),
+            'samples': samples,
         }
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC

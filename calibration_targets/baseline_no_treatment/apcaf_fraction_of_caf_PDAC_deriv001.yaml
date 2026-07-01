@@ -91,6 +91,10 @@ empirical_data:
   - - 0.02
     - 0.21
   units: dimensionless
+  # ci95 is a transcript-vs-protein METHOD-uncertainty bound (Ogawa ~2% to Elyada
+  # ~21%), not an across-patient population spread. Excluded from omega conditioning;
+  # still constrains the apCAF-fraction center via `median`.
+  population_spread: center_only
   sample_size: 962
   sample_size_rationale: |
     A total of 962 fibroblasts (CAFs) from six untreated human PDAC resections were analyzed in the human CAF single-cell dataset used to compute the apCAF fraction. However, the CI here is NOT derived from this sample size alone; it is widened to span from the protein-level estimate (~2%, Ogawa 2021 n=215) to the transcriptomic estimate (~21%, Elyada 2019 n=6), reflecting the transcript-vs-protein uncertainty.

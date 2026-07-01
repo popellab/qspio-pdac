@@ -108,6 +108,7 @@ empirical_data:
   - - 0.2679
     - 12.6818
   units: cell / millimeter**2
+  population_spread: across_patient
   sample_size: 40
   sample_size_rationale: |
     n = 40 PDAC patients with multiplex IHC quantification of cDC2s, as stated in the Figure 2B legend.
@@ -204,6 +205,7 @@ empirical_data:
             'median_obs': median_obs,
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
+            'samples': samples,
         }
 primary_data_source:
   source_tag: Plesca2022_PDAC_DC

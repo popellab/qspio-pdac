@@ -129,6 +129,7 @@ empirical_data:
   - - 0.424
     - 0.863
   units: dimensionless
+  population_spread: across_patient
   sample_size: 142
   sample_size_rationale: |
     n=142 resected PDAC specimens described in the Materials and methods (Data source) section: "Tissue microarrays (TMAs) were constructed from resected PDAC specimens (n = 142)."
@@ -254,6 +255,7 @@ empirical_data:
             'median_obs': median_obs * ureg.dimensionless,
             'ci95_lower': ci95_lower * ureg.dimensionless,
             'ci95_upper': ci95_upper * ureg.dimensionless,
+            'samples': samples * ureg.dimensionless,
         }
 primary_data_source:
   source_tag: Bengtsson2026_TSP

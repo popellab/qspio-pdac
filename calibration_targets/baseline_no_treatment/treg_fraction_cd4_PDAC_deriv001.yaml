@@ -67,11 +67,12 @@ scenario:
   - intervention_description: No neoadjuvant therapy. Standard pancreatic resection.
 empirical_data:
   median:
-  - 0.4411
+  - 0.5044
   ci95:
-  - - 0.0275
-    - 0.9476
+  - - 0.0714
+    - 0.9046
   units: dimensionless
+  population_spread: across_patient
   sample_size: 113
   sample_size_rationale: n=113 from Sivagnanam et al. 2021, Table S5.
   index_values: null
@@ -309,25 +310,63 @@ empirical_data:
     units: dimensionless
     description: Number of Monte Carlo samples for uncertainty propagation.
     rationale: 100,000 samples provide stable median and 95% CI estimates.
+  - name: rho_prior_a
+    value: 2.0
+    units: dimensionless
+    description: |
+      Alpha shape parameter of the Beta(a,b) hyperprior on the within-patient
+      correlation rho among the CD4 subtype densities.
+    rationale: |
+      This target's spread is reconstructed by combining several per-subtype
+      literature summaries whose joint per-patient distribution was not published, so
+      the within-patient correlation rho cannot be measured. rho is an unidentified
+      observation-model nuisance, so instead of fixing a value we place a Beta(2,2)
+      hyperprior on rho in [0,1] and marginalize it out. Beta(2,2) centers at rho=0.5
+      (moderate positive co-regulation of co-infiltrating subtypes) with vanishing
+      density at the endpoints.
+  - name: rho_prior_b
+    value: 2.0
+    units: dimensionless
+    description: |
+      Beta shape parameter of the Beta(a,b) hyperprior on rho. See rho_prior_a;
+      Beta(2,2) is symmetric about rho=0.5.
+    rationale: |
+      Symmetric moderate-correlation prior; see rho_prior_a.
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
         rng = np.random.default_rng(42)
         z_q = 0.67448975
-        def sample_ln(med, q1, q3, n=100000):
+        n = 100000
+        a = inputs['rho_prior_a'].to('dimensionless').magnitude
+        b = inputs['rho_prior_b'].to('dimensionless').magnitude
+        # Marginalize the within-patient component correlation rho ~ Beta(a,b) on
+        # [0,1]: rho is an unidentified observation-model nuisance (no joint per-patient
+        # data), so we draw a fresh rho per sample and integrate it out. A one-factor
+        # Gaussian copula couples the subtype draws through a shared per-patient latent
+        # F at correlation rho. The ratio median legitimately shifts with rho here
+        # because the denominator is itself a sum of subtypes.
+        rho = rng.beta(a, b, n)
+        sr = np.sqrt(rho)
+        sr1 = np.sqrt(1.0 - rho)
+        F = rng.standard_normal(n)
+        def z():
+            return sr * F + sr1 * rng.standard_normal(n)
+        def sample_ln(med, q1, q3, zz):
             sigma = np.log(q3.magnitude / max(q1.magnitude, 0.5)) / (2.0 * z_q)
-            mu = np.log(med.magnitude)
-            return rng.lognormal(mu, sigma, n) * med.units
-        treg = sample_ln(inputs['treg_density_median'], inputs['treg_density_q1'], inputs['treg_density_q3'])
+            return np.exp(np.log(med.magnitude) + sigma * zz) * med.units
+        treg = sample_ln(inputs['treg_density_median'], inputs['treg_density_q1'], inputs['treg_density_q3'], z())
         # Th0 excluded: bystander CD4+ with no model equivalent (V_T.Th = activated effectors only)
-        th1 = sample_ln(inputs['th1_density_median'], inputs['th1_density_q1'], inputs['th1_density_q3'])
-        th2 = sample_ln(inputs['th2_density_median'], inputs['th2_density_q1'], inputs['th2_density_q3'])
-        th17 = sample_ln(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'])
+        th1 = sample_ln(inputs['th1_density_median'], inputs['th1_density_q1'], inputs['th1_density_q3'], z())
+        th2 = sample_ln(inputs['th2_density_median'], inputs['th2_density_q1'], inputs['th2_density_q3'], z())
+        th17 = sample_ln(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'], z())
+        # frac is the across-patient population draw (omega signal)
         frac = (treg / (treg + th1 + th2 + th17)).to('dimensionless')
         return {
             'median_obs': np.median(frac),
             'ci95_lower': np.percentile(frac, 2.5),
             'ci95_upper': np.percentile(frac, 97.5),
+            'samples': frac,
         }
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC

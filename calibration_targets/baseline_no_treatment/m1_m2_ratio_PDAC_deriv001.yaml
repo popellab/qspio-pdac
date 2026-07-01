@@ -81,6 +81,7 @@ empirical_data:
   - - 0.0712913078823203
     - 3.7219099188091604
   units: dimensionless
+  population_spread: across_patient
   sample_size: 30
   sample_size_rationale: |
     Sample size n=30 corresponds to the up-front surgery group in Table 2 (stromal regions) of Costa et al. 2022, which reports immune cell densities for patients who underwent up-front resection without neoadjuvant therapy.
@@ -221,17 +222,21 @@ empirical_data:
         M1_samples = rng.lognormal(mu_M1, sigma_M1, n_samples) * M1_med.units
         M2_samples = rng.lognormal(mu_M2, sigma_M2, n_samples) * M2_med.units
 
-        # Compute M1/M2 ratio; units cancel to dimensionless
+        # M1 and M2 are sampled INDEPENDENTLY (rho=0) on purpose. Unlike the other
+        # multi-component baseline targets (which use a Beta(2,2) rho hyperprior for
+        # co-infiltrating subtypes), the M1/M2 within-patient correlation is genuinely
+        # sign-ambiguous: the two could co-vary (both track total TAM load) or be
+        # reciprocal (a polarization trade-off, like the iCAF/myCAF programs which
+        # Ogawa measured at rho=-0.25). With no joint per-patient data to settle it,
+        # independent sampling is the neutral default pending that determination.
         ratio_samples = (M1_samples / M2_samples).to('dimensionless')
 
-        median_obs = np.median(ratio_samples)
-        ci95_lower = np.percentile(ratio_samples, 2.5)
-        ci95_upper = np.percentile(ratio_samples, 97.5)
-
+        # ratio_samples is the across-patient population draw (omega signal)
         return {
-            'median_obs': median_obs,
-            'ci95_lower': ci95_lower,
-            'ci95_upper': ci95_upper,
+            'median_obs': np.median(ratio_samples),
+            'ci95_lower': np.percentile(ratio_samples, 2.5),
+            'ci95_upper': np.percentile(ratio_samples, 97.5),
+            'samples': ratio_samples,
         }
 primary_data_source:
   source_tag: Costa2022_Neoadjuvant_PDAC_Immune

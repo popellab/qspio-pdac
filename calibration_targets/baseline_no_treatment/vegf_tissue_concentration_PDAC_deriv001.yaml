@@ -91,6 +91,7 @@ empirical_data:
   - - 18.73
     - 1142.05
   units: picogram/milligram
+  population_spread: across_patient
   sample_size: 36
   sample_size_rationale: |
     Pancreatic adenocarcinoma group size n = 36 reported in the patient cohorts and Table 1 of Delitto et al. 2015.
@@ -199,6 +200,7 @@ empirical_data:
             'median_obs': median_obs,
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
+            'samples': samples,
         }
 primary_data_source:
   source_tag: Delitto2015_PDACInflammatoryMilieu

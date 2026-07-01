@@ -117,11 +117,12 @@ scenario:
       No pharmacologic or radiotherapeutic intervention is modeled explicitly; tumor evolves under natural disease progression until surgical resection (pancreaticoduodenectomy) at a resectable stage, when pancreatic neck margin tissue is excised and analyzed ex vivo.
 empirical_data:
   median:
-  - 9.83596
+  - 9.8318
   ci95:
-  - - 6.07304
-    - 16.00077
+  - - 6.787
+    - 14.247
   units: dimensionless
+  population_spread: across_patient
   sample_size: 8
   sample_size_rationale: |
     The study reports n = 8 pancreatic neck margin specimens from 8 patients undergoing pancreaticoduodenectomy; pixel density of collagen (D_collagen) was quantified for both normal pancreatic tissue and ductal adenocarcinoma within these specimens ("pixel density of collagen in normal pancreatic tissue and pancreatic ductal adenocarcinoma (n = 8, p < 0.001)").
@@ -210,16 +211,54 @@ empirical_data:
       Number of Monte Carlo samples used to propagate uncertainty from normal and tumor collagen pixel densities into the fold-change distribution.
     rationale: |
       100,000 samples provide stable estimates of the median and 95% confidence interval for the tumor-to-normal collagen ratio while keeping computation tractable.
+  - name: rho_prior_a
+    value: 2.0
+    units: dimensionless
+    description: |
+      Alpha shape parameter of the Beta(a,b) hyperprior on the within-patient
+      correlation rho between the normal and tumor collagen densities.
+    rationale: |
+      Xu et al. measured normal and tumor collagen density in the SAME 8 neck-margin
+      specimens, so the two are paired within-patient, but the paper reports only the
+      marginal group means (no joint correlation) -- and the study interpretation notes
+      that independent sampling "slightly overestimates uncertainty in the ratio". rho
+      is thus an unidentified but genuinely-positive observation-model nuisance, so we
+      place a Beta(2,2) hyperprior on rho in [0,1] and marginalize it out (positive
+      because a patient with denser normal collagen tends to have denser tumor
+      collagen). This tightens the fold-change CI relative to independent sampling,
+      consistent with the paper's own note.
+  - name: rho_prior_b
+    value: 2.0
+    units: dimensionless
+    description: |
+      Beta shape parameter of the Beta(a,b) hyperprior on rho. See rho_prior_a;
+      Beta(2,2) is symmetric about rho=0.5.
+    rationale: |
+      Symmetric moderate-correlation prior; see rho_prior_a.
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
 
         rng = np.random.default_rng(42)
+        n = 100000
 
         mean_norm = inputs['d_collagen_normal_mean']
         sd_norm = inputs['d_collagen_normal_sd']
         mean_tum = inputs['d_collagen_tumor_mean']
         sd_tum = inputs['d_collagen_tumor_sd']
+
+        a = inputs['rho_prior_a'].to('dimensionless').magnitude
+        b = inputs['rho_prior_b'].to('dimensionless').magnitude
+        # Marginalize the within-patient correlation rho ~ Beta(a,b) on [0,1] between
+        # the paired normal and tumor collagen densities (unidentified but positive;
+        # see rho_prior_a). One-factor Gaussian copula couples the two draws through a
+        # shared per-patient latent F at the per-sample rho.
+        rho = rng.beta(a, b, n)
+        sr = np.sqrt(rho)
+        sr1 = np.sqrt(1.0 - rho)
+        F = rng.standard_normal(n)
+        def z():
+            return sr * F + sr1 * rng.standard_normal(n)
 
         def lognormal_params(mean_q, sd_q):
             mean = mean_q.magnitude
@@ -233,21 +272,17 @@ empirical_data:
         mu_n, sigma_n = lognormal_params(mean_norm, sd_norm)
         mu_t, sigma_t = lognormal_params(mean_tum, sd_tum)
 
-        n_samples = int(inputs['n_mc_samples'].magnitude)
+        samples_normal = np.exp(mu_n + sigma_n * z()) * mean_norm.units
+        samples_tumor = np.exp(mu_t + sigma_t * z()) * mean_tum.units
 
-        samples_normal = rng.lognormal(mu_n, sigma_n, n_samples) * mean_norm.units
-        samples_tumor = rng.lognormal(mu_t, sigma_t, n_samples) * mean_tum.units
-
+        # ratio_samples is the across-patient population draw (omega signal)
         ratio_samples = samples_tumor / samples_normal
 
-        median_obs = np.median(ratio_samples)
-        ci95_lower = np.percentile(ratio_samples, 2.5)
-        ci95_upper = np.percentile(ratio_samples, 97.5)
-
         return {
-            'median_obs': median_obs,
-            'ci95_lower': ci95_lower,
-            'ci95_upper': ci95_upper,
+            'median_obs': np.median(ratio_samples),
+            'ci95_lower': np.percentile(ratio_samples, 2.5),
+            'ci95_upper': np.percentile(ratio_samples, 97.5),
+            'samples': ratio_samples,
         }
 primary_data_source:
   source_tag: Xu2017_MPM_PDAC

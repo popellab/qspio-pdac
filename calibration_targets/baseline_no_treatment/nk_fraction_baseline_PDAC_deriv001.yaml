@@ -86,6 +86,7 @@ empirical_data:
   - - 0.000233
     - 0.0157
   units: dimensionless
+  population_spread: across_patient
   sample_size: 21
   sample_size_rationale: |
     n=21 PDAC tumor-infiltrating-lymphocyte (TIL) samples with NK fraction quantified by flow cytometry (Figure 1B legend: "PDAC TIL, n = 21"). The PBMC arm used n=80.
@@ -156,6 +157,7 @@ empirical_data:
             'median_obs': np.median(samples) * ureg.dimensionless,
             'ci95_lower': np.percentile(samples, 2.5) * ureg.dimensionless,
             'ci95_upper': np.percentile(samples, 97.5) * ureg.dimensionless,
+            'samples': samples * ureg.dimensionless,
         }
 primary_data_source:
   source_tag: Lim2019

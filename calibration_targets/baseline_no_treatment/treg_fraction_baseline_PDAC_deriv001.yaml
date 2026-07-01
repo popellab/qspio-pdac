@@ -84,6 +84,10 @@ empirical_data:
   - - 0.01008
     - 0.263
   units: dimensionless
+  # ci95 width is an ASSUMED CV=1.0 (the paper reports only median densities, no
+  # dispersion), not a measured across-patient spread. Excluded from omega
+  # conditioning; still constrains the Treg-fraction center via `median`.
+  population_spread: center_only
   sample_size: 85
   sample_size_rationale: |
     n=85 consecutive PDAC patients who underwent R0 resection between January 2005 and March 2019 and had both Foxp3+ and CD3+ T cell densities assessed on resected tumor tissue.

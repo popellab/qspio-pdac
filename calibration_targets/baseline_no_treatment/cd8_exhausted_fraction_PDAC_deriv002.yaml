@@ -103,6 +103,7 @@ empirical_data:
   - - 0.0466
     - 0.6677
   units: dimensionless
+  population_spread: across_patient
   sample_size: 94
   sample_size_rationale: |
     n=94 resected PDAC patients with double immunofluorescence analysis for PD-1
@@ -166,10 +167,13 @@ empirical_data:
         beta = max((1.0 - mean) * common, 1e-3)
 
         samples = rng.beta(alpha, beta, 10000) * ureg.dimensionless
+        # samples is the across-patient population draw (beta fit to mean+SD),
+        # so its spread is genuine patient-to-patient variability (omega signal).
         return {
             'median_obs': np.median(samples),
             'ci95_lower': np.percentile(samples, 2.5),
             'ci95_upper': np.percentile(samples, 97.5),
+            'samples': samples,
         }
 primary_data_source:
   source_tag: Shen2017_PD1_CD8

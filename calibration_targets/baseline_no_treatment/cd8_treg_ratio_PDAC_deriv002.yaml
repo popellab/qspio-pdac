@@ -98,6 +98,7 @@ empirical_data:
   - - 0.2422
     - 57.6188
   units: dimensionless
+  population_spread: across_patient
   sample_size: 166
   sample_size_rationale: |
     n=166 HR/MMR-intact resected PDAC patients from Golesworthy et al. 2022,
@@ -172,6 +173,7 @@ empirical_data:
             'median_obs': np.median(samples) * ureg.dimensionless,
             'ci95_lower': np.percentile(samples, 2.5) * ureg.dimensionless,
             'ci95_upper': np.percentile(samples, 97.5) * ureg.dimensionless,
+            'samples': samples * ureg.dimensionless,
         }
 primary_data_source:
   source_tag: Golesworthy2022_HRD_PDAC
