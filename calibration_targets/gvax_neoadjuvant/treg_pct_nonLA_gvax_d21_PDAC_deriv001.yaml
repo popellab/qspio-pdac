@@ -84,6 +84,7 @@ empirical_data:
   - - 0.0032
     - 0.015
   units: dimensionless
+  population_spread: across_patient
   sample_size: 9
   sample_size_rationale: |
     n=9 from Arm A (GVAX) of NCT02451982. Pooled across OS <2y and OS >2y subgroups.
@@ -231,15 +232,18 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
         rng = np.random.default_rng(42)
-        values = np.array([inputs['val_01'].magnitude, inputs['val_02'].magnitude, inputs['val_03'].magnitude, inputs['val_04'].magnitude, inputs['val_05'].magnitude, inputs['val_06'].magnitude, inputs['val_07'].magnitude, inputs['val_08'].magnitude, inputs['val_09'].magnitude])
-        n = len(values)
-        boot_medians = [np.median(rng.choice(values, size=n, replace=True)) for _ in range(10000)]
-        dl = ureg('dimensionless')
+        vals = [inputs[f'val_{i:02d}'] for i in range(1, 10)]
+        # center: point median with a bootstrap-median CI (measurement uncertainty)
+        median_obs, ci95_lower, ci95_upper = pop.bootstrap_median(vals, rng=rng)
+        # population (omega): the per-patient values themselves, resampled for a stable
+        # empirical spread -- no distributional or correlation assumption (measured).
         return {
-            'median_obs': np.median(values) * dl,
-            'ci95_lower': np.percentile(boot_medians, 2.5) * dl,
-            'ci95_upper': np.percentile(boot_medians, 97.5) * dl,
+            'median_obs': median_obs,
+            'ci95_lower': ci95_lower,
+            'ci95_upper': ci95_upper,
+            'samples': pop.empirical_population(vals, rng=rng, n=10000),
         }
 primary_data_source:
   source_tag: Li2022_CancerCell_PDAC_AntiPD1
