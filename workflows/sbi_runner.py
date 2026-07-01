@@ -1023,6 +1023,28 @@ def run_inference(cfg: RunConfig) -> dict:
         msr = MultiScenarioRunner(sims, discard_trajectories=cfg.discard_trajectories)
         if aux_csv_path is not None:
             msr.attach_auxiliary_samples(aux_csv_path, aux_units_by_name)
+
+        # Hierarchical (population μ + ω) dispatch. The fused simulator + sims
+        # dict + composite prior are all built above; the hierarchical runner
+        # draws cohort θ from a hyperprior, simulates them through the SAME
+        # msr.simulate_with_parameters_all fused path, and trains an NPE on
+        # cohort [median, IQR] summaries (observed IQR from population samples).
+        # It owns the rest of the pipeline, so return its metrics directly.
+        if cfg.hierarchical:
+            from workflows.hierarchical_runner import run_hierarchical_inference
+            return run_hierarchical_inference(
+                cfg,
+                sims=sims,
+                msr=msr,
+                job_manager=job_manager,
+                prior_log_full=prior_log_full,
+                prior_param_names=prior_param_names,
+                scenario_names=scenario_names,
+                save_dir=SAVE_DIR,
+                aux_prior=aux_prior,
+                aux_units_by_name=aux_units_by_name,
+            )
+
         msr_results = msr.run_all(NUM_TOTAL_SIMULATIONS)
         run_results = {name: (r.theta, r.x) for name, r in msr_results.items()}
 
@@ -3306,6 +3328,29 @@ def _build_cli_parser():
                         'theta. Repeatable; an observable is dropped if any '
                         'regex matches. Use a separate --save-dir so the '
                         'ablation run does not overwrite the baseline.')
+
+    # --- hierarchical (population μ + ω) mode ---
+    p.add_argument('--hierarchical', action='store_true',
+                   help='Infer population hyperparameters (μ, ω) per QSP '
+                        'parameter from cohort [median, IQR] summaries instead '
+                        'of one θ from per-patient observables. Dispatches to '
+                        'workflows.hierarchical_runner: draws cohort θ from a '
+                        'hyperprior, simulates through the fused simulator, and '
+                        'trains an NPE on cohort summaries. Observed IQR comes '
+                        'from each target’s across-patient population samples '
+                        '(population_spread=across_patient), CI95 fallback '
+                        'otherwise. Generates virtual patients θ~LogNormal(μ,ω).')
+    p.add_argument('--n-cohort', type=int, default=None,
+                   help='Hierarchical: patients per cohort (default 10).')
+    p.add_argument('--n-training-cohorts', type=int, default=None,
+                   help='Hierarchical: number of (φ, x_summary) training '
+                        'cohorts (default 2500).')
+    p.add_argument('--tau-mu', type=float, default=None,
+                   help='Hierarchical: hyperprior slack on μ, log-space '
+                        '(default 0.5).')
+    p.add_argument('--tau-omega', type=float, default=None,
+                   help='Hierarchical: hyperprior slack on ω, log-scale of '
+                        'sigma (default 0.5).')
     return p
 
 
@@ -3445,6 +3490,16 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['null_shuffle_seed'] = args.null_shuffle_seed
     if args.drop_observables:
         kwargs['drop_observables'] = list(args.drop_observables)
+    if args.hierarchical:
+        kwargs['hierarchical'] = True
+    if args.n_cohort is not None:
+        kwargs['n_cohort'] = args.n_cohort
+    if args.n_training_cohorts is not None:
+        kwargs['n_training_cohorts'] = args.n_training_cohorts
+    if args.tau_mu is not None:
+        kwargs['tau_mu'] = args.tau_mu
+    if args.tau_omega is not None:
+        kwargs['tau_omega'] = args.tau_omega
     if args.scenarios:
         wanted = [s.strip() for s in args.scenarios.split(',') if s.strip()]
         unknown = [s for s in wanted if s not in DEFAULT_SCENARIOS]

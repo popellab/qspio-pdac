@@ -228,7 +228,8 @@ run scripts/PSA_analyze_patients
 - `workflows/sbi_workflow.py` - Multi-scenario joint SBI workflow (with PRCC tier filtering)
 - `workflows/multi_scenario_sbi_workflow.py` - Legacy multi-scenario SBI workflow (superseded by sbi_workflow.py)
 - `workflows/sequential_sbi_workflow.py` - SNPE-C multi-round focused inference
-- `workflows/hierarchical_sbi_workflow.py` - Hierarchical SBI (infer population μ + ω)
+- `workflows/hierarchical_sbi_workflow.py` - Standalone hierarchical SBI (infer population μ + ω; baseline-only, CI95-derived observed IQR — superseded by `sbi_runner.py --hierarchical`)
+- `workflows/hierarchical_runner.py` - `sbi_runner --hierarchical` dispatch: multi-scenario population (μ, ω) inference over the fused simulator. Draws cohort θ from a hyperprior (centered on the composite prior's log-marginals), simulates each patient once via `MultiScenarioRunner.simulate_with_parameters_all` shared across scenarios, trains an NPE on concatenated cohort `[median, IQR]` summaries, and generates virtual patients θ~LogNormal(μ,ω). Key upgrade over the standalone: the observed IQR half of the conditioning vector comes from each target's across-patient `samples` array (`population_spread: across_patient`, via `build_bootstrap_samples`) — the honest inter-patient spread — with a CI95-derived fallback only for `center_only` targets. Flags: `--hierarchical --n-cohort --n-training-cohorts --tau-mu --tau-omega`.
 - `workflows/prcc_sensitivity.py` - PRCC sensitivity analysis → `results/prcc_sensitivity/`
 - `workflows/npe_capacity_sweep.py` - NSF architecture search → `figures/npe_capacity_sweep/`
 - `workflows/ablation_study.py` - Noise vs parameter count ablation

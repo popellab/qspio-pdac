@@ -413,6 +413,32 @@ class RunConfig:
     # (cd8_density_baseline + golesworthy, mycaf/apcaf/icaf composition).
     tau_cohort: float = 0.5
 
+    # --- hierarchical (population μ + ω) inference ---
+    # When True, sbi_runner dispatches to workflows.hierarchical_runner instead
+    # of the flat p(θ|x) pipeline. Rather than infer one θ from per-patient
+    # observables, it infers population hyperparameters φ = (μ, ω) per QSP
+    # parameter from COHORT SUMMARIES [median, IQR] of the observables, and
+    # generates virtual patients θ ~ LogNormal(μ, ω) with calibrated diversity.
+    #
+    #   hyperprior:  μ_j ~ Normal(prior_log_median_j, τ_μ)         (log-space center)
+    #                ω_j ~ LogNormal(log(prior_log_sigma_j), τ_ω)  (population spread)
+    #   patient:     θ_j = exp(Normal(μ_j, ω_j))
+    #   summary x:   [median(observables), IQR(observables)] per scenario, concat
+    #   NPE learns:  p(μ, log ω | x_summary)
+    #
+    # The observed IQR half of x is read from each target's population `samples`
+    # array (maple population_spread=across_patient) via build_bootstrap_samples
+    # — the honest across-patient spread — falling back to a CI95-derived IQR only
+    # for targets that declare no samples. Cohort simulation uses the SAME fused
+    # simulator as the flat path (MultiScenarioRunner.simulate_with_parameters_all):
+    # each cohort patient θ is one row, evolved once and run under every scenario.
+    hierarchical: bool = False
+    n_cohort: int = 10                 # patients per cohort
+    n_training_cohorts: int = 2500     # number of (φ, x_summary) training pairs
+    tau_mu: float = 0.5                # hyperprior slack on μ (log-space)
+    tau_omega: float = 0.5             # hyperprior slack on ω (log-scale of sigma)
+    hierarchical_min_patients: int = 3  # min finite patients/cohort for a valid summary
+
     # --- target-ablation diagnostic ---
     # Drop matching observables from the training tensor after step 2 loads
     # them from the cached simulation pool. Each entry is a regex matched
