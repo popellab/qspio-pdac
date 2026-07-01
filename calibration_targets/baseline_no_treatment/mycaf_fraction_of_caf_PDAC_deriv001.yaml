@@ -197,31 +197,17 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
         rng = np.random.default_rng(42)
-        z_q = 0.67448975
         n = 100000
+        # Couple the two fibroblast-proportion draws at the within-patient correlation
+        # rho measured by Ogawa (FAP vs ACTA2 Spearman r = -0.25, inverse). myCAF
+        # fraction = ACTA2 / (ACTA2 + FAP).
         rho = inputs['component_correlation'].to('dimensionless').magnitude
-        # Gaussian copula (bivariate form, valid for rho in [-1, 1]): couple the two
-        # fibroblast-proportion draws at the within-patient correlation rho measured
-        # by Ogawa (FAP vs ACTA2 Spearman r = -0.25, inverse). Sampling independently
-        # (rho=0) would misstate the ratio's spread. See component_correlation.
-        z_acta2 = rng.standard_normal(n)
-        z_fap = rho * z_acta2 + np.sqrt(1.0 - rho ** 2) * rng.standard_normal(n)
-        def sample_ln(med, q1, q3, z):
-            sigma = np.log(q3.magnitude / max(q1.magnitude, 0.5)) / (2.0 * z_q)
-            mu = np.log(med.magnitude)
-            return np.exp(mu + sigma * z) * med.units
-        acta2 = sample_ln(inputs['acta2_fib_proportion_median'], inputs['acta2_fib_proportion_q1'], inputs['acta2_fib_proportion_q3'], z_acta2)
-        fap = sample_ln(inputs['fap_fib_proportion_median'], inputs['fap_fib_proportion_q1'], inputs['fap_fib_proportion_q3'], z_fap)
-        # frac is the across-patient population draw (omega signal); its de-inflated
-        # spread is the patient-to-patient variability of the myCAF fraction.
-        frac = (acta2 / (acta2 + fap)).to('dimensionless')
-        return {
-            'median_obs': np.median(frac),
-            'ci95_lower': np.percentile(frac, 2.5),
-            'ci95_upper': np.percentile(frac, 97.5),
-            'samples': frac,
-        }
+        acta2 = pop.LogNormal.from_median_iqr(inputs['acta2_fib_proportion_median'], inputs['acta2_fib_proportion_q1'], inputs['acta2_fib_proportion_q3'])
+        fap = pop.LogNormal.from_median_iqr(inputs['fap_fib_proportion_median'], inputs['fap_fib_proportion_q1'], inputs['fap_fib_proportion_q3'])
+        samples = pop.copula_combine([acta2, fap], 'fraction', pop.Rho.fixed(rho), rng=rng, n=n)
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Ogawa2021_CCR_StromaTypes
   title: |

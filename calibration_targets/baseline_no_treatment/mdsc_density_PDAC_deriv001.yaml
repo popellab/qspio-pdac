@@ -146,20 +146,15 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
         rng = np.random.default_rng(42)
-        med = inputs['neut_eos_density_median']
-        q1 = inputs['neut_eos_density_q1']
-        q3 = inputs['neut_eos_density_q3']
-        z_q = 0.67448975
-        sigma = np.log(q3.magnitude / max(q1.magnitude, 0.5)) / (2.0 * z_q)
-        mu = np.log(med.magnitude)
-        samples = rng.lognormal(mu, sigma, 100000) * med.units
-        return {
-            'median_obs': np.median(samples),
-            'ci95_lower': np.percentile(samples, 2.5),
-            'ci95_upper': np.percentile(samples, 97.5),
-            'samples': samples,
-        }
+        marginal = pop.LogNormal.from_median_iqr(
+            inputs['neut_eos_density_median'],
+            inputs['neut_eos_density_q1'],
+            inputs['neut_eos_density_q3'],
+        )
+        samples = marginal.sample(rng, 100000)
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
   title: |

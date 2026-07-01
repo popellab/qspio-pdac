@@ -238,52 +238,22 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
 
         rng = np.random.default_rng(42)
         n = 100000
 
-        mean_norm = inputs['d_collagen_normal_mean']
-        sd_norm = inputs['d_collagen_normal_sd']
-        mean_tum = inputs['d_collagen_tumor_mean']
-        sd_tum = inputs['d_collagen_tumor_sd']
-
         a = inputs['rho_prior_a'].to('dimensionless').magnitude
         b = inputs['rho_prior_b'].to('dimensionless').magnitude
         # Marginalize the within-patient correlation rho ~ Beta(a,b) on [0,1] between
-        # the paired normal and tumor collagen densities (unidentified but positive;
+        # the paired tumor and normal collagen densities (unidentified but positive;
         # see rho_prior_a). One-factor Gaussian copula couples the two draws through a
-        # shared per-patient latent F at the per-sample rho.
-        rho = rng.beta(a, b, n)
-        sr = np.sqrt(rho)
-        sr1 = np.sqrt(1.0 - rho)
-        F = rng.standard_normal(n)
-        def z():
-            return sr * F + sr1 * rng.standard_normal(n)
-
-        def lognormal_params(mean_q, sd_q):
-            mean = mean_q.magnitude
-            sd = sd_q.magnitude
-            variance = sd ** 2
-            sigma2 = np.log(1.0 + variance / (mean ** 2))
-            sigma = np.sqrt(sigma2)
-            mu = np.log(mean) - sigma2 / 2.0
-            return mu, sigma
-
-        mu_n, sigma_n = lognormal_params(mean_norm, sd_norm)
-        mu_t, sigma_t = lognormal_params(mean_tum, sd_tum)
-
-        samples_normal = np.exp(mu_n + sigma_n * z()) * mean_norm.units
-        samples_tumor = np.exp(mu_t + sigma_t * z()) * mean_tum.units
-
-        # ratio_samples is the across-patient population draw (omega signal)
-        ratio_samples = samples_tumor / samples_normal
-
-        return {
-            'median_obs': np.median(ratio_samples),
-            'ci95_lower': np.percentile(ratio_samples, 2.5),
-            'ci95_upper': np.percentile(ratio_samples, 97.5),
-            'samples': ratio_samples,
-        }
+        # shared per-patient latent at the per-sample rho.
+        tum = pop.LogNormal.from_mean_sd(inputs['d_collagen_tumor_mean'], inputs['d_collagen_tumor_sd'])
+        norm = pop.LogNormal.from_mean_sd(inputs['d_collagen_normal_mean'], inputs['d_collagen_normal_sd'])
+        # ratio = tumor / normal is the across-patient population draw (omega signal)
+        samples = pop.copula_combine([tum, norm], 'ratio', pop.Rho.beta(a, b), rng=rng, n=n)
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Xu2017_MPM_PDAC
   title: |

@@ -155,26 +155,16 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
         rng = np.random.default_rng(42)
 
-        mean = inputs['cd8_foxp3_ratio_mean'].magnitude
-        sd = inputs['cd8_foxp3_ratio_sd'].magnitude
-
-        # Lognormal parameterization from mean and SD
-        var = sd ** 2
-        sigma2 = np.log(1.0 + var / mean ** 2)
-        sigma = np.sqrt(sigma2)
-        mu = np.log(mean) - 0.5 * sigma2
-
+        marginal = pop.LogNormal.from_mean_sd(
+            inputs['cd8_foxp3_ratio_mean'],
+            inputs['cd8_foxp3_ratio_sd'],
+        )
         n = int(inputs['n_mc_samples'].magnitude)
-        samples = rng.lognormal(mu, sigma, n)
-
-        return {
-            'median_obs': np.median(samples) * ureg.dimensionless,
-            'ci95_lower': np.percentile(samples, 2.5) * ureg.dimensionless,
-            'ci95_upper': np.percentile(samples, 97.5) * ureg.dimensionless,
-            'samples': samples * ureg.dimensionless,
-        }
+        samples = marginal.sample(rng, n)
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Golesworthy2022_HRD_PDAC
   title: |

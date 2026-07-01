@@ -175,37 +175,25 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
         rng = np.random.default_rng(42)
-        median = inputs['il6_median_pg_per_mg_protein']
-        iqr = inputs['il6_iqr_pg_per_mg_protein']
-        n_samples = int(inputs['n_mc_samples'].magnitude)
-        # Lognormal closure: for a lognormal with median m and log-SD sigma,
-        # IQR = m * (exp(z*sigma) - exp(-z*sigma)) = 2*m*sinh(z*sigma).
-        # So sigma = arcsinh(IQR / (2*m)) / z.  This is the same closure used
-        # by the CCL2 target derivation; the previous subtract-half-IQR + clamp
-        # parameterization mathematically forced sigma_log ~ 2.76 (CV ~216%)
-        # because IQR > 2*median pushed Q1 negative and triggered the 5% clamp.
-        z = 0.6744897501960817
-        ratio = (iqr / median).to('dimensionless').magnitude
-        sigma_log = np.arcsinh(ratio / 2.0) / z
-        mu_log = np.log(median.magnitude)
-        pg_per_mg = rng.lognormal(mu_log, sigma_log, n_samples) * median.units
+        n = int(inputs['n_mc_samples'].magnitude)
+        # Biological across-patient marginal: IL-6 per mg protein (median + IQR width).
+        pg_per_mg = pop.LogNormal.from_median_iqr_width(
+            inputs['il6_median_pg_per_mg_protein'], inputs['il6_iqr_pg_per_mg_protein']
+        ).sample(rng, n)
         protein_low = inputs['protein_density_low'].to('milligram / milliliter')
         protein_high = inputs['protein_density_high'].to('milligram / milliliter')
-        protein_density = rng.uniform(protein_low.magnitude, protein_high.magnitude, n_samples) * protein_low.units
         mw = inputs['il6_molecular_weight'].to('gram / mole')
-        mass_conc = (pg_per_mg * protein_density).to('picogram / milliliter')
-        molar = (mass_conc.to('gram / liter') / mw).to('nanomolar')
-        # median_obs/ci95 keep the FULL observation uncertainty (biological within-cohort
-        # spread + the pg/mg->nM protein-density conversion): the center and its
-        # measurement noise for the non-hierarchical stage.
-        # 'samples' is the ACROSS-PATIENT population spread only (omega signal): the same
-        # biological pg/mg draw converted with the protein density held FIXED at its
-        # midpoint, so the shared conversion nuisance -- which shifts a whole cohort
-        # together and is not patient-to-patient variability -- does not inflate omega.
-        protein_mid = (0.5 * (protein_low.magnitude + protein_high.magnitude)) * protein_low.units
-        mass_conc_pop = (pg_per_mg * protein_mid).to('picogram / milliliter')
-        molar_pop = (mass_conc_pop.to('gram / liter') / mw).to('nanomolar')
+        def to_nM(density):
+            mass_conc = (pg_per_mg * density).to('picogram / milliliter')
+            return (mass_conc.to('gram / liter') / mw).to('nanomolar')
+        # median_obs/ci95: FULL observation uncertainty (biological spread + protein-density
+        # conversion draw); the center + its measurement noise for non-hierarchical inference.
+        protein_density = rng.uniform(protein_low.magnitude, protein_high.magnitude, n) * protein_low.units
+        molar = to_nM(protein_density)
+        # samples (omega): conversion-OFF -- protein density frozen at its midpoint.
+        molar_pop = to_nM(pop.midpoint(protein_low, protein_high))
         return {
             'median_obs': np.median(molar),
             'ci95_lower': np.percentile(molar, 2.5),

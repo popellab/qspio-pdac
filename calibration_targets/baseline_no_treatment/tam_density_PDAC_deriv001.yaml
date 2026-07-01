@@ -217,36 +217,20 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
         rng = np.random.default_rng(42)
-        z_q = 0.67448975
         n = 100000
         a = inputs['rho_prior_a'].to('dimensionless').magnitude
         b = inputs['rho_prior_b'].to('dimensionless').magnitude
-        # Marginalize the within-patient component correlation rho ~ Beta(a,b) on
-        # [0,1]: rho is an unidentified observation-model nuisance (no joint per-patient
-        # data), so we draw a fresh rho per sample and integrate it out. A one-factor
-        # Gaussian copula couples the subtype draws through a shared per-patient latent
-        # F at correlation rho. Beta(2,2) puts ~no weight on rho=1, so the sum does not
-        # suffer the comonotone median-collapse / tail-explosion.
-        rho = rng.beta(a, b, n)
-        sr = np.sqrt(rho)
-        sr1 = np.sqrt(1.0 - rho)
-        F = rng.standard_normal(n)
-        def z():
-            return sr * F + sr1 * rng.standard_normal(n)
-        def sample_ln(med, q1, q3, zz):
-            sigma = np.log(q3.magnitude / max(q1.magnitude, 0.5)) / (2.0 * z_q)
-            return np.exp(np.log(med.magnitude) + sigma * zz) * med.units
-        m2 = sample_ln(inputs['cd163pos_density_median'], inputs['cd163pos_density_q1'], inputs['cd163pos_density_q3'], z())
-        m1 = sample_ln(inputs['cd163neg_density_median'], inputs['cd163neg_density_q1'], inputs['cd163neg_density_q3'], z())
-        # tam is the across-patient population draw (omega signal)
-        tam = m1 + m2
-        return {
-            'median_obs': np.median(tam),
-            'ci95_lower': np.percentile(tam, 2.5),
-            'ci95_upper': np.percentile(tam, 97.5),
-            'samples': tam,
-        }
+        # Marginalize the within-patient component correlation rho ~ Beta(a,b) on [0,1]:
+        # rho is an unidentified observation-model nuisance (no joint per-patient data),
+        # so a fresh rho is drawn per sample and integrated out via a one-factor Gaussian
+        # copula. Beta(2,2) puts ~no weight on rho=1, so the sum does not suffer the
+        # comonotone median-collapse / tail-explosion.
+        m2 = pop.LogNormal.from_median_iqr(inputs['cd163pos_density_median'], inputs['cd163pos_density_q1'], inputs['cd163pos_density_q3'])
+        m1 = pop.LogNormal.from_median_iqr(inputs['cd163neg_density_median'], inputs['cd163neg_density_q1'], inputs['cd163neg_density_q3'])
+        samples = pop.copula_combine([m2, m1], 'sum', pop.Rho.beta(a, b), rng=rng, n=n)
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
   title: |

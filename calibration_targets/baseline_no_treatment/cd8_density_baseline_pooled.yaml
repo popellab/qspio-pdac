@@ -432,6 +432,7 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as popmod
 
         rng = np.random.default_rng(45)
         out_units = ureg('cell / millimeter**2')
@@ -493,15 +494,17 @@ empirical_data:
         # and n-weighting would let the largest cohort's center dominate (median ~83,
         # off the anchor). The equal-weight mixture median (~61) ties the anchor while
         # capturing the full between- and within-cohort spread.
-        n_pop = 300000
-        comp = rng.integers(0, len(cohorts), n_pop)
-        pop = rng.lognormal(log_med[comp], log_se[comp]) * out_units
+        cohort_margs = [
+            popmod.LogNormal.from_median_ci95(m * out_units, lo * out_units, hi * out_units)
+            for (m, lo, hi) in cohorts
+        ]
+        pop_samples = popmod.cohort_mixture(cohort_margs, "equal", rng=rng, n=300000)
 
         return {
             'median_obs': median_obs,
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
-            'samples': pop,
+            'samples': pop_samples,
         }
 primary_data_source:
   source_tag: Jansen2021_DOG1_PDAC

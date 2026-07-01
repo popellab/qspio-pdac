@@ -335,39 +335,22 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
         rng = np.random.default_rng(42)
-        z_q = 0.67448975
         n = 100000
+        # Marginalize the within-patient component correlation rho ~ Beta(a,b) on [0,1]:
+        # rho is an unidentified observation-model nuisance (no joint per-patient data),
+        # so a Beta(2,2) hyperprior is drawn per sample and integrated out via a one-factor
+        # Gaussian copula. Fraction = Treg / (Treg + Th1 + Th2 + Th17); Th0 is excluded
+        # (bystander CD4+ with no model equivalent — V_T.Th = activated effectors only).
         a = inputs['rho_prior_a'].to('dimensionless').magnitude
         b = inputs['rho_prior_b'].to('dimensionless').magnitude
-        # Marginalize the within-patient component correlation rho ~ Beta(a,b) on
-        # [0,1]: rho is an unidentified observation-model nuisance (no joint per-patient
-        # data), so we draw a fresh rho per sample and integrate it out. A one-factor
-        # Gaussian copula couples the subtype draws through a shared per-patient latent
-        # F at correlation rho. The ratio median legitimately shifts with rho here
-        # because the denominator is itself a sum of subtypes.
-        rho = rng.beta(a, b, n)
-        sr = np.sqrt(rho)
-        sr1 = np.sqrt(1.0 - rho)
-        F = rng.standard_normal(n)
-        def z():
-            return sr * F + sr1 * rng.standard_normal(n)
-        def sample_ln(med, q1, q3, zz):
-            sigma = np.log(q3.magnitude / max(q1.magnitude, 0.5)) / (2.0 * z_q)
-            return np.exp(np.log(med.magnitude) + sigma * zz) * med.units
-        treg = sample_ln(inputs['treg_density_median'], inputs['treg_density_q1'], inputs['treg_density_q3'], z())
-        # Th0 excluded: bystander CD4+ with no model equivalent (V_T.Th = activated effectors only)
-        th1 = sample_ln(inputs['th1_density_median'], inputs['th1_density_q1'], inputs['th1_density_q3'], z())
-        th2 = sample_ln(inputs['th2_density_median'], inputs['th2_density_q1'], inputs['th2_density_q3'], z())
-        th17 = sample_ln(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'], z())
-        # frac is the across-patient population draw (omega signal)
-        frac = (treg / (treg + th1 + th2 + th17)).to('dimensionless')
-        return {
-            'median_obs': np.median(frac),
-            'ci95_lower': np.percentile(frac, 2.5),
-            'ci95_upper': np.percentile(frac, 97.5),
-            'samples': frac,
-        }
+        treg = pop.LogNormal.from_median_iqr(inputs['treg_density_median'], inputs['treg_density_q1'], inputs['treg_density_q3'])
+        th1 = pop.LogNormal.from_median_iqr(inputs['th1_density_median'], inputs['th1_density_q1'], inputs['th1_density_q3'])
+        th2 = pop.LogNormal.from_median_iqr(inputs['th2_density_median'], inputs['th2_density_q1'], inputs['th2_density_q3'])
+        th17 = pop.LogNormal.from_median_iqr(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'])
+        samples = pop.copula_combine([treg, th1, th2, th17], 'fraction', pop.Rho.beta(a, b), rng=rng, n=n)
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
   title: |
