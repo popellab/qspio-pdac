@@ -1041,6 +1041,8 @@ def run_inference(cfg: RunConfig) -> dict:
                 prior_param_names=prior_param_names,
                 scenario_names=scenario_names,
                 save_dir=SAVE_DIR,
+                aux_prior=aux_prior,
+                aux_units_by_name=aux_units_by_name,
             )
 
         msr_results = msr.run_all(NUM_TOTAL_SIMULATIONS)

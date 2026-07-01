@@ -199,6 +199,8 @@ def run_hierarchical_inference(
     prior_param_names,
     scenario_names,
     save_dir: Path,
+    aux_prior=None,
+    aux_units_by_name=None,
 ) -> dict:
     """Population (μ, ω) NPE + virtual-patient generation over fused cohorts.
 
@@ -211,6 +213,7 @@ def run_hierarchical_inference(
     N_TRAINING_COHORTS = int(cfg.n_training_cohorts)
     MIN_PATIENTS = int(cfg.hierarchical_min_patients)
     SEED = int(cfg.seed)
+    CACHE_SAMPLING_SEED = int(cfg.cache_sampling_seed)
     SPLIT_SEED = int(cfg.split_seed)
     NPE_SEED = int(cfg.npe_seed)
     N_POSTERIOR_SIMS = int(cfg.n_posterior_sims)
@@ -248,14 +251,30 @@ def run_hierarchical_inference(
     mu_all = phi_all[:, :num_params]
     omega_all = phi_all[:, num_params:]
     theta_flat = _draw_cohort_theta(mu_all, omega_all, N_COHORT, rng)
+    n_total = theta_flat.shape[0]
     print(f"  Patient θ matrix: {theta_flat.shape} (cohort-major)")
+
+    # Auxiliary (measurement-bridge) draws, one per patient sim. These are
+    # nuisances in the forward model (e.g. R_total_to_free_IL10 maps the free
+    # V_T.IL10 pool to the assayed homogenate total) — an observable that reads
+    # an aux param returns NaN if it isn't supplied. Drawn per-patient from the
+    # aux prior and marginalized into the cohort spread (not inferred as a
+    # hyperparameter). The flat path threads the same draws via
+    # attach_auxiliary_samples / aux_by_sample_index.
+    aux_by_sample_index = None
+    if aux_prior is not None:
+        aux_records = aux_prior.sample_as_records(n_total, seed=CACHE_SAMPLING_SEED)
+        aux_by_sample_index = {i: rec for i, rec in enumerate(aux_records)}
+        print(f"  Auxiliary draws: {len(aux_by_sample_index)} patients × "
+              f"{len(aux_records[0]) if aux_records else 0} member(s)")
 
     # ---- 3. fused cohort simulation across every scenario ------------------
     # One evolve_to_diagnosis per patient, shared across scenarios.
     print(f"  Simulating cohorts (fused, backend={PPC_BACKEND})…")
     t0 = time.time()
     per_scen = msr.simulate_with_parameters_all(
-        theta_flat, backend=PPC_BACKEND, pool_suffix="hierarchical_training"
+        theta_flat, backend=PPC_BACKEND, pool_suffix="hierarchical_training",
+        aux_by_sample_index=aux_by_sample_index, auxiliary_units=aux_units_by_name,
     )
     print(f"  Simulation complete in {time.time() - t0:.0f}s")
 
