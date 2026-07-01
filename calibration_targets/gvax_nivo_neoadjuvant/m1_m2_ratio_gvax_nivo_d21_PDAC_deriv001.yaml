@@ -83,6 +83,7 @@ empirical_data:
   - - 0.0148
     - 6.105
   units: dimensionless
+  population_spread: across_patient
   sample_size: 10
   sample_size_rationale: |
     n=10 corresponds to the GVAX+nivolumab arm (Arm B) of NCT02451982 as reported in Li et al. 2022. Data points were pooled across OS <2y (n=3) and OS >2y (n=7) subgroups.
@@ -155,34 +156,19 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
 
-        # Extract inputs as Pint Quantities
-        ratio_med = inputs['m1_m2_ratio_median']
-        ratio_q1 = inputs['m1_m2_ratio_q1']
-        ratio_q3 = inputs['m1_m2_ratio_q3']
-        n_samples = int(inputs['n_mc_samples'].magnitude)
-
-        # z-score for first and third quartiles of a standard normal
-        z_q = 0.67448975
-
-        # Derive lognormal parameters from median and IQR
-        sigma = np.log(ratio_q3.magnitude / ratio_q1.magnitude) / (2.0 * z_q)
-        mu = np.log(ratio_med.magnitude)
-
+        n = int(inputs['n_mc_samples'].magnitude)
         rng = np.random.default_rng(42)
 
-        # Sample from lognormal distribution; ratio is dimensionless
-        samples = rng.lognormal(mu, sigma, n_samples) * ureg('dimensionless')
+        # Across-patient population: lognormal from median + IQR.
+        samples = pop.LogNormal.from_median_iqr(
+            inputs['m1_m2_ratio_median'],
+            inputs['m1_m2_ratio_q1'],
+            inputs['m1_m2_ratio_q3'],
+        ).sample(rng, n)
 
-        median_obs = np.median(samples)
-        ci95_lower = np.percentile(samples, 2.5)
-        ci95_upper = np.percentile(samples, 97.5)
-
-        return {
-            'median_obs': median_obs,
-            'ci95_lower': ci95_lower,
-            'ci95_upper': ci95_upper,
-        }
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Li2022_CancerCell_PDAC_AntiPD1
   title: |

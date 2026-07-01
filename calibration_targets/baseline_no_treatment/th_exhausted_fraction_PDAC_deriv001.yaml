@@ -83,6 +83,7 @@ empirical_data:
   - - 0.36783151096214367
     - 0.9788846598876485
   units: dimensionless
+  population_spread: across_patient
   sample_size: 11
   sample_size_rationale: |
     Sample size for PD-1 expression analysis was estimated by visually counting individual data points in Figure 5C (tumor CD4+ group); the flow cytometry subset appears to include 11 tumors, but n is not explicitly tabulated in the manuscript.
@@ -155,26 +156,19 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
-        rng = np.random.default_rng(42)
+        from maple.core.calibration import population as pop
+
         mean_frac = inputs['mean_frac_pd1_cd4_tumor']
         sem_frac = inputs['sem_frac_pd1_cd4_tumor']
         n_patients = inputs['n_patients_pd1_flow']
-        # Convert SEM to SD using n
+        # Convert SEM to SD using n, then fit a Beta on [0, 1] by moments.
         sd_frac = sem_frac * np.sqrt(n_patients.magnitude)
-        mean_mag = mean_frac.magnitude
-        sd_mag = sd_frac.magnitude
-        var_mag = sd_mag ** 2
-        # Fit a beta distribution matching mean and variance on [0, 1]
-        mean_var_ratio = mean_mag * (1.0 - mean_mag) / var_mag
-        alpha = mean_mag * (mean_var_ratio - 1.0)
-        beta_param = (1.0 - mean_mag) * (mean_var_ratio - 1.0)
-        samples_np = rng.beta(alpha, beta_param, 100000)
-        samples = samples_np * ureg.dimensionless
-        return {
-            'median_obs': np.median(samples),
-            'ci95_lower': np.percentile(samples, 2.5),
-            'ci95_upper': np.percentile(samples, 97.5),
-        }
+        marginal = pop.Beta.from_mean_sd(mean_frac, sd_frac)
+
+        rng = np.random.default_rng(42)
+        samples = marginal.sample(rng, 100000)
+
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Shibuya2014_PDA_TcellInfilrate
   title: |

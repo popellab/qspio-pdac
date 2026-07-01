@@ -69,9 +69,10 @@ empirical_data:
   median:
   - 0.716
   ci95:
-  - - 0.396
-    - 0.906
+  - - 0.362
+    - 0.917
   units: dimensionless
+  population_spread: across_patient
   sample_size: 215
   sample_size_rationale: |
     n=215 treatment-naive PDACs from Ogawa et al. 2021, after exclusion of 47 preoperative therapy, 17 PDAC variants, 14 poor staining.
@@ -175,23 +176,38 @@ empirical_data:
     units: dimensionless
     description: Number of Monte Carlo samples for uncertainty propagation.
     rationale: 100,000 samples provide stable median and 95% CI estimates.
+  - name: component_correlation
+    value: -0.25
+    units: dimensionless
+    description: |
+      Within-patient correlation between the ACTA2-dominant and FAP-dominant
+      fibroblast proportions, used to couple their per-patient draws via a Gaussian
+      copula instead of sampling them independently.
+    rationale: |
+      Ogawa et al. report only the marginal median+IQR of each fibroblast proportion,
+      but the SAME paper measures their within-patient correlation directly: FAP-dominant
+      fibroblast occupancy "correlated inversely with that of ACTA2-dominant fibroblasts
+      (Spearman r = 0.25; P < 0.001)". So rho is not assumed here — it is the measured
+      value, rho = -0.25 (mild inverse coupling of the two reciprocal CAF programs).
+      This slightly WIDENS the derived ACTA2/(ACTA2+FAP) fraction relative to independent
+      sampling (numerator and denominator move oppositely a little more often than
+      chance), the opposite of a positively-coupled ratio. Spearman rank corr is used
+      directly as the Gaussian copula rho; for a value this weak the rank-vs-linear
+      distinction is negligible. The bivariate copula form is valid for negative rho.
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
         rng = np.random.default_rng(42)
-        z_q = 0.67448975
-        def sample_ln(med, q1, q3, n=100000):
-            sigma = np.log(q3.magnitude / max(q1.magnitude, 0.5)) / (2.0 * z_q)
-            mu = np.log(med.magnitude)
-            return rng.lognormal(mu, sigma, n) * med.units
-        acta2 = sample_ln(inputs['acta2_fib_proportion_median'], inputs['acta2_fib_proportion_q1'], inputs['acta2_fib_proportion_q3'])
-        fap = sample_ln(inputs['fap_fib_proportion_median'], inputs['fap_fib_proportion_q1'], inputs['fap_fib_proportion_q3'])
-        frac = (acta2 / (acta2 + fap)).to('dimensionless')
-        return {
-            'median_obs': np.median(frac),
-            'ci95_lower': np.percentile(frac, 2.5),
-            'ci95_upper': np.percentile(frac, 97.5),
-        }
+        n = 100000
+        # Couple the two fibroblast-proportion draws at the within-patient correlation
+        # rho measured by Ogawa (FAP vs ACTA2 Spearman r = -0.25, inverse). myCAF
+        # fraction = ACTA2 / (ACTA2 + FAP).
+        rho = inputs['component_correlation'].to('dimensionless').magnitude
+        acta2 = pop.LogNormal.from_median_iqr(inputs['acta2_fib_proportion_median'], inputs['acta2_fib_proportion_q1'], inputs['acta2_fib_proportion_q3'])
+        fap = pop.LogNormal.from_median_iqr(inputs['fap_fib_proportion_median'], inputs['fap_fib_proportion_q1'], inputs['fap_fib_proportion_q3'])
+        samples = pop.copula_combine([acta2, fap], 'fraction', pop.Rho.fixed(rho), rng=rng, n=n)
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Ogawa2021_CCR_StromaTypes
   title: |

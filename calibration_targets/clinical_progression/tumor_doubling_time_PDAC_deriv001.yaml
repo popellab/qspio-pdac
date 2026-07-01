@@ -82,6 +82,7 @@ empirical_data:
   - - 18.222930104373763
     - 481.6597553258588
   units: day
+  population_spread: across_patient
   sample_size: 100
   sample_size_rationale: |
     One hundred patients with histologically proven pancreatic ductal adenocarcinoma examined with at least two CT scans with no intervening treatment were included (Methods/Abstract).
@@ -169,25 +170,18 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
-        mean_vdt = inputs['mean_vdt'].to('day')
-        sd_vdt = inputs['sd_vdt'].to('day')
+        from maple.core.calibration import population as pop
+
         n_mc = int(inputs['n_mc_samples'].magnitude)
-        m = mean_vdt.magnitude
-        s = sd_vdt.magnitude
-        # Convert mean and SD on linear scale to lognormal parameters
-        sigma2 = np.log(1.0 + (s**2) / (m**2))
-        sigma = np.sqrt(sigma2)
-        mu = np.log(m) - sigma2 / 2.0
         rng = np.random.default_rng(42)
-        samples = rng.lognormal(mu, sigma, n_mc) * ureg.day
-        median_obs = np.median(samples)
-        ci95_lower = np.percentile(samples, 2.5)
-        ci95_upper = np.percentile(samples, 97.5)
-        return {
-            'median_obs': median_obs,
-            'ci95_lower': ci95_lower,
-            'ci95_upper': ci95_upper,
-        }
+
+        # Across-patient population: lognormal from mean + SD of VDT (days).
+        samples = pop.LogNormal.from_mean_sd(
+            inputs['mean_vdt'],
+            inputs['sd_vdt'],
+        ).sample(rng, n_mc)
+
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Ahn2017_TVDT
   title: |

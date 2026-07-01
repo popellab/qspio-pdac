@@ -81,6 +81,7 @@ empirical_data:
   - - 0.0712913078823203
     - 3.7219099188091604
   units: dimensionless
+  population_spread: across_patient
   sample_size: 30
   sample_size_rationale: |
     Sample size n=30 corresponds to the up-front surgery group in Table 2 (stromal regions) of Costa et al. 2022, which reports immune cell densities for patients who underwent up-front resection without neoadjuvant therapy.
@@ -189,50 +190,24 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
-
-        # Extract inputs as Pint Quantities
-        M1_med = inputs['M1_stromal_median']
-        M1_q1 = inputs['M1_stromal_q1']
-        M1_q3 = inputs['M1_stromal_q3']
-        M2_med = inputs['M2_stromal_median']
-        M2_q1 = inputs['M2_stromal_q1']
-        M2_q3 = inputs['M2_stromal_q3']
-        n_samples = int(inputs['n_mc_samples'].magnitude)
-
-        # z-score for first and third quartiles of a standard normal
-        z_q = 0.67448975
-
-        def lognormal_params(median_q, q1_q, q3_q):
-            """Derive lognormal mu, sigma from median and IQR (all Pint)."""
-            m = median_q.magnitude
-            q1 = q1_q.magnitude
-            q3 = q3_q.magnitude
-            sigma = np.log(q3 / q1) / (2.0 * z_q)
-            mu = np.log(m)
-            return mu, sigma
-
-        # Derive lognormal parameters for M1 and M2 stromal densities
-        mu_M1, sigma_M1 = lognormal_params(M1_med, M1_q1, M1_q3)
-        mu_M2, sigma_M2 = lognormal_params(M2_med, M2_q1, M2_q3)
+        from maple.core.calibration import population as pop
 
         rng = np.random.default_rng(42)
+        n = int(inputs['n_mc_samples'].magnitude)
 
-        # Sample from lognormal distributions and immediately reattach units
-        M1_samples = rng.lognormal(mu_M1, sigma_M1, n_samples) * M1_med.units
-        M2_samples = rng.lognormal(mu_M2, sigma_M2, n_samples) * M2_med.units
+        M1 = pop.LogNormal.from_median_iqr(inputs['M1_stromal_median'], inputs['M1_stromal_q1'], inputs['M1_stromal_q3'])
+        M2 = pop.LogNormal.from_median_iqr(inputs['M2_stromal_median'], inputs['M2_stromal_q1'], inputs['M2_stromal_q3'])
 
-        # Compute M1/M2 ratio; units cancel to dimensionless
-        ratio_samples = (M1_samples / M2_samples).to('dimensionless')
-
-        median_obs = np.median(ratio_samples)
-        ci95_lower = np.percentile(ratio_samples, 2.5)
-        ci95_upper = np.percentile(ratio_samples, 97.5)
-
-        return {
-            'median_obs': median_obs,
-            'ci95_lower': ci95_lower,
-            'ci95_upper': ci95_upper,
-        }
+        # M1 and M2 are sampled INDEPENDENTLY (rho=0) on purpose. Unlike the other
+        # multi-component baseline targets (which use a Beta(2,2) rho hyperprior for
+        # co-infiltrating subtypes), the M1/M2 within-patient correlation is genuinely
+        # sign-ambiguous: the two could co-vary (both track total TAM load) or be
+        # reciprocal (a polarization trade-off, like the iCAF/myCAF programs which
+        # Ogawa measured at rho=-0.25). With no joint per-patient data to settle it,
+        # independent sampling is the neutral default pending that determination.
+        # ratio = M1 / M2 is the across-patient population draw (omega signal)
+        samples = pop.copula_combine([M1, M2], 'ratio', pop.Rho.independent(), rng=rng, n=n)
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Costa2022_Neoadjuvant_PDAC_Immune
   title: |

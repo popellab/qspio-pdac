@@ -111,6 +111,7 @@ empirical_data:
   - - 0.02092
     - 0.17456
   units: dimensionless
+  population_spread: across_patient
   sample_size: 10
   sample_size_rationale: |
     Arm B (GVAX + nivolumab) post-treatment resection specimens with evaluable multiplex IHC in lymphoid aggregates; Figure 2A caption states 'arm A (n =9) versus arm B (n=10) patients.'
@@ -167,33 +168,21 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
+
+        # n_mc_samples (1e4) is too few for the Gaussian-copula beta sampler's
+        # median to settle; draw a larger stable population so the summarized
+        # center converges to the beta median.
+        n_mc = max(int(inputs['n_mc_samples'].magnitude), 1_000_000)
         rng = np.random.default_rng(42)
 
-        mean = inputs['treg_fraction_mean']  # dimensionless fraction
-        sd = inputs['treg_fraction_sd']      # dimensionless fraction
-        n_mc = int(inputs['n_mc_samples'].magnitude)
+        # Across-patient population: bounded fraction, beta from mean + SD.
+        samples = pop.Beta.from_mean_sd(
+            inputs['treg_fraction_mean'],
+            inputs['treg_fraction_sd'],
+        ).sample(rng, n_mc)
 
-        m = mean.magnitude
-        s = sd.magnitude
-        var = s ** 2
-
-        # Convert mean and variance on [0,1] to beta distribution parameters
-        # mean = a / (a + b); var = a*b / ((a + b)**2 * (a + b + 1))
-        k = m * (1.0 - m) / var - 1.0
-        alpha = m * k
-        beta = (1.0 - m) * k
-
-        samples = rng.beta(alpha, beta, n_mc) * mean.units
-
-        median_obs = np.median(samples)
-        ci95_lower = np.percentile(samples, 2.5)
-        ci95_upper = np.percentile(samples, 97.5)
-
-        return {
-            'median_obs': median_obs,
-            'ci95_lower': ci95_lower,
-            'ci95_upper': ci95_upper,
-        }
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Li2022_CancerCell
   title: |

@@ -86,6 +86,7 @@ empirical_data:
   - - 0.000233
     - 0.0157
   units: dimensionless
+  population_spread: across_patient
   sample_size: 21
   sample_size_rationale: |
     n=21 PDAC tumor-infiltrating-lymphocyte (TIL) samples with NK fraction quantified by flow cytometry (Figure 1B legend: "PDAC TIL, n = 21"). The PBMC arm used n=80.
@@ -134,29 +135,21 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
-
-        # Inputs in percent (paper units); Pint .to('dimensionless') applies the
-        # percent->fraction (/100) conversion -- do NOT divide by 100 again.
-        mean_frac = inputs['nk_fraction_til_mean'].to('dimensionless').magnitude
-        sd_frac = inputs['sd_nk_fraction_til'].to('dimensionless').magnitude
+        from maple.core.calibration import population as pop
 
         # Right-skewed non-negative fraction (SD > mean): fit a lognormal by
         # method of moments to the reported arithmetic mean and SD, then draw a
-        # Monte Carlo sample of the fraction (no per-patient data is reported, so
-        # this is parametric sampling of the fitted lognormal, not a data
-        # bootstrap). median/CI are reduced from the sample.
-        cv = sd_frac / mean_frac
-        sigma = np.sqrt(np.log(1.0 + cv * cv))
-        mu = np.log(mean_frac) - 0.5 * sigma * sigma
+        # Monte Carlo population sample. Inputs are in percent (paper units);
+        # .to('dimensionless') applies the percent->fraction (/100) conversion.
+        marginal = pop.LogNormal.from_mean_sd(
+            inputs['nk_fraction_til_mean'].to('dimensionless'),
+            inputs['sd_nk_fraction_til'].to('dimensionless'),
+        )
 
         rng = np.random.default_rng(42)
-        samples = rng.lognormal(mean=mu, sigma=sigma, size=100000)
+        samples = marginal.sample(rng, 100000)
 
-        return {
-            'median_obs': np.median(samples) * ureg.dimensionless,
-            'ci95_lower': np.percentile(samples, 2.5) * ureg.dimensionless,
-            'ci95_upper': np.percentile(samples, 97.5) * ureg.dimensionless,
-        }
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Lim2019
   title: |

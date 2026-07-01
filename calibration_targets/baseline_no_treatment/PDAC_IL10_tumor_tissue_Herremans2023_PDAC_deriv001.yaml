@@ -92,6 +92,7 @@ empirical_data:
   - - 0.0397
     - 5.2022
   units: nanomolar
+  population_spread: across_patient
   sample_size: 59
   sample_size_rationale: The paper states that 59 treatment-naive PDAC tumor samples were analyzed; t-SNE groups were immunomodulating N=32 and immunostimulating N=27.
   inputs:
@@ -352,7 +353,39 @@ empirical_data:
     units: dimensionless
     description: Monte Carlo sample count for propagating lognormal cytokine and protein-density uncertainty.
     rationale: Large sample count provides stable percentiles for the derived calibration distribution.
-  distribution_code: "def derive_distribution(inputs, ureg):\n    import numpy as np\n    rng = np.random.default_rng(42)\n    n_mod = inputs['n_mod'].magnitude\n    n_stim = inputs['n_stim'].magnitude\n    n_total = n_mod + n_stim\n    median_pg_per_mg = ((inputs['mod_median_il10'] * n_mod) + (inputs['stim_median_il10'] * n_stim)) / n_total\n    lower_pg_per_mg = min(inputs['mod_min_il10'], inputs['stim_min_il10'])\n    upper_pg_per_mg = max(inputs['mod_max_il10'], inputs['stim_max_il10'])\n    # Lognormal closure: derive sigma_log from the boxplot range\n    # (treated as approximate 95% span) so the empirical CI95 reflects\n    # both within-cohort spread and the protein-density uncertainty.\n    z95 = 1.959963984540054\n    log_span = np.log(upper_pg_per_mg.to('pg/mg').magnitude) - np.log(lower_pg_per_mg.to('pg/mg').magnitude)\n    sigma_log = log_span / (2.0 * z95)\n    mu_log = np.log(median_pg_per_mg.to('pg/mg').magnitude)\n    n_samples = int(inputs['n_mc_samples'].magnitude)\n    pg_per_mg = rng.lognormal(mu_log, sigma_log, n_samples) * inputs['mod_median_il10'].units\n    protein_low = inputs['protein_density_low'].to('milligram / milliliter')\n    protein_high = inputs['protein_density_high'].to('milligram / milliliter')\n    protein_density = rng.uniform(protein_low.magnitude, protein_high.magnitude, n_samples) * protein_low.units\n    mw = inputs['il10_molecular_weight'].to('gram / mole')\n    mass_conc = (pg_per_mg * protein_density).to('picogram / milliliter')\n    molar = (mass_conc.to('gram / liter') / mw).to('nanomolar')\n    return {\n        'median_obs': np.median(molar),\n        'ci95_lower': np.percentile(molar, 2.5),\n        'ci95_upper': np.percentile(molar, 97.5),\n    }\n"
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        from maple.core.calibration import population as pop
+        rng = np.random.default_rng(42)
+        n = int(inputs['n_mc_samples'].magnitude)
+        # Biological across-patient marginal: IL-10 per mg protein. Center is the n-weighted
+        # median of the immunomodulating (Mod) and immunostimulating (Stim) subgroups; the
+        # log-spread is recovered from the pooled min/max as an approximate 95% span.
+        n_mod = inputs['n_mod'].magnitude
+        n_stim = inputs['n_stim'].magnitude
+        median_pgmg = ((inputs['mod_median_il10'] * n_mod) + (inputs['stim_median_il10'] * n_stim)) / (n_mod + n_stim)
+        lower_pgmg = min(inputs['mod_min_il10'], inputs['stim_min_il10'])
+        upper_pgmg = max(inputs['mod_max_il10'], inputs['stim_max_il10'])
+        pg_per_mg = pop.LogNormal.from_median_ci95(median_pgmg, lower_pgmg, upper_pgmg).sample(rng, n)
+        protein_low = inputs['protein_density_low'].to('milligram / milliliter')
+        protein_high = inputs['protein_density_high'].to('milligram / milliliter')
+        mw = inputs['il10_molecular_weight'].to('gram / mole')
+        def to_nM(density):
+            mass_conc = (pg_per_mg * density).to('picogram / milliliter')
+            return (mass_conc.to('gram / liter') / mw).to('nanomolar')
+        # median_obs/ci95: FULL observation uncertainty (biological spread + protein-density
+        # conversion draw); the center + its measurement noise for non-hierarchical inference.
+        protein_density = rng.uniform(protein_low.magnitude, protein_high.magnitude, n) * protein_low.units
+        molar = to_nM(protein_density)
+        # samples (omega): conversion-OFF -- protein density frozen at its midpoint.
+        molar_pop = to_nM(pop.midpoint(protein_low, protein_high))
+        return {
+            'median_obs': np.median(molar),
+            'ci95_lower': np.percentile(molar, 2.5),
+            'ci95_upper': np.percentile(molar, 97.5),
+            'samples': molar_pop,
+        }
 primary_data_source:
   source_tag: Herremans2023
   title: A protein-based machine learning approach to the identification of inflammatory subtypes in pancreatic ductal adenocarcinoma

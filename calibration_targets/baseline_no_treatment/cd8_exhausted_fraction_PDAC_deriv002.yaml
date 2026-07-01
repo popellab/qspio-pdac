@@ -103,6 +103,7 @@ empirical_data:
   - - 0.0466
     - 0.6677
   units: dimensionless
+  population_spread: across_patient
   sample_size: 94
   sample_size_rationale: |
     n=94 resected PDAC patients with double immunofluorescence analysis for PD-1
@@ -155,22 +156,19 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
+
+        # Beta fit to mean+SD on [0, 1]; the across-patient population draw's
+        # spread is genuine patient-to-patient variability (omega signal).
+        marginal = pop.Beta.from_mean_sd(
+            inputs['mean_pd1_fraction'],
+            inputs['sd_pd1_fraction'],
+        )
+
         rng = np.random.default_rng(42)
-        mean = inputs['mean_pd1_fraction'].magnitude
-        sd = inputs['sd_pd1_fraction'].magnitude
+        samples = marginal.sample(rng, 10000)
 
-        # Beta distribution parameters from mean and SD on [0,1]
-        var = sd ** 2
-        common = mean * (1.0 - mean) / var - 1.0
-        alpha = max(mean * common, 1e-3)
-        beta = max((1.0 - mean) * common, 1e-3)
-
-        samples = rng.beta(alpha, beta, 10000) * ureg.dimensionless
-        return {
-            'median_obs': np.median(samples),
-            'ci95_lower': np.percentile(samples, 2.5),
-            'ci95_upper': np.percentile(samples, 97.5),
-        }
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Shen2017_PD1_CD8
   title: |

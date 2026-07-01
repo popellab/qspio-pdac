@@ -106,6 +106,7 @@ empirical_data:
   - - 2.125134894026662
     - 29.21619111562768
   units: cell / millimeter**2
+  population_spread: across_patient
   sample_size: 40
   sample_size_rationale: |
     n = 40 PDAC patients with multiplex IHC quantification of cDC1s, as stated in the Figure 2A legend: "Mean densities of PDAC-infiltrating (A) conventional DCs type 1 (cDC1s) (n = 40), (B) type 2 (cDC2s) (n = 40), and (C) plasmacytoid DCs (pDCs) (n = 58) were calculated for the whole tumor area (WTA), intraepithelial tumor area (IET), and tumor stroma (TS)."
@@ -176,6 +177,7 @@ empirical_data:
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
+        from maple.core.calibration import population as pop
 
         # Literature-derived inputs (Pint Quantities)
         mean = inputs['mean_cdc1_density_wta']          # cell/mm^2
@@ -186,25 +188,10 @@ empirical_data:
         # Convert SEM to SD: SD = SEM * sqrt(n)
         sd = sem * np.sqrt(n_patients.magnitude)
 
-        # Convert normal(mean, sd) to lognormal parameters to avoid negative densities
-        mean_mag = mean.magnitude
-        sd_mag = sd.magnitude
-        mu_log = np.log(mean_mag**2 / np.sqrt(mean_mag**2 + sd_mag**2))
-        sigma_log = np.sqrt(np.log(1.0 + (sd_mag**2 / mean_mag**2)))
-
         rng = np.random.default_rng(42)
-        # Sampling strips units; reattach immediately
-        samples = rng.lognormal(mu_log, sigma_log, n_samples) * mean.units
-
-        median_obs = np.median(samples)
-        ci95_lower = np.percentile(samples, 2.5)
-        ci95_upper = np.percentile(samples, 97.5)
-
-        return {
-            'median_obs': median_obs,
-            'ci95_lower': ci95_lower,
-            'ci95_upper': ci95_upper,
-        }
+        marginal = pop.LogNormal.from_mean_sd(mean, sd)
+        samples = marginal.sample(rng, n_samples)
+        return pop.summarize(samples)
 primary_data_source:
   source_tag: Plesca2022_PDAC_DC
   title: |
