@@ -136,6 +136,54 @@ def _draw_cohort_theta(mu_all, omega_all, n_cohort, rng):
     return theta_flat
 
 
+def _restriction_resample(theta_flat, mu_all, omega_all, n_cohort, accept, rng, *,
+                          max_rounds=6):
+    """Rejection-resample classifier-rejected patients from their own cohort.
+
+    The hyperprior reaches stiff parameter tails that the flat prior's
+    restriction classifier would reject; the explicit-θ fused sim path doesn't
+    apply that classifier, so ~2/3 of hyperprior patients are non-viable. Here
+    each rejected patient is redrawn from its cohort's LogNormal(μ, ω) and
+    re-scored, for a bounded number of rounds — so each cohort ends up with
+    ``n_cohort`` patients from the classifier-truncated (viable) region. This
+    truncates the virtual-patient distribution to viable θ (a deliberate
+    population-model choice) and slashes the wasted-sim / NaN rate.
+
+    Residual rejects after ``max_rounds`` are left in place (they simulate and
+    fail → NaN → dropped by the cohort validity filter), so termination is
+    guaranteed. Returns (theta_flat, n_accepted).
+    """
+    n_cohorts = mu_all.shape[0]
+    cohort_of_row = np.repeat(np.arange(n_cohorts), n_cohort)
+    keep = np.asarray(accept(theta_flat), dtype=bool)
+    for _ in range(max_rounds):
+        bad = ~keep
+        if not bad.any():
+            break
+        c = cohort_of_row[bad]
+        theta_flat[bad] = np.exp(rng.normal(mu_all[c], omega_all[c]))
+        keep[bad] = np.asarray(accept(theta_flat[bad]), dtype=bool)
+    return theta_flat, int(keep.sum())
+
+
+def _build_accept_fn(cfg, param_names):
+    """Return an ``accept(theta)->bool mask`` from the restriction classifier,
+    or None when no classifier is configured.
+    """
+    clf_dir = getattr(cfg, "restriction_classifier_dir", None)
+    if clf_dir is None:
+        return None
+    from qsp_inference.inference.restriction import RestrictionClassifier
+
+    clf = RestrictionClassifier.load(clf_dir)
+    tau = float(cfg.restriction_threshold)
+    fills = cfg.classifier_feature_fills or None
+    names = list(param_names)
+    if names == list(clf.feature_order):
+        return lambda th: clf.accept(th, threshold=tau)
+    return lambda th: clf.accept_named(th, names, fills=fills, threshold=tau)
+
+
 def _observed_iqr(obs_names, cal_dirs, medians, ci95_lo, ci95_hi):
     """Per-observable observed IQR, from the population ``samples`` when present.
 
@@ -253,6 +301,21 @@ def run_hierarchical_inference(
     theta_flat = _draw_cohort_theta(mu_all, omega_all, N_COHORT, rng)
     n_total = theta_flat.shape[0]
     print(f"  Patient θ matrix: {theta_flat.shape} (cohort-major)")
+
+    # Restriction-classifier filter: the explicit-θ fused sim path does not
+    # apply the classifier the flat prior pool uses, so the hyperprior's stiff
+    # tails would otherwise flood the integrator with non-viable patients.
+    # Rejection-resample rejected patients from their own cohort so each cohort
+    # is drawn from the viable (classifier-accepted) region.
+    accept_fn = _build_accept_fn(cfg, param_names)
+    n_accept_frac = None
+    if accept_fn is not None:
+        theta_flat, n_acc = _restriction_resample(
+            theta_flat, mu_all, omega_all, N_COHORT, accept_fn, rng
+        )
+        n_accept_frac = n_acc / n_total
+        print(f"  Restriction filter: {n_acc}/{n_total} patients viable "
+              f"({n_accept_frac:.1%}) after resampling (τ={cfg.restriction_threshold})")
 
     # Auxiliary (measurement-bridge) draws, one per patient sim. These are
     # nuisances in the forward model (e.g. R_total_to_free_IL10 maps the free
@@ -478,6 +541,7 @@ def run_hierarchical_inference(
         "median_contraction_mu": median_contraction_mu,
         "n_obs_iqr_from_samples": int(total_from_samples),
         "n_obs_total": int(total_obs),
+        "restriction_viable_frac": n_accept_frac,
         "seed": SEED,
     }
     with open(save_dir / "run_metrics.json", "w") as f:
