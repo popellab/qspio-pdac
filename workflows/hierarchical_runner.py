@@ -50,6 +50,7 @@ from sbi.utils import MultipleIndependent
 from qsp_inference.inference import (
     sbi_recovery,
     sbi_z_score_contraction,
+    sbi_calibration_ecdf,
     save_diagnostics,
 )
 from qsp_inference.inference.gaussian_copula_transform import (
@@ -82,6 +83,46 @@ def _hyperprior_center_from_prior(prior_log_full, n_draws: int = 20_000, *, seed
     spread = log_draws.std(axis=0)           # ω center (population spread)
     spread = np.clip(spread, 1e-3, None)     # guard degenerate (pinned) params
     return center.astype(np.float64), spread.astype(np.float64)
+
+
+def _population_omega_override(
+    center_sigma, prior_param_names, pop_prior_log, pop_param_names,
+    *, n_draws: int = 20_000, seed: int,
+):
+    """Override the ω center with population-scale spread where available.
+
+    ``center_sigma`` is the per-parameter log-space spread of the composite
+    (center-scale) prior — the SEM-scale ω center that the flat runner uses,
+    which is *too narrow* to stand in for genuine between-patient diversity.
+    For every parameter that carries a population ``observed_distribution``
+    (i.e. appears in ``submodel_priors.yaml``'s ``population`` block, loaded as
+    ``pop_prior_log`` / ``pop_param_names``), swap its entry for the
+    population-scale log-std — the honest across-unit spread from the Option-A
+    second pass. Parameters without a population block keep their center
+    spread.
+
+    Returns ``(new_sigma, rescale, n_overridden)`` where ``rescale`` =
+    ``new_sigma / center_sigma`` per parameter (1.0 where not overridden) — the
+    factor the reparameterized path applies to each parameter's prior deviation
+    before projecting onto the eigenbasis.
+    """
+    center_sigma = np.asarray(center_sigma, dtype=np.float64)
+    if pop_prior_log is None or not pop_param_names:
+        return center_sigma, np.ones_like(center_sigma), 0
+    torch.manual_seed(seed)
+    with torch.no_grad():
+        pop_draws = pop_prior_log.sample((n_draws,)).cpu().numpy()
+    pop_sigma = np.clip(pop_draws.std(axis=0), 1e-3, None)
+    idx = {n: i for i, n in enumerate(prior_param_names)}
+    out = center_sigma.copy()
+    n_over = 0
+    for k, name in enumerate(pop_param_names):
+        j = idx.get(name)
+        if j is not None:
+            out[j] = float(pop_sigma[k])
+            n_over += 1
+    rescale = out / center_sigma
+    return out, rescale, n_over
 
 
 def _build_hyperprior(csv_mu, csv_sigma, tau_mu, tau_omega):
@@ -117,7 +158,7 @@ def _build_hyperprior(csv_mu, csv_sigma, tau_mu, tau_omega):
         for j in range(num_params)
     ]
     npe_prior = MultipleIndependent(phi_mu_prior + phi_log_omega_prior)
-    return hyperprior, npe_prior, phi_mu_prior
+    return hyperprior, npe_prior, phi_mu_prior, phi_log_omega_prior
 
 
 def _draw_cohort_theta(mu_all, omega_all, n_cohort, rng):
@@ -237,6 +278,253 @@ def _cohort_summaries(x_flat, n_cohorts, n_cohort, n_obs, min_patients):
     return summary, valid
 
 
+def _per_target_n_summary(cube, sample_size, min_patients, rng):
+    """[median, IQR] per cohort with a PER-TARGET subsample size.
+
+    ``cube`` is (n_cohorts, n_pool, n_obs). For each observable j, draw an
+    INDEPENDENT random subsample of ``sample_size[j]`` patients per cohort from
+    the shared cohort pool (capped at n_pool, floored at 4 so the IQR is
+    defined), then take that subsample's median + Q3−Q1. This is the honest
+    per-target-n treatment: a target published at n=10 gets a noisy IQR, one at
+    n=962 a tight one, exactly as the real observed IQR was measured.
+
+    Independent per-target subsamples (rather than nested prefixes) mirror the
+    generative story that each published target came from a different patient
+    cohort drawn from the same population. NaN-robust. Returns
+    (summary (C, 2·n_obs), valid (C,)).
+    """
+    C, npool, nobs = cube.shape
+    cube = cube.astype(np.float64)
+    cube[np.isinf(cube)] = np.nan
+    finite_per_patient = np.isfinite(cube).all(axis=2)          # (C, n_pool)
+    valid = finite_per_patient.sum(axis=1) >= min_patients      # (C,)
+    med = np.full((C, nobs), np.nan)
+    iqr = np.full((C, nobs), np.nan)
+    for j in range(nobs):
+        nj = int(min(max(int(sample_size[j]), 4), npool))
+        if nj >= npool:
+            sub = cube[:, :, j]
+        else:
+            # independent random nj-subsample per cohort (argpartition = O(n_pool))
+            order = np.argpartition(rng.random((C, npool)), nj - 1, axis=1)[:, :nj]
+            sub = np.take_along_axis(cube[:, :, j], order, axis=1)   # (C, nj)
+        with np.errstate(all="ignore"):
+            med[:, j] = np.nanmedian(sub, axis=1)
+            iqr[:, j] = np.nanpercentile(sub, 75, axis=1) - np.nanpercentile(sub, 25, axis=1)
+    return np.hstack([med, iqr]), valid
+
+
+# ---------------------------------------------------------------------------
+# Reparameterized-spread helpers (cfg.reparameterize). Rotate the population
+# spread into the simulator's cohort-ω eigenbasis so it is inferred along the
+# ~15 identifiable combination directions instead of per-parameter. See
+# notes/calibration/reparameterized_hierarchical_spec.md.
+# ---------------------------------------------------------------------------
+
+def _load_eigenbasis(path, param_names, n_directions):
+    """Load ``eigenbasis.npz`` and reindex V's rows to ``param_names`` order.
+
+    Returns (V, sigma_u_prior_pool, dir_labels, K). V is (P, P) orthonormal in
+    the runner's parameter order; its first ``K = n_directions`` columns are the
+    inferred spread directions (eigenvalue-descending), the rest frozen.
+    ``sigma_u_prior_pool`` is the artifact's pool-based per-direction spread
+    (reference/fallback). Requires the artifact and runner to cover exactly the
+    same parameter set (a clean square permutation preserves orthonormality).
+    """
+    d = np.load(path, allow_pickle=True)
+    art_names = list(d["param_names"])
+    if set(art_names) != set(param_names) or len(art_names) != len(param_names):
+        extra = sorted(set(art_names) - set(param_names))[:5]
+        missing = sorted(set(param_names) - set(art_names))[:5]
+        raise ValueError(
+            f"eigenbasis {path} param set does not match the runner "
+            f"({len(art_names)} vs {len(param_names)} params; "
+            f"artifact-only e.g. {extra}, runner-only e.g. {missing}). "
+            f"Recompute scripts/compute_eigenbasis.py against the current pool."
+        )
+    pos = {n: i for i, n in enumerate(art_names)}
+    row_idx = [pos[n] for n in param_names]          # permute rows to runner order
+    V = np.asarray(d["V"], dtype=np.float64)[row_idx, :]
+    sigma_u_prior_pool = np.asarray(d["sigma_u_prior_pool"], dtype=np.float64)
+    K = int(min(n_directions, V.shape[1]))
+    dir_labels = [f"dir{k:02d}" for k in range(K)]
+    return V, sigma_u_prior_pool, dir_labels, K
+
+
+def _sigma_u_prior_from_prior(prior_log_full, V, *, n_draws=20_000, seed, sigma_rescale=None):
+    """Per-direction prior spread σ_u,k = std over prior draws of V[:,k]·(logθ − mean).
+
+    The honest prior spread along each eigen-direction, from the runner's actual
+    composite prior (not the artifact's pool). Frozen sloppy directions ride
+    this; inferred directions center their LogNormal hyperprior here.
+
+    ``sigma_rescale`` (per-parameter, len P) inflates each parameter's prior
+    deviation to population scale before projecting onto the eigenbasis — the
+    Option-A ω override, carried into the reparameterized directions. 1.0
+    entries leave a parameter at its center-scale spread.
+    """
+    torch.manual_seed(seed)
+    with torch.no_grad():
+        log_draws = prior_log_full.sample((n_draws,)).cpu().numpy()
+    dev = log_draws - log_draws.mean(axis=0)
+    if sigma_rescale is not None:
+        dev = dev * np.asarray(sigma_rescale, dtype=np.float64)[None, :]
+    u = dev @ V                                          # (n_draws, P) eigen-coords
+    return np.clip(u.std(axis=0), 1e-3, None)
+
+
+def _build_hyperprior_reparam(csv_mu, sigma_u_prior, K, tau_mu, tau_omega):
+    """φ = (μ per-param, log σ_u per-direction) hyperprior + wider NPE prior.
+
+    μ_j ~ Normal(csv_mu_j, τ_μ) for all P params; σ_u,k ~ LogNormal(log
+    σ_u_prior,k, τ_ω) for the top-K directions. Mirrors ``_build_hyperprior``'s
+    (sample, npe, mu-list, logomega-list) return contract, but the ω block is K
+    directions rather than P parameters.
+    """
+    P = len(csv_mu)
+    mu_dists = [
+        torch.distributions.Normal(torch.tensor([float(csv_mu[j])]), torch.tensor([tau_mu]))
+        for j in range(P)
+    ]
+    sigma_u_dists = [
+        torch.distributions.LogNormal(
+            torch.tensor([float(np.log(sigma_u_prior[k]))]), torch.tensor([tau_omega])
+        )
+        for k in range(K)
+    ]
+    hyperprior = MultipleIndependent(mu_dists + sigma_u_dists)
+    phi_mu_prior = [
+        torch.distributions.Normal(torch.tensor([float(csv_mu[j])]), torch.tensor([tau_mu * 3]))
+        for j in range(P)
+    ]
+    phi_log_sigma_u_prior = [
+        torch.distributions.Normal(
+            torch.tensor([float(np.log(sigma_u_prior[k]))]), torch.tensor([tau_omega * 3])
+        )
+        for k in range(K)
+    ]
+    npe_prior = MultipleIndependent(phi_mu_prior + phi_log_sigma_u_prior)
+    return hyperprior, npe_prior, phi_mu_prior, phi_log_sigma_u_prior
+
+
+def _draw_logtheta_reparam(mu_all, sigma_u_all, V, n_cohort, rng):
+    """θ = exp(m + V (σ_u ⊙ z)) for every patient in every cohort.
+
+    ``mu_all`` (n_cohorts, P) is the per-cohort parameter center; ``sigma_u_all``
+    (n_cohorts, P) is the per-cohort per-DIRECTION spread (inferred top-K +
+    frozen rest). Returns theta_flat (n_cohorts·n_cohort, P), cohort-major.
+    """
+    n_cohorts, P = mu_all.shape
+    z = rng.standard_normal((n_cohorts, n_cohort, P))
+    u = sigma_u_all[:, None, :] * z                      # (C, K, P) scaled eigen-coords
+    log_theta = mu_all[:, None, :] + u @ V.T             # rotate to parameter space
+    return np.exp(log_theta).reshape(-1, P)
+
+
+def _restriction_resample_reparam(theta_flat, mu_all, sigma_u_all, V, n_cohort,
+                                  accept, rng, *, max_rounds=6):
+    """Rejection-resample rejected patients in the eigenbasis parameterization.
+
+    Reparam analog of ``_restriction_resample``: each rejected patient is
+    redrawn from its cohort's (m, σ_u) via the V-rotation and re-scored.
+    """
+    n_cohorts, P = mu_all.shape
+    cohort_of_row = np.repeat(np.arange(n_cohorts), n_cohort)
+    keep = np.asarray(accept(theta_flat), dtype=bool)
+    for _ in range(max_rounds):
+        bad = ~keep
+        if not bad.any():
+            break
+        c = cohort_of_row[bad]
+        z = rng.standard_normal((int(bad.sum()), P))
+        theta_flat[bad] = np.exp(mu_all[c] + (sigma_u_all[c] * z) @ V.T)
+        keep[bad] = np.asarray(accept(theta_flat[bad]), dtype=bool)
+    return theta_flat, int(keep.sum())
+
+
+def _emulate_training_summaries(
+    cfg, emus, *, mu_all, sigma_u_all, omega_all, V, reparam, accept_fn,
+    n_draw, scenario_names, SCENARIOS, param_names, min_patients, rng,
+):
+    """Per-target-n cohort summaries via the θ→observable emulator (no C++ sim).
+
+    Replaces the fused-simulator training block when ``cfg.emulate``. For each
+    cohort we draw a large patient pool (``n_draw`` = max per-target n, capped),
+    emulate every scenario's observables, and summarize each target at its OWN
+    published sample size (:func:`_per_target_n_summary`). Cohorts are processed
+    in batches to bound memory (n_draw can be ~1000). Auxiliary draws are NOT
+    threaded — the emulator learned θ→obs marginalizing over the pool's aux, so
+    aux-dependent observables carry that variance as surrogate error (reported in
+    the budget), not as an explicit input.
+
+    Returns (x_summary, obs_vector, summary_names, valid_all, scen_obs_counts,
+    total_from_samples, total_obs).
+    """
+    from qsp_hpc.calibration import load_calibration_targets
+
+    n_cohorts = mu_all.shape[0]
+    # ~750k patients/batch: peak ≈ batch·n_draw·P·8 bytes ×2 (θ + log θ) ≈ 3 GB.
+    batch = max(1, min(n_cohorts, int(750_000 // max(n_draw, 1))))
+
+    summ_by_scen = {s: [] for s in scenario_names}
+    valid_all = np.ones(n_cohorts, dtype=bool)
+
+    for c0 in range(0, n_cohorts, batch):
+        c1 = min(c0 + batch, n_cohorts)
+        nb = c1 - c0
+        mu_b = mu_all[c0:c1]
+        if reparam:
+            sig_b = sigma_u_all[c0:c1]
+            theta_b = _draw_logtheta_reparam(mu_b, sig_b, V, n_draw, rng)
+            if accept_fn is not None:
+                theta_b, _ = _restriction_resample_reparam(
+                    theta_b, mu_b, sig_b, V, n_draw, accept_fn, rng)
+        else:
+            om_b = omega_all[c0:c1]
+            theta_b = _draw_cohort_theta(mu_b, om_b, n_draw, rng)
+            if accept_fn is not None:
+                theta_b, _ = _restriction_resample(
+                    theta_b, mu_b, om_b, n_draw, accept_fn, rng)
+        log_theta = np.log(np.clip(theta_b, 1e-300, None))
+        valid_b = np.ones(nb, dtype=bool)
+        for scen in scenario_names:
+            emu = emus[scen]
+            raw = emu.predict(log_theta, param_names)             # (nb·n_draw, n_obs)
+            cube = raw.reshape(nb, n_draw, len(emu.obs_names))
+            summ, val = _per_target_n_summary(cube, emu.sample_size, min_patients, rng)
+            summ_by_scen[scen].append(summ)
+            valid_b &= val
+        valid_all[c0:c1] = valid_b
+
+    # Assemble training summaries + observed vector in scenario order.
+    summary_parts, obs_parts, summary_names = [], [], []
+    scen_obs_counts, total_from_samples, total_obs = {}, 0, 0
+    for scen in scenario_names:
+        emu = emus[scen]
+        obs_names = list(emu.obs_names)
+        summary_parts.append(np.vstack(summ_by_scen[scen]))
+        cal_dirs = SCENARIOS[scen]["calibration_targets"]
+        cal = (load_calibration_targets(list(cal_dirs))
+               .set_index("test_statistic_id").reindex(obs_names).reset_index())
+        medians = cal["median"].to_numpy(dtype=np.float64)
+        ci_lo = cal["ci95_lower"].to_numpy(dtype=np.float64)
+        ci_hi = cal["ci95_upper"].to_numpy(dtype=np.float64)
+        iqr, n_samp = _observed_iqr(obs_names, cal_dirs, medians, ci_lo, ci_hi)
+        obs_parts.append(np.hstack([medians, iqr]))
+        summary_names += [f"{scen}/med_{n}" for n in obs_names]
+        summary_names += [f"{scen}/iqr_{n}" for n in obs_names]
+        scen_obs_counts[scen] = len(obs_names)
+        total_from_samples += n_samp
+        total_obs += len(obs_names)
+        print(f"    {scen}: {len(obs_names)} obs (emulated), observed IQR from "
+              f"samples {n_samp}/{len(obs_names)} (rest CI95 fallback)")
+
+    x_summary = np.hstack(summary_parts)
+    obs_vector = np.hstack(obs_parts)
+    return (x_summary, obs_vector, summary_names, valid_all,
+            scen_obs_counts, total_from_samples, total_obs)
+
+
 def run_hierarchical_inference(
     cfg,
     *,
@@ -249,6 +537,8 @@ def run_hierarchical_inference(
     save_dir: Path,
     aux_prior=None,
     aux_units_by_name=None,
+    population_prior_log=None,
+    population_param_names=None,
 ) -> dict:
     """Population (μ, ω) NPE + virtual-patient generation over fused cohorts.
 
@@ -274,22 +564,101 @@ def run_hierarchical_inference(
     param_names = list(prior_param_names)
     num_params = len(param_names)
 
+    # Optional PRCC-tier restriction of the INFERRED hyperparameters. The cohort
+    # sims still vary all params (so the cached pool is reused byte-for-byte);
+    # we only subset which φ = (μ, log ω) the NPE infers, holding the rest at
+    # their hyperprior. Mirrors the flat path's `--prcc-tier`. infer_idx indexes
+    # into the full param list.
+    infer_idx = list(range(num_params))
+    if getattr(cfg, "prcc_tier", None) is not None:
+        ranking_df = pd.read_csv(cfg.prcc_ranking_csv)
+        n_keep = cfg.tier_cutoffs[cfg.prcc_tier]
+        selected = set(ranking_df[ranking_df["rank_prcc"] <= n_keep]["parameter"].tolist())
+        infer_idx = [i for i, n in enumerate(param_names) if n in selected]
+    n_infer = len(infer_idx)
+    infer_names = [param_names[i] for i in infer_idx]
+
+    # ω center from the composite prior marginals, then Option-A population
+    # override: params carrying a population observed_distribution get their
+    # honest across-unit spread (from submodel_priors.yaml's `population`
+    # block) in place of the SEM-scale center spread. `omega_rescale` carries
+    # the same override into the reparameterized eigen-directions.
+    csv_mu, csv_sigma = _hyperprior_center_from_prior(prior_log_full, seed=SEED)
+    csv_sigma, omega_rescale, n_pop_omega = _population_omega_override(
+        csv_sigma, param_names, population_prior_log, population_param_names,
+        seed=SEED + 7,
+    )
+    if n_pop_omega:
+        print(f"  Population ω: {n_pop_omega} param(s) widened to population "
+              f"scale (σ∈[{csv_sigma.min():.3g},{csv_sigma.max():.3g}])")
+
+    # Reparameterized spread: infer σ_u along the top-K eigen-directions rather
+    # than per-parameter ω. Keeps μ per-param. `n_omega`/`omega_names` unify the
+    # ω-block bookkeeping (recovery/SBC) across both parameterizations.
+    REPARAM = bool(getattr(cfg, "reparameterize", False))
+    V = sigma_u_prior = dir_labels = None
+    K = 0
+    if REPARAM:
+        eb_path = getattr(cfg, "eigenbasis_path", None)
+        if eb_path is None:
+            raise ValueError(
+                "--reparameterize requires --eigenbasis-path (run "
+                "scripts/compute_eigenbasis.py first)."
+            )
+        V, sigma_u_prior_pool, dir_labels, K = _load_eigenbasis(
+            eb_path, param_names, int(cfg.n_eigen_directions)
+        )
+        sigma_u_prior = _sigma_u_prior_from_prior(
+            prior_log_full, V, seed=SEED, sigma_rescale=omega_rescale
+        )
+        n_omega = K
+        omega_names = dir_labels
+    else:
+        n_omega = n_infer
+        omega_names = infer_names
+
     print("=" * 80)
     print("HIERARCHICAL SBI — population (μ, ω) from cohort summaries")
     print("=" * 80)
     print(f"  Scenarios: {scenario_names}")
-    print(f"  Params: {num_params}  → φ-space: {2 * num_params}D (μ + log ω)")
+    if REPARAM:
+        print(f"  Params: {num_params}  → φ-space: {n_infer + K}D "
+              f"({n_infer} μ + {K} eigen-direction log σ_u; {num_params - K} "
+              f"sloppy dirs marginalized over their prior)")
+        print(f"  Reparameterize: eigenbasis {cfg.eigenbasis_path}")
+    else:
+        print(f"  Params: {num_params}  → φ-space: {2 * num_params}D (μ + log ω)")
+    if n_infer < num_params:
+        print(f"  PRCC tier {cfg.prcc_tier}: inferring (μ,ω) for {n_infer}/{num_params} "
+              f"params; rest held at hyperprior (cohorts still vary all)")
     print(f"  Cohorts: {N_TRAINING_COHORTS} × {N_COHORT} patients "
           f"= {N_TRAINING_COHORTS * N_COHORT} sims/scenario")
 
     # ---- 1. hyperprior ------------------------------------------------------
-    csv_mu, csv_sigma = _hyperprior_center_from_prior(prior_log_full, seed=SEED)
-    hyperprior, npe_prior, phi_mu_prior = _build_hyperprior(
-        csv_mu, csv_sigma, cfg.tau_mu, cfg.tau_omega
-    )
-    print(f"  Hyperprior center from composite prior marginals "
-          f"(μ∈[{csv_mu.min():.2f},{csv_mu.max():.2f}], "
-          f"σ∈[{csv_sigma.min():.3g},{csv_sigma.max():.3g}])")
+    # csv_mu / csv_sigma (population-ω-overridden) were computed above.
+    if REPARAM:
+        hyperprior, npe_prior, phi_mu_prior, phi_omega_prior = _build_hyperprior_reparam(
+            csv_mu, sigma_u_prior, K, cfg.tau_mu, cfg.tau_omega
+        )
+        # μ block subset to inferred params; the K direction spreads stay full.
+        if n_infer < num_params:
+            phi_mu_prior = [phi_mu_prior[i] for i in infer_idx]
+            npe_prior = MultipleIndependent(phi_mu_prior + phi_omega_prior)
+        print(f"  Hyperprior: μ from prior marginals "
+              f"(μ∈[{csv_mu.min():.2f},{csv_mu.max():.2f}]); σ_u prior "
+              f"(top-{K} dirs)∈[{sigma_u_prior[:K].min():.3g},{sigma_u_prior[:K].max():.3g}]")
+    else:
+        hyperprior, npe_prior, phi_mu_prior, phi_omega_prior = _build_hyperprior(
+            csv_mu, csv_sigma, cfg.tau_mu, cfg.tau_omega
+        )
+        # Restrict the NPE prior to the inferred subset (μ then log ω blocks).
+        if n_infer < num_params:
+            phi_mu_prior = [phi_mu_prior[i] for i in infer_idx]
+            phi_omega_prior = [phi_omega_prior[i] for i in infer_idx]
+            npe_prior = MultipleIndependent(phi_mu_prior + phi_omega_prior)
+        print(f"  Hyperprior center from composite prior marginals "
+              f"(μ∈[{csv_mu.min():.2f},{csv_mu.max():.2f}], "
+              f"σ∈[{csv_sigma.min():.3g},{csv_sigma.max():.3g}])")
 
     # ---- 2. draw cohorts + patient θ ---------------------------------------
     rng = np.random.default_rng(SEED)
@@ -297,98 +666,171 @@ def run_hierarchical_inference(
     with torch.no_grad():
         phi_all = hyperprior.sample((N_TRAINING_COHORTS,)).cpu().numpy()
     mu_all = phi_all[:, :num_params]
-    omega_all = phi_all[:, num_params:]
-    theta_flat = _draw_cohort_theta(mu_all, omega_all, N_COHORT, rng)
-    n_total = theta_flat.shape[0]
-    print(f"  Patient θ matrix: {theta_flat.shape} (cohort-major)")
+    omega_all = None
+    sigma_u_all = None
+    if REPARAM:
+        # ω block: top-K direction spreads inferred (from the hyperprior); the
+        # sloppy complement is NOT pinned — it is redrawn per-cohort from the
+        # SAME prior LogNormal(log σ_u_prior, τ_ω) and left out of φ. So the
+        # sloppy-spread uncertainty is marginalized into the cohort summaries
+        # (the NPE integrates it out) rather than conditioned on a point, and
+        # cohorts keep full 262-dim correlated spread.
+        sigma_u_all = np.empty((N_TRAINING_COHORTS, num_params))       # (C, P dirs)
+        sigma_u_all[:, :K] = phi_all[:, num_params:]                  # top-K inferred
+        sigma_u_all[:, K:] = np.exp(rng.normal(
+            np.log(sigma_u_prior[K:]), cfg.tau_omega,
+            size=(N_TRAINING_COHORTS, num_params - K)))               # sloppy ~ prior
+    else:
+        omega_all = phi_all[:, num_params:]
 
-    # Restriction-classifier filter: the explicit-θ fused sim path does not
-    # apply the classifier the flat prior pool uses, so the hyperprior's stiff
-    # tails would otherwise flood the integrator with non-viable patients.
-    # Rejection-resample rejected patients from their own cohort so each cohort
-    # is drawn from the viable (classifier-accepted) region.
+    # Restriction-classifier filter: the explicit-θ path does not apply the
+    # classifier the flat prior pool uses, so the hyperprior's stiff tails would
+    # otherwise flood the (real or surrogate) forward model with non-viable
+    # patients. Rejected patients are redrawn from their own cohort's (μ, spread).
     accept_fn = _build_accept_fn(cfg, param_names)
-    n_accept_frac = None
-    if accept_fn is not None:
-        theta_flat, n_acc = _restriction_resample(
-            theta_flat, mu_all, omega_all, N_COHORT, accept_fn, rng
+    n_accept_frac = None   # set by the fused-sim path; None under --emulate
+
+    # ---- 2b. training summaries: emulator (per-target-n) OR fused sim -------
+    EMULATE = bool(getattr(cfg, "emulate", False)) and getattr(cfg, "emulator_path", None)
+    if EMULATE:
+        from workflows.emulator import load_emulators
+        emus = load_emulators(cfg.emulator_path)["emulators"]
+        missing = [s for s in scenario_names if s not in emus]
+        if missing:
+            raise ValueError(
+                f"emulator bundle {cfg.emulator_path} is missing scenarios "
+                f"{missing} — rebuild with scripts/compute_emulator.py."
+            )
+        n_draw = min(int(cfg.per_target_n_cap),
+                     max(int(emus[s].sample_size.max()) for s in scenario_names))
+        print(f"  EMULATE: cohort sims REPLACED by θ→obs surrogate; per-target-n "
+              f"pool = {n_draw} patients/cohort (cap {cfg.per_target_n_cap})")
+        # Surrogate-error budget ("MC error"): saved next to the posterior + the
+        # worst offenders logged so consumers know which ω's are surrogate-limited.
+        from workflows.emulator import emulator_budget_df
+        budget = emulator_budget_df(emus)
+        budget.to_csv(save_dir / "emulator_error_budget.csv", index=False)
+        _med_infl = float(np.median(budget["iqr_inflation_pct"]))
+        _hi = budget[budget["iqr_inflation_pct"] >= 20]
+        print(f"  Emulator error budget → {save_dir / 'emulator_error_budget.csv'} "
+              f"(median IQR-inflation {_med_infl:.1f}%; {len(_hi)}/{len(budget)} "
+              f"obs ≥20% = surrogate-limited)")
+        for _, r in budget.head(6).iterrows():
+            print(f"      {r['scenario'][:22]:22s} {r['observable'][:30]:30s} "
+                  f"n={r['n']:>4} R²={r['r2']:.2f} IQR+{r['iqr_inflation_pct']:.0f}%"
+                  f"{'  [center-only]' if r['center_only'] else ''}")
+        t0 = time.time()
+        (x_summary, obs_vector, summary_names, valid_all,
+         scen_obs_counts, total_from_samples, total_obs) = _emulate_training_summaries(
+            cfg, emus, mu_all=mu_all, sigma_u_all=sigma_u_all, omega_all=omega_all,
+            V=(V if REPARAM else None), reparam=REPARAM, accept_fn=accept_fn,
+            n_draw=n_draw, scenario_names=scenario_names, SCENARIOS=SCENARIOS,
+            param_names=param_names, min_patients=MIN_PATIENTS, rng=rng,
         )
-        n_accept_frac = n_acc / n_total
-        print(f"  Restriction filter: {n_acc}/{n_total} patients viable "
-              f"({n_accept_frac:.1%}) after resampling (τ={cfg.restriction_threshold})")
+        print(f"  Emulated {N_TRAINING_COHORTS} cohorts × {n_draw} patients in "
+              f"{time.time() - t0:.0f}s (per-target-n subsampled)")
+    else:
+        if REPARAM:
+            theta_flat = _draw_logtheta_reparam(mu_all, sigma_u_all, V, N_COHORT, rng)
+        else:
+            theta_flat = _draw_cohort_theta(mu_all, omega_all, N_COHORT, rng)
+        n_total = theta_flat.shape[0]
+        print(f"  Patient θ matrix: {theta_flat.shape} (cohort-major)")
 
-    # Auxiliary (measurement-bridge) draws, one per patient sim. These are
-    # nuisances in the forward model (e.g. R_total_to_free_IL10 maps the free
-    # V_T.IL10 pool to the assayed homogenate total) — an observable that reads
-    # an aux param returns NaN if it isn't supplied. Drawn per-patient from the
-    # aux prior and marginalized into the cohort spread (not inferred as a
-    # hyperparameter). The flat path threads the same draws via
-    # attach_auxiliary_samples / aux_by_sample_index.
-    aux_by_sample_index = None
-    if aux_prior is not None:
-        aux_records = aux_prior.sample_as_records(n_total, seed=CACHE_SAMPLING_SEED)
-        aux_by_sample_index = {i: rec for i, rec in enumerate(aux_records)}
-        print(f"  Auxiliary draws: {len(aux_by_sample_index)} patients × "
-              f"{len(aux_records[0]) if aux_records else 0} member(s)")
+        if accept_fn is not None:
+            if REPARAM:
+                theta_flat, n_acc = _restriction_resample_reparam(
+                    theta_flat, mu_all, sigma_u_all, V, N_COHORT, accept_fn, rng
+                )
+            else:
+                theta_flat, n_acc = _restriction_resample(
+                    theta_flat, mu_all, omega_all, N_COHORT, accept_fn, rng
+                )
+            n_accept_frac = n_acc / n_total
+            print(f"  Restriction filter: {n_acc}/{n_total} patients viable "
+                  f"({n_accept_frac:.1%}) after resampling "
+                  f"(τ={cfg.restriction_threshold})")
 
-    # ---- 3. fused cohort simulation across every scenario ------------------
-    # One evolve_to_diagnosis per patient, shared across scenarios.
-    print(f"  Simulating cohorts (fused, backend={PPC_BACKEND})…")
-    t0 = time.time()
-    per_scen = msr.simulate_with_parameters_all(
-        theta_flat, backend=PPC_BACKEND, pool_suffix="hierarchical_training",
-        aux_by_sample_index=aux_by_sample_index, auxiliary_units=aux_units_by_name,
-    )
-    print(f"  Simulation complete in {time.time() - t0:.0f}s")
+        # Auxiliary (measurement-bridge) draws, one per patient sim. These are
+        # nuisances in the forward model (e.g. R_total_to_free_IL10 maps the free
+        # V_T.IL10 pool to the assayed homogenate total) — an observable that reads
+        # an aux param returns NaN if it isn't supplied. Drawn per-patient from the
+        # aux prior and marginalized into the cohort spread (not inferred as a
+        # hyperparameter). The flat path threads the same draws via
+        # attach_auxiliary_samples / aux_by_sample_index.
+        aux_by_sample_index = None
+        if aux_prior is not None:
+            aux_records = aux_prior.sample_as_records(n_total, seed=CACHE_SAMPLING_SEED)
+            aux_by_sample_index = {i: rec for i, rec in enumerate(aux_records)}
+            print(f"  Auxiliary draws: {len(aux_by_sample_index)} patients × "
+                  f"{len(aux_records[0]) if aux_records else 0} member(s)")
 
-    # ---- 4. per-scenario cohort summaries + observed vector ----------------
-    summary_parts = []          # training summaries per scenario
-    obs_parts = []              # observed [median, IQR] per scenario
-    valid_all = np.ones(N_TRAINING_COHORTS, dtype=bool)
-    summary_names: list[str] = []
-    scen_obs_counts: dict[str, int] = {}
-    total_from_samples = 0
-    total_obs = 0
-
-    for scen_name in scenario_names:
-        sim = sims[scen_name]
-        theta_out, table = per_scen[scen_name]
-        df = table.to_pandas() if hasattr(table, "to_pandas") else pd.DataFrame(table)
-        # ts:<id> observable columns only. Cross-scenario per-arm inputs ride as
-        # ts:<target>::<role> and are NOT standalone observables (the flat path
-        # strips them too) — exclude anything with the '::' role separator.
-        ts_cols = [c for c in df.columns if c.startswith("ts:") and "::" not in c]
-        obs_names = [c[len("ts:"):] for c in ts_cols]
-        x_flat = df[ts_cols].to_numpy(dtype=np.float64)
-        n_obs = len(obs_names)
-
-        summary, valid = _cohort_summaries(
-            x_flat, N_TRAINING_COHORTS, N_COHORT, n_obs, MIN_PATIENTS
+        # ---- 3. fused cohort simulation across every scenario --------------
+        # One evolve_to_diagnosis per patient, shared across scenarios.
+        print(f"  Simulating cohorts (fused, backend={PPC_BACKEND})…")
+        t0 = time.time()
+        per_scen = msr.simulate_with_parameters_all(
+            theta_flat, backend=PPC_BACKEND, pool_suffix="hierarchical_training",
+            aux_by_sample_index=aux_by_sample_index, auxiliary_units=aux_units_by_name,
         )
-        summary_parts.append(summary)
-        valid_all &= valid
+        print(f"  Simulation complete in {time.time() - t0:.0f}s")
 
-        # Observed conditioning vector for this scenario.
-        target_df = pd.read_csv(sim.test_stats_csv)
-        target_df = target_df.set_index("test_statistic_id").reindex(obs_names).reset_index()
-        medians = target_df["median"].to_numpy(dtype=np.float64)
-        ci_lo = target_df["ci95_lower"].to_numpy(dtype=np.float64)
-        ci_hi = target_df["ci95_upper"].to_numpy(dtype=np.float64)
-        cal_dirs = SCENARIOS.get(scen_name, {}).get("calibration_targets", [])
-        iqr, n_samp = _observed_iqr(obs_names, cal_dirs, medians, ci_lo, ci_hi)
-        obs_parts.append(np.hstack([medians, iqr]))
+        # ---- 4. per-scenario cohort summaries + observed vector -----------
+        summary_parts = []          # training summaries per scenario
+        obs_parts = []              # observed [median, IQR] per scenario
+        valid_all = np.ones(N_TRAINING_COHORTS, dtype=bool)
+        summary_names = []
+        scen_obs_counts = {}
+        total_from_samples = 0
+        total_obs = 0
 
-        summary_names += [f"{scen_name}/med_{n}" for n in obs_names]
-        summary_names += [f"{scen_name}/iqr_{n}" for n in obs_names]
-        scen_obs_counts[scen_name] = n_obs
-        total_from_samples += n_samp
-        total_obs += n_obs
-        print(f"    {scen_name}: {n_obs} obs, observed IQR from samples "
-              f"{n_samp}/{n_obs} (rest CI95 fallback)")
+        for scen_name in scenario_names:
+            sim = sims[scen_name]
+            theta_out, table = per_scen[scen_name]
+            df = table.to_pandas() if hasattr(table, "to_pandas") else pd.DataFrame(table)
+            # ts:<id> observable columns only. Cross-scenario per-arm inputs ride
+            # as ts:<target>::<role> and are NOT standalone observables (the flat
+            # path strips them too) — exclude anything with the '::' role sep.
+            ts_cols = [c for c in df.columns if c.startswith("ts:") and "::" not in c]
+            obs_names = [c[len("ts:"):] for c in ts_cols]
+            x_flat = df[ts_cols].to_numpy(dtype=np.float64)
+            n_obs = len(obs_names)
 
-    x_summary = np.hstack(summary_parts)          # (C, Σ 2·obs)
-    obs_vector = np.hstack(obs_parts)             # (Σ 2·obs,)
-    phi_np = np.hstack([mu_all, np.log(omega_all)])  # (C, 2·P) — log ω for NPE
+            summary, valid = _cohort_summaries(
+                x_flat, N_TRAINING_COHORTS, N_COHORT, n_obs, MIN_PATIENTS
+            )
+            summary_parts.append(summary)
+            valid_all &= valid
+
+            # Observed conditioning vector for this scenario.
+            target_df = pd.read_csv(sim.test_stats_csv)
+            target_df = target_df.set_index("test_statistic_id").reindex(obs_names).reset_index()
+            medians = target_df["median"].to_numpy(dtype=np.float64)
+            ci_lo = target_df["ci95_lower"].to_numpy(dtype=np.float64)
+            ci_hi = target_df["ci95_upper"].to_numpy(dtype=np.float64)
+            cal_dirs = SCENARIOS.get(scen_name, {}).get("calibration_targets", [])
+            iqr, n_samp = _observed_iqr(obs_names, cal_dirs, medians, ci_lo, ci_hi)
+            obs_parts.append(np.hstack([medians, iqr]))
+
+            summary_names += [f"{scen_name}/med_{n}" for n in obs_names]
+            summary_names += [f"{scen_name}/iqr_{n}" for n in obs_names]
+            scen_obs_counts[scen_name] = n_obs
+            total_from_samples += n_samp
+            total_obs += n_obs
+            print(f"    {scen_name}: {n_obs} obs, observed IQR from samples "
+                  f"{n_samp}/{n_obs} (rest CI95 fallback)")
+
+        x_summary = np.hstack(summary_parts)      # (C, Σ 2·obs)
+        obs_vector = np.hstack(obs_parts)         # (Σ 2·obs,)
+    if REPARAM:
+        # φ = (μ_infer, log σ_u_topK). σ_u_all[:, :K] holds the inferred spreads.
+        phi_np = np.hstack([mu_all[:, infer_idx], np.log(sigma_u_all[:, :K])])
+        phi_full = np.hstack([mu_all, np.log(sigma_u_all)])   # (C, P + P dirs)
+    else:
+        # φ = (μ, log ω); subset to inferred columns (μ block, then log ω block).
+        phi_cols = infer_idx + [num_params + i for i in infer_idx]
+        phi_np = np.hstack([mu_all, np.log(omega_all)])[:, phi_cols]  # (C, 2·n_infer)
+        phi_full = np.hstack([mu_all, np.log(omega_all)])
     print(f"  Summary dim: {x_summary.shape[1]}  "
           f"(observed IQR from population samples: {total_from_samples}/{total_obs})")
 
@@ -398,6 +840,21 @@ def run_hierarchical_inference(
     x_summary = x_summary[keep]
     phi_np = phi_np[keep]
     print(f"  Valid cohorts: {keep.sum()}/{N_TRAINING_COHORTS}")
+
+    # Debug dump: raw (untransformed) summaries + FULL φ (all params, μ then
+    # log ω) for offline identifiability analysis — a flexible regressor's
+    # ceiling on ω recovery, independent of the NPE flow. Small (~few MB).
+    # phi_full: [μ (P), log ω (P)] per-param, or [μ (P), log σ_u (P dirs)] in
+    # reparam mode. `reparameterized` flags which so offline analysis reads the
+    # ω-block columns correctly (directions vs params).
+    np.savez(
+        save_dir / "cohort_arrays.npz",
+        x_summary=x_summary,
+        phi_full=phi_full[keep],
+        summary_names=np.array(summary_names, dtype=object),
+        param_names=np.array(param_names, dtype=object),
+        reparameterized=np.array(REPARAM),
+    )
     if keep.sum() < 50:
         raise RuntimeError(
             f"Only {keep.sum()} valid cohorts — too few to train. Check the "
@@ -449,22 +906,61 @@ def run_hierarchical_inference(
             torch.Size([200]), condition=x_test
         )
     _, _, r2_mu = sbi_recovery(
-        eval_samples[:, :, :num_params], phi_test[:, :num_params], param_names, plot=False
+        eval_samples[:, :, :n_infer], phi_test[:, :n_infer], infer_names, plot=False
     )
+    # ω block: per-direction (reparam) or per-param. Width = n_omega.
     _, _, r2_omega = sbi_recovery(
-        eval_samples[:, :, num_params:], phi_test[:, num_params:], param_names, plot=False
+        eval_samples[:, :, n_infer:], phi_test[:, n_infer:], omega_names, plot=False
     )
-    r2_mu_arr = np.array([r2_mu[n] for n in param_names])
-    r2_omega_arr = np.array([r2_omega[n] for n in param_names])
+    r2_mu_arr = np.array([r2_mu[n] for n in infer_names])
+    r2_omega_arr = np.array([r2_omega[n] for n in omega_names])
+    _omega_kind = "σ_u(dir)" if REPARAM else "ω"
     print(f"  μ recovery median R² = {np.nanmedian(r2_mu_arr):.3f}   "
-          f"ω recovery median R² = {np.nanmedian(r2_omega_arr):.3f}")
+          f"{_omega_kind} recovery median R² = {np.nanmedian(r2_omega_arr):.3f}")
 
     npe_prior_var = torch.var(MultipleIndependent(phi_mu_prior).sample((2000,)), dim=0).numpy()
     _, _, z_scores_mu, contractions_mu = sbi_z_score_contraction(
-        eval_samples[:, :, :num_params], phi_test[:, :num_params],
-        MultipleIndependent(phi_mu_prior), param_names, prior_var=npe_prior_var,
+        eval_samples[:, :, :n_infer], phi_test[:, :n_infer],
+        MultipleIndependent(phi_mu_prior), infer_names, prior_var=npe_prior_var,
     )
     median_contraction_mu = float(np.median(contractions_mu))
+
+    # ---- 6b. SBC rank calibration on the held-out cohorts ------------------
+    # eval_samples: [n_draw, n_test, 2*n_infer]; phi_test: [n_test, 2*n_infer].
+    # Ranks uniform -> calibrated; ∩/∪ ecdf-difference -> over/under-confident.
+    # This is the arbiter for "honest non-identifiability (post≈prior, flat
+    # ranks) vs collapsed flow / delta-prior overconfidence (∩/∪ ranks)".
+    _omega_prefix = "logsigma_" if REPARAM else "logomega_"
+    phi_labels = [f"mu_{n}" for n in infer_names] + \
+                 [f"{_omega_prefix}{n}" for n in omega_names]
+    _, _, ranks_phi, ks_phi = sbi_calibration_ecdf(
+        eval_samples, phi_test, phi_labels, plot=False,
+    )
+    ks_p = np.array([ks_phi[n]["ks_p_value"] for n in phi_labels])
+    n_miscal_mu = int((ks_p[:n_infer] < 0.05).sum())
+    n_miscal_omega = int((ks_p[n_infer:] < 0.05).sum())
+    print(f"  SBC miscalibrated (KS p<0.05): μ {n_miscal_mu}/{n_infer}   "
+          f"{_omega_prefix.rstrip('_')} {n_miscal_omega}/{n_omega}")
+    pd.DataFrame({
+        "hyperparameter": phi_labels,
+        "ks_p_value": ks_p,
+        "miscalibrated": ks_p < 0.05,
+    }).to_csv(save_dir / "sbc_ks.csv", index=False)
+    # ranks_phi: (n_test, 2*n_infer) in [0,1], columns in phi_labels order.
+    np.save(save_dir / "sbc_ranks.npy", ranks_phi)
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        worst = np.argsort(ks_p)[:min(12, len(phi_labels))].tolist()
+        fig_sbc, _, _, _ = sbi_calibration_ecdf(
+            eval_samples, phi_test, phi_labels,
+            param_indices=worst, difference=True,
+        )
+        fig_sbc.suptitle("Hierarchical SBC ECDF-difference (12 worst KS)")
+        fig_sbc.savefig(save_dir / "sbc_ecdf_hier.png", dpi=150,
+                        bbox_inches="tight")
+    except Exception as _e:  # plotting is best-effort; CSV/npy are the record
+        print(f"  (SBC ecdf plot skipped: {_e})")
 
     # ---- 7. posterior at observed data -------------------------------------
     obs_t = transform_to_normal_from_array(obs_vector[None, :], quantiles)[0]
@@ -473,20 +969,54 @@ def run_hierarchical_inference(
         post_phi = posterior.posterior_estimator.sample(
             torch.Size([2000]), condition=obs_tensor
         ).squeeze(1).cpu().numpy()
-    post_mu = post_phi[:, :num_params]
-    post_omega = np.exp(post_phi[:, num_params:])
+    n_draw = post_phi.shape[0]
+    # Embed the inferred μ back into full param space; non-inferred params ride
+    # the hyperprior center (μ=csv_mu), so VPs stay 262-dim.
+    post_mu = np.tile(csv_mu, (n_draw, 1))
+    post_mu[:, infer_idx] = post_phi[:, :n_infer]
+    post_omega = None
+    post_sigma_u = None
+    if REPARAM:
+        # Reassemble the per-direction spread: inferred top-K posterior + sloppy
+        # complement drawn from its prior (marginalized, matching training), so
+        # the VP population reflects sloppy-spread uncertainty rather than a point.
+        post_sigma_u = np.empty((n_draw, num_params))          # (n_draw, P dirs)
+        post_sigma_u[:, :K] = np.exp(post_phi[:, n_infer:])
+        post_sigma_u[:, K:] = np.exp(rng.normal(
+            np.log(sigma_u_prior[K:]), cfg.tau_omega,
+            size=(n_draw, num_params - K)))
+    else:
+        # Non-inferred ω rides the hyperprior center (ω=csv_sigma).
+        post_omega = np.tile(csv_sigma, (n_draw, 1))
+        post_omega[:, infer_idx] = np.exp(post_phi[:, n_infer:])
 
     # ---- 8. virtual patient generation -------------------------------------
     rng_vp = np.random.default_rng(SEED + 100)
     vp_idx = rng_vp.choice(post_mu.shape[0], size=N_POSTERIOR_SIMS,
                            replace=N_POSTERIOR_SIMS > post_mu.shape[0])
-    vp_theta = np.exp(rng_vp.normal(post_mu[vp_idx], post_omega[vp_idx]))
+    if REPARAM:
+        # θ = exp(m + V (σ_u ⊙ z)) — correlated by construction.
+        z_vp = rng_vp.standard_normal(post_mu[vp_idx].shape)
+        vp_theta = np.exp(post_mu[vp_idx] + (post_sigma_u[vp_idx] * z_vp) @ V.T)
+    else:
+        vp_theta = np.exp(rng_vp.normal(post_mu[vp_idx], post_omega[vp_idx]))
     print(f"  Virtual patients: {vp_theta.shape}")
 
     # ---- 9. save -----------------------------------------------------------
-    pd.DataFrame(post_mu, columns=[f"mu_{n}" for n in param_names]).join(
-        pd.DataFrame(post_omega, columns=[f"omega_{n}" for n in param_names])
-    ).to_csv(save_dir / "posterior_hyperparameters.csv", index=False)
+    if REPARAM:
+        pd.DataFrame(post_mu, columns=[f"mu_{n}" for n in param_names]).join(
+            pd.DataFrame(post_sigma_u[:, :K], columns=[f"sigma_u_{d}" for d in dir_labels])
+        ).to_csv(save_dir / "posterior_hyperparameters.csv", index=False)
+        # Realized VP parameter covariance (log-space) so the mechanistic
+        # correlation structure (e.g. MDSC recruit↔death) is inspectable.
+        vp_logcov = np.cov(np.log(vp_theta).T)
+        pd.DataFrame(vp_logcov, index=param_names, columns=param_names).to_csv(
+            save_dir / "virtual_patient_covariance.csv"
+        )
+    else:
+        pd.DataFrame(post_mu, columns=[f"mu_{n}" for n in param_names]).join(
+            pd.DataFrame(post_omega, columns=[f"omega_{n}" for n in param_names])
+        ).to_csv(save_dir / "posterior_hyperparameters.csv", index=False)
     pd.DataFrame(vp_theta, columns=param_names).to_csv(
         save_dir / "virtual_patient_parameters.csv", index=False
     )
@@ -494,16 +1024,16 @@ def run_hierarchical_inference(
         save_dir / "observed_conditioning_vector.csv", index=False
     )
 
-    r2_combined = {}
-    for n in param_names:
-        r2_combined[f"mu_{n}"] = float(r2_mu[n])
-        r2_combined[f"omega_{n}"] = float(r2_omega[n])
+    r2_combined = {f"mu_{n}": float(r2_mu[n]) for n in infer_names}
+    _r2_omega_prefix = "sigma_u_" if REPARAM else "omega_"
+    for n in omega_names:
+        r2_combined[f"{_r2_omega_prefix}{n}"] = float(r2_omega[n])
     save_diagnostics(
         diagnostics_dir,
         r2_values=r2_combined,
         z_scores=z_scores_mu,
         contractions=contractions_mu,
-        param_names=[f"μ_{n}" for n in param_names],
+        param_names=[f"μ_{n}" for n in infer_names],
         ppc_df=None,
         training_metadata={
             "mode": "hierarchical",
@@ -528,7 +1058,11 @@ def run_hierarchical_inference(
         "mode": "hierarchical",
         "scenarios": list(scenario_names),
         "n_params": num_params,
-        "n_hyperparams": 2 * num_params,
+        "n_infer": n_infer,
+        "prcc_tier": getattr(cfg, "prcc_tier", None),
+        "reparameterize": REPARAM,
+        "n_eigen_directions": K if REPARAM else None,
+        "n_hyperparams": n_infer + n_omega,
         "n_summary_dim": int(x_summary.shape[1]),
         "n_valid_cohorts": int(keep.sum()),
         "n_train": int(phi_train.shape[0]),
@@ -539,6 +1073,8 @@ def run_hierarchical_inference(
         "median_r2_mu": float(np.nanmedian(r2_mu_arr)),
         "median_r2_omega": float(np.nanmedian(r2_omega_arr)),
         "median_contraction_mu": median_contraction_mu,
+        "n_sbc_miscal_mu": n_miscal_mu,
+        "n_sbc_miscal_omega": n_miscal_omega,
         "n_obs_iqr_from_samples": int(total_from_samples),
         "n_obs_total": int(total_obs),
         "restriction_viable_frac": n_accept_frac,

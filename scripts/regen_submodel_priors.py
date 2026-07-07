@@ -51,6 +51,7 @@ from qsp_inference.audit.report import (
     load_joint_samples,
     load_joint_samples_by_component,
     load_parameter_groups,
+    load_population_samples_by_component,
     load_submodel_targets,
 )
 
@@ -95,6 +96,17 @@ def main() -> int:
             "the canonical path read by workflows/sbi_runner.py)."
         ),
     )
+    parser.add_argument(
+        "--population-pass",
+        action="store_true",
+        help=(
+            "Additionally run the Option-A population-scale inference pass "
+            "(a SECOND MCMC per component that carries an observed_distribution "
+            "feeding population spread). Emits a parallel `population` block in "
+            "submodel_priors.yaml — the ω prior consumed by the hierarchical "
+            "runner for virtual-patient diversity. Opt-in on compute cost."
+        ),
+    )
     args = parser.parse_args()
 
     config = AuditConfig(project_root=args.project_root)
@@ -104,6 +116,7 @@ def main() -> int:
         config.compare_cache.glob("comp_*.json")
     )
 
+    pop = args.population_pass
     if args.rebuild_all:
         # Wipe the cache and re-run inference for every component.
         if config.compare_cache.exists():
@@ -111,12 +124,12 @@ def main() -> int:
 
             shutil.rmtree(config.compare_cache)
             print(f"Wiped cache: {config.compare_cache}")
-        _run_inference(config, invalidate_params=None)
+        _run_inference(config, invalidate_params=None, run_population_pass=pop)
     elif args.invalidate:
         # Re-run MCMC for components containing any of these params.
         # Cached components are skipped; this is the same machinery
         # `scripts/parameter_audit.py` uses, just without PPC + report.
-        _run_inference(config, invalidate_params=args.invalidate)
+        _run_inference(config, invalidate_params=args.invalidate, run_population_pass=pop)
     elif cache_empty:
         # No --invalidate, no --rebuild-all, and the cache is empty —
         # run inference once to populate it before aggregation.
@@ -124,7 +137,12 @@ def main() -> int:
             f"Cache at {config.compare_cache} is empty; running full "
             "inference to populate it (equivalent to --rebuild-all)."
         )
-        _run_inference(config, invalidate_params=None)
+        _run_inference(config, invalidate_params=None, run_population_pass=pop)
+    elif pop:
+        # Cache is warm and nothing else forced a re-run, but the population
+        # pass was requested — run it so any pop-spread component missing its
+        # population_samples gets the second MCMC (others reuse center).
+        _run_inference(config, invalidate_params=None, run_population_pass=True)
 
     joint_samples = load_joint_samples(config.compare_cache)
     if not joint_samples:
@@ -142,6 +160,14 @@ def main() -> int:
     targets = load_submodel_targets(config.submodel_dir)
     groups = load_parameter_groups(config.param_groups)
     freshness_by_component = load_freshness_by_component(config.compare_cache)
+    population_samples_by_component = load_population_samples_by_component(
+        config.compare_cache
+    )
+    if population_samples_by_component:
+        print(
+            f"Population ω block: {len(population_samples_by_component)} "
+            "component(s) carry population_samples."
+        )
 
     print(f"Cache: {config.compare_cache}")
     print(f"Loaded joint samples for {len(joint_samples)} parameters "
@@ -164,6 +190,7 @@ def main() -> int:
         groups,
         output,
         freshness_by_component=freshness_by_component,
+        population_samples_by_component=population_samples_by_component,
     )
     return 0
 
