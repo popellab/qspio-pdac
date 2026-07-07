@@ -718,6 +718,12 @@ def run_inference(cfg: RunConfig) -> dict:
     # ============================================================================
     # 1b. LOAD PRIOR (composite from submodel YAML + CSV, OR CSV-only)
     # ============================================================================
+    # Parallel population (ω) prior — the Option-A block that carries genuine
+    # across-unit spread for params with a population observed_distribution.
+    # Only present when submodel_priors.yaml was built with the population pass;
+    # consumed by the hierarchical runner to widen ω off the SEM-scale center.
+    population_prior_log = None
+    population_param_names = None
     if cfg.skip_submodel_sync:
         print("  [skip_submodel_sync=True] CSV-only prior; submodel_priors.yaml ignored.")
         prior_log_full, prior_param_names = _load_csv_only_prior_log(PRIORS_CSV)
@@ -733,6 +739,16 @@ def run_inference(cfg: RunConfig) -> dict:
             strict=cfg.strict_submodel_freshness,
         )
         prior_log_full, prior_param_names = load_composite_prior_log(SUBMODEL_PRIORS_YAML, PRIORS_CSV)
+        if cfg.hierarchical:
+            from qsp_inference.priors.copula_prior import load_copula_prior_log
+            try:
+                population_prior_log, population_param_names = load_copula_prior_log(
+                    SUBMODEL_PRIORS_YAML, block="population"
+                )
+                print(f"  Population ω block: {len(population_param_names)} param(s)")
+            except KeyError:
+                print("  Population ω block: absent (submodel_priors.yaml built "
+                      "without the population pass; ω rides center-scale spread)")
     print(f"  Prior: {len(prior_param_names)} params (QSP)")
 
     # --- 1c. Auxiliary parameters (measurement-bridging) ---
@@ -1043,6 +1059,8 @@ def run_inference(cfg: RunConfig) -> dict:
                 save_dir=SAVE_DIR,
                 aux_prior=aux_prior,
                 aux_units_by_name=aux_units_by_name,
+                population_prior_log=population_prior_log,
+                population_param_names=population_param_names,
             )
 
         msr_results = msr.run_all(NUM_TOTAL_SIMULATIONS)
@@ -3351,6 +3369,31 @@ def _build_cli_parser():
     p.add_argument('--tau-omega', type=float, default=None,
                    help='Hierarchical: hyperprior slack on ω, log-scale of '
                         'sigma (default 0.5).')
+    p.add_argument('--reparameterize', action='store_true',
+                   help='Hierarchical: infer population SPREAD in the simulator '
+                        'eigenbasis instead of per-parameter. Keeps μ per-param '
+                        'but models log θ ~ Normal(m, V diag(σ_u²) Vᵀ), inferring '
+                        'σ_u along the top-K eigen-directions and freezing the '
+                        'sloppy complement at its prior spread. Requires '
+                        '--eigenbasis-path. See '
+                        'notes/calibration/reparameterized_hierarchical_spec.md.')
+    p.add_argument('--eigenbasis-path', type=str, default=None,
+                   help='Hierarchical+reparameterize: path to eigenbasis.npz '
+                        '(from scripts/compute_eigenbasis.py).')
+    p.add_argument('--n-eigen-directions', type=int, default=None,
+                   help='Hierarchical+reparameterize: number of top eigen-'
+                        'directions whose spread is inferred (default 15); the '
+                        'rest are frozen at their prior-projected spread.')
+    p.add_argument('--emulate', action='store_true',
+                   help='Hierarchical: replace cohort C++ sims with a θ→obs '
+                        'surrogate and summarize each target at its REAL '
+                        'published sample size (per-target-n). Requires '
+                        '--emulator-path. Build with scripts/compute_emulator.py.')
+    p.add_argument('--emulator-path', type=str, default=None,
+                   help='Hierarchical+emulate: path to emulators.joblib.')
+    p.add_argument('--per-target-n-cap', type=int, default=None,
+                   help='Hierarchical+emulate: cap on the per-cohort patient pool '
+                        '(default 1000).')
     return p
 
 
@@ -3500,6 +3543,18 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['tau_mu'] = args.tau_mu
     if args.tau_omega is not None:
         kwargs['tau_omega'] = args.tau_omega
+    if args.reparameterize:
+        kwargs['reparameterize'] = True
+    if args.eigenbasis_path is not None:
+        kwargs['eigenbasis_path'] = args.eigenbasis_path
+    if args.n_eigen_directions is not None:
+        kwargs['n_eigen_directions'] = args.n_eigen_directions
+    if args.emulate:
+        kwargs['emulate'] = True
+    if args.emulator_path is not None:
+        kwargs['emulator_path'] = args.emulator_path
+    if args.per_target_n_cap is not None:
+        kwargs['per_target_n_cap'] = args.per_target_n_cap
     if args.scenarios:
         wanted = [s.strip() for s in args.scenarios.split(',') if s.strip()]
         unknown = [s for s in wanted if s not in DEFAULT_SCENARIOS]

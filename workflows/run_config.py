@@ -439,6 +439,40 @@ class RunConfig:
     tau_omega: float = 0.5             # hyperprior slack on ω (log-scale of sigma)
     hierarchical_min_patients: int = 3  # min finite patients/cohort for a valid summary
 
+    # --- reparameterized hierarchical spread (eigenbasis) ---
+    # When True (and hierarchical), the population SPREAD is inferred in the
+    # eigenbasis of the simulator's cohort-ω Fisher information rather than
+    # per-parameter. Per-parameter ω is structurally non-identifiable from
+    # cohort [median, IQR] (only ~3/262 recover); the identifiable spread lives
+    # in ~15 combination directions. We keep μ per-parameter but model
+    #   log θ ~ Normal(m, V diag(σ_u²) Vᵀ)
+    # inferring σ_u only along the top-K eigen-directions (n_eigen_directions)
+    # and marginalizing the sloppy complement over its prior spread (redrawn
+    # per-cohort, not inferred), so virtual patients stay full-rank and
+    # correlated and the top-K posterior integrates out sloppy uncertainty.
+    # V + operating point are
+    # precomputed offline into eigenbasis.npz by scripts/compute_eigenbasis.py.
+    # See notes/calibration/reparameterized_hierarchical_spec.md.
+    reparameterize: bool = False
+    eigenbasis_path: Optional[str] = None   # path to eigenbasis.npz (V, provenance)
+    n_eigen_directions: int = 15            # top-K inferred spread directions
+
+    # --- emulator + per-target-n cohort summaries ---
+    # When True (and hierarchical), cohort observables come from a θ→observable
+    # surrogate (emulators.joblib) instead of the C++ simulator, and each target's
+    # [median, IQR] is computed from a subsample of its REAL published sample size
+    # (n = 6…962) rather than a single global n_cohort. This is the honest
+    # per-target-n treatment: high-n targets constrain ω tightly, low-n loosely.
+    # Only affordable because the surrogate is cheap — a per-cohort pool of
+    # max(sample_size) patients is emulated, then subsampled per target. The
+    # surrogate's approximation error is quantified per observable (resid/within →
+    # IQR-inflation "MC error" budget) and carried into the run log + saved CSV.
+    # Build the artifact with scripts/compute_emulator.py.
+    emulate: bool = False
+    emulator_path: Optional[str] = None     # path to emulators.joblib
+    per_target_n_cap: int = 1000            # cap on the per-cohort patient pool
+    per_target_n_default: int = 100         # fallback n for center_only targets
+
     # --- target-ablation diagnostic ---
     # Drop matching observables from the training tensor after step 2 loads
     # them from the cached simulation pool. Each entry is a regex matched
