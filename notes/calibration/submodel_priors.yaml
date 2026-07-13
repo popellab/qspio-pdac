@@ -14,11 +14,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_04a9871cb394a15c:
-      content_hash: ce692e356d4fa6fcc2d4f76151880830128d0471385b8f7154b645f2fa356a7f
+      content_hash: 92cfedf36c1ef32400dbabd5d967c9f6e2f32ec8a2ad003d55ed18a7a37d9ea8
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          ArgI_50_Treg_PDAC_deriv001.yaml: 9091c88b5eaa12e88abe901b576d3a64566460fdfeaa02a6dd79412071fade20
+          ArgI_50_Treg_PDAC_deriv001.yaml: 6e133d92c3b206646e1bd0a71cd1d24cead20e985fad6afd6eb7a1cba9b835d6
         prior_rows:
           ArgI_50_Treg: aeaad495e7375deb8d4d085978b1f03f29bc52fcb70418d26fd2b84d8652c28c
         submodel_config_slice: empty
@@ -34,12 +34,12 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_05669aae261db4eb:
-      content_hash: f85c81eb55339d26a9c03cfc1c6695c9c3aa22bf8984ffec385ade30cfd8aa7c
+      content_hash: e65d3c5a90c6876780103669fa829f6d065d6dfab143a5eae5c839da6b27117c
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
           k_M2_pol_PDAC_deriv001.yaml: 4ab10aec7942f97c543d3624666cd14249a46caa73f67ddaf8661ca1a03ea8d9
-          k_Mac_death_PDAC_deriv001.yaml: a205489c0c53b82de82889b6f6d0aa9ea9a0d08f7e7bbc740ce02139156e62e0
+          k_Mac_death_PDAC_deriv001.yaml: 7520d6144439b70f6ee8c42e3c690486d5968b2401cce7f3f59bbb7a22749066
           k_Mac_rec_PDAC_deriv001.yaml: 850c8ea781977e9b751d3d29b6c2e21c5e4621f82b53f01408758ce147b182df
         prior_rows:
           k_M1_pol: f5cf4529e7055e99f28b76b9c61cbdf865cc16ea84c97216d191bcee3af97d41
@@ -112,11 +112,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_0e06a13492ea35b9:
-      content_hash: 397be724200e2b46ff6a04bd672f0fb6e9b7a14cd5d78bc7f8990ab935c3baa4
+      content_hash: 7976e54395b4d192f4a8de64f776a953da5e60d9d4b65fd5aa5bf6c9e65e2c39
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_IL12_sec_PDAC_deriv001.yaml: d2199d5f644323693a2b03d2b6e46acd19ce5d554fd9573c6d804155cea48233
+          k_IL12_sec_PDAC_deriv001.yaml: bbceefd1a27b0e34ddb5616315ed15f67edcd8dd834dfe9786138f8aae5e2d44
         prior_rows:
           k_IL12_sec: 9cbd3f81d1f0c9610ccff4ee9eaddd223fda49a8b0ca5851f3d4957bb2b11d16
         submodel_config_slice: empty
@@ -852,11 +852,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_a810174bc8f4e103:
-      content_hash: fddbd4301f98a8fad2e9a91432a5a12df444058f54a37406ccfbf7a77db4300e
+      content_hash: 38baeff443ba0762b67253a8918208d42d112ff666349364283a9c68dae4ca91
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_C1_growth_PDAC_deriv001.yaml: 507934f3bfa698215260a7bd17004a43872ccf7ebeafa65d6e2486ff7da3fd28
+          k_C1_growth_PDAC_deriv001.yaml: 9ac6f45cc5fd316002e35d214e28d1aa144035d808b8762c9c5f885c5828c768
           k_C1_growth_PDAC_deriv002.yaml: 0e249f1574c4f9a04cb3512a02c80eab7bdf47f685f4faaf2beb40f32daec545
         prior_rows:
           k_C1_growth: 1384e2f64620c7cf80d36fc1e5f62165bbbf5e81301573902d7b20452a82705c
@@ -1123,11 +1123,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_d7c5099c73f3d260:
-      content_hash: 3711a705f1e998917eafc4d2629dd79251e8745968d62a7d1d6dec7f76fd655d
+      content_hash: 29be06ec50db3193e27a2be37e4ac1b592901b38f605f3b1f3ea006f4b90ecb8
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          f_stroma_max_ogawa2021_PDAC_deriv001.yaml: 1dd5cb16f9e29e5d580c8f397b85fedd9785655cc71f8424a3f1b08ac46c9fea
+          f_stroma_max_ogawa2021_PDAC_deriv001.yaml: aebc7da75628cb963d4f977719233af701cc1d96e88566b98e0c406153224d2c
         prior_rows:
           f_stroma_max: c3263099cabaa6c734e1ccd9f43edccbe2d442b71b9de6b6db36c5a58f3404ea
         submodel_config_slice: empty
@@ -1268,13 +1268,13 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_f65f2bb98dc47450:
-      content_hash: a569de2488fa71ce6884722bba9660e8420c9bec16058af56380c39d007bde53
+      content_hash: 53eb9ebe4dd5b9bd38196ef316045fead76058b8647f359ddd8ec40e65f0a403
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
           E_ref_PDAC_deriv001.yaml: bdf521b7ec3c9788df39175eb5917ca356868c3c796ff4008d83d7df41ca9a67
           d_pore_ref_phi_col_ref_PDAC_deriv001.yaml: fa0b3950b39491e832e715a233e332619c346e0fd8448623e7196fc14c785136
-          phi_col_ref_grizzi2019_PDAC_deriv001.yaml: 27bc87497f32fb35b86ccdbb6cdd7a0ff3ebe3985797c8fbb8f13e962990f311
+          phi_col_ref_grizzi2019_PDAC_deriv001.yaml: 22c8a511a8bb11c1bb479aabb39b7701ead364302734dfefca23fedd95b29420
           rho_collagen_valderrama1991_PDAC_deriv001.yaml: 
             c01b1c44df816787008ce06c4762cd936f4728d3f652000045bda6b5f7fceef3
           stiffness_collagen_power_law_PDAC_deriv001.yaml: 
@@ -1342,10 +1342,10 @@ parameters:
 - name: ArgI_50_Treg
   marginal:
     distribution: lognormal
-    mu: -1.013859
-    sigma: 0.99883
-    median: 0.362816
-    cv: 1.308409
+    mu: -1.011739
+    sigma: 0.999135
+    median: 0.363586
+    cv: 1.309039
   source_targets:
   - ArgI_50_Treg
 - name: CCL2_50
@@ -1425,10 +1425,10 @@ parameters:
 - name: E_ref
   marginal:
     distribution: lognormal
-    mu: -0.379166
-    sigma: 0.234019
-    median: 0.684432
-    cv: 0.23726
+    mu: -0.379385
+    sigma: 0.231541
+    median: 0.684282
+    cv: 0.23468
   source_targets:
   - E_ref_normal_pancreas_rubiano2018
   - stiffness_collagen_power_law_rubiano2018
@@ -1790,10 +1790,10 @@ parameters:
 - name: d_pore_ref
   marginal:
     distribution: lognormal
-    mu: 1.811578
-    sigma: 0.320566
-    median: 6.120098
-    cv: 0.328981
+    mu: 1.808752
+    sigma: 0.322905
+    median: 6.102827
+    cv: 0.331508
   source_targets:
   - d_pore_ref_phi_col_ref_PDAC_deriv001
 - name: f_IL6_iCAF
@@ -1827,10 +1827,10 @@ parameters:
 - name: f_stroma_max
   marginal:
     distribution: lognormal
-    mu: 0.37403
-    sigma: 0.715282
-    median: 1.45358
-    cv: 0.817316
+    mu: 0.355673
+    sigma: 0.712485
+    median: 1.427141
+    cv: 0.813239
   source_targets:
   - f_stroma_max_ogawa2021_PDAC_deriv001
 - name: k_APC_death
@@ -2186,10 +2186,10 @@ parameters:
 - name: k_IL12_sec
   marginal:
     distribution: lognormal
-    mu: -23.330025
-    sigma: 0.46752
+    mu: -23.327942
+    sigma: 0.47509
     median: 0.0
-    cv: 0.494269
+    cv: 0.503202
   source_targets:
   - k_IL12_sec
 - name: k_IL1_deg
@@ -2284,19 +2284,19 @@ parameters:
 - name: k_M1_pol
   marginal:
     distribution: lognormal
-    mu: -3.08642
-    sigma: 1.001978
-    median: 0.045665
-    cv: 1.31494
+    mu: -3.092229
+    sigma: 0.999334
+    median: 0.045401
+    cv: 1.309451
   source_targets:
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
 - name: k_M2_pol
   marginal:
     distribution: invgamma
-    shape: 14.909544
-    scale: 7.272684
-    median: 0.498896
-    cv: 0.27832
+    shape: 15.060179
+    scale: 7.342853
+    median: 0.498558
+    cv: 0.27671
   source_targets:
   - k_M2_pol
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
@@ -2330,20 +2330,20 @@ parameters:
 - name: k_Mac_death
   marginal:
     distribution: lognormal
-    mu: -2.936334
-    sigma: 0.334436
-    median: 0.05306
-    cv: 0.344009
+    mu: -3.371511
+    sigma: 0.533033
+    median: 0.034338
+    cv: 0.573235
   source_targets:
   - k_Mac_death
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
 - name: k_Mac_rec
   marginal:
     distribution: lognormal
-    mu: 13.654662
-    sigma: 0.479151
-    median: 851420.864059
-    cv: 0.508014
+    mu: 13.382239
+    sigma: 0.547156
+    median: 648384.303558
+    cv: 0.590781
   source_targets:
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
 - name: k_NK_kill
@@ -2827,11 +2827,11 @@ parameters:
   - d_crit_T_n_pore_PDAC_deriv001
 - name: n_stiff
   marginal:
-    distribution: gamma
-    shape: 9.632582
-    scale: 0.065884
-    median: 0.612814
-    cv: 0.322202
+    distribution: lognormal
+    mu: -0.509012
+    sigma: 0.324442
+    median: 0.601089
+    cv: 0.33317
   source_targets:
   - stiffness_collagen_power_law_rubiano2018
 - name: phi_col_50_Kmax
@@ -2855,10 +2855,10 @@ parameters:
 - name: phi_col_ref
   marginal:
     distribution: lognormal
-    mu: -3.35013
-    sigma: 0.21901
-    median: 0.03508
-    cv: 0.221662
+    mu: -3.349997
+    sigma: 0.220303
+    median: 0.035084
+    cv: 0.223003
   source_targets:
   - d_pore_ref_phi_col_ref_PDAC_deriv001
   - phi_col_ref_grizzi2019_PDAC_deriv001
@@ -2930,10 +2930,10 @@ parameters:
 - name: rho_collagen
   marginal:
     distribution: lognormal
-    mu: -1.544606
-    sigma: 0.455793
-    median: 0.213396
-    cv: 0.480522
+    mu: -1.543711
+    sigma: 0.460723
+    median: 0.213587
+    cv: 0.486289
   source_targets:
   - rho_collagen_valderrama1991_PDAC_deriv001
 - name: y_Ag_per_cell
@@ -3198,8 +3198,8 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.3208
-    - 0.0697
+    - -0.3321
+    - 0.0674
     - 0.0
   - - 0.0
     - 0.0
@@ -4269,8 +4269,8 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.0812
-    - -0.2174
+    - -0.0786
+    - -0.2254
     - 0.0
   - - 0.0
     - 0.0
@@ -5573,7 +5573,7 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.417
+    - 0.6089
     - 0.0
     - 0.0
     - 0.0
@@ -5635,7 +5635,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.417
+    - 0.6089
     - 1.0
     - 0.0
     - 0.0
@@ -6794,7 +6794,7 @@ copula:
     - 0.0
   - - 0.0
     - 0.0
-    - -0.3208
+    - -0.3321
     - 0.0
     - 0.0
     - 0.0
@@ -6811,7 +6811,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.0812
+    - -0.0786
     - 0.0
     - 0.0
     - 0.0
@@ -6853,11 +6853,11 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.3817
-    - -0.1001
+    - 0.3659
+    - -0.0975
   - - 0.0
     - 0.0
-    - 0.0697
+    - 0.0674
     - 0.0
     - 0.0
     - 0.0
@@ -6874,24 +6874,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.2174
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
-    - 0.0
+    - -0.2254
     - 0.0
     - 0.0
     - 0.0
@@ -6915,9 +6898,26 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.3817
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.0
+    - 0.3659
     - 1.0
-    - -0.2925
+    - -0.2856
   - - 0.0
     - 0.0
     - 0.0
@@ -6978,6 +6978,6 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.1001
-    - -0.2925
+    - -0.0975
+    - -0.2856
     - 1.0

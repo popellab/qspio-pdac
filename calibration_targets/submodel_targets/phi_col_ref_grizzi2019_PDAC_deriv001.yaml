@@ -101,6 +101,14 @@ primary_data_source:
     measurement_directness: direct
     temporal_resolution: snapshot_or_equilibrium
     experimental_system: ex_vivo
+    heterogeneity_transfer: moderate
+    heterogeneity_transfer_justification: 'The spread is the Sirius-red collagen area
+      fraction across 5 normal human pancreas cases (across-subject, in vivo tissue
+      state). It is genuine biological patient-to-patient variability in the
+      normal-pancreas reference collagen fraction, which is exactly what phi_col_ref
+      encodes; but the cases are healthy/non-tumorous pancreas rather than PDAC
+      patients, so it captures constitutive stromal variability without the
+      disease/desmoplasia axis of the PDAC patient population.'
 secondary_data_sources: []
 inputs:
 - name: collagen_area_normal_mean_pct
@@ -188,6 +196,16 @@ calibration:
           sigma_ln = np.sqrt(np.log(1 + cv**2))
           mu_ln = np.log(mean) - sigma_ln**2 / 2
           return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)
+    observed_distribution:
+      moments:
+        center: 2.23
+        center_type: mean
+        scale: 0.28
+        scale_type: sd
+        shape: lognormal
+      spread_source: across_patient
+      n_biological: 5
+      experimental_unit_type: biological
   identifiability_notes: |
     Single parameter (phi_col_ref), single measurement. Algebraic
     identity (modulo unit conversion %->fraction). Fully identified.

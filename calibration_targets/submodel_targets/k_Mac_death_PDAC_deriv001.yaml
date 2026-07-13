@@ -116,6 +116,16 @@ calibration:
       \ - sigma_ln**2 / 2.0\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size),\
       \ n_bootstrap)\n"
     n_bootstrap: 10000
+    observed_distribution:
+      moments:
+        center: 8.347107438016529
+        center_type: mean
+        scale: 0.793388429752067
+        scale_type: sem
+        shape: lognormal
+      spread_source: biological_experimental
+      n_biological: 7
+      experimental_unit_type: biological
   - name: brdu_kpc_24h
     units: percent
     uses_inputs:
@@ -131,6 +141,16 @@ calibration:
       \ = np.sqrt(np.log(1.0 + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2 / 2.0\n\
       \    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
     n_bootstrap: 10000
+    observed_distribution:
+      moments:
+        center: 5.801652892561984
+        center_type: mean
+        scale: 0.545454545454545
+        scale_type: sem
+        shape: lognormal
+      spread_source: biological_experimental
+      n_biological: 7
+      experimental_unit_type: biological
   identifiability_notes: "Single-timepoint BrdU labeling from two PDAC models (Panc02\
     \ and KPC) constrains k_Mac_death through the relationship BrdU_percent_24h =\
     \ 100*(1-exp(-k*T)). For the observed small fractions (~6\u20138%/day), this is\
@@ -246,6 +266,13 @@ primary_data_source:
     measurement_directness: steady_state_inversion
     temporal_resolution: snapshot_or_equilibrium
     experimental_system: animal_in_vivo
+    heterogeneity_transfer: moderate
+    heterogeneity_transfer_justification: The spread is the across-animal variability
+      in 24 h BrdU+ TAM fraction over n=7 C57BL/6 mice per PDAC model (Panc02, KPC),
+      a genuine biological population spread. It transfers only moderately to human
+      patient diversity because these are inbred-mouse subcutaneous models with lower
+      genetic and microenvironmental heterogeneity than human PDAC, so it likely
+      under-represents true across-patient variation in TAM turnover.
 tags:
 - macrophage
 - death_rate

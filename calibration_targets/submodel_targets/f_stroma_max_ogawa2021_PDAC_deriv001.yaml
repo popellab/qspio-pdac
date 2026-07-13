@@ -115,6 +115,13 @@ primary_data_source:
     measurement_directness: single_inversion
     temporal_resolution: snapshot_or_equilibrium
     experimental_system: ex_vivo
+    heterogeneity_transfer: high
+    heterogeneity_transfer_justification: |
+      The IQR spread is across 215 treatment-naive resected primary PDAC
+      tumors (from 212 patients) quantified by whole-slide multiplex IHC —
+      genuine across-patient in vivo heterogeneity in CAF subtype
+      composition. This is exactly the between-patient diversity the
+      hierarchical population ω should capture, so it transfers directly.
 secondary_data_sources: []
 inputs:
 - name: caf_acta2_proportion_mean
@@ -301,6 +308,16 @@ calibration:
           acta2_samples = rng.normal(acta2_mean, acta2_sd / np.sqrt(n), n_bootstrap)
           fap_samples = rng.normal(fap_mean, fap_sd / np.sqrt(n), n_bootstrap)
           return acta2_samples + fap_samples
+    observed_distribution:
+      moments:
+        center: 46.4
+        center_type: mean
+        scale: 14.26
+        scale_type: sd
+        shape: normal
+      spread_source: across_patient
+      n_biological: 215
+      experimental_unit_type: biological
   identifiability_notes: |
     One QSP parameter (f_stroma_max), one observable (combined ACTA2 +
     FAP proportion of desmoplastic elements). The two density

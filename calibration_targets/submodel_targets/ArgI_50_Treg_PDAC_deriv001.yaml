@@ -153,16 +153,14 @@ inputs:
   input_type: reference_value
   source_ref: Daghigh1994
   source_location: Results
-  rationale: Km of arginase-I for L-arginine is approximately 3 mM (3000 µM) from
-    purified rat liver arginase kinetic studies.
+  rationale: Km of arginase-I for L-arginine is approximately 3 mM (3000 µM) from purified rat liver arginase kinetic studies.
 - name: arg_basal_uM
   value: 100.0
   units: micromolarity
   input_type: reference_value
   source_ref: Yu2017
   source_location: Introduction
-  rationale: Typical plasma L-arginine concentration in healthy adults is 50-150 µM.
-    Neonates have lower levels. 100 µM used as representative baseline.
+  rationale: Typical plasma L-arginine concentration in healthy adults is 50-150 µM. Neonates have lower levels. 100 µM used as representative baseline.
   value_snippet: neonatal blood has lower L-arginine levels than adult blood
 calibration:
   parameters:
@@ -184,119 +182,128 @@ calibration:
       mu: 3.97
       sigma: 0.3
   forward_model:
-    data_rationale: Yu2017 cultured neonatal CBMCs in L-arginine-free medium supplemented
-      with defined L-arginine concentrations (0-1150 µM) and measured the fraction
-      of CD4+CD25+FoxP3+ Tregs producing IL-10 after 48h PHA stimulation. The dose-dependent
-      increase in IL-10+ Tregs provides a quantitative arginine dose-response that
-      constrains the half-maximal arginine concentration for Treg IL-10 function.
-    submodel_rationale: 'In the QSP model, ArgI_50_Treg is the half-maximal arginase-I
-      concentration (nM) for Treg suppression via arginine depletion. The two-step
-      submodel composes: (1) ArgI depletes arginine via Michaelis-Menten kinetics
-      [Arg] = Arg_basal / (1 + ArgI/Km), and (2) Treg IL-10 function depends on arginine
-      via a Hill function. At the experimental arginine concentrations (directly controlled),
-      we fit step 2 (Arg_50_Treg_uM). Then ArgI_50_Treg is derived analytically: ArgI_50
-      = Km * (Arg_basal/Arg_50 - 1) * MW_ArgI, converting from enzyme activity units
-      to nM.'
+    data_rationale: Yu2017 cultured neonatal CBMCs in L-arginine-free medium supplemented with defined L-arginine concentrations (0-1150 µM) and measured the fraction of CD4+CD25+FoxP3+ Tregs producing IL-10 after 48h PHA stimulation. The dose-dependent increase in IL-10+ Tregs provides a quantitative arginine dose-response that constrains the half-maximal arginine concentration for Treg IL-10 function.
+    submodel_rationale: 'In the QSP model, ArgI_50_Treg is the half-maximal arginase-I concentration (nM) for Treg suppression via arginine depletion. The two-step submodel composes: (1) ArgI depletes arginine via Michaelis-Menten kinetics [Arg] = Arg_basal / (1 + ArgI/Km), and (2) Treg IL-10 function depends on arginine via a Hill function. At the experimental arginine concentrations (directly controlled), we fit step 2 (Arg_50_Treg_uM). Then ArgI_50_Treg is derived analytically: ArgI_50 = Km * (Arg_basal/Arg_50 - 1) * MW_ArgI, converting from enzyme activity units to nM.'
     type: algebraic
     formula: f_IL10 = f_max * [Arg] / (Arg_50 + [Arg])
-    code: "def compute(params, inputs):\n    import numpy as np\n    ArgI_50 = params['ArgI_50_Treg']\
-      \  # nM\n    f_base = params['f_IL10_Treg_baseline']\n    f_max = params['f_IL10_Treg_max']\n\
-      \    Km = inputs['Km_arginase_uM']  # uM\n    Arg_basal = inputs['arg_basal_uM']\
-      \  # uM\n    # Two-step: Arg_50 = Arg_basal / (1 + ArgI_50_uM / Km)\n    Arg_50\
-      \ = Arg_basal / (1.0 + ArgI_50 / (Km * 1000.0))\n    arg_concs = [\n       \
-      \ inputs['arg_conc_0'],\n        inputs['arg_conc_50'],\n        inputs['arg_conc_150'],\n\
-      \        inputs['arg_conc_500'],\n        inputs['arg_conc_1150'],\n    ]\n\
-      \    results = {}\n    for i, arg in enumerate(arg_concs):\n        H = arg\
-      \ / np.maximum(Arg_50 + arg, 1e-30)\n        f = f_base + (f_max - f_base) *\
-      \ H\n        results[f'log_foxp3_IL10_pct_{i}'] = np.log(np.maximum(f, 1e-10))\n\
-      \    return results\n"
+    code: "def compute(params, inputs):\n    import numpy as np\n    ArgI_50 = params['ArgI_50_Treg']  # nM\n    f_base = params['f_IL10_Treg_baseline']\n    f_max = params['f_IL10_Treg_max']\n    Km = inputs['Km_arginase_uM']  # uM\n    Arg_basal = inputs['arg_basal_uM']  # uM\n    # Two-step: Arg_50 = Arg_basal / (1 + ArgI_50_uM / Km)\n    Arg_50 = Arg_basal / (1.0 + ArgI_50 / (Km * 1000.0))\n    arg_concs = [\n        inputs['arg_conc_0'],\n        inputs['arg_conc_50'],\n        inputs['arg_conc_150'],\n        inputs['arg_conc_500'],\n        inputs['arg_conc_1150'],\n    ]\n    results = {}\n    for i, arg in enumerate(arg_concs):\n        H = arg / np.maximum(Arg_50 + arg, 1e-30)\n        f = f_base + (f_max - f_base) * H\n        results[f'foxp3_IL10_pct_{i}'] = f\n    return results\n"
   error_model:
   - name: foxp3_IL10_at_0uM
     observable:
       type: custom
-      code: "def compute(t, y, y_start):\n    return y['log_foxp3_IL10_pct_0']"
+      code: "def compute(t, y, y_start):\n    return y['foxp3_IL10_pct_0']"
     units: percent
     uses_inputs:
     - foxp3_IL10_pct_arg0_mean
     - foxp3_IL10_pct_arg0_sem
     - n_cb_donors
     sample_size_input: n_cb_donors
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['foxp3_IL10_pct_arg0_mean']\n   \
-      \ sem = inputs['foxp3_IL10_pct_arg0_sem']\n    sd = sem * np.sqrt(sample_size)\n\
-      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu = np.log(mean)\n\
-      \    return rng.normal(mu, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    mean = inputs['foxp3_IL10_pct_arg0_mean']\n    sem = inputs['foxp3_IL10_pct_arg0_sem']\n    return rng.normal(mean, sem, n_bootstrap)\n"
     n_bootstrap: 10000
+    observed_distribution:
+      moments:
+        center: 30.45
+        center_type: mean
+        scale: 4.77
+        scale_type: sem
+        shape: normal
+      spread_source: biological_experimental
+      n_biological: 8
+      experimental_unit_type: biological
+      unit_group: yu2017_cbmc_donors
   - name: foxp3_IL10_at_50uM
     observable:
       type: custom
-      code: "def compute(t, y, y_start):\n    return y['log_foxp3_IL10_pct_1']"
+      code: "def compute(t, y, y_start):\n    return y['foxp3_IL10_pct_1']"
     units: percent
     uses_inputs:
     - foxp3_IL10_pct_arg50_mean
     - foxp3_IL10_pct_arg50_sem
     - n_cb_donors
     sample_size_input: n_cb_donors
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['foxp3_IL10_pct_arg50_mean']\n  \
-      \  sem = inputs['foxp3_IL10_pct_arg50_sem']\n    sd = sem * np.sqrt(sample_size)\n\
-      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu = np.log(mean)\n\
-      \    return rng.normal(mu, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    mean = inputs['foxp3_IL10_pct_arg50_mean']\n    sem = inputs['foxp3_IL10_pct_arg50_sem']\n    return rng.normal(mean, sem, n_bootstrap)\n"
     n_bootstrap: 10000
+    observed_distribution:
+      moments:
+        center: 50.84
+        center_type: mean
+        scale: 2.71
+        scale_type: sem
+        shape: normal
+      spread_source: biological_experimental
+      n_biological: 8
+      experimental_unit_type: biological
+      unit_group: yu2017_cbmc_donors
   - name: foxp3_IL10_at_150uM
     observable:
       type: custom
-      code: "def compute(t, y, y_start):\n    return y['log_foxp3_IL10_pct_2']"
+      code: "def compute(t, y, y_start):\n    return y['foxp3_IL10_pct_2']"
     units: percent
     uses_inputs:
     - foxp3_IL10_pct_arg150_mean
     - foxp3_IL10_pct_arg150_sem
     - n_cb_donors
     sample_size_input: n_cb_donors
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['foxp3_IL10_pct_arg150_mean']\n \
-      \   sem = inputs['foxp3_IL10_pct_arg150_sem']\n    sd = sem * np.sqrt(sample_size)\n\
-      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu = np.log(mean)\n\
-      \    return rng.normal(mu, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    mean = inputs['foxp3_IL10_pct_arg150_mean']\n    sem = inputs['foxp3_IL10_pct_arg150_sem']\n    return rng.normal(mean, sem, n_bootstrap)\n"
     n_bootstrap: 10000
+    observed_distribution:
+      moments:
+        center: 51.74
+        center_type: mean
+        scale: 2.71
+        scale_type: sem
+        shape: normal
+      spread_source: biological_experimental
+      n_biological: 8
+      experimental_unit_type: biological
+      unit_group: yu2017_cbmc_donors
   - name: foxp3_IL10_at_500uM
     observable:
       type: custom
-      code: "def compute(t, y, y_start):\n    return y['log_foxp3_IL10_pct_3']"
+      code: "def compute(t, y, y_start):\n    return y['foxp3_IL10_pct_3']"
     units: percent
     uses_inputs:
     - foxp3_IL10_pct_arg500_mean
     - foxp3_IL10_pct_arg500_sem
     - n_cb_donors
     sample_size_input: n_cb_donors
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['foxp3_IL10_pct_arg500_mean']\n \
-      \   sem = inputs['foxp3_IL10_pct_arg500_sem']\n    sd = sem * np.sqrt(sample_size)\n\
-      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu = np.log(mean)\n\
-      \    return rng.normal(mu, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    mean = inputs['foxp3_IL10_pct_arg500_mean']\n    sem = inputs['foxp3_IL10_pct_arg500_sem']\n    return rng.normal(mean, sem, n_bootstrap)\n"
     n_bootstrap: 10000
+    observed_distribution:
+      moments:
+        center: 52.65
+        center_type: mean
+        scale: 2.45
+        scale_type: sem
+        shape: normal
+      spread_source: biological_experimental
+      n_biological: 8
+      experimental_unit_type: biological
+      unit_group: yu2017_cbmc_donors
   - name: foxp3_IL10_at_1150uM
     observable:
       type: custom
-      code: "def compute(t, y, y_start):\n    return y['log_foxp3_IL10_pct_4']"
+      code: "def compute(t, y, y_start):\n    return y['foxp3_IL10_pct_4']"
     units: percent
     uses_inputs:
     - foxp3_IL10_pct_arg1150_mean
     - foxp3_IL10_pct_arg1150_sem
     - n_cb_donors
     sample_size_input: n_cb_donors
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['foxp3_IL10_pct_arg1150_mean']\n\
-      \    sem = inputs['foxp3_IL10_pct_arg1150_sem']\n    sd = sem * np.sqrt(sample_size)\n\
-      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu = np.log(mean)\n\
-      \    return rng.normal(mu, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    mean = inputs['foxp3_IL10_pct_arg1150_mean']\n    sem = inputs['foxp3_IL10_pct_arg1150_sem']\n    return rng.normal(mean, sem, n_bootstrap)\n"
     n_bootstrap: 10000
-  identifiability_notes: Arg_50_Treg_uM is well-constrained by the 5-point dose-response
-    spanning 0-1150 µM, with the inflection clearly between 0 and 50 µM. f_IL10_Treg_max
-    is identified from the plateau at 150+ µM. ArgI_50_Treg is then derived analytically
-    from Arg_50, Km_arginase, and basal arginine via ArgI_50 = Km * (Arg_basal/Arg_50
-    - 1). The main uncertainty propagates from Km_arginase (literature range 2-5 mM)
-    and Arg_basal (50-150 µM in vivo).
+    observed_distribution:
+      moments:
+        center: 52.65
+        center_type: mean
+        scale: 3.1
+        scale_type: sem
+        shape: normal
+      spread_source: biological_experimental
+      n_biological: 8
+      experimental_unit_type: biological
+      unit_group: yu2017_cbmc_donors
+  identifiability_notes: Arg_50_Treg_uM is well-constrained by the 5-point dose-response spanning 0-1150 µM, with the inflection clearly between 0 and 50 µM. f_IL10_Treg_max is identified from the plateau at 150+ µM. ArgI_50_Treg is then derived analytically from Arg_50, Km_arginase, and basal arginine via ArgI_50 = Km * (Arg_basal/Arg_50 - 1). The main uncertainty propagates from Km_arginase (literature range 2-5 mM) and Arg_basal (50-150 µM in vivo).
 experimental_context:
   species: human
   system: in_vitro_primary_cells
@@ -311,64 +318,43 @@ experimental_context:
     serum_concentration_units: percent
     oxygen_level: normoxic (37C, 5% CO2)
     culture_type: suspension
-    medium: L-arginine-free SILAC RPMI-1640 with 10% heat-inactivated FBS, 1 mM glutamine,
-      1 mM sodium pyruvate, supplemented with indicated L-arginine
+    medium: L-arginine-free SILAC RPMI-1640 with 10% heat-inactivated FBS, 1 mM glutamine, 1 mM sodium pyruvate, supplemented with indicated L-arginine
     duration: 48 hours with PHA stimulation
     notes: 2e6 cells/mL, stimulated with 10 µg/mL PHA
   indication: healthy neonates
-study_interpretation: Yu2017 demonstrates that neonatal Tregs (CD4+CD25+FoxP3+) show
-  a dose-dependent increase in IL-10 production when cultured with increasing L-arginine
-  concentrations, saturating above ~150 µM. The half-maximal response occurs between
-  0 and 50 µM arginine. This arginine dose-response on Treg IL-10 function is composed
-  with arginase-I Michaelis-Menten kinetics (Km ~3 mM from Daghigh1994) to derive
-  the effective ArgI_50_Treg — the arginase concentration at which arginine depletion
-  halves Treg IL-10 production.
+study_interpretation: Yu2017 demonstrates that neonatal Tregs (CD4+CD25+FoxP3+) show a dose-dependent increase in IL-10 production when cultured with increasing L-arginine concentrations, saturating above ~150 µM. The half-maximal response occurs between 0 and 50 µM arginine. This arginine dose-response on Treg IL-10 function is composed with arginase-I Michaelis-Menten kinetics (Km ~3 mM from Daghigh1994) to derive the effective ArgI_50_Treg — the arginase concentration at which arginine depletion halves Treg IL-10 production.
 key_assumptions:
-- The arginine dose-response of neonatal cord blood Tregs is representative of tumor-infiltrating
-  Tregs in PDAC for the purpose of estimating the half-maximal arginine concentration.
-- The Hill coefficient for arginine dependence of Treg IL-10 is approximately 1 (standard
-  Michaelis-Menten).
-- Arginase-I Km from rat liver (Daghigh1994, ~3 mM) is applicable to human tumor-associated
-  arginase activity.
-- Baseline L-arginine in the PDAC tumor microenvironment is approximately 100 µM (within
-  the normal plasma range of 50-150 µM).
+- The arginine dose-response of neonatal cord blood Tregs is representative of tumor-infiltrating Tregs in PDAC for the purpose of estimating the half-maximal arginine concentration.
+- The Hill coefficient for arginine dependence of Treg IL-10 is approximately 1 (standard Michaelis-Menten).
+- Arginase-I Km from rat liver (Daghigh1994, ~3 mM) is applicable to human tumor-associated arginase activity.
+- Baseline L-arginine in the PDAC tumor microenvironment is approximately 100 µM (within the normal plasma range of 50-150 µM).
 key_study_limitations:
-- Neonatal CBMCs differ from adult tumor-infiltrating Tregs in activation state, epigenetic
-  programming, and metabolic requirements.
-- PHA is a non-specific mitogen that may not recapitulate tumor-antigen-driven Treg
-  activation.
-- The L-arginine-free base medium creates an artificial starting point; in vivo arginine
-  is never zero but may be depleted to low µM levels by MDSC arginase.
-- Only 5 arginine concentrations were tested; the inflection between 0 and 50 µM is
-  under-sampled.
+- Neonatal CBMCs differ from adult tumor-infiltrating Tregs in activation state, epigenetic programming, and metabolic requirements.
+- PHA is a non-specific mitogen that may not recapitulate tumor-antigen-driven Treg activation.
+- The L-arginine-free base medium creates an artificial starting point; in vivo arginine is never zero but may be depleted to low µM levels by MDSC arginase.
+- Only 5 arginine concentrations were tested; the inflection between 0 and 50 µM is under-sampled.
 primary_data_source:
   doi: 10.3389/fimmu.2017.00487
-  title: L-Arginine-Dependent Epigenetic Regulation of Interleukin-10, but Not Transforming
-    Growth Factor-beta, Production by Neonatal Regulatory T Lymphocytes
+  title: L-Arginine-Dependent Epigenetic Regulation of Interleukin-10, but Not Transforming Growth Factor-beta, Production by Neonatal Regulatory T Lymphocytes
   authors:
   - Hong-Ren Yu
   year: 2017
   source_tag: Yu2017
   source_relevance:
     indication_match: proxy
-    indication_match_justification: Neonatal cord blood Tregs used as proxy for tumor-infiltrating
-      Tregs. The arginine-dependent IL-10 regulatory mechanism is likely conserved,
-      but quantitative thresholds may differ.
+    indication_match_justification: Neonatal cord blood Tregs used as proxy for tumor-infiltrating Tregs. The arginine-dependent IL-10 regulatory mechanism is likely conserved, but quantitative thresholds may differ.
     species_source: human
     species_target: human
     source_quality: primary_human_in_vitro
     perturbation_type: pharmacological
-    perturbation_relevance: L-arginine titration directly manipulates the substrate
-      of arginase-I, mimicking the metabolic depletion caused by MDSC arginase in
-      the tumor microenvironment.
+    perturbation_relevance: L-arginine titration directly manipulates the substrate of arginase-I, mimicking the metabolic depletion caused by MDSC arginase in the tumor microenvironment.
     tme_compatibility: low
-    tme_compatibility_notes: Cord blood mononuclear cells in vitro lack the full PDAC
-      TME (stroma, hypoxia, other immunosuppressive signals). The arginine dose-response
-      provides a mechanistic constraint on one axis of Treg modulation but does not
-      capture multi-factor interactions.
+    tme_compatibility_notes: Cord blood mononuclear cells in vitro lack the full PDAC TME (stroma, hypoxia, other immunosuppressive signals). The arginine dose-response provides a mechanistic constraint on one axis of Treg modulation but does not capture multi-factor interactions.
     measurement_directness: direct
     temporal_resolution: endpoint_pair
     experimental_system: in_vitro_primary
+    heterogeneity_transfer: low
+    heterogeneity_transfer_justification: 'Spread is across n=8 healthy neonatal cord-blood donors measured in vitro, a distant proxy for adult PDAC tumor-infiltrating Treg diversity. Neonatal CBMCs differ in activation state, epigenetic programming, and metabolism, so the across-donor variability only weakly transfers to patient-level between-tumor spread.'
 secondary_data_sources:
 - doi: 10.1006/bbrc.1994.1909
   title: Inhibition of rat liver arginase by an intermediate in NO biosynthesis, NG-hydroxy-L-arginine
@@ -376,23 +362,17 @@ secondary_data_sources:
   - Fatemeh Daghigh
   year: 1994
   source_tag: Daghigh1994
-  contribution: Provides the Michaelis-Menten Km of arginase-I for L-arginine (~3
-    mM), used to compose the arginine dose-response with enzyme kinetics to derive
-    the effective ArgI_50_Treg.
+  contribution: Provides the Michaelis-Menten Km of arginase-I for L-arginine (~3 mM), used to compose the arginine dose-response with enzyme kinetics to derive the effective ArgI_50_Treg.
   source_relevance:
     indication_match: proxy
-    indication_match_justification: Rat liver arginase Km used as proxy for human
-      MDSC arginase-I. Arginase-I is highly conserved across mammals with similar
-      Km values.
+    indication_match_justification: Rat liver arginase Km used as proxy for human MDSC arginase-I. Arginase-I is highly conserved across mammals with similar Km values.
     species_source: rat
     species_target: human
     source_quality: primary_animal_in_vitro
     perturbation_type: physiological_baseline
     perturbation_relevance: Enzyme kinetics measured under standard in vitro conditions.
     tme_compatibility: moderate
-    tme_compatibility_notes: Purified enzyme kinetics may differ from in situ arginase
-      activity in MDSC within the TME due to cofactor availability and post-translational
-      modifications.
+    tme_compatibility_notes: Purified enzyme kinetics may differ from in situ arginase activity in MDSC within the TME due to cofactor availability and post-translational modifications.
     measurement_directness: direct
     temporal_resolution: snapshot_or_equilibrium
     experimental_system: ex_vivo
