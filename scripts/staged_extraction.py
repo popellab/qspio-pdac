@@ -94,10 +94,10 @@ from maple.extraction import (
 #                model_stage_burden, relevant_compartments, notes).
 #                Wired via target_kind='cal' through make_agents / run_complete /
 #                run_validate_all (maple PRs #29 + #30 + #31).
-TARGET_KIND = "submodel"
+TARGET_KIND = "cal"
 TARGETS_CSV = (
-    Path("notes/reconciliation_targets.csv") if TARGET_KIND == "submodel"
-    else Path("notes/cal_targets.csv")
+    Path("notes/targets.csv") if TARGET_KIND == "submodel"
+    else Path("notes/cal_targets_expansion_2026-07.csv")
 )
 WORK_DIR = (
     Path("work/staged_extraction") if TARGET_KIND == "submodel"
@@ -107,7 +107,7 @@ MODEL_STRUCTURE = Path("model_structure.json") # QSP model structure (for unit v
 MODEL_CONTEXT = Path("model_context.txt")      # Model description for LLM prompts
 ZOTERO_STORAGE = Path("~/Zotero/storage").expanduser()
 PRIORS_CSV = Path("parameters/pdac_priors.csv")
-MODEL = "gpt-5.5"
+MODEL = "gpt-5.6"
 MAX_RETRIES = 7
 TARGET_RANGE = (0, None)  # (start, end) indices from targets CSV — set end=None for all
 
