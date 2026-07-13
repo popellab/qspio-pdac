@@ -6166,7 +6166,7 @@
       "products": [
         "syn_CD8_C1.PDL1"
       ],
-      "rate_law": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell))",
+      "rate_law": "k_out_PDL1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL1_total/(C1_PDL1_base*(1+(r_PDL1_IFNg-1)*V_T.IFNg/(V_T.IFNg+IFNg_50_ind))/A_cell))",
       "parameters": [
         "A_cell",
         "k_out_PDL1",
@@ -6182,7 +6182,7 @@
       "products": [
         "syn_CD8_C1.PDL2"
       ],
-      "rate_law": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(C1_PDL1_base*r_PDL1_IFNg/A_cell*r_PDL2C1))",
+      "rate_law": "k_out_PDL1*r_PDL2C1*V_T.IFNg/(V_T.IFNg+IFNg_50_ind)*(1-syn_CD8_C1_PDL2_total/(C1_PDL1_base*(1+(r_PDL1_IFNg-1)*V_T.IFNg/(V_T.IFNg+IFNg_50_ind))/A_cell*r_PDL2C1))",
       "parameters": [
         "A_cell",
         "k_out_PDL1",
@@ -6592,7 +6592,7 @@
       "products": [
         "syn_CD8_APC.PDL1"
       ],
-      "rate_law": "k_out_PDL1*V_LN.IFNg/(V_LN.IFNg+IFNg_50_ind)*(1-syn_CD8_APC_PDL1_total/(APC_PDL1_base*r_PDL1_IFNg/A_APC))",
+      "rate_law": "k_out_PDL1*V_LN.IFNg/(V_LN.IFNg+IFNg_50_ind)*(1-syn_CD8_APC_PDL1_total/(APC_PDL1_base*(1+(r_PDL1_IFNg-1)*V_LN.IFNg/(V_LN.IFNg+IFNg_50_ind))/A_APC))",
       "parameters": [
         "A_APC",
         "k_out_PDL1",
@@ -6608,7 +6608,7 @@
       "products": [
         "syn_CD8_APC.PDL2"
       ],
-      "rate_law": "k_out_PDL1*r_PDL2APC*V_LN.IFNg/(V_LN.IFNg+IFNg_50_ind)*(1-syn_CD8_APC_PDL2_total/(APC_PDL1_base*r_PDL1_IFNg/A_APC*r_PDL2APC))",
+      "rate_law": "k_out_PDL1*r_PDL2APC*V_LN.IFNg/(V_LN.IFNg+IFNg_50_ind)*(1-syn_CD8_APC_PDL2_total/(APC_PDL1_base*(1+(r_PDL1_IFNg-1)*V_LN.IFNg/(V_LN.IFNg+IFNg_50_ind))/A_APC*r_PDL2APC))",
       "parameters": [
         "A_APC",
         "k_out_PDL1",
