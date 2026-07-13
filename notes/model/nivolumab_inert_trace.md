@@ -81,7 +81,45 @@ raise CD8 *and* CD4 output from the LN — which is the obvious candidate for th
 (Check the SBML at your peril: `PDAC_model.sbml` in the repo does not even show `H_PD1_C1` as
 used, which is false. Read `cpp/qsp/ode/ODE_system.cpp` — that is what runs.)
 
-### 2. MISSING GATE — PD-1 does not gate IFNg secretion, but the IFNg->M1 edge already exists
+### 2. FALSIFIED (2026-07-13, later) — the IFNg->M1 edge is DEAD, so gating IFNg secretion will NOT fix m2tam
+
+> **This item was wrong and is retained only so the reasoning is not repeated.** The claim
+> below — "m2tam needs no new edge, it needs IFNg to move" — was tested and **falsified**.
+>
+> Wiring `H_PD1_APC` into the costim term (see PR #248) makes nivolumab **triple** tumoral
+> IFNg (1.08x -> 2.94x). `V_T.Mac_M2` does not budge: **0.99x**.
+>
+> The reason is that **the M2->M1 polarization reaction is essentially switched off
+> entirely**, and IFNg is not the only thing missing. The rate is
+> `k_M1_pol*Mac_M2*(1 - (1-H_IL12)*max(0, 1 - k_IFNg_response*V_T.IFNg))`, and at d21:
+>
+> | driver | value | contribution |
+> |---|---|---|
+> | IL-12 Hill `IL12/(IL12+IL12_50)` | 0.0002 | ~0 |
+> | `k_IFNg_response * V_T.IFNg` | 0.00003 -> 0.00009 under nivo | ~0 |
+> | **whole drive bracket** | **0.0002** | **0.02% of maximal** |
+>
+> `k_IFNg_response` = 0.2 (per nM) against `V_T.IFNg` = 1.5e-4 nM — IFNg sits about
+> **33,000x below** the concentration at which it would move polarization. Tripling it shifts
+> the drive by 0.006 percentage points. **Both** of the reaction's drivers are dead, so M1/M2
+> balance in this model is not set by repolarization at all; it must be set by recruitment /
+> differentiation.
+>
+> **Consequence:** do not implement the IFNg-secretion gate expecting m2tam to follow. The
+> m2tam gap needs the polarization reaction itself examined first — either `k_IFNg_response`
+> and `IL12_50` are on the wrong scale for the model's cytokine concentrations, or the model's
+> IFNg/IL-12 levels are far too low (the standing "cold-tumor IFNg" problem), or M1/M2 balance
+> is genuinely recruitment-driven and the repolarization route is a red herring. This is the
+> same "macrophage arm is abundance, not polarization" conclusion arriving from a third
+> direction.
+>
+> The IFNg-secretion gate may still be right *on its own merits* (PD-1 does suppress cytokine
+> production, and the model's per-cell `k_IFNg_Tsec*V_T.CD8` has no PD-1 dependence at all) —
+> just do not expect it to move macrophages.
+
+The original, now-falsified reasoning follows.
+
+### 2 (original). MISSING GATE — PD-1 does not gate IFNg secretion, but the IFNg->M1 edge already exists
 
 IFNg secretion is strictly **per-cell**: `k_IFNg_Tsec * V_T.CD8`
 (`cytokine_tcell_module.m:250`). No PD-1 term, no activation-state dependence. So a CD8 that
@@ -98,6 +136,11 @@ IFNg secretion on PD-1 occupancy and the existing polarization edge does the res
 m2tam 0.75x). IFNg also feeds CXCL9 -> T-cell recruitment, so this arm likely pays twice.
 
 ### 3. STRUCTURAL — Treg is pinned to its carrying cap, so no edge would help
+>
+> **Confirmed empirically (2026-07-13).** With `H_PD1_APC` wired (PR #248), nivolumab now moves
+> `V_T.Th` 3.30x and `V_T.CD8` 4.52x — but `V_T.Treg` only reaches **1.37x** against an observed
+> **2.64x**, even with the priming arm firing hard. The cap is the binding constraint, exactly as
+> predicted below. Treg cannot be fixed from the PD-1 side.
 
 Tumoral Treg renewal is a logistic whose steady state **pins to the niche cap
 `rho_Treg_max`** (`Treg_module.m:220`, and the module's own Notes say so explicitly: "the
