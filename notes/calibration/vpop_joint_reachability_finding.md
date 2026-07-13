@@ -53,6 +53,34 @@ ESS **1,291 of 20,838**, every core observable fitted to TV <= 0.05. That is a u
 cohort, and it is shippable provided the 23 excluded targets are **named** rather than
 quietly dropped.
 
+### 2.1 How to read any ESS number here: the perfect-model null
+
+**Raw ESS is uninterpretable on its own**, and quoting it without the null invites a false
+alarm. A model that reproduces the population *exactly* still cannot reach ESS = N: the
+observed targets are estimated from a finite sample, so they carry sampling noise, the weights
+must tilt to match it, and the tilt costs ESS.
+
+The scale is easy to underestimate. Our **median published sample size is 11 patients**
+(range 6–702). With 46 observables at that n, a **perfect** model lands at ESS ~647 — about
+**3% of the cloud**. So "ESS is only 3%" is not, by itself, a finding.
+
+`misspecification_ratio` compares the measured `D^2 = N/ESS - 1` against that Monte-Carlo null
+(observed data drawn from the cloud itself at each target's real n). ~1 means indistinguishable
+from a perfect model; >> 1 means the cloud's marginals are genuinely displaced.
+
+| set | measured ESS | perfect-model null | ratio |
+|---|---|---|---|
+| **core** (23 obs) | 1,291 | 4,372 | **4x** |
+| **blockers** (23 obs) | 10 | 2,243 | **260x** |
+| all 46 | 18 | 647 | 37x |
+
+The core sits within 4x of what a perfect model could do. The blockers are **260x** off. This
+**independently confirms the core/blocker split** — it is reproduced by a statistic that knows
+nothing about the greedy stopping rule that produced the split, so it is not an artefact of it.
+
+Quote the ratio, not the bare ESS: ESS is not comparable across observable sets, because the
+null itself moves with the constraint count and the observed sample sizes.
+
 ## 3. The 23 blockers, by kind
 
 *All numbers in this section are at `n_bins=2` (a median split per observable — the
@@ -156,6 +184,71 @@ never by ESS.
 - **Wider priors.** A more generous proposal cannot manufacture a joint region the model's
   structure forbids. (The §6.1 ω-prior work is still correct and still needed for support —
   it is simply not what is blocking here.)
-- **More simulation.** ESS is flat in N on the blocker-containing sets.
+- **More simulation.** Re-verified *after* the trap-4 solver fix, on all 46 observables at
+  `n_bins=2`:
+
+  | cloud N | 2,500 | 5,000 | 10,000 | 20,838 |
+  |---|---|---|---|---|
+  | ESS | 14.8 | 14.6 | 18.1 | 18.2 |
+  | ESS fraction | 0.59% | 0.29% | 0.18% | 0.09% |
+
+  An 8x bigger cloud buys 23% more ESS. Absolutely flat, fraction falling as 1/N: the weights
+  are locked onto a fixed handful of draws and more simulation finds no more of them.
 - **The deferred joint-output extraction.** That supplies the *data's* correlation structure;
   the observed *marginals* are already jointly unreachable. The deferral stands.
+
+---
+
+## 7. Reproducing this
+
+```bash
+python -m workflows.run_vpop --diagnose          # full run + diagnostics
+python -m workflows.run_vpop --n-bins 2          # the setting used in §3
+```
+
+Artifacts land in `figures/vpop/`:
+
+| file | what |
+|---|---|
+| `virtual_patients.csv` | 2,000 θ resampled in proportion to prevalence |
+| `prevalence_weights.csv` | the weight per cloud member |
+| `vpop_blockers.csv` | the §3 table: conflict, solo ESS, solo TV, kind |
+| `vpop_core_trajectory.csv` | ESS after each greedy addition |
+| `vpop_ess_scaling.csv` | the §6 discriminator |
+| `duplicate_observables.csv` | the collinearity guard (run this first) |
+| `vpop_parameter_shift.csv` | VPop σ / prior σ per parameter — which parameters the data actually constrained |
+| `vpop_fit_by_observable.csv` | per-observable TV distance and support |
+
+Bound to the pool at θ-hash `aea87f17` / model `multi_scenario_v5_qual_migration`. A model
+change re-simulates the pool and every number here must be regenerated.
+
+## 8. Where this stops, and what to pick up
+
+**Diagnostics: done and merged** (qsp-inference#49, pdac#243, pdac#244). They are library
+functions with tests, not scripts.
+
+**Tracing: not started.** Nothing below has been traced through the model. We know *what* is
+broken and not *why*. In priority order:
+
+1. **Why does nivolumab move nothing?** (§1 — the top question.) The model returns a
+   nivo/gvax ratio of 1.000 for treg_pct, cd4_pct and m2tam_pct where the data say 2.64,
+   1.43 and 0.75. Candidate entry points: `k_reinvig` too weak to matter at d21; the
+   CD8_exh -> CD8 reflux firing but not propagating to the *composition* readouts (which are
+   percentages — check the denominator); or PD-1 occupancy never reaching the macrophage
+   polarization arm at all. Start with a single-θ `qsp_sim` trace of the gvax vs gvax+nivo
+   scenarios at the same θ and diff the species trajectories — if they are identical, the
+   nivo dose/PK is not landing; if they differ upstream but converge downstream, the
+   propagation is the defect.
+
+2. **The two coupling defects** (§3): `total_til_density` and tissue IL-6 both fit *perfectly*
+   alone (solo ESS 85% / 89%) yet cannot coexist with the core. That is a wiring problem, not
+   a level problem. IL-6 is iCAF-secreted and drives macrophage polarization; TIL density
+   couples to macrophage abundance — so this is very likely the same macrophage/infiltrate
+   block as (1) and may resolve with it.
+
+3. **`m2tam_pct`** is worst on both axes (costly *and* the strongest conflict). Consistent
+   with the standing "macrophage arm is abundance, not polarization" finding — check the
+   percentage *denominator* before the polarization rates.
+
+**Do not** re-run the blocker ranking without also quoting `n_bins` (§3 caveat), and **do**
+run `duplicate_observables` before trusting any joint number (§4, trap 4).
