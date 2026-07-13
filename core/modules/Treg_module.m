@@ -186,20 +186,35 @@ reaction = addreaction(model,'V_P.Treg -> null');
 reaction = addreaction(model,'V_LN.Treg -> null');
     set(reaction,'ReactionRate','k_Treg_death*V_LN.Treg');
     set(reaction,'Notes','T cell death in the lymph node compartment');
-% NOTE (2026-06-17, Proposal 1): the tumoral Treg death
-%   V_T.Treg -> null : k_Treg_death*V_T.Treg
-% was REMOVED to de-degenerate the in-tumor Treg level. With it, the
-% steady state was Treg* = cap*(1 - k_Treg_death/k_Treg_pro_tumor) -- a
-% near-cancellation of two comparable, separately-anchored rates
-% (k_Treg_pro_tumor=0.131+/-0.073 Ki67, k_Treg_death=0.074+/-0.024 deuterium;
-% net = 0.057+/-0.077, sign-uncertain). That made the level scale-degenerate
-% (a 2x move in k_Treg_pro_tumor swung tumoral Treg ~730x; rho_Treg_max was
-% inert) -- the same E_ss=influx/(L-P) knife-edge CD8 had pre-Tpex. Folding
-% the homeostatic tumoral death into the logistic saturation below makes the
-% niche cap rho_Treg_max bind, so the level is set by (and identifiable via)
-% the cap, not the degenerate net rate. Circulating-compartment Treg death
-% (V_C/V_P/V_LN above) is unchanged and keeps the k_Treg_death deuterium
-% anchor. See notes/calibration/cd4_treg_collapse_rediagnosis.md.
+% Tumor-local homeostatic Treg death. RESTORED 2026-07-13 (see below); it had been
+% removed 2026-06-17 ("Proposal 1"), which structurally guaranteed the sign inversion
+% documented in notes/model/tcell_carrying_capacity_inversion.md.
+%
+% WHY IT HAD TO COME BACK. With no tumoral death, the only loss balancing the (strictly
+% positive) Treg influx -- trafficking q_Treg_T_in, Th->Treg conversion, apCAF-driven
+% conversion -- is the logistic term itself. So the steady state REQUIRES
+%   I + k_Treg_pro_tumor*Treg*(1 - Treg/cap) = 0   with I > 0
+% which forces the logistic factor NEGATIVE, i.e. Treg > cap. ALWAYS, for EVERY value of
+% rho_Treg_max. The pool could not sit below its own carrying capacity, so the renewal
+% reaction ran permanently as a quadratic SINK whose strength scales with
+% k_Treg_pro_tumor. Consequences, all confirmed by qsp_sim sweeps:
+%   - 4x k_Treg_pro_tumor  -> 0.804x tumoral Treg   (MORE proliferation, FEWER Tregs)
+%   - low-dose cyclophosphamide, whose whole purpose here is Treg depletion and which acts
+%     by damping this very reaction (gvax_module appends *(1 - Emax_Cy_Treg*...)), came out
+%     +23% Treg at Emax=0.9 -- damping a sink ADDS cells. The drug ran backwards.
+%   - influx sensitivity was square-rooted (dln Treg/dln influx = 0.27), so the observed
+%     nivo Treg response (2.64x) would have needed a 14.4x influx change.
+%
+% The 2026-06-17 rationale was that Treg* = cap*(1 - k_Treg_death/k_Treg_pro_tumor) is a
+% near-cancellation of two comparable anchored rates (Ki67 k_Treg_pro_tumor=0.131+/-0.073;
+% deuterium k_Treg_death=0.074+/-0.024) and was therefore scale-degenerate. That was a real
+% problem -- but it is a property of the LOGISTIC form, not of the death term. With the
+% saturating renewal below, there is no such knife-edge: the steady state stays finite,
+% positive and monotone straight through k_Treg_pro_tumor == k_Treg_death (verified by
+% sweep), because the influx regularizes it. So we get identifiability AND the right sign.
+reaction = addreaction(model,'V_T.Treg -> null');
+    set(reaction,'ReactionRate','k_Treg_death*V_T.Treg');
+    set(reaction,'Notes','Tumor-local homeostatic Treg death (restored 2026-07-13). Bounds the pool so it can sit BELOW its half-saturation density; without it the renewal reaction is forced permanently negative and inverts. Shares the k_Treg_death deuterium anchor with the circulating compartments.');
 
 % T cell clearance upon Ag clearance (only induced Tregs, not nTregs)
 reaction = addreaction(model,'V_T.Treg -> null');
@@ -216,8 +231,8 @@ reaction = addreaction(model,'V_T.Treg -> null');
 % SimBiology resolves it at simulation time.
 reaction = addreaction(model,'null -> V_T.Treg');
     set(reaction,'ReactionRate',...
-        'k_Treg_pro_tumor*V_T.Treg*(1 - V_T.Treg/(rho_Treg_max*V_T + cell))');
-    set(reaction,'Notes','Tumor-local Treg renewal, logistic on the niche carrying capacity rho_Treg_max*V_T. As of 2026-06-17 (Proposal 1) this is the SOLE intrinsic tumoral Treg birth/death balance: the separate linear k_Treg_death*V_T.Treg death was removed (see note above), so the homeostatic balance is now encoded in the logistic saturation and the steady-state level pins to the niche cap rho_Treg_max (which therefore binds and is identifiable via the treg_density target). k_Treg_pro_tumor is the net renewal rate (sets approach speed and a small influx-driven overshoot above cap); it retains its Ki67 submodel anchor. Mechanism-specific losses remain explicit: Cy depletion (gvax_module) and post-eradication clearance (below). The apCAF-driven additive cap (rho_Treg_apCAF_extra*H_apCAF) was retired 2026-05-01; direct Th→Treg conversion via apCAF (k_apCAF_Treg, fibroblast_module_enhanced) remains the residual apCAF→Treg coupling.');
+        'k_Treg_pro_tumor*V_T.Treg/(1 + V_T.Treg/(rho_Treg_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local Treg renewal, SATURATING in density (rho_Treg_max*V_T is the half-saturation density, NOT a hard ceiling). Reformulated 2026-07-13 from the unclamped logistic, which -- with the tumoral death removed on 2026-06-17 -- was forced permanently negative and ran as a quadratic sink (see the death reaction above and notes/model/tcell_carrying_capacity_inversion.md). This form is monotone in k_Treg_pro_tumor and in influx at every density, so the Cy throttle that gvax_module appends here (*(1 - Emax_Cy_Treg*...)) now correctly REMOVES Tregs instead of adding them. The pool is bounded by k_Treg_death (restored above), not by the cap. k_Treg_pro_tumor keeps its Ki67 submodel anchor. Mechanism-specific losses remain explicit: Cy depletion (gvax_module) and post-eradication clearance (below). The apCAF-driven additive cap (rho_Treg_apCAF_extra*H_apCAF) was retired 2026-05-01; direct Th→Treg conversion via apCAF (k_apCAF_Treg, fibroblast_module_enhanced) remains the residual apCAF→Treg coupling.');
 
 % T cell transport
 % Central & Peripheral

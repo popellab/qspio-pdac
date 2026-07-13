@@ -244,8 +244,8 @@ k_Th_seed.UserData.Source = params.k_Th_seed.Notes;
 % unidentified variance. The Th cap is now the clean rho_Th_max*V_T.
 reaction = addreaction(model,'null -> V_T.Th');
     set(reaction,'ReactionRate',...
-        'k_Th_pro_tumor*V_T.Th*(1 - V_T.Th/(rho_Th_max*V_T + cell))');
-    set(reaction,'Notes','Tumor-local Th renewal, logistic with a clean data-anchored cap rho_Th_max*V_T. The CD8-inflammation Hill (alpha_Th_cap, route-2) was retired 2026-06-22. In-tumor restructure 2026-06-22: k_CD4_death*V_T.Th death is now RESTORED (see below), so the cap is non-binding at the median and the level is set by the influx/turnover balance (k_Th_seed + q_Treg_T_in door vs k_CD4_death + Th-drains - k_Th_pro_tumor); the cap is a far safety ceiling. k_Th_pro_tumor keeps its Ki67 anchor. Mechanism-specific losses: Th->Treg conversion, Th->Th_exh exhaustion, Th_exh death via k_cell_clear.');
+        'k_Th_pro_tumor*V_T.Th/(1 + V_T.Th/(rho_Th_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local Th renewal, SATURATING in density (rho_Th_max*V_T is the half-saturation density, NOT a hard ceiling). Reformulated 2026-07-13 from the logistic k_pro*Th*(1 - Th/cap) -- same defect as CD8, see notes/model/tcell_carrying_capacity_inversion.md: unclamped, so above the cap the reaction became a quadratic sink scaling with k_Th_pro_tumor, inverting the response. Th sits at ~1.1x the cap at d21 under GVAX (submodel-anchored theta), i.e. right on the sign flip. The saturating form is monotone in k_pro and influx at every density. Bounded by k_CD4_death (restored 2026-06-22), not by the cap. The CD8-inflammation Hill (alpha_Th_cap, route-2) was retired 2026-06-22. k_Th_pro_tumor keeps its Ki67 anchor. Mechanism-specific losses: Th->Treg conversion, Th->Th_exh exhaustion, Th_exh death via k_cell_clear.');
 % Tumor-local Th homeostatic death (RESTORED 2026-06-22 in-tumor restructure;
 % mirrors CD8). Ordinary CD4 apoptosis, distinct from exhaustion (Th->Th_exh) and
 % Th->Treg conversion. Shares the k_CD4_death De Boer & Perelson 1995 anchor with
