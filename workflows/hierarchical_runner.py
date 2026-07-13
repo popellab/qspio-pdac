@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections import Counter
 from pathlib import Path
 from typing import Mapping
 
@@ -59,6 +60,11 @@ from qsp_inference.inference.gaussian_copula_transform import (
 )
 
 from workflows.observation_bootstrap import build_bootstrap_samples
+from workflows.omega_prior import (
+    build_omega_center,
+    load_population_n,
+    write_provenance,
+)
 
 # Quartile z-multiplier: Φ⁻¹(0.75). Q1/Q3 = median · exp(∓ _Z_Q · σ_log).
 _Z_Q = 0.67448975329236258
@@ -85,44 +91,22 @@ def _hyperprior_center_from_prior(prior_log_full, n_draws: int = 20_000, *, seed
     return center.astype(np.float64), spread.astype(np.float64)
 
 
-def _population_omega_override(
-    center_sigma, prior_param_names, pop_prior_log, pop_param_names,
-    *, n_draws: int = 20_000, seed: int,
-):
-    """Override the ω center with population-scale spread where available.
+def _population_sigma_map(
+    pop_prior_log, pop_param_names, *, n_draws: int = 20_000, seed: int,
+) -> dict[str, float]:
+    """Population-scale log-sd per parameter, from submodel_priors' `population` block.
 
-    ``center_sigma`` is the per-parameter log-space spread of the composite
-    (center-scale) prior — the SEM-scale ω center that the flat runner uses,
-    which is *too narrow* to stand in for genuine between-patient diversity.
-    For every parameter that carries a population ``observed_distribution``
-    (i.e. appears in ``submodel_priors.yaml``'s ``population`` block, loaded as
-    ``pop_prior_log`` / ``pop_param_names``), swap its entry for the
-    population-scale log-std — the honest across-unit spread from the Option-A
-    second pass. Parameters without a population block keep their center
-    spread.
-
-    Returns ``(new_sigma, rescale, n_overridden)`` where ``rescale`` =
-    ``new_sigma / center_sigma`` per parameter (1.0 where not overridden) — the
-    factor the reparameterized path applies to each parameter's prior deviation
-    before projecting onto the eigenbasis.
+    This is the level-4 (data) input to :func:`omega_prior.build_omega_center`. It is
+    NOT applied as a hard override — the caller shrinks it toward the class prior by
+    its biological n, so a 6-donor panel pulls ω rather than pinning it.
     """
-    center_sigma = np.asarray(center_sigma, dtype=np.float64)
     if pop_prior_log is None or not pop_param_names:
-        return center_sigma, np.ones_like(center_sigma), 0
+        return {}
     torch.manual_seed(seed)
     with torch.no_grad():
         pop_draws = pop_prior_log.sample((n_draws,)).cpu().numpy()
     pop_sigma = np.clip(pop_draws.std(axis=0), 1e-3, None)
-    idx = {n: i for i, n in enumerate(prior_param_names)}
-    out = center_sigma.copy()
-    n_over = 0
-    for k, name in enumerate(pop_param_names):
-        j = idx.get(name)
-        if j is not None:
-            out[j] = float(pop_sigma[k])
-            n_over += 1
-    rescale = out / center_sigma
-    return out, rescale, n_over
+    return {name: float(pop_sigma[k]) for k, name in enumerate(pop_param_names)}
 
 
 def _build_hyperprior(csv_mu, csv_sigma, tau_mu, tau_omega):
@@ -578,19 +562,33 @@ def run_hierarchical_inference(
     n_infer = len(infer_idx)
     infer_names = [param_names[i] for i in infer_idx]
 
-    # ω center from the composite prior marginals, then Option-A population
-    # override: params carrying a population observed_distribution get their
-    # honest across-unit spread (from submodel_priors.yaml's `population`
-    # block) in place of the SEM-scale center spread. `omega_rescale` carries
-    # the same override into the reparameterized eigen-directions.
-    csv_mu, csv_sigma = _hyperprior_center_from_prior(prior_log_full, seed=SEED)
-    csv_sigma, omega_rescale, n_pop_omega = _population_omega_override(
-        csv_sigma, param_names, population_prior_log, population_param_names,
-        seed=SEED + 7,
+    # μ center still comes from the composite prior's log-marginals. ω does NOT:
+    # that marginal std is the flat-SBI prior width (epistemic uncertainty about a
+    # CENTER), and reusing it as between-patient spread over-disperses the virtual
+    # population — rho_CD8_max's σ=1.5 is scale-degeneracy slack, not 180% CV. ω
+    # gets its own layered source (global default → role → explicit → data, the
+    # last SHRUNK by its n rather than substituted). See workflows/omega_prior.py
+    # and notes/calibration/unit_panel_spread_design.md §6.1.
+    csv_mu, center_sigma = _hyperprior_center_from_prior(prior_log_full, seed=SEED)
+    population_sigma = _population_sigma_map(
+        population_prior_log, population_param_names, seed=SEED + 7,
     )
+    csv_sigma, omega_prov = build_omega_center(
+        param_names,
+        population_sigma=population_sigma,
+        population_n=load_population_n(),
+    )
+    # The reparameterized path rescales each parameter's prior deviation before
+    # projecting onto the eigenbasis, so it needs ω relative to the composite spread.
+    omega_rescale = csv_sigma / center_sigma
+    n_pop_omega = sum(1 for e in omega_prov if e.level == "data_shrunk")
+    by_level = Counter(e.level for e in omega_prov)
+    print(f"  ω prior: {dict(by_level)} "
+          f"(σ∈[{csv_sigma.min():.3g},{csv_sigma.max():.3g}], "
+          f"was [{center_sigma.min():.3g},{center_sigma.max():.3g}] off the flat prior)")
     if n_pop_omega:
-        print(f"  Population ω: {n_pop_omega} param(s) widened to population "
-              f"scale (σ∈[{csv_sigma.min():.3g},{csv_sigma.max():.3g}])")
+        print(f"  Population ω: {n_pop_omega} param(s) pulled toward data (n-weighted)")
+    write_provenance(omega_prov, save_dir / "omega_prior_provenance.csv")
 
     # Reparameterized spread: infer σ_u along the top-K eigen-directions rather
     # than per-parameter ω. Keeps μ per-param. `n_omega`/`omega_names` unify the
