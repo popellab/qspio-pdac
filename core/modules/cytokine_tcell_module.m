@@ -215,10 +215,39 @@ addrule(model, 'IL2_niche = k_IL2_sec*IL2_supply/(k_IL2_cons*IL2_demand/IL2_50 +
 % effective-costim-is-licensing-dependent behavior; the deeper form scales the B7
 % terms inside H_CD28_APC by H_CD4_help (see the matching note in checkpoint_module).
 p = addparameter(model, 'N_aT', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated CD8+ T Cell Generations (see Rules)');
-addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC*H_div_help + N_IL2_CD8*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
+% PD-1 ANTAGONIZES CD28 IN THE COSTIM TERM (wired 2026-07-13).
+%
+% H_PD1_APC -- the PD-1 Hill on the CD8:APC priming synapse -- was computed every
+% timestep and had ZERO consumers. It responds perfectly to anti-PD-1 (0.993 -> 0.002)
+% and the value was thrown away, so nivolumab had NO effect on T-cell priming at all.
+% It was never wired in any commit: `% *(1-H_PD1_APC)` sat as a trailing COMMENT on the
+% clonal-expansion reaction since the model's origin.
+%
+% WHY IT WAS NEVER UNCOMMENTED. That commented form gates the expansion RATE:
+%     k_CD8_pro/N_aT * 2^N_aT * V_LN.aCD8 * (1-H_PD1_APC)
+% and (1-H_PD1_APC) = 0.0067 at baseline, so it is a 149x collapse -- a detonator, not
+% a lever.
+%
+% THE CORRECT FORM IS HERE, NOT THERE. Per Hui et al. (Science 2017), PD-1's primary
+% target is CD28 costimulation -- PD-1 recruits SHP-2, which preferentially
+% dephosphorylates CD28 rather than the TCR. So PD-1 belongs on the COSTIM TERM, which
+% is ADDITIVE in the division count. It removes costim's divisions, not the whole
+% expansion: costim contributes 1.37 of N_aT's 9.89 divisions, so gating it takes
+% 2^N_aT from 951x to 372x -- a 2.6x reduction. Graceful, where the rate form (149x)
+% is not. Same Hill, same drug response, 60x less violent.
+%
+% APC_PDL1_base = 8e4 is NOT a legacy error (checked 2026-07-13). Rieckmann 2017
+% (Nat Immunol, DOI 10.1038/ni.3693) copy-number proteomics puts CD274 on activated
+% human myeloid DCs at ~2.1e5 copies/cell (geo-mean of 148572/368431/154066/248736
+% across 4 donors; resting mDCs below LOD). 8e4 is ~40% surface-exposed of that total --
+% entirely plausible, and the 17x DC:cancer ratio (vs C1_PDL1_base = 4800) is real
+% biology. So H_PD1_APC ~ 0.993 at rest is probably TRUE, not an artifact, and the
+% baseline costim contribution really is small. APC_PDL1_base is now SBI-exposed
+% (pdac_priors.csv) so the data can speak; a proper surface-fraction target is queued.
+addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC*(1-H_PD1_APC)*H_div_help + N_IL2_CD8*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
 
 p = addparameter(model, 'N_aTh', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated T Helper Cell Generations (see Rules)');
-addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
+addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC*(1-H_PD1_APC) + N_IL2_CD4*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
 
 %% Rules — TGFb Hill functions
 % Context-specific TGFb Hills (mid-tier #13). M1->M2 polarization inlines its
