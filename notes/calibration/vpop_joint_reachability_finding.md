@@ -86,3 +86,84 @@ no-op on a pool-derived cloud.
    blocker-containing sets), or the deferred joint-output extraction (that supplies the
    *data's* correlation structure; the observed *marginals* are already jointly
    unreachable).
+
+---
+
+# Addendum (2026-07-13, later): a solver bug, the corrected ranking, and the nivo result
+
+## A bug in the weighting, now fixed
+
+The first blocker ranking was contaminated. `build_quantile_constraints` digitized the
+observed sample naively, so values tied AT a bin edge all fell on one side. Bootstrap
+samples off a coarse published summary often have an atom at their own median, which
+skewed that target from 0.500 to 0.444.
+
+That is not a harmless wobble. Two observables the model treats as the SAME variable --
+a readout in two arms the model cannot tell apart -- then received **contradictory**
+targets at the same threshold (44.4% below vs 50% below). The dual has no solution, the
+optimiser exploited floating-point differences between the two columns, weights blew up
+to 54x uniform, and ESS collapsed *while TV distance still looked perfect*. It reads
+exactly like a joint conflict and is not one.
+
+Fixed with a mid-rank ECDF (split tied mass across its edge). On the m1tam gvax /
+gvax+nivo pair -- previously the strongest apparent conflict of all 1,035 pairs -- ESS
+goes **5,675 (27%) -> 20,612 (98.9%)**, max weight 54x -> 1.1x.
+
+**Retracted:** "m1tam is the sharpest coupling defect." It is not a blocker at all; it
+joins the core. **Survives:** the 23-observable reachable core (ESS now 1,291) and the
+23-observable blocker set on the CD8 / macrophage / stroma axes.
+
+## Corrected offender ranking
+
+`conflict = ESS(core+i) / (ESS_core * ESS_i / N)`. Below 1 = fights the core beyond its
+own individual difficulty.
+
+**Worst overall -- both individually hard AND conflicting:**
+- `m2tam_pct_nonLA_gvax_nivo_d21` -- conflict 0.53, solo 12.7%, joint ESS 88
+- `m2tam_pct_nonLA_gvax_d21` -- conflict 0.64, solo 18.9%, joint ESS 155
+
+**Pure coupling defects -- individually easy, cannot coexist with the core:**
+- `total_til_density` -- conflict 0.60, solo **85.1%**
+- `PDAC_VT_IL6_tumor_tissue_diagnosis` -- conflict 0.66, solo **89.0%**
+
+**Individually unreachable -- plain misses, NOT coupling (conflict >= 1; the core even
+helps them). Chasing these as coupling bugs is wasted effort:**
+- `cd8cd137_pct_inTLA_urelumab_d21` -- solo 0.1%, IQR reach 0.6% (support-deficient)
+- `th_exhausted_fraction` -- solo 7.8%
+- `cd8cd137_pct_inTLA_gvax_d21` -- solo 13.6%
+- `m1_m2_ratio` (baseline) -- solo 14.6%
+
+So the coupling story is the **macrophage / infiltrate / IL-6 block**: M2 TAM fraction at
+d21, total TIL density, and tissue IL-6 are what the model cannot reconcile with the rest
+of the TME. Consistent with the standing "macrophage arm is abundance, not polarization"
+finding.
+
+## The result that does NOT depend on the solver at all
+
+Comparing simulated and observed **treatment effect sizes** directly (median per-patient
+nivo/gvax ratio at d21):
+
+| readout | MODEL nivo/gvax | OBSERVED nivo/gvax |
+|---|---|---|
+| treg_pct | **1.0003** | **2.64** |
+| cd8exh_pct | 0.918 | **1.92** |
+| cd4_pct | **1.0004** | **1.43** |
+| m2tam_pct | **1.0001** | **0.75** |
+| cd8_pct | 1.017 | 1.018 |
+| m1tam_pct | 1.000 | 1.000 |
+
+**Nivolumab is essentially inert in the model's d21 TME composition.** The data say adding
+nivo multiplies Tregs by 2.6x, exhausted CD8 by 1.9x, and CD4 by 1.4x, and cuts M2 TAMs to
+0.75x. The model returns 1.000 for every one of them. Across the cloud the gvax and
+gvax+nivo columns are correlated at r = 0.995-0.9999 for CD4%, CD8%, CD8_fc, CD8exh%,
+m1tam, m2tam and treg% -- the model literally cannot tell the two arms apart.
+
+This is a direct simulator-vs-data comparison with no weighting involved, so it is
+independent of everything above, and it is probably the most important thing here. It also
+explains a lot: if the anti-PD-1 arm produces no differential TME response, then the
+gvax+nivo targets are near-duplicates of the gvax targets wherever the data differ, and no
+amount of calibration can satisfy both.
+
+**This is now the top structural question**, ahead of the macrophage coupling: why does
+nivo move nothing? (`k_reinvig` too weak / the exhausted-CD8 reflux not feeding the
+composition readouts / PD-1 occupancy not reaching the polarization arm.)
