@@ -51,7 +51,67 @@ strongly negative and acts as a restoring force. But raising `rho_CD8_max` 10x l
 1.36x, so CD8 is **supply**-limited as much as capacity-limited. Do not "fix" this by raising
 the cap.)
 
-## The actual defect: three missing mechanisms
+## The actual defect: ONE BUG, one missing gate, one structural cap
+
+> **This section supersedes a first draft that called this "three missing PD-1 edges."** That
+> was over-called. Asked whether the effects might route through mechanisms the model already
+> has, the answer is **yes, two of the three do** — and one of those is a wiring bug, not
+> biology. Only the Treg arm is genuinely structural. The cheap fixes come first.
+
+### 1. BUG — `H_PD1_APC` is dead code
+
+`H_PD1_APC` is the PD-1 Hill on the CD8:APC priming synapse. It is declared
+(`simbio_init.m:188`), it is computed every timestep (`ODE_system.cpp:2853`), and under
+nivolumab it responds **perfectly**: 0.997 -> 0.0022.
+
+**It has zero consumers.** `grep AUX_VAR_H_PD1_APC ODE_system.cpp` finds only its own
+definition and the by-name CSV accessor. For comparison, `AUX_VAR_H_PD1_C1` has **10**
+consumers. The value is calculated and thrown away.
+
+So **anti-PD-1 has no effect on T-cell priming in this model.** The naive->activated
+reactions carry no PD-1 term — e.g. CD4 priming is
+`k_T_activation_per_APC*V_LN.mcDC2*H_P1_II*V_LN.nCD4*n_CD4_clones` (`Th_module.m:119,122`),
+with no `H_PD1_APC` anywhere.
+
+This is a **wiring bug, not missing biology**: the Hill exists, is correct, and responds to
+the drug. It just is not plugged in. Wiring it into the priming reactions would let nivo
+raise CD8 *and* CD4 output from the LN — which is the obvious candidate for the cd4_pct gap
+(data 1.43x, model 1.0004). **Cheapest fix on the board, and it is a fix, not an addition.**
+
+(Check the SBML at your peril: `PDAC_model.sbml` in the repo does not even show `H_PD1_C1` as
+used, which is false. Read `cpp/qsp/ode/ODE_system.cpp` — that is what runs.)
+
+### 2. MISSING GATE — PD-1 does not gate IFNg secretion, but the IFNg->M1 edge already exists
+
+IFNg secretion is strictly **per-cell**: `k_IFNg_Tsec * V_T.CD8`
+(`cytokine_tcell_module.m:250`). No PD-1 term, no activation-state dependence. So a CD8 that
+is **17x better at killing secretes exactly the same IFNg** — which is why `V_T.IFNg` rises
+only 1.08x in the trace.
+
+But restoring cytokine production per cell is *what reinvigoration means* — the model
+releases PD-1's brake on killing and not on secretion.
+
+And the downstream edge is **already there**: M2->M1 polarization is IFNg-driven,
+`k_M1_pol*V_T.Mac_M2*(1 - (1-IL12/(IL12+IL12_50))*max(0, 1 - k_IFNg_response*V_T.IFNg))`
+(`macrophage_module.m:263`). So **m2tam needs no new edge** — it needs IFNg to move. Gate
+IFNg secretion on PD-1 occupancy and the existing polarization edge does the rest (data:
+m2tam 0.75x). IFNg also feeds CXCL9 -> T-cell recruitment, so this arm likely pays twice.
+
+### 3. STRUCTURAL — Treg is pinned to its carrying cap, so no edge would help
+
+Tumoral Treg renewal is a logistic whose steady state **pins to the niche cap
+`rho_Treg_max`** (`Treg_module.m:220`, and the module's own Notes say so explicitly: "the
+steady-state level pins to the niche cap rho_Treg_max"). The trace agrees: `V_T.Treg` sits at
+154% of `rho_Treg_max*V_T` and moves 1.04x under nivo.
+
+So **even a correct PD-1 -> Treg edge would be swallowed by the cap.** The treg_pct gap
+(data 2.64x) cannot be fixed by adding mechanism until the cap stops being the determinant of
+the Treg level. This is the same capacity/denominator theme as the standing composition
+findings — and it is the one arm here that is genuinely structural.
+
+---
+
+## (superseded) The original framing: three missing mechanisms
 
 Every place PD-1 enters the model:
 
@@ -80,15 +140,28 @@ missing-mechanism problem, not a parameter problem: **no value of `k_reinvig`, a
 re-tuning of any existing rate, can make treg_pct or m2tam_pct respond to nivolumab, because
 there is no edge in the graph from PD-1 to either of them.**
 
-## Consequences
+## Consequences and order of work
 
 - The gvax and gvax+nivo **calibration targets are near-duplicates** for every composition
   readout. Wherever the data say the arms differ, the model cannot satisfy both — which is
   what produced the long-running d21 composition tension.
-- The CD8 arm is fine. Do not keep tuning it.
-- Any fix must add mechanism. Before implementing, the three candidate edges (PD-1 on Treg
-  proliferation; PD-1 on CD4; PD-1 on macrophage polarization as distinct from phagocytosis)
-  need literature grounding and extraction — they should not be invented. Route them through
-  the normal submodel-target pipeline.
+- **The CD8 killing arm is fine. Do not keep tuning it.** And do not raise the carrying caps.
+
+In cost order:
+
+1. **Wire up `H_PD1_APC`** (§1). A bug fix, no new biology, no extraction needed. It should
+   gate the naive->activated priming reactions. Candidate for the cd4_pct gap, and it should
+   raise CD8 output too. Do this first and re-trace before anything else — it may move more
+   than expected, since nothing downstream of priming has ever seen the drug.
+2. **Gate IFNg secretion on PD-1 occupancy** (§2). One new term on an existing reaction; the
+   IFNg->M1 polarization edge it feeds already exists. Needs a literature anchor for the
+   magnitude (how much does PD-1 blockade restore per-cell IFNg production?) — route through
+   the normal submodel-target pipeline, do not invent the number.
+3. **Treg** (§3) is structural and should wait. Adding a PD-1->Treg edge before the
+   `rho_Treg_max` cap stops dominating would be wasted work.
+
+Do **not** add a PD-1 -> macrophage-polarization edge. The model already has PD-1 on
+macrophages (`H_PD1_M`, into phagocytosis) and already has IFNg -> M1 polarization. Item 2
+connects them.
 
 Trace artifacts: `/tmp/.../nivo_trace/` (regenerate with the commands above; ~40 s).
