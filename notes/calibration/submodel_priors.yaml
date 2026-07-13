@@ -303,11 +303,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_427758a05e750802:
-      content_hash: 974a8a1a341dfbd83732220589b25f7558082c0a18e7d152f4b188890282e5d0
+      content_hash: f8a1dab4d1aae6dff5b36bbb1524ea4a71b9ebe93b4425f9fa7369f0582d88d2
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          E_50_Texh_IFNg_PDAC_deriv001.yaml: 3b0e87192fef91e29aff0556bab1444ebf1461772c55bb426d3afa5f340d5dab
+          E_50_Texh_IFNg_PDAC_deriv001.yaml: 55b598fc8fa1169c8b755199ad5106d9fdb5999c3ffac0b0fc676a96629666bd
           E_50_Texh_TNFa_PDAC_deriv001.yaml: 87ce0cf386d0a4a3ceb256789ab53c6750135aeb12859d513783230d53e1be40
           k_stiff_CD8_exh_PDAC_deriv001.yaml: b2d6c998dfc4db646a1210fb52e848d8d365de8c079a98f2e7b9fd72f17f29e6
         prior_rows:
@@ -1405,10 +1405,10 @@ parameters:
 - name: E_50_Texh
   marginal:
     distribution: lognormal
-    mu: 1.163775
-    sigma: 0.761357
-    median: 3.201999
-    cv: 0.886251
+    mu: 1.529869
+    sigma: 0.64211
+    median: 4.617574
+    cv: 0.714349
   source_targets:
   - E_50_Texh_IFNg_saitakis2017
   - E_50_Texh_TNFa_saitakis2017
@@ -2706,10 +2706,10 @@ parameters:
 - name: k_stiff_CD8_exh
   marginal:
     distribution: lognormal
-    mu: -2.925539
-    sigma: 0.45301
-    median: 0.053636
-    cv: 0.477276
+    mu: -2.905845
+    sigma: 0.450893
+    median: 0.054703
+    cv: 0.474811
   source_targets:
   - k_stiff_CD8_exh
 - name: k_stroma_support
@@ -2798,10 +2798,10 @@ parameters:
 - name: n_Texh
   marginal:
     distribution: lognormal
-    mu: -0.319644
-    sigma: 0.49142
-    median: 0.726408
-    cv: 0.522636
+    mu: -0.120393
+    sigma: 0.418291
+    median: 0.886572
+    cv: 0.437273
   source_targets:
   - E_50_Texh_IFNg_saitakis2017
   - E_50_Texh_TNFa_saitakis2017
@@ -3067,7 +3067,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.2068
+    - 0.213
     - 0.0
     - 0.0
     - 0.0
@@ -6477,7 +6477,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-  - - 0.2068
+  - - 0.213
     - 0.0
     - 0.0
     - 0.0
@@ -6534,7 +6534,7 @@ copula:
     - 0.0
     - 1.0
     - 0.0
-    - -0.0986
+    - -0.0803
     - 0.0
     - 0.0
     - 0.0
@@ -6658,7 +6658,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.0986
+    - -0.0803
     - 0.0
     - 1.0
     - 0.0
