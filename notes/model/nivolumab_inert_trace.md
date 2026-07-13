@@ -81,43 +81,90 @@ raise CD8 *and* CD4 output from the LN — which is the obvious candidate for th
 (Check the SBML at your peril: `PDAC_model.sbml` in the repo does not even show `H_PD1_C1` as
 used, which is false. Read `cpp/qsp/ode/ODE_system.cpp` — that is what runs.)
 
-### 2. FALSIFIED (2026-07-13, later) — the IFNg->M1 edge is DEAD, so gating IFNg secretion will NOT fix m2tam
+### 2. CORRECTED (2026-07-13, third pass) — the IFNg->M1 edge is ALIVE; repolarization is simply out-competed by macrophage turnover
 
-> **This item was wrong and is retained only so the reasoning is not repeated.** The claim
-> below — "m2tam needs no new edge, it needs IFNg to move" — was tested and **falsified**.
->
-> Wiring `H_PD1_APC` into the costim term (see PR #248) makes nivolumab **triple** tumoral
-> IFNg (1.08x -> 2.94x). `V_T.Mac_M2` does not budge: **0.99x**.
->
-> The reason is that **the M2->M1 polarization reaction is essentially switched off
-> entirely**, and IFNg is not the only thing missing. The rate is
-> `k_M1_pol*Mac_M2*(1 - (1-H_IL12)*max(0, 1 - k_IFNg_response*V_T.IFNg))`, and at d21:
->
-> | driver | value | contribution |
-> |---|---|---|
-> | IL-12 Hill `IL12/(IL12+IL12_50)` | 0.0002 | ~0 |
-> | `k_IFNg_response * V_T.IFNg` | 0.00003 -> 0.00009 under nivo | ~0 |
-> | **whole drive bracket** | **0.0002** | **0.02% of maximal** |
->
-> `k_IFNg_response` = 0.2 (per nM) against `V_T.IFNg` = 1.5e-4 nM — IFNg sits about
-> **33,000x below** the concentration at which it would move polarization. Tripling it shifts
-> the drive by 0.006 percentage points. **Both** of the reaction's drivers are dead, so M1/M2
-> balance in this model is not set by repolarization at all; it must be set by recruitment /
-> differentiation.
->
-> **Consequence:** do not implement the IFNg-secretion gate expecting m2tam to follow. The
-> m2tam gap needs the polarization reaction itself examined first — either `k_IFNg_response`
-> and `IL12_50` are on the wrong scale for the model's cytokine concentrations, or the model's
-> IFNg/IL-12 levels are far too low (the standing "cold-tumor IFNg" problem), or M1/M2 balance
-> is genuinely recruitment-driven and the repolarization route is a red herring. This is the
-> same "macrophage arm is abundance, not polarization" conclusion arriving from a third
-> direction.
->
-> The IFNg-secretion gate may still be right *on its own merits* (PD-1 does suppress cytokine
-> production, and the model's per-cell `k_IFNg_Tsec*V_T.CD8` has no PD-1 dependence at all) —
-> just do not expect it to move macrophages.
+This item has been wrong twice. Both retractions are kept below so the reasoning is not
+repeated a third time. **Read the arithmetic here, not the two versions underneath it.**
 
-The original, now-falsified reasoning follows.
+**Retraction of the first retraction.** The "the IFNg->M1 edge is dead, the drive bracket is
+0.0002" claim was the product of two stacked unit errors. `k_IFNg_response` is declared in
+**`1/picomolarity`**, not `1/nM` (the C++ codegen converts it correctly: `* 1e9` into internal
+1/mM units), and the qsp_sim CSV cytokine columns are **already concentrations in nM** — they
+were divided by `V_T` a second time. Correcting both, at d21 on the gvax arm:
+
+| driver | value | share of drive |
+|---|---|---|
+| IL-12 Hill `IL12/(IL12+IL12_50)` (IL12 = 2.33 pM, EC50 15 pM) | 0.134 | 64% |
+| `k_IFNg_response * V_T.IFNg` (IFNg = 0.44 pM, slope 0.2/pM) | 0.088 | 36% |
+| **whole OR bracket** | **0.211** | — |
+
+So **both drivers are live**, and the IFNg arm carries about a third of the polarization drive.
+`k_IFNg_response = 0.2/pM` also turns out to be self-consistent with its own stated rationale —
+it implies ~9% of TAMs sit inside a TIL IFNg signaling zone at the model's bulk IFNg, which is
+the right order for the ~35 um Centofanti radius at PDAC TIL densities.
+
+**The real defect is one level down: repolarization loses to turnover.**
+
+```
+M2 -> M1 repolarization   k_M1_pol * bracket = 0.045 * 0.211 = 0.0095 /day   (t_half 112 d)
+M2 death                  k_Mac_death        =                 0.05   /day   (t_half  14 d)
+```
+
+Repolarization is **16% of M2's outflow**; macrophages die 5x faster than they can be
+repolarized. Monocytes enter only as M1, convert forward at `k_M2_pol*phi_M2_skew` = 0.046/day,
+and then die. Phenotype is effectively **fixed at entry**, and the steady state collapses to
+
+```
+M2/M1 = k_M2_pol * phi_M2_skew / (k_Mac_death + k_M1_pol * bracket)
+                                  \___ 0.05 ___/   \___ 0.0095 ___/
+```
+
+in which the back-flux is a small correction. This is the same "the macrophage arm is abundance,
+not polarization" conclusion arriving from a third direction — but now with the mechanism named:
+**polarization is slower than turnover.**
+
+**Neither candidate fix works alone.** Sweeping `k_M1_pol` x (IFNg fold-change under nivo)
+through the steady state above, against the observed m2tam ratio of 0.75x:
+
+```
+ k_M1_pol   base |  1.08x   2.00x   2.94x   5.00x     <- IFNg fold-change under nivo
+    0.045  0.435 |   1.00    0.97    0.94    0.88     <- current
+    0.200  0.332 |   0.99    0.90    0.82    0.69
+    0.350  0.270 |   0.99    0.86    0.77    0.61     <- lands on 0.75x
+    0.500  0.228 |   0.99    0.84    0.73    0.57
+```
+
+Raising `k_M1_pol` alone leaves the *ratio* at ~1.0 (left column) because the drive does not
+respond to nivo. Raising IFNg alone tops out at 0.88x. You need **both**: `k_M1_pol` around
+0.35/day *and* the ~3x IFNg swing that PR #248's `H_PD1_APC`->costim wire already produces.
+The IFNg-secretion gate is therefore back on the table — but as one of two necessary halves,
+never on its own.
+
+**`k_M1_pol` is the only unanchored parameter in the reaction**, and it cannot be fixed by the
+kind of data that has been tried. `k_M2_pol`, `k_Mac_death`, `k_Mac_rec`, `IL12_50` and
+`IL6_50_M2` all carry submodel targets; `k_M1_pol` falls back to a bare CSV prior (0.045/day,
+sigma=1.0). It has been extracted twice and both were binned —
+`retired/k_M1_pol_PDAC_deriv001.yaml` (Gu 2023, CD86 vs CD163, M2:M1 ~ 2.3) and
+`excluded/k_M1_pol_PDAC_deriv002.yaml` (De Simoni 2023, iNOS vs CD163, ~18:1, rejected for
+marker-definition mismatch). **Both were steady-state ratio targets, and the steady state above
+shows why that can never identify `k_M1_pol`:** because `k_M1_pol*bracket` is 5x smaller than
+`k_Mac_death`, the M2/M1 ratio is nearly insensitive to it. The ratio data constrains
+`k_M2_pol*phi/k_Mac_death` and almost nothing else.
+
+What identifies it is a **kinetic** target — the exact mirror of the anchor `k_M2_pol` already
+has (Unuvar-Purcu 2022, in-vitro IL-10 repolarization time-course, which the `excluded/README`
+itself flags as "in-vitro kinetics, not a ratio target"). Concretely: M2-polarized macrophages
+(M-CSF/IL-4) restimulated with IFNg +/- LPS, marker time-course over 0-72 h, fit for the rate
+constant. **Queue that, not another IHC ratio.**
+
+One consistency check to carry into the extraction: pushing `k_M1_pol` to ~0.35/day drops the
+baseline m2 fraction from 0.435 to 0.270, which fights the ~1:1 `m1_m2_ratio` targets
+(Costa 2022, Li 2022). Holding that ratio while repolarization speeds up requires
+`k_M2_pol*phi` to rise proportionally — to ~0.12/day, only ~1.2x its Unuvar-Purcu anchor and
+well inside its sigma=1.0 prior. So the resolution is likely that **both** polarization rates
+are too slow relative to `k_Mac_death`, not just the M2->M1 one.
+
+The two superseded versions follow.
 
 ### 2 (original). MISSING GATE — PD-1 does not gate IFNg secretion, but the IFNg->M1 edge already exists
 
