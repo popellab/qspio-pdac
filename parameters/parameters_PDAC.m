@@ -280,23 +280,16 @@ params.rho_CD8_max.derivedFrom = {};
 % Cap reverts to the physical rho_CD8_max*V_T.)
 
 % Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; v24, 2026-06-18).
-% Density-rate of constitutive CD8 homing into a tumor that is present (gated by
-% C_total^2/(C_total^2+K_C2_recruit)); flux = k_CD8_seed * V_T(mL) * gate (cell/day).
-% PURPOSE: the in-tumor effector+Tpex cascade is proportional to its own pools (V_T.CD8=0
-% is a fixed point), and the q_CD8_T_in trafficking link to the stable circulating CD8
-% reservoir is numerically negligible (a x1000 sweep only lifts the collapse tail 6->230
-% cells), so ~1/3 of virtual patients (whose Blessin-anchored k_CD8_T_pro falls below the
-% ~0.15/day exhaustion-drain bifurcation) collapse to an UNPHYSICAL ~0 (cd8_density q05 =
-% 3e-5 /mm^2; real immune-cold PDAC = 5-30 /mm^2). This seed restores the missing baseline
-% immunosurveillance inflow so the collapse branch lands at a realistic cold-tumor level.
-% Default 1e4 cell/(mL*day) -> ~1e5 cell/day at V_T~9.6 mL -> collapsed CD8 ~ a few /mm^2
-% (toy /tmp/cd8_collapse_toy.py); ~+4% on the filled (hot) branch, so it removes the
-% zero-collapse mode without over-filling hot tumors. SBI knob (wide prior) -> data sets
-% the floor. Does NOT touch the Tpex reservoir (cd8exh exhaustion-coupling stays intact).
-params.k_CD8_seed.Value = 0;
-params.k_CD8_seed.Units = 'cell/(milliliter*day)';
-params.k_CD8_seed.Notes = 'Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated effector floor). SBI-tunable; default 1e4 gives a realistic cold-tumor CD8 floor (~few /mm^2) that removes the unphysical zero-collapse branch.';
-params.k_CD8_seed.derivedFrom = {};
+% k_CD8_seed REMOVED 2026-07-13 (dead parameter). Added in v24 (732b9f6) as a constitutive
+% CD8 homing flux to stop ~1/3 of virtual patients collapsing to an unphysical ~0 CD8
+% (cd8_density q05 = 3e-5 /mm^2 vs real immune-cold PDAC 5-30 /mm^2). It was a band-aid on a
+% supply bug, and 7c0366d fixed the supply chain properly (k_T_activation_per_APC bound to
+% Bousso + residence re-anchor + CXCR3 revival + CXCL9 anchor; cd8_density 0.005 -> 21 /mm^2),
+% which retired the need for the seed. Its reaction was commented out then, but the parameter
+% was left registered at Value = 0 and never entered pdac_priors.csv -- so it was carried into
+% the SBML/C++ as a dead constant with no consumers. Now removed from parameters, Teff_module,
+% and the generated model. The CD4 analog k_Th_seed (v25) is deliberately RETAINED and live:
+% the cd4_pct bistability it guards against is still unfixed.
 
 % === Progenitor-exhausted (Tpex) reservoir ===
 % Gateway exhaustion topology: effector CD8 exhaust into a self-renewing TCF1+

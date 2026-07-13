@@ -54,9 +54,6 @@ p.UserData.Source = params.k_CD8_pro.Notes;
 p = addparameter(model,'k_CD8_T_pro',params.k_CD8_T_pro.Value,'ValueUnits',params.k_CD8_T_pro.Units, 'Notes', 'Tumor-local CD8 proliferation rate (antigen-gated, PD-1-suppressed)');
 p.UserData.Source = params.k_CD8_T_pro.Notes;
     p.UserData.derivedFrom = params.k_CD8_T_pro.derivedFrom;
-p = addparameter(model,'k_CD8_seed',params.k_CD8_seed.Value,'ValueUnits',params.k_CD8_seed.Units, 'Notes', 'Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated floor)');
-p.UserData.Source = params.k_CD8_seed.Notes;
-    p.UserData.derivedFrom = params.k_CD8_seed.derivedFrom;
 p = addparameter(model,'rho_CD8_max',params.rho_CD8_max.Value,'ValueUnits',params.rho_CD8_max.Units, 'Notes', 'Max CD8 density in tumor (carrying capacity for local proliferation)');
 p.UserData.Source = params.rho_CD8_max.Notes;
     p.UserData.derivedFrom = params.rho_CD8_max.derivedFrom;
@@ -296,30 +293,17 @@ reaction = addreaction(model,'null -> V_T.CD8');
 reaction = addreaction(model,'V_T.CD8 -> null');
     set(reaction,'ReactionRate','k_CD8_death*V_T.CD8');
     set(reaction,'Notes','Tumor-local homeostatic CD8 death (apoptosis/AICD; restored 2026-06-22). Distinct from exhaustion routing; sets the influx/turnover balance level with the trafficking + seed influx.');
-% Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector FLOOR).
-% Rationale (2026-06-18, v24): the in-tumor effector+Tpex block is a proportional
-% cascade (every birth/death/exhaustion term scales with its own pool), so V_T.CD8=0
-% is a fixed point whose stability flips on sign(k_CD8_T_pro - sum of exhaustion
-% drains ~0.15/day). k_CD8_T_pro is Blessin-anchored (invgamma median 0.245, cv=inf
-% = REAL inter-patient Ki67 spread, SD>mean), so ~1/3 of virtual patients draw
-% k_CD8_T_pro below the bifurcation and the in-tumor pool free-falls to ~0 (cd8_density
-% q05 = 3e-5 /mm^2, unphysical: real immune-cold PDAC has 5-30 /mm^2). The stable
-% circulating reservoir (V_C.CD8 ~constant across collapsed/filled tumors) does NOT
-% rescue it because the q_CD8_T_in trafficking link is numerically negligible (a
-% x1000 sweep lifts the collapse tail only 6->230 cells). This term restores the
-% missing baseline immunosurveillance inflow: a constant CD8 homing whenever a tumor
-% is present, cancer-gated by C_total^2/(C_total^2+K_C2_recruit) (matches the
-% trafficking/post-eradication cancer gate, so the floor switches OFF once antigen is
-% cleared and k_cell_clear can drain CD8 to the healthy attractor). The seed is small
-% (toy /tmp/cd8_collapse_toy.py: a ~1e5 cell/day floor lifts collapsed draws to ~3
-% /mm^2 while adding only ~4% to the filled branch), so it removes the unphysical
-% zero-collapse mode WITHOUT over-filling hot tumors and WITHOUT touching the Tpex
-% reservoir (exhaustion-coupling of cd8exh, reformulated 2026-06-17, stays intact --
-% the cascade just follows from a floored effector). k_CD8_seed is an SBI knob so the
-% data sets the floor magnitude. See notes/calibration/d21_composition_tension_diagnosis.md.
-% reaction = addreaction(model,'null -> V_T.CD8');
-%     set(reaction,'ReactionRate','k_CD8_seed*V_T*(C_total^2/(C_total^2 + K_C2_recruit))');
-%     set(reaction,'Notes','Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; restores the missing reservoir->tumor link that prevents unphysical zero-collapse)');
+% k_CD8_seed REMOVED 2026-07-13. A cancer-gated constitutive CD8 homing flux was added here in
+% v24 (732b9f6) to stop ~1/3 of virtual patients collapsing to an unphysical ~0 CD8 -- V_T.CD8=0
+% is a fixed point of the proportional effector+Tpex cascade, and draws with k_CD8_T_pro below
+% the ~0.15/day exhaustion-drain bifurcation free-fell into it. That was a band-aid on a SUPPLY
+% bug: 7c0366d fixed the supply chain properly (k_T_activation_per_APC bound to Bousso, residence
+% re-anchor, CXCR3 revival, CXCL9 anchor) and took cd8_density from 0.005 to 21 /mm^2, so the
+% collapse branch no longer exists and the seed was commented out. The parameter was nonetheless
+% left registered at Value=0 and never entered pdac_priors.csv, so it rode into the SBML/C++ as a
+% dead constant with no consumers. Parameter and reaction are now both gone. The CD4 analog
+% k_Th_seed (Th_module.m) is deliberately RETAINED and live -- the cd4_pct bistability it guards
+% against is still unfixed. See notes/calibration/d21_composition_tension_diagnosis.md.
 % Baseline T cell exhaustion from chronic antigen exposure (PDL1-independent route).
 % Gated by (1-H_PD1_C1) to avoid additive double-counting with the PDL1-mediated
 % chronic-antigen exhaustion route below (k_C_CD8_exh × H_PD1_C1). Both routes

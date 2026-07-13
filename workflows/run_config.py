@@ -343,8 +343,14 @@ class RunConfig:
         # on a pool that SBI is free to raise (k_T_activation_per_APC cv=3.0,
         # Q_nCD8_thym, k_CXCR3_rec all loose/free). Paired with the CXCL9_50_Trec
         # recenter (Loetscher transwell EC50 excluded -- model CXCL9 runs ~4000x below
-        # biochemical scale, CXCL13 precedent). NOT retired from the model; lives in
-        # param_all.xml, classifier trained with it as a feature -> fill at the pin.
+        # biochemical scale, CXCL13 precedent).
+        # RETIRED FROM THE MODEL 2026-07-13 (was: "NOT retired; lives in param_all.xml").
+        # The pin above superseded it, and 7c0366d's supply-chain fix removed the collapse
+        # branch it existed to patch, so the parameter and its (already commented-out)
+        # reaction are gone from parameters_PDAC.m / Teff_module.m / the SBML / the C++.
+        # This fill is retained ONLY to keep the restriction-classifier fixture's feature
+        # vector intact -- same treatment as alpha_Th_cap / CD8_50_Tcap above, which are
+        # likewise fully retired from the model. Drop on the next classifier regen.
         "k_CD8_seed": 1.0,
     })
 
