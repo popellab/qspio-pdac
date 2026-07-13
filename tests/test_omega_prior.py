@@ -1,0 +1,158 @@
+"""Layered population-spread (omega) prior source."""
+
+from __future__ import annotations
+
+import csv
+
+import numpy as np
+import pytest
+
+from workflows.omega_prior import (
+    OMEGA_GLOBAL_DEFAULT,
+    ROLE_OMEGA,
+    _shrink_toward_prior,
+    build_omega_center,
+    load_omega_overrides,
+    load_population_n,
+    write_provenance,
+)
+
+
+@pytest.fixture
+def overrides_csv(tmp_path):
+    p = tmp_path / "omega_priors.csv"
+    p.write_text(
+        "# a comment line, skipped\n"
+        "name,role,omega,rationale\n"
+        "rho_CD8_max,packing_limit,,packing geometry\n"
+        "rho_collagen,material_constant,,fibril density\n"
+        "k_special,default,0.9,authored belief\n"
+    )
+    return p
+
+
+def test_unlisted_param_gets_global_default(overrides_csv):
+    omega, prov = build_omega_center(["k_whatever"], overrides_path=overrides_csv)
+    assert omega[0] == pytest.approx(OMEGA_GLOBAL_DEFAULT)
+    assert prov[0].level == "global_default"
+
+
+def test_role_and_explicit_layers(overrides_csv):
+    names = ["rho_CD8_max", "rho_collagen", "k_special"]
+    omega, prov = build_omega_center(names, overrides_path=overrides_csv)
+    assert omega[0] == pytest.approx(ROLE_OMEGA["packing_limit"])
+    assert omega[1] == pytest.approx(ROLE_OMEGA["material_constant"])
+    assert omega[2] == pytest.approx(0.9)  # explicit beats role
+    assert [e.level for e in prov] == ["role", "role", "explicit"]
+
+
+def test_packing_limits_are_tighter_than_default(overrides_csv):
+    """The whole point: rho_CD8_max's flat-SBI sigma=1.5 must not become a 180% CV."""
+    omega, _ = build_omega_center(["rho_CD8_max", "k_whatever"], overrides_path=overrides_csv)
+    assert omega[0] < omega[1] < 1.5
+
+
+def test_missing_overrides_file_is_not_an_error(tmp_path):
+    omega, prov = build_omega_center(["k_a"], overrides_path=tmp_path / "nope.csv")
+    assert omega[0] == pytest.approx(OMEGA_GLOBAL_DEFAULT)
+    assert prov[0].level == "global_default"
+
+
+def test_unknown_role_rejected(tmp_path):
+    p = tmp_path / "bad.csv"
+    p.write_text("name,role,omega,rationale\nk_a,not_a_role,,x\n")
+    with pytest.raises(ValueError, match="unknown role"):
+        load_omega_overrides(p)
+
+
+def test_implausible_explicit_omega_rejected(tmp_path):
+    p = tmp_path / "bad.csv"
+    p.write_text("name,role,omega,rationale\nk_a,default,50,x\n")
+    with pytest.raises(ValueError, match="implausible omega"):
+        load_omega_overrides(p)
+
+
+# --- level 4: data shrinkage (MBMA), not substitution -----------------------
+
+
+def test_data_pulls_omega_but_small_n_does_not_pin_it(overrides_csv):
+    """A 6-donor SD is ~30% uncertain — it must PULL omega, not replace it."""
+    omega, prov = build_omega_center(
+        ["k_whatever"],
+        overrides_path=overrides_csv,
+        population_sigma={"k_whatever": 1.0},
+        population_n={"k_whatever": 6},
+    )
+    assert prov[0].level == "data_shrunk"
+    # strictly between the prior (0.35) and the raw data (1.0)
+    assert OMEGA_GLOBAL_DEFAULT < omega[0] < 1.0
+
+
+def test_large_n_lets_data_dominate(overrides_csv):
+    omega, _ = build_omega_center(
+        ["k_whatever"],
+        overrides_path=overrides_csv,
+        population_sigma={"k_whatever": 1.0},
+        population_n={"k_whatever": 500},
+    )
+    assert omega[0] == pytest.approx(1.0, rel=0.05)
+
+
+def test_shrinkage_is_monotone_in_n():
+    vals = [_shrink_toward_prior(1.0, n, 0.35) for n in (2, 6, 30, 200)]
+    assert vals == sorted(vals)
+    assert all(0.35 <= v <= 1.0 for v in vals)
+
+
+@pytest.mark.parametrize("n", [None, 0, 1])
+def test_uninformative_n_leaves_prior_untouched(n):
+    assert _shrink_toward_prior(1.0, n, 0.35) == pytest.approx(0.35)
+
+
+def test_data_cannot_smuggle_past_a_tight_role(overrides_csv):
+    """A tight role still shrinks a wide sample SD — the class prior has teeth."""
+    omega, _ = build_omega_center(
+        ["rho_CD8_max"],
+        overrides_path=overrides_csv,
+        population_sigma={"rho_CD8_max": 1.5},
+        population_n={"rho_CD8_max": 4},
+    )
+    assert omega[0] < 1.0
+
+
+# --- integration with the real repo files -----------------------------------
+
+
+def test_real_priors_are_no_longer_over_dispersed():
+    """Every real parameter must come out with a defensible omega, not a flat-SBI width."""
+    names = [r["name"] for r in csv.DictReader(open("parameters/pdac_priors.csv"))]
+    omega, prov = build_omega_center(names, population_n=load_population_n())
+    assert len(omega) == len(names)
+    # nothing rides a 150%+ CV any more
+    assert omega.max() <= 0.6, f"omega too wide: {omega.max()}"
+    assert omega.min() >= 0.05
+    assert {e.level for e in prov} <= {"global_default", "role", "explicit", "data_shrunk"}
+
+
+def test_real_packing_limits_are_tight():
+    names = ["rho_CD8_max", "rho_Mac_max", "rho_collagen", "phi_col_max"]
+    omega, _ = build_omega_center(names)
+    assert np.all(omega < OMEGA_GLOBAL_DEFAULT)
+
+
+def test_genuine_drivers_are_not_pinned():
+    """Guards the curation call: these LOOK like constants but are real patient axes."""
+    names = ["f_stroma_max", "E_ref", "initial_tumour_diameter"]
+    omega, prov = build_omega_center(names)
+    assert np.all(omega == pytest.approx(OMEGA_GLOBAL_DEFAULT))
+    assert all(e.level == "global_default" for e in prov)
+
+
+def test_provenance_roundtrips(tmp_path):
+    names = ["rho_CD8_max", "k_whatever"]
+    _, prov = build_omega_center(names, population_n=load_population_n())
+    out = tmp_path / "prov.csv"
+    write_provenance(prov, out)
+    rows = list(csv.DictReader(out.open()))
+    assert [r["name"] for r in rows] == names
+    assert rows[0]["level"] == "role"

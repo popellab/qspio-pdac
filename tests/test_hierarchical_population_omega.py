@@ -1,17 +1,24 @@
-"""Population-ω override in the hierarchical runner (Option A consumption).
+"""Population-ω consumption in the hierarchical runner.
 
-Covers ``_population_omega_override`` (swap center-scale ω for population-scale
-spread where a population block exists) and ``_sigma_u_prior_from_prior``'s
-``sigma_rescale`` (carry that override into the reparameterized eigen-directions).
+``_population_sigma_map`` reads the submodel `population` block into the level-4
+(data) input of the layered ω source, and ``_sigma_u_prior_from_prior``'s
+``sigma_rescale`` carries the resulting ω into the reparameterized eigen-directions.
+
+The old ``_population_omega_override`` (a HARD swap of the ω center for the
+population-scale spread) is gone: a population SD from a handful of donors is itself
+uncertain, so it now shrinks toward the class prior by its n rather than replacing it.
+That shrinkage is covered in ``tests/test_omega_prior.py``.
 """
 
 import numpy as np
+import pytest
 import torch
 
 from workflows.hierarchical_runner import (
-    _population_omega_override,
+    _population_sigma_map,
     _sigma_u_prior_from_prior,
 )
+from workflows.omega_prior import OMEGA_GLOBAL_DEFAULT, build_omega_center
 
 
 class _FixedStdPrior:
@@ -27,30 +34,35 @@ class _FixedStdPrior:
         return torch.as_tensor(draws)
 
 
-def test_population_omega_override_swaps_where_present():
-    names = ["k_a", "k_b", "k_c"]
-    center = np.array([0.30, 0.30, 0.30])
-    # population block only covers k_a (wide) and k_c (narrower than center).
+def test_population_sigma_map_reads_the_block():
     pop_prior = _FixedStdPrior([0.80, 0.15])
-    new_sigma, rescale, n_over = _population_omega_override(
-        center, names, pop_prior, ["k_a", "k_c"], n_draws=40_000, seed=3
-    )
-    assert n_over == 2
-    # k_a widened, k_c narrowed, k_b (no population block) unchanged.
-    assert new_sigma[0] > 0.7 and rescale[0] > 2.0
-    assert new_sigma[1] == center[1] and rescale[1] == 1.0
-    assert new_sigma[2] < 0.2 and rescale[2] < 1.0
+    got = _population_sigma_map(pop_prior, ["k_a", "k_c"], n_draws=40_000, seed=3)
+    assert set(got) == {"k_a", "k_c"}
+    assert got["k_a"] == pytest.approx(0.80, rel=0.05)
+    assert got["k_c"] == pytest.approx(0.15, rel=0.05)
 
 
-def test_population_omega_override_noop_without_block():
+def test_population_sigma_map_empty_without_block():
+    assert _population_sigma_map(None, None, seed=1) == {}
+    assert _population_sigma_map(None, [], seed=1) == {}
+
+
+def test_population_data_pulls_omega_off_the_default(tmp_path):
+    """End-to-end: a population block moves ω, and a param without one does not."""
     names = ["k_a", "k_b"]
-    center = np.array([0.4, 0.5])
-    new_sigma, rescale, n_over = _population_omega_override(
-        center, names, None, None, seed=1
+    pop_prior = _FixedStdPrior([0.80])
+    pop_sigma = _population_sigma_map(pop_prior, ["k_a"], n_draws=40_000, seed=3)
+    omega, prov = build_omega_center(
+        names,
+        overrides_path=tmp_path / "absent.csv",
+        population_sigma=pop_sigma,
+        population_n={"k_a": 40},
     )
-    assert n_over == 0
-    assert np.allclose(new_sigma, center)
-    assert np.allclose(rescale, 1.0)
+    # k_a pulled toward its (wide) data; k_b untouched on the global default.
+    assert prov[0].level == "data_shrunk"
+    assert OMEGA_GLOBAL_DEFAULT < omega[0] < 0.80
+    assert prov[1].level == "global_default"
+    assert omega[1] == pytest.approx(OMEGA_GLOBAL_DEFAULT)
 
 
 def test_sigma_u_prior_rescale_inflates_direction():

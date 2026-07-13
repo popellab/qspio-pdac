@@ -1,0 +1,32 @@
+# Population-spread (omega) prior overrides.
+#
+# omega is BETWEEN-PATIENT variability. It is NOT the flat-SBI prior width in
+# pdac_priors.csv -- that is epistemic uncertainty about a population CENTER, and
+# reusing it as omega is the SEM-vs-SD conflation this file exists to fix
+# (notes/calibration/unit_panel_spread_design.md 6.1).
+#
+# Only parameters that DEVIATE from the global default belong here. Anything not
+# listed gets OMEGA_GLOBAL_DEFAULT (0.35 log-sd, ~36% CV -- the empirical ballpark
+# for biological between-subject variability). Blank `omega` = take the role's
+# default; an explicit `omega` overrides the role.
+#
+# Deliberately NOT listed (they look like constants but are genuine omega sources):
+#   f_stroma_max           CAF-per-cancer-cell ratio -- fibrosis varies hugely across patients
+#   K_stiff_niche          a biological niche capacity, not a physical limit
+#   initial_tumour_diameter presentation size -- one of the largest real patient axes
+#   E_ref                  tissue stiffness genuinely varies (design doc 5.1 corrects an
+#                          earlier draft that wrongly called this a constant)
+#   *_50 / EC50s           many are EFFECTIVE bulk-reference values that absorb spatial
+#                          gradients, so they carry real between-patient variation despite
+#                          being nominally biochemical. Left at default rather than pinned.
+#
+# role: packing_limit (0.15) | material_constant (0.10) | default (0.35)
+name,role,omega,rationale
+rho_collagen,material_constant,,"Collagen material density (~1.3 g/mL) is a property of the fibril, not of the patient. Its target c_mass = phi_col_ref x rho_collagen is under-determined from one observable; the fibrosis heterogeneity lives in phi_col_ref. Pin rho tight so the identifiable product-omega routes to the varying companion (design doc 5.1 Q2, G5)."
+phi_col_max,packing_limit,,"Maximum collagen volume fraction -- a physical packing ceiling, not a patient trait."
+rho_CD8_max,packing_limit,,"Max CD8 density per mL: set by cell diameter (packing geometry). Its pdac_priors sigma of 1.5 is scale-degeneracy slack from the flat SBI fit, NOT ~180% between-patient diversity."
+rho_Th_max,packing_limit,,"Max Th density per mL -- cell-packing limit, as rho_CD8_max."
+rho_Treg_max,packing_limit,,"Max Treg density per mL -- cell-packing limit, as rho_CD8_max."
+rho_Thexh_max,packing_limit,,"Max exhausted-Th density per mL -- cell-packing limit, as rho_CD8_max."
+rho_pex_max,packing_limit,,"Max progenitor-exhausted CD8 density per mL -- cell-packing limit, as rho_CD8_max."
+rho_Mac_max,packing_limit,,"Max macrophage density per mL -- cell-packing limit set by cell size."
