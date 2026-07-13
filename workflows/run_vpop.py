@@ -33,7 +33,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from qsp_inference.vpop import fit_prevalence_weights
+from qsp_inference.vpop import (
+    conflict_ranking,
+    duplicate_observables,
+    ess_scaling,
+    fit_prevalence_weights,
+    greedy_core,
+    self_target_control,
+)
 from workflows.emulator import resolve_current_pools, scenario_observable_map
 from workflows.observation_bootstrap import build_bootstrap_samples
 from workflows.run_config import DEFAULT_SCENARIOS as SCENARIOS
@@ -125,6 +132,9 @@ def main() -> None:
                     help="how many patients to resample from the weighted cloud")
     ap.add_argument("--out", default="figures/vpop")
     ap.add_argument("--seed", type=int, default=2025)
+    ap.add_argument("--diagnose", action="store_true",
+                    help="run the joint-reachability diagnostics (greedy core, blocker "
+                         "conflict ranking, duplicate observables, self-target control)")
     args = ap.parse_args()
 
     out = Path(args.out)
@@ -159,11 +169,47 @@ def main() -> None:
         )
 
     theta_c, sim_c = theta[keep], sim_obs[keep]
+    kw = dict(n_bins=args.n_bins, ridge=args.ridge)
 
-    res = fit_prevalence_weights(
-        sim_c, observed, obs_names, n_bins=args.n_bins, ridge=args.ridge
-    )
+    # Guard first: near-duplicate observables produce collinear constraints, and if their
+    # observed targets disagree at all the dual becomes unsolvable — weights explode and ESS
+    # collapses while the fit still looks perfect. That is indistinguishable from a genuine
+    # joint conflict unless you look for it.
+    dup = duplicate_observables(sim_c, obs_names)
+    if len(dup):
+        print(f"\n{len(dup)} near-duplicate observable pair(s) (|rho| >= 0.99) — the model "
+              f"treats each pair as ONE variable:")
+        for _, r in dup.iterrows():
+            print(f"   rho={r.spearman:+.4f}  {r.observable_a.split('/')[-1][:34]} ~ "
+                  f"{r.observable_b.split('/')[-1][:34]}")
+        dup.to_csv(out / "duplicate_observables.csv", index=False)
+
+    res = fit_prevalence_weights(sim_c, observed, obs_names, **kw)
     print("\n" + res.summary())
+
+    if args.diagnose:
+        ctrl = self_target_control(sim_c, obs_names, **kw)
+        print(f"\n[control] self-target ESS fraction = {ctrl:.1%} "
+              f"({'OK' if ctrl > 0.4 else 'LOW — the weighting is unsound, ignore everything below'})")
+
+        scaling = ess_scaling(sim_c, observed, obs_names, seed=args.seed, **kw)
+        scaling.to_csv(out / "vpop_ess_scaling.csv", index=False)
+        print("\n[ess scaling] constant fraction => plain importance-sampling cost (more sims "
+              "help);\n              flat absolute ESS => genuinely unreachable (they won't).")
+        print(scaling.to_string(index=False))
+
+        core = greedy_core(sim_c, observed, obs_names, min_ess=1000, max_tv=0.05, **kw)
+        print(f"\n[core] {len(core.core)}/{len(obs_names)} observables jointly reachable, "
+              f"ESS {core.core_ess:.0f}/{len(sim_c)}")
+        core.trajectory.to_csv(out / "vpop_core_trajectory.csv", index=False)
+
+        rank = conflict_ranking(sim_c, observed, obs_names, core, max_tv=0.05, **kw)
+        rank.to_csv(out / "vpop_blockers.csv", index=False)
+        print(f"\n[blockers] {len(rank)} observables cannot join the core:")
+        print(rank.to_string(index=False))
+        print("\n  coupling    = fits alone, fights the core -> the model's WIRING is wrong")
+        print("  costly      = reachable only in a thin corner of the cloud")
+        print("  unreachable = the model cannot produce it at all (judged by FIT, not ESS)")
 
     # Resample virtual patients in proportion to prevalence.
     idx = rng.choice(len(theta_c), size=args.n_virtual_patients, p=res.weights, replace=True)
