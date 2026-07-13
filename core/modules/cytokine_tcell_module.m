@@ -214,11 +214,42 @@ addrule(model, 'IL2_niche = k_IL2_sec*IL2_supply/(k_IL2_cons*IL2_demand/IL2_50 +
 % Multiplying the costim term by H_CD4_help here is a shortcut to the same
 % effective-costim-is-licensing-dependent behavior; the deeper form scales the B7
 % terms inside H_CD28_APC by H_CD4_help (see the matching note in checkpoint_module).
+% PD-1 ANTAGONIZES CD28 IN THE COSTIM TERM (wired 2026-07-13).
+%
+% H_PD1_APC — the PD-1 Hill on the CD8:APC priming synapse — was computed every
+% timestep and had ZERO consumers. It responded perfectly to anti-PD-1 (0.993 ->
+% 0.002) and the value was thrown away, so nivolumab had NO effect on T-cell priming
+% at all. It was never wired in any commit: `% *(1-H_PD1_APC)` sat as a trailing
+% COMMENT on the clonal-expansion reaction since the model's origin.
+%
+% WHY IT WAS NEVER UNCOMMENTED. That commented form gates the expansion RATE:
+%     k_CD8_pro/N_aT * 2^N_aT * V_LN.aCD8 * (1-H_PD1_APC)
+% and (1-H_PD1_APC) = 0.0067 at baseline, so it is a 149x collapse — a detonator, not
+% a lever. Anyone who tried it would have watched the model explode.
+%
+% THE CORRECT FORM IS HERE, NOT THERE. Per Hui et al. (Science 2017), PD-1's primary
+% target is CD28 costimulation — PD-1 recruits SHP-2, which preferentially
+% dephosphorylates CD28 rather than the TCR. So PD-1 belongs on the COSTIM TERM, which
+% is ADDITIVE in the division count. It removes costim's divisions, not the whole
+% expansion:
+%     costim contributes 1.37 of N_aT's 9.89 divisions
+%     gating it: N_aT 9.89 -> 8.54, i.e. 2^N_aT 951x -> 372x = a 2.6x reduction
+% Graceful (2.6x), where the rate form is not (149x). Same Hill, same drug response,
+% 60x less violent — because the division destiny is an exponent and costim is only
+% part of it.
+%
+% CAVEAT: H_PD1_APC sits at 0.993 at baseline because a mature DC carries 8e4 PD-L1
+% molecules (17x the cancer cell's 4800), putting the priming synapse 15x above PD1_50
+% with no IFNg induction at all. That 8e4 is an unanchored legacy estimate ("No
+% PDAC-TDLN-specific quantification available") and was PINNED — absent from
+% pdac_priors.csv, so SBI could not move it. It is now exposed to SBI. Until it has a
+% real anchor, the baseline costim contribution is near-zero and this term acts mostly
+% as a nivolumab switch rather than a graded resting brake.
 p = addparameter(model, 'N_aT', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated CD8+ T Cell Generations (see Rules)');
-addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC*H_div_help + N_IL2_CD8*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
+addrule(model, 'N_aT = N_div_base + N_div_costim*H_CD28_APC*(1-H_PD1_APC)*H_div_help + N_IL2_CD8*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
 
 p = addparameter(model, 'N_aTh', 1, 'ValueUnits', 'dimensionless', 'ConstantValue', false, 'Notes', 'Number of Activated T Helper Cell Generations (see Rules)');
-addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC + N_IL2_CD4*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
+addrule(model, 'N_aTh = N_div_base + N_div_costim*H_CD28_APC*(1-H_PD1_APC) + N_IL2_CD4*IL2_niche/(IL2_50+IL2_niche)', 'repeatedAssignment');
 
 %% Rules — TGFb Hill functions
 % Context-specific TGFb Hills (mid-tier #13). M1->M2 polarization inlines its
