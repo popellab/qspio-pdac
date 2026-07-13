@@ -306,14 +306,43 @@ elseif Cname(1)=='A'
 end
 
 % PDL1 Secretion
+%
+% IFNg sets the CEILING, not the rate (fixed 2026-07-13).
+%
+% The previous form was
+%     k_out_PDL1 * H_IFNg * (1 - PDL1_total/(base*r_PDL1_IFNg/A_pre))
+% i.e. the IFNg Hill multiplied the RATE while the ceiling sat at base*r_PDL1_IFNg
+% regardless of IFNg. Paired with the internalization reaction below (which pulls
+% toward `base`), the steady state solves to k_out/k_in ~ 1330 -- so synthesis
+% overwhelms internalization even at a tiny Hill, and PD-L1 climbs to ~74% of its
+% MAXIMAL 6x induction in a cold, untreated tumor whose IFNg (0.16 pM) is 18x BELOW
+% the induction EC50 (2.96 pM). IFNg only set how FAST it got there, not how high.
+%
+% Consequence: H_PD1_C1 = 0.92 at untreated baseline instead of the ~0.44 this
+% parameterization was designed for (see the sanity check in parameters_PDAC.m,
+% which explicitly warns that PD-1 must be "a meaningful dynamic lever instead of a
+% saturated constant"). PD-1 became the dominant brake on CD8 killing, so anti-PD-1
+% released a 17x killing boost -- irreconcilable with anti-PD-1 monotherapy's ~0% ORR
+% in PDAC.
+%
+% Now the ceiling itself scales with IFNg: base at H=0, base*r_PDL1_IFNg at H=1. A
+% cold tumor rests at base PD-L1 (H_PD1_C1 ~ 0.44); an inflamed one climbs toward 6x.
+% The term goes negative above the ceiling, so PD-L1 also falls back when IFNg drops
+% -- the same sign convention the internalization reaction already uses.
+% The IFNg Hill is kept on the RATE as well as the ceiling. Dropping it from the rate
+% (an earlier attempt) makes baseline synthesis ~19x faster, stiffens the system, and
+% breaks MATLAB<->C++ parity in the near-zero TLA nucleation-seed regime. Keeping it
+% leaves the rate magnitude untouched -- the fix rides entirely in the ceiling.
 R = addreaction(model,['null -> ',comp.Name,'.PDL1']);
     set (R, 'ReactionRate', ['k_out_PDL1*',IFNg_src,'/(',IFNg_src,'+IFNg_50_ind)*(1-',...
-    comp.Name,'_PDL1_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/',A_pre,'))']);
-    set (R, 'Notes'       , 'Translocation of PDL1 between cell surface and cytoplasm');
+    comp.Name,'_PDL1_total/(',Cname,'_PDL1_base*(1+(r_PDL1_IFNg-1)*',...
+    IFNg_src,'/(',IFNg_src,'+IFNg_50_ind))/',A_pre,'))']);
+    set (R, 'Notes'       , 'Translocation of PDL1 between cell surface and cytoplasm; IFNg sets the induction CEILING (base -> base*r_PDL1_IFNg), not just the rate');
 R = addreaction(model,['null -> ',comp.Name,'.PDL2']);
     set (R, 'ReactionRate', ['k_out_PDL1*r_PDL2',Cname,'*',IFNg_src,'/(',IFNg_src,'+IFNg_50_ind)*(1-',...
-    comp.Name,'_PDL2_total/(',Cname,'_PDL1_base*r_PDL1_IFNg/',A_pre,'*r_PDL2',Cname,'))']);
-    set (R, 'Notes'       , 'Translocation of PDL2 between cell surface and cytoplasm');
+    comp.Name,'_PDL2_total/(',Cname,'_PDL1_base*(1+(r_PDL1_IFNg-1)*',...
+    IFNg_src,'/(',IFNg_src,'+IFNg_50_ind))/',A_pre,'*r_PDL2',Cname,'))']);
+    set (R, 'Notes'       , 'Translocation of PDL2 between cell surface and cytoplasm; IFNg sets the induction CEILING, not just the rate');
 R = addreaction(model,['null -> ' comp.Name,'.PDL1']);
     set (R, 'ReactionRate', ['k_in_PDL1*(',Cname,'_PDL1_base/',A_pre,'-',comp.Name,'_PDL1_total)']);
     set (R, 'Notes'       , 'Translocation of PDL1 between cell surface and cytoplasm');
