@@ -158,6 +158,61 @@ groups:
       - name: k_CXCL12_sec_cancer
         units: nanomolarity*liter/(cell*day)
 
+  - group_id: IL10_secretion_rates
+    description: >-
+      Per-cell IL-10 secretion rates across the three producer types in the
+      PDAC TME. k_IL10_sec (M2 TAM) is anchored by k_IL10_sec_PDAC_deriv002;
+      k_IL10_sec_Treg and k_IL10_sec_MDSC were introduced (commit a048214,
+      Pan 2025) with NO anchor of their own and were seeded as hand-picked
+      ratios of the M2 rate (~1/2x and ~1/3x). That hard ratio is not evidence
+      — Pan 2025 establishes that Tregs and MDSCs ARE IL-10 producers but gives
+      no relative per-cell magnitude. Partial pooling replaces the fixed ratio
+      with shrinkage: the anchored M2 rate pulls the group mean, and the two
+      unanchored children shrink toward it while remaining free to move.
+      NOTE deliberately no delta_priors: encoding the 1/2x and 1/3x seeds as
+      delta means would just re-impose the guess we are trying to remove.
+
+    between_member_sd:
+      distribution: half_normal
+      sigma: 0.5  # ~1.6x fold spread between producer types
+
+    members:
+      - name: k_IL10_sec        # M2 TAM — the anchored member
+        units: nanomole/cell/day
+
+      - name: k_IL10_sec_Treg
+        units: nanomole/cell/day
+
+      - name: k_IL10_sec_MDSC
+        units: nanomole/cell/day
+
+  - group_id: IL6_secretion_rates
+    description: >-
+      Per-cell IL-6 secretion rates across the three producer types.
+      k_IL6_sec_iCAF is anchored by k_IL6_sec_iCAF_PDAC_deriv001; k_IL6_sec_C
+      (cancer) and k_IL6_sec_TAM were introduced (commit 2c791d0) with no
+      anchor and seeded at ~1/4x and ~1/2x of the iCAF rate. The cited source
+      (van Duijneveldt 2020) is qualitative — its own in-repo comment concedes
+      "no relative magnitude vs CAFs". Same remedy as IL10_secretion_rates:
+      let the anchored iCAF rate pull the group mean and shrink the two
+      unanchored children toward it instead of pinning them to a guessed ratio.
+      Same rationale as the existing CXCL12_secretion_rates group (one
+      chemokine/cytokine, several producer cell types, one anchored source).
+
+    between_member_sd:
+      distribution: half_normal
+      sigma: 0.5  # ~1.6x fold spread between producer types
+
+    members:
+      - name: k_IL6_sec_iCAF    # the anchored member
+        units: nanomolarity*liter/(cell*day)
+
+      - name: k_IL6_sec_C
+        units: nanomolarity*liter/(cell*day)
+
+      - name: k_IL6_sec_TAM
+        units: nanomolarity*liter/(cell*day)
+
 cascade_cuts:
   - parameter: k_mAPC_death
     upstream:
