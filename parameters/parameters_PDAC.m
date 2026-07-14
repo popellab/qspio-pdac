@@ -1989,9 +1989,17 @@ params.k_M2_pol.Notes = '(Max rate under saturating anti-inflammatory stimulus; 
 % can estimate this ceiling if stimulation is strong (>> EC50).
 % Different stimuli may activate different pathways (JAK-STAT vs NF-kB) but converge
 % on similar kinetics for full M1 commitment under saturating conditions.
-params.k_M1_pol.Value = 0.045;
+% 2026-07-13: recentered 0.045 -> 1.0 /day. The old value was an unanchored guess whose
+% half-time (~15 days) is excluded by every strand of the repolarization literature, which
+% consistently finds M2->M1 conversion essentially complete within 24-72 h under saturating
+% IFNg(+LPS) (Liu 2020 PMID 32703960; Davis 2013 PMID 23781069; Van den Bossche 2016
+% PMID 27732846) — i.e. a ceiling of order 1/day, not 0.05/day. Critically, 0.045/day sat
+% BELOW k_Mac_death (0.05/day), so TAM phenotype was fixed at entry and could not respond
+% to IL-12/IFNg at all. Anchored by k_M1_pol_PDAC_deriv003 (Liu 2020 GEO GSE158094 M2->M1
+% repolarization timecourse, with the IL-4-withdrawal arm as the marker-decay control).
+params.k_M1_pol.Value = 1.0;
 params.k_M1_pol.Units = '1/day';
-params.k_M1_pol.Notes = '(Max rate under saturating pro-inflammatory stimulus; slower than M2 due to PDAC microenvironment)';
+params.k_M1_pol.Notes = '(Max rate under saturating pro-inflammatory stimulus; t_half ~17 h. Liu 2020, PMID 32703960)';
 % IL-10 EC50s, split per effector context (2026-05-23). Previously a single
 % IL10_50 ≈ 8 pM (legacy citation unverified) gated M1→M2 polarization,
 % DC maturation, and Treg-mediated CD8 exhaustion simultaneously, which

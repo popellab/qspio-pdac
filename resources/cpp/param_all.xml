@@ -528,7 +528,7 @@
       <k_IL10_sec_MDSC>1e-12</k_IL10_sec_MDSC>
       <k_IL10_deg>2.5</k_IL10_deg>
       <k_M2_pol>0.1</k_M2_pol>
-      <k_M1_pol>0.045</k_M1_pol>
+      <k_M1_pol>1.0</k_M1_pol>
       <IL10_50_M2>8.0</IL10_50_M2>
       <IL10_50_APC>8.0</IL10_50_APC>
       <IL10_50_Treg>8.0</IL10_50_Treg>

@@ -34,15 +34,16 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_05669aae261db4eb:
-      content_hash: e65d3c5a90c6876780103669fa829f6d065d6dfab143a5eae5c839da6b27117c
+      content_hash: 278920e543ef2da354e0060c40a0f5cfecac3542870bb9938f8802662bc0d9d4
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
+          k_M1_pol_PDAC_deriv003.yaml: bdf677b557ec92245a37121018a200ca2fe1c33f561f0dd7046402652974b16e
           k_M2_pol_PDAC_deriv001.yaml: 4ab10aec7942f97c543d3624666cd14249a46caa73f67ddaf8661ca1a03ea8d9
           k_Mac_death_PDAC_deriv001.yaml: 7520d6144439b70f6ee8c42e3c690486d5968b2401cce7f3f59bbb7a22749066
           k_Mac_rec_PDAC_deriv001.yaml: 850c8ea781977e9b751d3d29b6c2e21c5e4621f82b53f01408758ce147b182df
         prior_rows:
-          k_M1_pol: f5cf4529e7055e99f28b76b9c61cbdf865cc16ea84c97216d191bcee3af97d41
+          k_M1_pol: 6fffacef09f25631d0d4bc1ea179cf0360f30efdb0f9156a1f5e01d1fda94c4a
           k_M2_pol: 38e6ca92f8dd7ab7ecd3e07f9785c204e684e12e65be8cf7a4ceaf4329958591
           k_Mac_death: 17cb929eeb5c712a6e316858fbb629831df8db948be37704efe9eed1ceff8866
           k_Mac_rec: bede06cdd99b4179d757944db5010f7627d079a86f5aa853c68a264684f7ae45
@@ -2283,20 +2284,21 @@ parameters:
   - K_M1_phago
 - name: k_M1_pol
   marginal:
-    distribution: lognormal
-    mu: -3.092229
-    sigma: 0.999334
-    median: 0.045401
-    cv: 1.309451
+    distribution: gamma
+    shape: 2.453775
+    scale: 0.703362
+    median: 1.497948
+    cv: 0.638385
   source_targets:
+  - k_M1_pol_liu2020
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
 - name: k_M2_pol
   marginal:
     distribution: invgamma
-    shape: 15.060179
-    scale: 7.342853
-    median: 0.498558
-    cv: 0.27671
+    shape: 14.594539
+    scale: 7.106809
+    median: 0.498283
+    cv: 0.281779
   source_targets:
   - k_M2_pol
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
@@ -2330,20 +2332,20 @@ parameters:
 - name: k_Mac_death
   marginal:
     distribution: lognormal
-    mu: -3.371511
-    sigma: 0.533033
-    median: 0.034338
-    cv: 0.573235
+    mu: -3.374474
+    sigma: 0.547457
+    median: 0.034236
+    cv: 0.591157
   source_targets:
   - k_Mac_death
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
 - name: k_Mac_rec
   marginal:
     distribution: lognormal
-    mu: 13.382239
-    sigma: 0.547156
-    median: 648384.303558
-    cv: 0.590781
+    mu: 13.384559
+    sigma: 0.555696
+    median: 649890.604328
+    cv: 0.601488
   source_targets:
   - k_Mac_rec_Chen2015_CD68_PDAC_IHC
 - name: k_NK_kill
@@ -5573,7 +5575,7 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.6089
+    - 0.6266
     - 0.0
     - 0.0
     - 0.0
@@ -5635,7 +5637,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.6089
+    - 0.6266
     - 1.0
     - 0.0
     - 0.0
