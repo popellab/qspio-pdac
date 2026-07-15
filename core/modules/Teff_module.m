@@ -54,9 +54,6 @@ p.UserData.Source = params.k_CD8_pro.Notes;
 p = addparameter(model,'k_CD8_T_pro',params.k_CD8_T_pro.Value,'ValueUnits',params.k_CD8_T_pro.Units, 'Notes', 'Tumor-local CD8 proliferation rate (antigen-gated, PD-1-suppressed)');
 p.UserData.Source = params.k_CD8_T_pro.Notes;
     p.UserData.derivedFrom = params.k_CD8_T_pro.derivedFrom;
-p = addparameter(model,'k_CD8_seed',params.k_CD8_seed.Value,'ValueUnits',params.k_CD8_seed.Units, 'Notes', 'Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated floor)');
-p.UserData.Source = params.k_CD8_seed.Notes;
-    p.UserData.derivedFrom = params.k_CD8_seed.derivedFrom;
 p = addparameter(model,'rho_CD8_max',params.rho_CD8_max.Value,'ValueUnits',params.rho_CD8_max.Units, 'Notes', 'Max CD8 density in tumor (carrying capacity for local proliferation)');
 p.UserData.Source = params.rho_CD8_max.Notes;
     p.UserData.derivedFrom = params.rho_CD8_max.derivedFrom;
@@ -286,8 +283,8 @@ reaction = addreaction(model,'V_LN.CD8 -> null');
 % Post-antigen-clearance, the k_cell_clear × K_C2_recruit/(C^2+K_C2_recruit)
 % route drains V_T.CD8 — that, not H_P1, is the correct healthy-state attractor.
 reaction = addreaction(model,'null -> V_T.CD8');
-    set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8*(1 - V_T.CD8/(rho_CD8_max*V_T + cell))');
-    set(reaction,'Notes','Tumor-local CD8 proliferation (logistic; Blessin-anchored k_pro). Carrying capacity is the physical rho_CD8_max*V_T (IL-2-niche cap boost retired 2026-06-22 -- division destiny now fires via IL2_niche, so the treated CD8 fold comes from influx/expansion, not a treatment-responsive cap). With in-tumor death restored, the cap is non-binding at the median (CD8 << cap) and only catches the super-critical k_CD8_T_pro tail; the level is set by the influx/turnover balance.');
+    set(reaction,'ReactionRate','k_CD8_T_pro*V_T.CD8/(1 + V_T.CD8/(rho_CD8_max*V_T + cell))');
+    set(reaction,'Notes','Tumor-local CD8 proliferation, SATURATING in density (Blessin-anchored k_pro; rho_CD8_max*V_T is the half-saturation density, NOT a hard ceiling). Reformulated 2026-07-13 from the logistic k_pro*CD8*(1 - CD8/cap): see notes/model/tcell_carrying_capacity_inversion.md. The logistic has no max(0,.) clamp, so once GVAX drove CD8 past the cap the "proliferation" reaction ran as a QUADRATIC SINK whose strength scaled with k_pro -- raising CD8 proliferation destroyed CD8 (4x k_CD8_T_pro -> 0.775x CD8), and influx sensitivity was crushed to a square root. The pools sit AT the cap boundary (d21 CD8/cap ~1.1 at the submodel-anchored theta), so the sign flipped exactly where the model lives. The saturating form is monotone in k_pro and in influx at every density, so behaviour no longer depends on which side of the cap a draw lands. The pool is bounded by k_CD8_death (restored 2026-06-22), not by the cap. Influx/turnover sets the level -- as this comment always claimed, but which the logistic did not deliver.');
 % Tumor-local CD8 homeostatic death (RESTORED 2026-06-22 in-tumor restructure).
 % Ordinary effector apoptosis/AICD, distinct from exhaustion (which is a separate
 % fate routing to CD8_pex/CD8_exh). Mirrors the circulating-compartment CD8 death
@@ -296,30 +293,17 @@ reaction = addreaction(model,'null -> V_T.CD8');
 reaction = addreaction(model,'V_T.CD8 -> null');
     set(reaction,'ReactionRate','k_CD8_death*V_T.CD8');
     set(reaction,'Notes','Tumor-local homeostatic CD8 death (apoptosis/AICD; restored 2026-06-22). Distinct from exhaustion routing; sets the influx/turnover balance level with the trafficking + seed influx.');
-% Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector FLOOR).
-% Rationale (2026-06-18, v24): the in-tumor effector+Tpex block is a proportional
-% cascade (every birth/death/exhaustion term scales with its own pool), so V_T.CD8=0
-% is a fixed point whose stability flips on sign(k_CD8_T_pro - sum of exhaustion
-% drains ~0.15/day). k_CD8_T_pro is Blessin-anchored (invgamma median 0.245, cv=inf
-% = REAL inter-patient Ki67 spread, SD>mean), so ~1/3 of virtual patients draw
-% k_CD8_T_pro below the bifurcation and the in-tumor pool free-falls to ~0 (cd8_density
-% q05 = 3e-5 /mm^2, unphysical: real immune-cold PDAC has 5-30 /mm^2). The stable
-% circulating reservoir (V_C.CD8 ~constant across collapsed/filled tumors) does NOT
-% rescue it because the q_CD8_T_in trafficking link is numerically negligible (a
-% x1000 sweep lifts the collapse tail only 6->230 cells). This term restores the
-% missing baseline immunosurveillance inflow: a constant CD8 homing whenever a tumor
-% is present, cancer-gated by C_total^2/(C_total^2+K_C2_recruit) (matches the
-% trafficking/post-eradication cancer gate, so the floor switches OFF once antigen is
-% cleared and k_cell_clear can drain CD8 to the healthy attractor). The seed is small
-% (toy /tmp/cd8_collapse_toy.py: a ~1e5 cell/day floor lifts collapsed draws to ~3
-% /mm^2 while adding only ~4% to the filled branch), so it removes the unphysical
-% zero-collapse mode WITHOUT over-filling hot tumors and WITHOUT touching the Tpex
-% reservoir (exhaustion-coupling of cd8exh, reformulated 2026-06-17, stays intact --
-% the cascade just follows from a floored effector). k_CD8_seed is an SBI knob so the
-% data sets the floor magnitude. See notes/calibration/d21_composition_tension_diagnosis.md.
-% reaction = addreaction(model,'null -> V_T.CD8');
-%     set(reaction,'ReactionRate','k_CD8_seed*V_T*(C_total^2/(C_total^2 + K_C2_recruit))');
-%     set(reaction,'Notes','Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; restores the missing reservoir->tumor link that prevents unphysical zero-collapse)');
+% k_CD8_seed REMOVED 2026-07-13. A cancer-gated constitutive CD8 homing flux was added here in
+% v24 (732b9f6) to stop ~1/3 of virtual patients collapsing to an unphysical ~0 CD8 -- V_T.CD8=0
+% is a fixed point of the proportional effector+Tpex cascade, and draws with k_CD8_T_pro below
+% the ~0.15/day exhaustion-drain bifurcation free-fell into it. That was a band-aid on a SUPPLY
+% bug: 7c0366d fixed the supply chain properly (k_T_activation_per_APC bound to Bousso, residence
+% re-anchor, CXCR3 revival, CXCL9 anchor) and took cd8_density from 0.005 to 21 /mm^2, so the
+% collapse branch no longer exists and the seed was commented out. The parameter was nonetheless
+% left registered at Value=0 and never entered pdac_priors.csv, so it rode into the SBML/C++ as a
+% dead constant with no consumers. Parameter and reaction are now both gone. The CD4 analog
+% k_Th_seed (Th_module.m) is deliberately RETAINED and live -- the cd4_pct bistability it guards
+% against is still unfixed. See notes/calibration/d21_composition_tension_diagnosis.md.
 % Baseline T cell exhaustion from chronic antigen exposure (PDL1-independent route).
 % Gated by (1-H_PD1_C1) to avoid additive double-counting with the PDL1-mediated
 % chronic-antigen exhaustion route below (k_C_CD8_exh × H_PD1_C1). Both routes
@@ -409,7 +393,7 @@ reaction = addreaction(model,'V_P.CD8 -> V_C.CD8');
 % Central & tumor (with CXCL12-mediated exclusion + vascular-access gating for PDAC)
 reaction = addreaction(model,'V_C.CD8 -> V_T.CD8');
     set(reaction,'ReactionRate','q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)*H_vasc');
-    set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion and vascular-access gating H_vasc)');
+    set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion and vascular-access gating H_vasc). NOTE: the desmoplastic pore barrier (1-H_pore_T) is deliberately NOT applied here — V_T is the whole tumor region including stroma, and V_T.CD8 (matching the observed cd8_density) counts stromal CD8. PDAC immune exclusion keeps CD8 in the stroma but away from cancer nests, which is represented on the KILL rate (1-H_pore_T in k_C_Tcell_eff), not on infiltration into the region.');
 % Central & LN
 reaction = addreaction(model,'V_LN.CD8 -> V_C.CD8');
     set(reaction,'ReactionRate','q_CD8_LN_out*V_LN.CD8');

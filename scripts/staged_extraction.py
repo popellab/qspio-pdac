@@ -96,7 +96,7 @@ from maple.extraction import (
 #                run_validate_all (maple PRs #29 + #30 + #31).
 TARGET_KIND = "submodel"
 TARGETS_CSV = (
-    Path("notes/reconciliation_targets.csv") if TARGET_KIND == "submodel"
+    Path("notes/targets.csv") if TARGET_KIND == "submodel"
     else Path("notes/cal_targets.csv")
 )
 WORK_DIR = (

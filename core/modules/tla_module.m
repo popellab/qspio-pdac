@@ -165,13 +165,21 @@ if isempty(rxnCD8pro)
 else
     for i = 1:numel(rxnCD8pro)
         rate = get(rxnCD8pro(i), 'ReactionRate');
-        % Point the carrying-capacity brake at the TOTAL CD8. The proliferation
-        % PREFACTOR stays bulk V_T.CD8 (only bulk divides), and that prefactor is
-        % what makes the term self-limiting: if the niche pushes CD8_T_tot past
-        % capacity the brake goes negative, but the rate (proportional to bulk)
-        % then decays bulk toward zero without crossing it — no max() needed, and
-        % avoiding max() keeps the rate smooth for CVODE (the kink destabilizes
-        % the solver at the GVAX dose event). Death is handled by separate rxns.
+        % Point the density brake at the TOTAL CD8. The proliferation PREFACTOR
+        % stays bulk V_T.CD8 (only bulk divides), so niche/vicinity sub-pools count
+        % against capacity without themselves dividing.
+        %
+        % NOTE (2026-07-13): the comment that used to live here argued that letting
+        % the logistic brake "go negative" past capacity was harmless -- the rate is
+        % proportional to bulk, so bulk would just decay toward zero without crossing
+        % it. That is true of the TRAJECTORY and false of the BIOLOGY: a negative
+        % brake makes the proliferation reaction a quadratic SINK whose strength
+        % scales with k_CD8_T_pro, so raising CD8 proliferation DESTROYED CD8, and
+        % GVAX routinely pushed CD8_T_tot past capacity. The brake is now saturating
+        % (Teff_module: k_pro*CD8/(1 + CD8_T_tot/cap)) and can never go negative, so
+        % this concern is gone -- and it is still smooth for CVODE, which was the
+        % other reason max() was avoided. See notes/model/tcell_carrying_capacity_inversion.md.
+        % Death is handled by separate reactions.
         newrate = strrep(rate, 'V_T.CD8/(rho_CD8_max*V_T + cell)', ...
                                'CD8_T_tot/(rho_CD8_max*V_T + cell)');
         if ~strcmp(rate, newrate)
@@ -301,15 +309,22 @@ end
 % (11,12) NOTE (2026-06-18, CD8 Proposal 1): the within-TLA CD8 deaths
 %   V_T.CD8_TLA -> null     : k_CD8_death*V_T.CD8_TLA
 %   V_T.CD8_TLA_act -> null : k_CD8_death*V_T.CD8_TLA_act
-% were REMOVED alongside the bulk tumoral CD8 death in Teff_module.m. These
-% pools are relabeled bulk CD8 (sequestered/released, not new cells), so they
-% explicitly mirrored bulk turnover; with the bulk homeostatic death folded into
-% the CD8_T_tot logistic saturation (the bulk source above self-limits on
-% CD8_T_tot = V_T.CD8 + CD8_TLA + CD8_TLA_act), keeping a linear k_CD8_death on
-% the TLA relabels would leave the sequestered fraction on the net-rate
-% knife-edge and stop CD8_T_tot from cleanly pinning to rho_CD8_max. Tumoral CD8
-% turnover is now entirely in the logistic; circulating CD8 death (Teff_module
-% V_C/V_P/V_LN) is unchanged. See notes/calibration/d21_composition_tension_diagnosis.md.
+% were REMOVED alongside the bulk tumoral CD8 death in Teff_module.m. These pools
+% are relabeled bulk CD8 (sequestered/released, not new cells), and every one of
+% them routes back to bulk -- CD8_TLA and CD8_TLA_act via k_TLA_release, CD8_vic
+% via k_vic_decay -- so they are cleared by the bulk k_CD8_death rather than
+% carrying their own. That remains correct and is unaffected by the 2026-07-13
+% reformulation.
+%
+% STALE CLAIM CORRECTED (2026-07-13): this note used to say "tumoral CD8 turnover
+% is now entirely in the logistic" and that removing the sub-pool deaths let
+% CD8_T_tot "cleanly pin to rho_CD8_max". Neither holds. The bulk k_CD8_death was
+% RESTORED on 2026-06-22, and the renewal term is now saturating and strictly
+% positive, so it contributes NO turnover at all -- the pool is bounded by
+% k_CD8_death alone, and rho_CD8_max is a half-saturation density, not a pin.
+% "Pinning to the cap" was the defect, not the design: see
+% notes/model/tcell_carrying_capacity_inversion.md. Circulating CD8 death
+% (Teff_module V_C/V_P/V_LN) is unchanged.
 
 end
 

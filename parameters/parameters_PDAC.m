@@ -280,23 +280,16 @@ params.rho_CD8_max.derivedFrom = {};
 % Cap reverts to the physical rho_CD8_max*V_T.)
 
 % Baseline tumor-immunosurveillance CD8 seeding (cancer-gated effector floor; v24, 2026-06-18).
-% Density-rate of constitutive CD8 homing into a tumor that is present (gated by
-% C_total^2/(C_total^2+K_C2_recruit)); flux = k_CD8_seed * V_T(mL) * gate (cell/day).
-% PURPOSE: the in-tumor effector+Tpex cascade is proportional to its own pools (V_T.CD8=0
-% is a fixed point), and the q_CD8_T_in trafficking link to the stable circulating CD8
-% reservoir is numerically negligible (a x1000 sweep only lifts the collapse tail 6->230
-% cells), so ~1/3 of virtual patients (whose Blessin-anchored k_CD8_T_pro falls below the
-% ~0.15/day exhaustion-drain bifurcation) collapse to an UNPHYSICAL ~0 (cd8_density q05 =
-% 3e-5 /mm^2; real immune-cold PDAC = 5-30 /mm^2). This seed restores the missing baseline
-% immunosurveillance inflow so the collapse branch lands at a realistic cold-tumor level.
-% Default 1e4 cell/(mL*day) -> ~1e5 cell/day at V_T~9.6 mL -> collapsed CD8 ~ a few /mm^2
-% (toy /tmp/cd8_collapse_toy.py); ~+4% on the filled (hot) branch, so it removes the
-% zero-collapse mode without over-filling hot tumors. SBI knob (wide prior) -> data sets
-% the floor. Does NOT touch the Tpex reservoir (cd8exh exhaustion-coupling stays intact).
-params.k_CD8_seed.Value = 0;
-params.k_CD8_seed.Units = 'cell/(milliliter*day)';
-params.k_CD8_seed.Notes = 'Baseline tumor-immunosurveillance CD8 seeding density-rate (cancer-gated effector floor). SBI-tunable; default 1e4 gives a realistic cold-tumor CD8 floor (~few /mm^2) that removes the unphysical zero-collapse branch.';
-params.k_CD8_seed.derivedFrom = {};
+% k_CD8_seed REMOVED 2026-07-13 (dead parameter). Added in v24 (732b9f6) as a constitutive
+% CD8 homing flux to stop ~1/3 of virtual patients collapsing to an unphysical ~0 CD8
+% (cd8_density q05 = 3e-5 /mm^2 vs real immune-cold PDAC 5-30 /mm^2). It was a band-aid on a
+% supply bug, and 7c0366d fixed the supply chain properly (k_T_activation_per_APC bound to
+% Bousso + residence re-anchor + CXCR3 revival + CXCL9 anchor; cd8_density 0.005 -> 21 /mm^2),
+% which retired the need for the seed. Its reaction was commented out then, but the parameter
+% was left registered at Value = 0 and never entered pdac_priors.csv -- so it was carried into
+% the SBML/C++ as a dead constant with no consumers. Now removed from parameters, Teff_module,
+% and the generated model. The CD4 analog k_Th_seed (v25) is deliberately RETAINED and live:
+% the cd4_pct bistability it guards against is still unfixed.
 
 % === Progenitor-exhausted (Tpex) reservoir ===
 % Gateway exhaustion topology: effector CD8 exhaust into a self-renewing TCF1+
@@ -585,6 +578,17 @@ params.N_div_base.Notes = '(Marchingo 2014, PMID: 25430770)';
 params.N_div_costim.Value = 3;
 params.N_div_costim.Units = 'dimensionless';
 params.N_div_costim.Notes = '(Marchingo 2014, PMID: 25430770)';
+% Maximal fractional suppression of CD28 costim divisions by PD-1 (Hui 2017 SHP-2 axis).
+% Enters N_aT/N_aTh as (1 - alpha_PD1_costim*H_PD1_APC): PD-1 attenuates CD28 costim by a
+% BOUNDED fraction alpha<1, it does not abolish it. A bare (1-H_PD1_APC) [alpha=1] cut
+% baseline priming ~140x (H_PD1_APC~0.993 at rest) and drove cd8_density 41x below the
+% n=702 observed value; alpha<1 keeps baseline priming functional while anti-PD-1 relieves
+% it. Needs a quantitative Hui-2017 anchor (CD28-vs-TCR dephosphorylation); SBI-exposed
+% weakly-informative until then. See project_costim_wiring_regressed_cd8.
+params.alpha_PD1_costim.Value = 0.5;
+params.alpha_PD1_costim.Units = 'dimensionless';
+params.alpha_PD1_costim.Notes = '(Hui 2017, PMID: 28280247) mechanism basis; magnitude weakly-informative pending anchor';
+params.alpha_PD1_costim.derivedFrom = {};
 % Additional Number of Activated CD8+ T Cell Generations Due to IL2
 params.N_IL2_CD8.Value = 11;
 params.N_IL2_CD8.Units = 'dimensionless';
@@ -1301,11 +1305,24 @@ params.C_PDL1.Units = 'molecule';
 params.C_PDL1.Notes = '(Zhang 2022, PMID: 35037417; Liang 2018, PMID: 29378617) — PDAC cohort-averaged baseline; per-PDL1+-cell density estimated';
 % Average Baseline PDL1 Expression on mAPCs in TDLN.
 % Decoupled from C_PDL1 because mature DCs upregulate PD-L1 uniformly (every
-% mDC is positive — no cohort-mean discount applies). No PDAC-TDLN-specific
-% quantification available; retain the legacy ~8e4 per-cell estimate.
+% mDC is positive — no cohort-mean discount applies).
+% 2026-07-14: the ~8e4 estimate, originally a bare legacy guess, is now supported by the
+% absolute-count literature and should NOT be lowered. Rieckmann 2017 (Nat Immunol,
+% PMID 28263321; copy-number proteomics) measures ~214,000 total CD274 copies/cell on
+% activated human mDCs (geo-mean, n=4, resting below detection); Mayoux 2020 (PMID 32161104)
+% independently reports DC PD-L1 ~20x B7.1 and far above tumor cells. 8e4 SURFACE out of
+% ~214k TOTAL implies a surface fraction of ~0.37 — ordinary for a type-I membrane protein.
+% So the 17x DC-vs-cancer ratio (8e4 vs C_PDL1 ~4.8e3) is biologically real, and this value
+% is if anything on the low side. IMPORTANT for the PR #248 H_PD1_APC->CD28-costim work:
+% H_PD1_APC saturating at ~0.99 is STRUCTURAL (whole 900 um^2 A_APC diluting the count vs a
+% PD1_50 of 6), NOT a wrong value here — no defensible DC anchor lands it off saturation, so
+% grading that gate is an A_APC-footprint / PD1_50 / Hill-form decision, not a re-anchor of
+% this parameter. See notes/model/apc_pdl1_base_anchor_investigation.md. A clean SURFACE
+% anchor (Mayoux 2020 Fig 2B, per-donor SABC on iDC+mDC) is queued but deferred — it would
+% replace the guess with a measurement without changing the saturation story.
 params.APC_PDL1.Value = 8e4;
 params.APC_PDL1.Units = 'molecule';
-params.APC_PDL1.Notes = 'Estimated per-mDC density; mature DCs in TDLN uniformly express PD-L1 (no PDAC-specific quantitative anchor available)';
+params.APC_PDL1.Notes = 'Per-mDC PD-L1 surface density; ~8e4 surface consistent with Rieckmann 2017 ~214k total copies/cell (~0.37 surface fraction), PMID 28263321; Mayoux 2020 PMID 32161104';
 % PD1-PDL1 complex density for half-maximal T cell inhibition
 % MECHANISTIC INTERPRETATION: This is the synapse density of PD1:PDL1/PDL2 complexes
 % (NOT total PD-1 or PD-L1 expression) at which T cell killing is 50% inhibited.
@@ -1996,9 +2013,17 @@ params.k_M2_pol.Notes = '(Max rate under saturating anti-inflammatory stimulus; 
 % can estimate this ceiling if stimulation is strong (>> EC50).
 % Different stimuli may activate different pathways (JAK-STAT vs NF-kB) but converge
 % on similar kinetics for full M1 commitment under saturating conditions.
-params.k_M1_pol.Value = 0.045;
+% 2026-07-13: recentered 0.045 -> 1.0 /day. The old value was an unanchored guess whose
+% half-time (~15 days) is excluded by every strand of the repolarization literature, which
+% consistently finds M2->M1 conversion essentially complete within 24-72 h under saturating
+% IFNg(+LPS) (Liu 2020 PMID 32703960; Davis 2013 PMID 23781069; Van den Bossche 2016
+% PMID 27732846) — i.e. a ceiling of order 1/day, not 0.05/day. Critically, 0.045/day sat
+% BELOW k_Mac_death (0.05/day), so TAM phenotype was fixed at entry and could not respond
+% to IL-12/IFNg at all. Anchored by k_M1_pol_PDAC_deriv003 (Liu 2020 GEO GSE158094 M2->M1
+% repolarization timecourse, with the IL-4-withdrawal arm as the marker-decay control).
+params.k_M1_pol.Value = 1.0;
 params.k_M1_pol.Units = '1/day';
-params.k_M1_pol.Notes = '(Max rate under saturating pro-inflammatory stimulus; slower than M2 due to PDAC microenvironment)';
+params.k_M1_pol.Notes = '(Max rate under saturating pro-inflammatory stimulus; t_half ~17 h. Liu 2020, PMID 32703960)';
 % IL-10 EC50s, split per effector context (2026-05-23). Previously a single
 % IL10_50 ≈ 8 pM (legacy citation unverified) gated M1→M2 polarization,
 % DC maturation, and Treg-mediated CD8 exhaustion simultaneously, which
@@ -2900,9 +2925,9 @@ params.k_CXCL12_deg.Value = 2.0;
 params.k_CXCL12_deg.Units = '1/day';
 params.k_CXCL12_deg.Notes = 'CXCL12 degradation rate. Chemokine half-lives typically 4-12 hours (Proudfoot et al. 2003 PMID: 12646643).';
 % EC50 for CXCL12-mediated T cell exclusion
-params.CXCL12_50_Texcl.Value = 2.0;
+params.CXCL12_50_Texcl.Value = 8.0;
 params.CXCL12_50_Texcl.Units = 'nanomolarity';
-params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 as concentration threshold. CRITICAL PARAMETER - tune to achieve PDAC immune desert phenotype (CD8/Cancer ~1e-4 to 1e-3). Low EC50 = high receptor sensitivity.';
+params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12. Anchored to the CXCR4-CXCL12 Kd (7.1-7.5 nM Scatchard, CXCL12_50_Texcl_PDAC_deriv001 / DOI 10.4049/jimmunol.160.2.877); the former 2.0 nM was a hand-tuned immune-desert knob 4-9x below the measured Kd, over-strengthening CXCL12 exclusion. Set to ~8 nM (geometric-mean of the Kd measurements). Low EC50 = high receptor sensitivity.';
 
 % Vascular-access gating of blood->tumor extravasation (PDAC hypovascularity).
 % As PDAC grows it outpaces its vascular support: V_T.K (vasculature-dependent

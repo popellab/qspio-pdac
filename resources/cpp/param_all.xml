@@ -272,7 +272,6 @@
       <q_nCD8_LN_out>1.8</q_nCD8_LN_out>
       <k_CD8_pro>1.0</k_CD8_pro>
       <k_CD8_T_pro>0.05</k_CD8_T_pro>
-      <k_CD8_seed>0.0</k_CD8_seed>
       <rho_CD8_max>5000000.0</rho_CD8_max>
       <k_T_activation_per_APC>0.00032</k_T_activation_per_APC>
       <H_CD4_help>1.0</H_CD4_help>
@@ -471,6 +470,7 @@
       <IL2_50>0.32</IL2_50>
       <N_div_base>2.0</N_div_base>
       <N_div_costim>3.0</N_div_costim>
+      <alpha_PD1_costim>0.5</alpha_PD1_costim>
       <N_IL2_CD8>11.0</N_IL2_CD8>
       <N_IL2_CD4>8.5</N_IL2_CD4>
       <w_IL2_help>5.0</w_IL2_help>
@@ -529,7 +529,7 @@
       <k_IL10_sec_MDSC>1e-12</k_IL10_sec_MDSC>
       <k_IL10_deg>2.5</k_IL10_deg>
       <k_M2_pol>0.1</k_M2_pol>
-      <k_M1_pol>0.045</k_M1_pol>
+      <k_M1_pol>1.0</k_M1_pol>
       <IL10_50_M2>8.0</IL10_50_M2>
       <IL10_50_APC>8.0</IL10_50_APC>
       <IL10_50_Treg>8.0</IL10_50_Treg>
@@ -615,7 +615,7 @@
       <vol_apCAFcell>2500.0</vol_apCAFcell>
       <k_CXCL12_sec_iCAF>1e-10</k_CXCL12_sec_iCAF>
       <k_CXCL12_deg>2.0</k_CXCL12_deg>
-      <CXCL12_50_Texcl>2.0</CXCL12_50_Texcl>
+      <CXCL12_50_Texcl>8.0</CXCL12_50_Texcl>
       <k_IL6_sec_iCAF>2e-11</k_IL6_sec_iCAF>
       <k_IL6_sec_C>5e-12</k_IL6_sec_C>
       <k_IL6_sec_TAM>1e-11</k_IL6_sec_TAM>
