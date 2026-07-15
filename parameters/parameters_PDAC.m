@@ -253,9 +253,9 @@ params.k_CD4_pro.Value = 1.0;
 params.k_CD4_pro.Units = '1/day';
 params.k_CD4_pro.Notes = '(Marchingo 2014, PMID: 25430770)';
 % Rate of CD8 T Cell Decay
-params.k_CD8_death.Value = 0.1;
+params.k_CD8_death.Value = 0.03;
 params.k_CD8_death.Units = '1/day';
-params.k_CD8_death.Notes = '(De Boer and Perelson 1995, PMID: 7475092)';
+params.k_CD8_death.Notes = 'Homeostatic death of functional (non-exhausted) intratumoral CD8 effectors, distinct from the exhaustion routes (V_T.CD8 -> V_T.CD8_pex). Re-centered 2026-07-15 from 0.10 (De Boer & Perelson 1995, PMID 7475092 -- a LUMPED activated-T-cell turnover that predates the exhaustion split) to 0.03/day (t1/2 ~23 d), the functional-effector homeostatic band (~0.02-0.05). Because this model now routes exhaustion/AICD separately, the residual pure-death term must be below the lumped 1995 rate. The Akondy2017 memory-CD8 submodel target (~0.0074) is retained as a lower-bound guardrail, not a point anchor (wrong phenotype: memory-in-blood). See notes/calibration/cd8_retention_anchoring_scope.md.';
 % Tumor-local CD8 proliferation rate (PDAC TME-driven, antigen-gated, PD-1-suppressed).
 % PLACEHOLDER VALUE - not yet anchored on verified literature. Qualitative starting
 % value of 0.05/day chosen as analog to k_Th_pro_tumor (0.15/day) and k_Treg_pro_tumor (0.2/day),
