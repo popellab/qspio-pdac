@@ -3753,7 +3753,7 @@
     },
     {
       "name": "CXCL12_50_Texcl",
-      "value": 2,
+      "value": 8,
       "units": "nanomolarity",
       "description": "EC50 for CXCL12-mediated T cell exclusion"
     },

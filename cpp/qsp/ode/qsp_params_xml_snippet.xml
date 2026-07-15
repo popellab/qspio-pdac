@@ -613,7 +613,7 @@
       <vol_apCAFcell>2500.0</vol_apCAFcell>
       <k_CXCL12_sec_iCAF>1e-10</k_CXCL12_sec_iCAF>
       <k_CXCL12_deg>2.0</k_CXCL12_deg>
-      <CXCL12_50_Texcl>2.0</CXCL12_50_Texcl>
+      <CXCL12_50_Texcl>8.0</CXCL12_50_Texcl>
       <k_IL6_sec_iCAF>2e-11</k_IL6_sec_iCAF>
       <k_IL6_sec_C>5e-12</k_IL6_sec_C>
       <k_IL6_sec_TAM>1e-11</k_IL6_sec_TAM>

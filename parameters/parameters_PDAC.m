@@ -2925,9 +2925,9 @@ params.k_CXCL12_deg.Value = 2.0;
 params.k_CXCL12_deg.Units = '1/day';
 params.k_CXCL12_deg.Notes = 'CXCL12 degradation rate. Chemokine half-lives typically 4-12 hours (Proudfoot et al. 2003 PMID: 12646643).';
 % EC50 for CXCL12-mediated T cell exclusion
-params.CXCL12_50_Texcl.Value = 2.0;
+params.CXCL12_50_Texcl.Value = 8.0;
 params.CXCL12_50_Texcl.Units = 'nanomolarity';
-params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12 as concentration threshold. CRITICAL PARAMETER - tune to achieve PDAC immune desert phenotype (CD8/Cancer ~1e-4 to 1e-3). Low EC50 = high receptor sensitivity.';
+params.CXCL12_50_Texcl.Notes = 'CXCR4 receptor affinity for CXCL12. Anchored to the CXCR4-CXCL12 Kd (7.1-7.5 nM Scatchard, CXCL12_50_Texcl_PDAC_deriv001 / DOI 10.4049/jimmunol.160.2.877); the former 2.0 nM was a hand-tuned immune-desert knob 4-9x below the measured Kd, over-strengthening CXCL12 exclusion. Set to ~8 nM (geometric-mean of the Kd measurements). Low EC50 = high receptor sensitivity.';
 
 % Vascular-access gating of blood->tumor extravasation (PDAC hypovascularity).
 % As PDAC grows it outpaces its vascular support: V_T.K (vasculature-dependent

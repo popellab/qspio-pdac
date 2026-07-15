@@ -393,7 +393,7 @@ reaction = addreaction(model,'V_P.CD8 -> V_C.CD8');
 % Central & tumor (with CXCL12-mediated exclusion + vascular-access gating for PDAC)
 reaction = addreaction(model,'V_C.CD8 -> V_T.CD8');
     set(reaction,'ReactionRate','q_CD8_T_in*V_T*V_C.CD8*(C_total^2/(C_total^2 + K_C2_recruit))*(1-H_CXCL12_Texcl)*H_vasc');
-    set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion and vascular-access gating H_vasc)');
+    set(reaction,'Notes','T cell transport into the tumor compartment (reduced by CXCL12-mediated exclusion and vascular-access gating H_vasc). NOTE: the desmoplastic pore barrier (1-H_pore_T) is deliberately NOT applied here — V_T is the whole tumor region including stroma, and V_T.CD8 (matching the observed cd8_density) counts stromal CD8. PDAC immune exclusion keeps CD8 in the stroma but away from cancer nests, which is represented on the KILL rate (1-H_pore_T in k_C_Tcell_eff), not on infiltration into the region.');
 % Central & LN
 reaction = addreaction(model,'V_LN.CD8 -> V_C.CD8');
     set(reaction,'ReactionRate','q_CD8_LN_out*V_LN.CD8');
