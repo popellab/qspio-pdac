@@ -34,11 +34,8 @@ import numpy as np
 import pandas as pd
 
 from qsp_inference.vpop import (
-    conflict_ranking,
     duplicate_observables,
-    ess_scaling,
     fit_prevalence_weights,
-    greedy_core,
     self_target_control,
 )
 from workflows.emulator import resolve_current_pools, scenario_observable_map
@@ -72,16 +69,23 @@ def load_cloud(scenarios: list[str]) -> tuple[np.ndarray, list[str], dict[str, p
     return theta, param_names, obs_frames
 
 
-def select_observables(scenarios, obs_frames) -> tuple[np.ndarray, list[str], dict[str, np.ndarray]]:
+def select_observables(scenarios, obs_frames) -> tuple[np.ndarray, list[str], dict[str, np.ndarray], dict[str, int]]:
     """Keep the across-patient observables and pair each with its observed samples.
 
     Cross-scenario (``::role``) columns are excluded -- they are simulator inputs, not
     standalone observables. ``center_only`` targets are excluded too: with no
     across-patient samples there is no population distribution to weight toward.
+
+    Also returns each target's REAL published sample size. The fit needs it: without it
+    the solver matches the observed bin proportions EXACTLY, which treats a 12-patient
+    proportion as exact truth and burns the cloud reproducing its sampling noise. A
+    known-perfect model scores ESS 0.4% unshrunk and 100% shrunk -- so an unshrunk ESS
+    carries almost no information about the model.
     """
     sim_cols: list[np.ndarray] = []
     names: list[str] = []
     observed: dict[str, np.ndarray] = {}
+    n_obs: dict[str, int] = {}
     skipped = {"cross": 0, "center_only": 0, "no_samples": 0}
 
     for scen in scenarios:
@@ -110,13 +114,55 @@ def select_observables(scenarios, obs_frames) -> tuple[np.ndarray, list[str], di
             sim_cols.append(frame.iloc[:, pos].to_numpy(dtype=np.float64))
             names.append(key)
             observed[key] = np.asarray(s, dtype=np.float64)
+            n_obs[key] = max(int(row.sample_size), 1)
 
     print(
         f"\nObservables for the fit: {len(names)} across-patient "
         f"(skipped {skipped['center_only']} center_only, {skipped['cross']} cross, "
         f"{skipped['no_samples']} without samples)"
     )
-    return np.column_stack(sim_cols), names, observed
+    ns = np.array(list(n_obs.values()))
+    print(f"Published sample sizes: min={ns.min()} median={int(np.median(ns))} max={ns.max()}")
+    return np.column_stack(sim_cols), names, observed, n_obs
+
+
+def marginal_table(
+    sim_c: np.ndarray,
+    observed: dict[str, np.ndarray],
+    obs_names: list[str],
+    n_obs: dict[str, int],
+) -> pd.DataFrame:
+    """The dead-simple diagnostic: is the model CENTERED on the data, per observable?
+
+    No solver, no ESS, no null model. For each observable: observed median, model median,
+    their ratio, and the fraction of the cloud above the observed median (50% = perfectly
+    centered, →0% = model too low, →100% = model too high). This is what caught the CD8
+    centering bug that every ESS-based joint diagnostic missed. Sorted by |log ratio| so the
+    worst-centered observables — the ones worth chasing — sit at the top.
+    """
+    rows = []
+    for k, name in enumerate(obs_names):
+        m = sim_c[:, k]
+        m = m[np.isfinite(m)]
+        o = np.asarray(observed[name], float)
+        o = o[np.isfinite(o)]
+        if len(m) < 50 or len(o) < 4:
+            continue
+        om, mm = float(np.median(o)), float(np.median(m))
+        rows.append({
+            "observable": name.split("/")[-1],
+            "scenario": name.split("/")[0].split("_")[0],
+            "n": n_obs.get(name, 0),
+            "obs_median": om,
+            "model_median": mm,
+            "ratio": mm / om if om != 0 else np.nan,
+            "pct_cloud_above_obs": float((m > om).mean()),
+        })
+    df = pd.DataFrame(rows)
+    if len(df):
+        df["abs_log_ratio"] = np.abs(np.log(df["ratio"].clip(lower=1e-12)))
+        df = df.sort_values("abs_log_ratio", ascending=False).drop(columns="abs_log_ratio")
+    return df
 
 
 def main() -> None:
@@ -133,8 +179,8 @@ def main() -> None:
     ap.add_argument("--out", default="figures/vpop")
     ap.add_argument("--seed", type=int, default=2025)
     ap.add_argument("--diagnose", action="store_true",
-                    help="run the joint-reachability diagnostics (greedy core, blocker "
-                         "conflict ranking, duplicate observables, self-target control)")
+                    help="also run the self-target solver-sanity control (the marginal "
+                         "centering table and duplicate-observable guard always run)")
     args = ap.parse_args()
 
     out = Path(args.out)
@@ -143,7 +189,7 @@ def main() -> None:
     scenarios = list(SCENARIOS)
 
     theta, param_names, obs_frames = load_cloud(scenarios)
-    sim_obs, obs_names, observed = select_observables(scenarios, obs_frames)
+    sim_obs, obs_names, observed, n_obs = select_observables(scenarios, obs_frames)
 
     # A failed sim is not a patient.
     finite = np.isfinite(sim_obs).all(axis=1)
@@ -169,9 +215,27 @@ def main() -> None:
         )
 
     theta_c, sim_c = theta[keep], sim_obs[keep]
-    kw = dict(n_bins=args.n_bins, ridge=args.ridge)
 
-    # Guard first: near-duplicate observables produce collinear constraints, and if their
+    # n_obs turns on shrinkage: each bin target is pulled back toward the model's own
+    # marginal by how much of the gap sampling noise alone explains. Without it the fit
+    # matches a 12-patient proportion EXACTLY -- a known-perfect model then scores ESS
+    # 0.4%, and the self-target control reads 32% ("unsound") when the solver is fine.
+    kw = dict(n_bins=args.n_bins, ridge=args.ridge, n_obs=n_obs)
+
+    # THE dead-simple diagnostic: is the model centered on the data? (No solver, no ESS.)
+    # This is the one that actually finds problems -- see notes/diagnostics/
+    # what_our_diagnostics_actually_measure.md for why the ESS-based joint diagnostics were
+    # dropped (an ESS collapse is near-binary once shrinkage is on, so it carries almost no
+    # information about HOW displaced the model is; the marginal ratios say it directly).
+    marg = marginal_table(sim_c, observed, obs_names, n_obs)
+    marg.to_csv(out / "marginal_centering.csv", index=False)
+    print("\n=== marginal centering: observed vs model median (worst-centered first) ===")
+    print("    ratio 1.0 = centered | pct_above 50% = centered, →0% too low, →100% too high\n")
+    with pd.option_context("display.width", 200, "display.max_rows", 60,
+                           "display.float_format", lambda v: f"{v:.3f}"):
+        print(marg.to_string(index=False))
+
+    # Guard: near-duplicate observables produce collinear constraints, and if their
     # observed targets disagree at all the dual becomes unsolvable — weights explode and ESS
     # collapses while the fit still looks perfect. That is indistinguishable from a genuine
     # joint conflict unless you look for it.
@@ -186,30 +250,15 @@ def main() -> None:
 
     res = fit_prevalence_weights(sim_c, observed, obs_names, **kw)
     print("\n" + res.summary())
+    print(f"tau2 = {res.tau2:.4f}  (0 = indistinguishable from a perfect model)")
 
     if args.diagnose:
+        # Sanity control only: feed the cloud its OWN marginals and refit. A sound solver
+        # returns ~100% (no tilting needed). Anything lower means the WEIGHTING machinery is
+        # broken and every fit number is meaningless -- check it before believing a collapse.
         ctrl = self_target_control(sim_c, obs_names, **kw)
         print(f"\n[control] self-target ESS fraction = {ctrl:.1%} "
-              f"({'OK' if ctrl > 0.4 else 'LOW — the weighting is unsound, ignore everything below'})")
-
-        scaling = ess_scaling(sim_c, observed, obs_names, seed=args.seed, **kw)
-        scaling.to_csv(out / "vpop_ess_scaling.csv", index=False)
-        print("\n[ess scaling] constant fraction => plain importance-sampling cost (more sims "
-              "help);\n              flat absolute ESS => genuinely unreachable (they won't).")
-        print(scaling.to_string(index=False))
-
-        core = greedy_core(sim_c, observed, obs_names, min_ess=1000, max_tv=0.05, **kw)
-        print(f"\n[core] {len(core.core)}/{len(obs_names)} observables jointly reachable, "
-              f"ESS {core.core_ess:.0f}/{len(sim_c)}")
-        core.trajectory.to_csv(out / "vpop_core_trajectory.csv", index=False)
-
-        rank = conflict_ranking(sim_c, observed, obs_names, core, max_tv=0.05, **kw)
-        rank.to_csv(out / "vpop_blockers.csv", index=False)
-        print(f"\n[blockers] {len(rank)} observables cannot join the core:")
-        print(rank.to_string(index=False))
-        print("\n  coupling    = fits alone, fights the core -> the model's WIRING is wrong")
-        print("  costly      = reachable only in a thin corner of the cloud")
-        print("  unreachable = the model cannot produce it at all (judged by FIT, not ESS)")
+              f"({'OK — solver sound' if ctrl > 0.9 else 'LOW — weighting is unsound, ignore the fit'})")
 
     # Resample virtual patients in proportion to prevalence.
     idx = rng.choice(len(theta_c), size=args.n_virtual_patients, p=res.weights, replace=True)
