@@ -318,16 +318,20 @@ params.k_pex_diff.Value = 0.1;
 params.k_pex_diff.Units = '1/day';
 params.k_pex_diff.Notes = 'Differentiation rate of progenitor-exhausted (Tpex) -> terminal exhausted CD8 (Miller 2019 longitudinal progenitor->terminal transition); SBI-calibrated.';
 params.k_pex_diff.derivedFrom = {};
-% Tpex death rate. Anchored at 0.4x the terminal exhausted death rate: Miller 2019
-% Fig 3f, progenitor (Slamf6+Tim-3-) ~40% Annexin-V+ vs terminal ~70%, so
-% progenitors die slower: Miller 2019 Fig 3f Annexin-V+ ~41% (progenitor) vs ~72% (terminal).
-% Scaling uses the progenitor's ABSOLUTE fraction (~0.4 * k_CD8_exh_death = 0.06); the literal
-% fraction-RATIO 41/72~0.57 would give ~0.085. This is a net turnover/persistence rate (folds
-% in slow self-renewal), not a pure death rate, so the absolute-fraction choice is defensible;
-% sigma=0.5 spans 0.06-0.085 either way.
-params.k_pex_death.Value = 0.06;
+% Tpex death rate, anchored as a RATIO to the terminal exhausted death rate.
+% Miller 2019 Fig 3f: progenitor (Slamf6+Tim-3-) ~41% Annexin-V+ vs terminal ~72%.
+% Under a flow/residence occupancy model p = d*tau/(1+d*tau) with a shared Annexin
+% visibility tau, the HAZARD ratio is the ODDS ratio, not the raw prevalence ratio:
+%   d_P/d_E = [0.41/0.59] / [0.72/0.28] = 0.695/2.571 = 0.27
+% (the raw 41/72 = 0.57 mapping ignores that both prevalences are high and saturating).
+% So k_pex_death = 0.27 * k_CD8_exh_death = 0.27 * 0.15 = 0.041. The ABSOLUTE rate is
+% NOT identifiable from an Annexin snapshot (tau unmeasured), which is why the joint
+% Miller Tpex-lineage extraction was rejected in derivation review; only the ratio to
+% the anchored terminal rate is robust. k_pex_diff is kept as a separate effective-rate
+% submodel target (Miller Fig4e transfer, ~0.094/day). Updated 2026-07-15 (was 0.06 = 0.4x).
+params.k_pex_death.Value = 0.041;
 params.k_pex_death.Units = '1/day';
-params.k_pex_death.Notes = 'Net turnover/persistence rate of progenitor-exhausted (Tpex) CD8 (Miller 2019 Fig 3f: Annexin-V+ ~41% progenitor vs ~72% terminal -> progenitors die slower; ~0.4x k_CD8_exh_death on the absolute fraction, the literal 41/72 ratio would give ~0.085); SBI-calibrated.';
+params.k_pex_death.Notes = 'Death rate of progenitor-exhausted (Tpex) CD8, set at 0.27 * k_CD8_exh_death (=0.041) from Miller 2019 Fig 3f Annexin-V+ (progenitor ~41% vs terminal ~72%) under a shared-tau flow occupancy model: the hazard/odds ratio [0.41/0.59]/[0.72/0.28]=0.27 (NOT the raw 41/72=0.57 prevalence ratio, because prevalences saturate). Absolute rate not identifiable from the snapshot; anchored as a ratio to the anchored terminal death rate.';
 params.k_pex_death.derivedFrom = {'Miller2019'};
 % Constitutive (therapy-independent) Tpex -> effector reflux. Tpex homeostatically
 % replenish the effector pool even without checkpoint blockade (Siddiqui 2019 --

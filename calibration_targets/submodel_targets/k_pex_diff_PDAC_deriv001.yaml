@@ -1,0 +1,328 @@
+target_id: k_pex_diff
+inputs:
+- name: transfer_interval_days
+  value: 16.0
+  units: day
+  input_type: direct_measurement
+  source_ref: Miller2019
+  source_location: Figure 4d-e and legend
+  value_snippet: Representative flow plots (left) of the cell surface phenotype of progenitor exhausted
+    or terminally exhausted sorted cells before transfer and in recipient mouse tumors 16 d after transfer.
+- name: transfer_prog_slamf6_mean_pct
+  value: 8.856447688564428
+  units: percent
+  input_type: direct_measurement
+  source_ref: Miller2019
+  source_location: Figure 4e; digitized summary points after progenitor transfer
+  figure_excerpt:
+    figure_id: Figure 4e
+    value: 8.86% mean from nine digitized Slamf6-positive points
+    description: Recovered progenitor-like Slamf6-positive fraction 16 days after transfer of sorted progenitor-exhausted
+      cells
+    context: One slightly negative digitized value reflects axis/readout uncertainty near zero and was
+      retained in the arithmetic mean; n=9 mice.
+- name: transfer_prog_slamf6_sd_pct
+  value: 7.657
+  units: percent
+  input_type: direct_measurement
+  source_ref: Miller2019
+  source_location: Figure 4e; digitized summary points after progenitor transfer
+  figure_excerpt:
+    figure_id: Figure 4e
+    value: 7.66 percentage-point sample SD
+    description: Sample SD of digitized Slamf6-positive recovered fractions
+    context: Biological spread across nine recipient mice.
+- name: transfer_prog_dp_mean_pct
+  value: 29.4567728302911
+  units: percent
+  input_type: direct_measurement
+  source_ref: Miller2019
+  source_location: Figure 4e; digitized summary points after progenitor transfer
+  figure_excerpt:
+    figure_id: Figure 4e
+    value: 29.46% mean from nine digitized double-positive points
+    description: Recovered Slamf6-positive Tim-3-positive transitional fraction 16 days after transfer
+      of sorted progenitor-exhausted cells
+    context: Nine recipient mice.
+- name: transfer_prog_dp_sd_pct
+  value: 11.672
+  units: percent
+  input_type: direct_measurement
+  source_ref: Miller2019
+  source_location: Figure 4e; digitized summary points after progenitor transfer
+  figure_excerpt:
+    figure_id: Figure 4e
+    value: 11.67 percentage-point sample SD
+    description: Sample SD of digitized double-positive recovered fractions
+    context: Biological spread across nine recipient mice.
+- name: transfer_prog_tim3_mean_pct
+  value: 60.40510948905109
+  units: percent
+  input_type: direct_measurement
+  source_ref: Miller2019
+  source_location: Figure 4e; digitized summary points after progenitor transfer
+  figure_excerpt:
+    figure_id: Figure 4e
+    value: 60.41% mean from nine digitized Tim-3-positive points
+    description: Recovered terminal-like Tim-3-positive fraction 16 days after transfer of sorted progenitor-exhausted
+      cells
+    context: Nine recipient mice.
+- name: transfer_prog_tim3_sd_pct
+  value: 16.835
+  units: percent
+  input_type: direct_measurement
+  source_ref: Miller2019
+  source_location: Figure 4e; digitized summary points after progenitor transfer
+  figure_excerpt:
+    figure_id: Figure 4e
+    value: 16.84 percentage-point sample SD
+    description: Sample SD of digitized Tim-3-positive recovered fractions
+    context: Biological spread across nine recipient mice.
+- name: n_transfer_mice
+  value: 9.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Miller2019
+  source_location: Figure 4 legend, panel e
+  value_snippet: Summary (right) of the phenotype of transferred progenitor exhausted cells or terminally
+    exhausted cells in recipient mouse tumors from one of three independent experiments, n= 9 mice after
+    transfer.
+- name: percent_scale
+  value: 100.0
+  units: dimensionless
+  input_type: unit_conversion
+  rationale: Converts percentages plotted in the paper to dimensionless fractions used by the forward
+    model.
+  source_ref: Miller2019
+  source_location: Figures 3 and 4 y-axis labels
+  value_snippet: Frequency of cells (%)
+- name: k_pex_diff_dp_as_terminal
+  value: 0.150695
+  units: 1/day
+  input_type: derived_arithmetic
+  rationale: 'Effective net conversion rate if ALL Slamf6+Tim-3+ double-positive cells are counted as
+    terminal-lineage: only pure Slamf6+ (8.86%) remains progenitor, so k=-ln(P_remaining)/16d. Upper end
+    of the DP-allocation band.'
+  source_ref: Miller2019
+  source_location: Figure 4e, progenitor-transfer day-16 recovered phenotypes
+  source_inputs:
+  - transfer_prog_slamf6_mean_pct
+  - transfer_prog_dp_mean_pct
+  - transfer_prog_tim3_mean_pct
+  - transfer_interval_days
+  formula: -log(transfer_prog_slamf6_mean_pct/(transfer_prog_slamf6_mean_pct + transfer_prog_dp_mean_pct
+    + transfer_prog_tim3_mean_pct))/transfer_interval_days
+- name: k_pex_diff_dp_as_progenitor
+  value: 0.059155
+  units: 1/day
+  input_type: derived_arithmetic
+  rationale: 'Effective net conversion rate if double-positive cells are counted as progenitor-like: Slamf6+
+    plus DP (38.31%) remains progenitor. Lower end of the DP-allocation band.'
+  source_ref: Miller2019
+  source_location: Figure 4e, progenitor-transfer day-16 recovered phenotypes
+  source_inputs:
+  - transfer_prog_slamf6_mean_pct
+  - transfer_prog_dp_mean_pct
+  - transfer_prog_tim3_mean_pct
+  - transfer_interval_days
+  formula: -log((transfer_prog_slamf6_mean_pct + transfer_prog_dp_mean_pct)/(transfer_prog_slamf6_mean_pct
+    + transfer_prog_dp_mean_pct + transfer_prog_tim3_mean_pct))/transfer_interval_days
+- name: k_pex_diff_effective_center
+  value: 0.094416
+  units: 1/day
+  input_type: derived_arithmetic
+  rationale: Geometric-mean effective conversion rate across the two limiting DP classifications.
+  source_ref: Miller2019
+  source_location: Figure 4e, progenitor-transfer day-16 recovered phenotypes
+  source_inputs:
+  - k_pex_diff_dp_as_terminal
+  - k_pex_diff_dp_as_progenitor
+  formula: sqrt(k_pex_diff_dp_as_terminal * k_pex_diff_dp_as_progenitor)
+- name: log_k_pex_diff_center
+  value: -2.360047
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Log-scale center of the effective conversion rate (median of the lognormal likelihood).
+  source_ref: Miller2019
+  source_location: Figure 4e, progenitor-transfer day-16 recovered phenotypes
+  source_inputs:
+  - k_pex_diff_effective_center
+  formula: log(k_pex_diff_effective_center)
+- name: k_pex_diff_log_band
+  value: 0.233776
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Log-scale spread. The DP-allocation band spans the 95% interval (~+/-2 sigma), so the systematic
+    double-positive ambiguity IS the dominant uncertainty; per-mouse sampling and cross-context translation
+    are secondary (translation carried by translation_sigma at joint calibration).
+  source_ref: Miller2019
+  source_location: Figure 4e, progenitor-transfer day-16 recovered phenotypes
+  source_inputs:
+  - k_pex_diff_dp_as_terminal
+  - k_pex_diff_dp_as_progenitor
+  formula: (log(k_pex_diff_dp_as_terminal) - log(k_pex_diff_dp_as_progenitor))/4
+calibration:
+  parameters:
+  - name: k_pex_diff
+    units: 1/day
+    nuisance: false
+  forward_model:
+    data_rationale: Miller2019 Fig4e transfers sorted progenitor-exhausted (Slamf6+Tim-3-) CD8 into tumor-bearing
+      mice; 16 days later the recovered CD45.2+ cells are Slamf6+ (8.86%), double-positive (29.46%), or
+      Tim-3+ (60.41%), n=9 mice. The progenitor-remaining fraction gives an EFFECTIVE net conversion rate
+      k=-ln(P_remaining)/16d. This is a direct fate measurement over a known interval -- the strongest
+      available anchor for k_pex_diff.
+    submodel_rationale: k_pex_diff is the QSP progenitor->terminal exhausted differentiation rate (V_T.CD8_pex
+      -> V_T.CD8_exh). The transfer identifies it as an EFFECTIVE net rate that folds in differential
+      proliferation (Ki67 progenitor 39% < terminal 58%, so terminal cells also expand faster) and differential
+      death; it is therefore a mild UPPER-BOUND-flavored proxy for the intrinsic differentiation rate.
+      The dominant uncertainty is the Slamf6+Tim-3+ double-positive allocation, which spans 0.059/day
+      (DP=progenitor) to 0.151/day (DP=terminal).
+    type: algebraic
+    formula: effective net progenitor->terminal conversion rate = k_pex_diff = -ln(progenitor_remaining_fraction)/t_transfer
+    code: "def compute(params, inputs):\n    return params['k_pex_diff']\n"
+  error_model:
+  - name: effective_conversion_rate_day16
+    units: 1/day
+    uses_inputs:
+    - log_k_pex_diff_center
+    - k_pex_diff_log_band
+    - n_transfer_mice
+    sample_size_input: n_transfer_mice
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy\
+      \ as np\n    mu = inputs['log_k_pex_diff_center']\n    sigma = inputs['k_pex_diff_log_band']\n \
+      \   # Dominant uncertainty is the SYSTEMATIC double-positive allocation band (DP->progenitor vs\n\
+      \    # DP->terminal spans the 95% interval), NOT per-mouse sampling, so sigma is used directly and\
+      \ is\n    # NOT divided by sqrt(n). Cross-context melanoma->PDAC translation is carried by translation_sigma\n\
+      \    # at joint calibration.\n    return rng.lognormal(mu, sigma, n_bootstrap)\n"
+    n_bootstrap: 10000
+    observed_distribution: null
+  identifiability_notes: 'The transfer directly constrains an EFFECTIVE net conversion rate over a known
+    16-day interval; the median is 0.094/day (close to the prior 0.1/day placeholder). It is NOT a clean
+    intrinsic rate: (1) the Slamf6+Tim-3+ double-positive allocation is the dominant uncertainty and defines
+    the reported 95% band [0.059, 0.151]/day (DP->progenitor .. DP->terminal); (2) differential proliferation
+    (Ki67 39% progenitor < 58% terminal) and any differential death are folded into the net rate, making
+    it a mild upper-bound proxy. Absolute progenitor DEATH is deliberately NOT inferred here (a 72% Annexin
+    snapshot identifies only death x visibility-time, with the visibility time unmeasured); k_pex_death
+    is set separately as ~0.27 x k_CD8_exh_death from the paired Annexin ratio. The old joint pex_lineage_dynamics
+    attempt (absolute death + longitudinal + BrdU) was rejected in derivation review as structurally underidentified;
+    this target keeps only what the transfer data supports.'
+experimental_context:
+  species: mouse
+  system: animal_in_vivo
+  cell_lines:
+  - name: B16-OVA
+    species: mouse
+    tissue_origin: melanoma
+    cell_type: tumor cell
+    source: B16.F10 expressing ovalbumin under the PGK promoter
+  cell_types:
+  - name: progenitor exhausted CD8-positive TIL
+    phenotype: tetramer-positive PD-1-positive CD44-positive Slamf6-positive Tim-3-negative; Tcf1-positive
+      Tim-3-negative in fixed-cell analyses
+    isolation_method: Tumor digestion, leukocyte enrichment, CD8 MACS selection, and FACS sorting
+    source: B16-OVA tumors in female C57BL/6J mice
+  - name: terminally exhausted CD8-positive TIL
+    phenotype: tetramer-positive PD-1-positive CD44-positive Slamf6-negative Tim-3-positive; Tcf1-negative
+      Tim-3-positive in fixed-cell analyses
+    isolation_method: Tumor digestion, leukocyte enrichment, CD8 MACS selection, and FACS sorting
+    source: B16-OVA tumors in female C57BL/6J mice
+  indication: melanoma
+study_interpretation: Sorted progenitor-exhausted CD8 T cells transferred into tumor-bearing mice converted
+  substantially to a terminal (Tim-3+) phenotype over 16 days (~60% Tim-3+, ~30% double-positive, ~9%
+  remaining Slamf6+), while transferred terminal cells stayed Tim-3+ (irreversible). This yields an effective
+  net progenitor->terminal conversion rate of ~0.094/day (95% band 0.059-0.151/day, dominated by double-positive
+  allocation), used to calibrate k_pex_diff.
+key_assumptions:
+- The recovered day-16 progenitor-remaining fraction reflects first-order net progenitor->terminal conversion,
+  so k_eff = -ln(P_remaining)/16d.
+- The Slamf6+Tim-3+ double-positive cells are of ambiguous lineage; the two limiting classifications (progenitor-like
+  vs terminal-derived) define the reported uncertainty band rather than a single point.
+- Differential proliferation and death between subsets are folded into the effective net rate (not separately
+  identified), making k_eff a mild upper-bound proxy for the intrinsic differentiation rate.
+- Mouse B16-OVA exhausted-CD8 lineage kinetics translate to human PDAC after broad cross-species/indication
+  translation uncertainty.
+key_study_limitations:
+- 'Effective net rate, not an intrinsic differentiation rate: differential subset proliferation (Ki67
+  39% vs 58%) and death are confounded in.'
+- The double-positive allocation spans a ~2.5x range (0.059-0.151/day); this systematic ambiguity dominates
+  the uncertainty.
+- Single 16-day endpoint (no longitudinal fit); mouse melanoma B16-OVA, not human PDAC.
+- Absolute progenitor death is not identifiable from the Annexin snapshot and is intentionally excluded.
+primary_data_source:
+  doi: 10.1038/s41590-019-0312-6
+  title: Subsets of exhausted CD8-positive T cells differentially mediate tumor control and respond to
+    checkpoint blockade
+  authors:
+  - Miller
+  - Sen
+  - Al Abosy
+  - Bi
+  - Virkud
+  - LaFleur
+  - Yates
+  - Lako
+  - Felt
+  - Naik
+  - Manos
+  - Gjini
+  - Kuchroo
+  - Ishizuka
+  - Collier
+  - Griffin
+  - Maleri
+  - Comstock
+  - Weiss
+  - Brown
+  - Panda
+  - Zimmer
+  - Manguso
+  - Hodi
+  - Rodig
+  - Sharpe
+  - Haining
+  year: 2019
+  source_tag: Miller2019
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: B16-OVA melanoma is used as a mechanistic proxy because the TCF1-positive
+      progenitor-to-Tim-3-positive terminal exhaustion lineage is conserved across chronic antigen settings,
+      but melanoma differs substantially from PDAC in antigenicity, stromal exclusion, hypoxia, and suppressive
+      myeloid composition.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: pathological_state
+    perturbation_relevance: Measurements come from established tumor-bearing mice without checkpoint blockade
+      in the calibration arms; donor mice were generated with B16-OVA and GVAX-OVA, so the rates reflect
+      chronic tumor-antigen stimulation rather than a healthy baseline.
+    tme_compatibility: low
+    tme_compatibility_notes: B16 melanoma is relatively T-cell permissive and lacks the collagen-rich
+      desmoplastic barrier, strong CXCL12 exclusion, hypoxia, and layered myeloid suppression characteristic
+      of PDAC. Translation uncertainty should therefore be broad, and the source is best viewed as a conserved
+      lineage-mechanism anchor rather than a precise PDAC rate measurement.
+    measurement_directness: steady_state_inversion
+    temporal_resolution: endpoint_pair
+    experimental_system: animal_in_vivo
+    heterogeneity_transfer: low
+    heterogeneity_transfer_justification: The biological spread is across female near-isogenic C57BL/6
+      mice bearing one engineered B16-OVA line. It captures experimental animal variability but not human
+      PDAC heterogeneity in genotype, disease stage, stromal architecture, antigen repertoire, treatment
+      history, or immune exclusion.
+    validation_warnings:
+    - Required BrdU and longitudinal digitizations were not present in the supplied files.
+    - Terminal-transfer spread is a manual figure read and should be redigitized.
+tags:
+- k_pex_diff
+- CD8_pex
+- progenitor_exhausted
+- terminal_exhausted
+- differentiation
+- adoptive_transfer
+- Miller2019
+- Figure_4e
+- effective_rate
+- digitized
+- PDAC_proxy
+extraction_model: OpenAI API assistant
+extraction_reasoning_effort: high

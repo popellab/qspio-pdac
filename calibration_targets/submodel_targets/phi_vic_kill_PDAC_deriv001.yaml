@@ -1,0 +1,489 @@
+target_id: phi_vic_kill
+inputs:
+- name: til2292_control_3to1_killing
+  value: 8.94927536231884
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6A, TIL 2292, HLA-A0201-positive 624 target, E:T 3:1
+  figure_excerpt:
+    figure_id: Figure 6A
+    value: 8.95%
+    description: Digitized cleaved-caspase-3-positive target cells for control IL-2 REP at E:T 3:1
+    context: FACS-sorted CD8-positive melanoma TIL; HLA-A0201-matched 624 melanoma target; 3-4 h cytotoxicity
+      assay
+- name: til2292_4_1bb_3to1_killing
+  value: 18.115942028985504
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6A, TIL 2292, HLA-A0201-positive 624 target, E:T 3:1
+  figure_excerpt:
+    figure_id: Figure 6A
+    value: 18.12%
+    description: Digitized cleaved-caspase-3-positive target cells after anti-4-1BB REP at E:T 3:1
+    context: BMS-663513 was added at REP initiation; sorted CD8-positive TIL were tested against matched
+      624 melanoma targets
+- name: til2292_control_1to1_killing
+  value: 5.942028985507245
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6A, TIL 2292, HLA-A0201-positive 624 target, E:T 1:1
+  figure_excerpt:
+    figure_id: Figure 6A
+    value: 5.94%
+    description: Digitized cleaved-caspase-3-positive target cells for control IL-2 REP at E:T 1:1
+    context: Matched 624 melanoma target; non-saturated middle E:T point
+- name: til2292_4_1bb_1to1_killing
+  value: 15.07246376811594
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6A, TIL 2292, HLA-A0201-positive 624 target, E:T 1:1
+  figure_excerpt:
+    figure_id: Figure 6A
+    value: 15.07%
+    description: Digitized cleaved-caspase-3-positive target cells after anti-4-1BB REP at E:T 1:1
+    context: Matched 624 melanoma target; non-saturated middle E:T point
+- name: til2292_control_1to3_killing
+  value: 3.91304347826087
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6A, TIL 2292, HLA-A0201-positive 624 target, E:T 1:3
+  figure_excerpt:
+    figure_id: Figure 6A
+    value: 3.91%
+    description: Digitized cleaved-caspase-3-positive target cells for control IL-2 REP at E:T 1:3
+    context: Matched 624 melanoma target; lowest E:T point retained because control killing remains above
+      the plotted nonspecific background
+- name: til2292_4_1bb_1to3_killing
+  value: 9.963768115942027
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6A, TIL 2292, HLA-A0201-positive 624 target, E:T 1:3
+  figure_excerpt:
+    figure_id: Figure 6A
+    value: 9.96%
+    description: Digitized cleaved-caspase-3-positive target cells after anti-4-1BB REP at E:T 1:3
+    context: Matched 624 melanoma target; low, non-saturated E:T point
+- name: til2276_control_3to1_killing
+  value: 14.021164021164022
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6B, TIL 2276, HLA-A0201-positive 624 target, E:T 3:1
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: 14.02%
+    description: Digitized cleaved-caspase-3-positive target cells for control IL-2 REP at E:T 3:1
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2276_4_1bb_3to1_killing
+  value: 26.98412698412698
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6B, TIL 2276, HLA-A0201-positive 624 target, E:T 3:1
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: 26.98%
+    description: Digitized cleaved-caspase-3-positive target cells after anti-4-1BB REP at E:T 3:1
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2276_control_1to1_killing
+  value: 8.518518518518523
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6B, TIL 2276, HLA-A0201-positive 624 target, E:T 1:1
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: 8.52%
+    description: Digitized cleaved-caspase-3-positive target cells for control IL-2 REP at E:T 1:1
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2276_4_1bb_1to1_killing
+  value: 18.201058201058203
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6B, TIL 2276, HLA-A0201-positive 624 target, E:T 1:1
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: 18.20%
+    description: Digitized cleaved-caspase-3-positive target cells after anti-4-1BB REP at E:T 1:1
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2276_control_1to3_killing
+  value: 5.079365079365084
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6B, TIL 2276, HLA-A0201-positive 624 target, E:T 1:3
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: 5.08%
+    description: Digitized cleaved-caspase-3-positive target cells for control IL-2 REP at E:T 1:3
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2276_4_1bb_1to3_killing
+  value: 13.544973544973544
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6B, TIL 2276, HLA-A0201-positive 624 target, E:T 1:3
+  figure_excerpt:
+    figure_id: Figure 6B
+    value: 13.54%
+    description: Digitized cleaved-caspase-3-positive target cells after anti-4-1BB REP at E:T 1:3
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2122_control_3to1_killing
+  value: 16.825396825396826
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6C, TIL 2122, HLA-A0201-positive 624 target, E:T 3:1
+  figure_excerpt:
+    figure_id: Figure 6C
+    value: 16.83%
+    description: Digitized cleaved-caspase-3-positive target cells for control IL-2 REP at E:T 3:1
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2122_4_1bb_3to1_killing
+  value: 25.02645502645503
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6C, TIL 2122, HLA-A0201-positive 624 target, E:T 3:1
+  figure_excerpt:
+    figure_id: Figure 6C
+    value: 25.03%
+    description: Digitized cleaved-caspase-3-positive target cells after anti-4-1BB REP at E:T 3:1
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2122_control_1to1_killing
+  value: 11.216931216931217
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6C, TIL 2122, HLA-A0201-positive 624 target, E:T 1:1
+  figure_excerpt:
+    figure_id: Figure 6C
+    value: 11.22%
+    description: Digitized cleaved-caspase-3-positive target cells for control IL-2 REP at E:T 1:1
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2122_4_1bb_1to1_killing
+  value: 15.978835978835981
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6C, TIL 2122, HLA-A0201-positive 624 target, E:T 1:1
+  figure_excerpt:
+    figure_id: Figure 6C
+    value: 15.98%
+    description: Digitized cleaved-caspase-3-positive target cells after anti-4-1BB REP at E:T 1:1
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2122_control_1to3_killing
+  value: 7.566137566137565
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6C, TIL 2122, HLA-A0201-positive 624 target, E:T 1:3
+  figure_excerpt:
+    figure_id: Figure 6C
+    value: 7.57%
+    description: Digitized cleaved-caspase-3-positive target cells for control IL-2 REP at E:T 1:3
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2122_4_1bb_1to3_killing
+  value: 12.169312169312171
+  units: percent
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6C, TIL 2122, HLA-A0201-positive 624 target, E:T 1:3
+  figure_excerpt:
+    figure_id: Figure 6C
+    value: 12.17%
+    description: Digitized cleaved-caspase-3-positive target cells after anti-4-1BB REP at E:T 1:3
+    context: Independent patient TIL line; matched 624 melanoma target
+- name: til2292_killing_quality_ratio
+  value: 2.463432
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Geometric mean of the per-E:T anti-4-1BB/control KILLING-HAZARD ratios ln(1-f_4-1BB)/ln(1-f_control)
+    over the three matched E:T points. The hazard ratio (not the raw percent ratio) is the correct analog
+    for phi_vic_kill, which multiplies the per-cell killing RATE k_C_vic_eff in the QSP; the two coincide
+    only in the low-killing limit. Geometric averaging over E:T yields one quality-multiplier observation
+    per patient TIL line.
+  source_ref: Chacon2013
+  source_location: Figure 6A, TIL 2292, matched 624 target curves
+  source_inputs:
+  - til2292_control_3to1_killing
+  - til2292_4_1bb_3to1_killing
+  - til2292_control_1to1_killing
+  - til2292_4_1bb_1to1_killing
+  - til2292_control_1to3_killing
+  - til2292_4_1bb_1to3_killing
+  formula: exp((log(log(1 - til2292_4_1bb_3to1_killing/100)/log(1 - til2292_control_3to1_killing/100))
+    + log(log(1 - til2292_4_1bb_1to1_killing/100)/log(1 - til2292_control_1to1_killing/100)) + log(log(1
+    - til2292_4_1bb_1to3_killing/100)/log(1 - til2292_control_1to3_killing/100)))/3)
+- name: til2276_killing_quality_ratio
+  value: 2.358295
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Geometric mean of the per-E:T anti-4-1BB/control KILLING-HAZARD ratios ln(1-f_4-1BB)/ln(1-f_control)
+    over the three matched E:T points. The hazard ratio (not the raw percent ratio) is the correct analog
+    for phi_vic_kill, which multiplies the per-cell killing RATE k_C_vic_eff in the QSP; the two coincide
+    only in the low-killing limit. Geometric averaging over E:T yields one quality-multiplier observation
+    per patient TIL line.
+  source_ref: Chacon2013
+  source_location: Figure 6B, TIL 2276, matched 624 target curves
+  source_inputs:
+  - til2276_control_3to1_killing
+  - til2276_4_1bb_3to1_killing
+  - til2276_control_1to1_killing
+  - til2276_4_1bb_1to1_killing
+  - til2276_control_1to3_killing
+  - til2276_4_1bb_1to3_killing
+  formula: exp((log(log(1 - til2276_4_1bb_3to1_killing/100)/log(1 - til2276_control_3to1_killing/100))
+    + log(log(1 - til2276_4_1bb_1to1_killing/100)/log(1 - til2276_control_1to1_killing/100)) + log(log(1
+    - til2276_4_1bb_1to3_killing/100)/log(1 - til2276_control_1to3_killing/100)))/3)
+- name: til2122_killing_quality_ratio
+  value: 1.556838
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Geometric mean of the per-E:T anti-4-1BB/control KILLING-HAZARD ratios ln(1-f_4-1BB)/ln(1-f_control)
+    over the three matched E:T points. The hazard ratio (not the raw percent ratio) is the correct analog
+    for phi_vic_kill, which multiplies the per-cell killing RATE k_C_vic_eff in the QSP; the two coincide
+    only in the low-killing limit. Geometric averaging over E:T yields one quality-multiplier observation
+    per patient TIL line.
+  source_ref: Chacon2013
+  source_location: Figure 6C, TIL 2122, matched 624 target curves
+  source_inputs:
+  - til2122_control_3to1_killing
+  - til2122_4_1bb_3to1_killing
+  - til2122_control_1to1_killing
+  - til2122_4_1bb_1to1_killing
+  - til2122_control_1to3_killing
+  - til2122_4_1bb_1to3_killing
+  formula: exp((log(log(1 - til2122_4_1bb_3to1_killing/100)/log(1 - til2122_control_3to1_killing/100))
+    + log(log(1 - til2122_4_1bb_1to1_killing/100)/log(1 - til2122_control_1to1_killing/100)) + log(log(1
+    - til2122_4_1bb_1to3_killing/100)/log(1 - til2122_control_1to3_killing/100)))/3)
+- name: killing_quality_ratio_mean
+  value: 2.126188
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Arithmetic mean of the three patient-level geometric-mean killing ratios; this estimates
+    the population-center quality multiplier while preserving patients as the biological units.
+  source_ref: Chacon2013
+  source_location: Figure 6A-C, three independent patient TIL lines
+  source_inputs:
+  - til2292_killing_quality_ratio
+  - til2276_killing_quality_ratio
+  - til2122_killing_quality_ratio
+  formula: (til2292_killing_quality_ratio + til2276_killing_quality_ratio + til2122_killing_quality_ratio)
+    / 3
+- name: killing_quality_ratio_sd
+  value: 0.495866
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Sample SD across the three patient-level killing-quality ratios; this is biological between-TIL-line
+    variation rather than technical well variation.
+  source_ref: Chacon2013
+  source_location: Figure 6A-C, three independent patient TIL lines
+  source_inputs:
+  - til2292_killing_quality_ratio
+  - til2276_killing_quality_ratio
+  - til2122_killing_quality_ratio
+  - killing_quality_ratio_mean
+  formula: sqrt(((til2292_killing_quality_ratio - killing_quality_ratio_mean) * (til2292_killing_quality_ratio
+    - killing_quality_ratio_mean) + (til2276_killing_quality_ratio - killing_quality_ratio_mean) * (til2276_killing_quality_ratio
+    - killing_quality_ratio_mean) + (til2122_killing_quality_ratio - killing_quality_ratio_mean) * (til2122_killing_quality_ratio
+    - killing_quality_ratio_mean)) / 2)
+- name: log_killing_quality_ratio_mean
+  value: 0.73405
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Mean on the log scale of the three patient-level hazard-ratio geometric means. This is the
+    operative center for the lognormal likelihood; fitting the three donor log-ratios directly (rather
+    than moment-matching an arithmetic mean/SD) is the small-sample-correct estimator for a multiplicative
+    quantity.
+  source_ref: Chacon2013
+  source_location: Figure 6A-C, three independent patient TIL lines
+  source_inputs:
+  - til2292_killing_quality_ratio
+  - til2276_killing_quality_ratio
+  - til2122_killing_quality_ratio
+  formula: (log(til2292_killing_quality_ratio) + log(til2276_killing_quality_ratio) + log(til2122_killing_quality_ratio))/3
+- name: log_killing_quality_ratio_sd
+  value: 0.253295
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Sample SD on the log scale across the three patient-level hazard-ratio geometric means --
+    biological between-TIL-line variation. It is scaled by sqrt(n) in the observation model so the likelihood
+    constrains the population CENTER (SEM); cross-indication melanoma->PDAC and REP->urelumab translation
+    spread is carried by translation_sigma at joint calibration, not imputed here.
+  source_ref: Chacon2013
+  source_location: Figure 6A-C, three independent patient TIL lines
+  source_inputs:
+  - til2292_killing_quality_ratio
+  - til2276_killing_quality_ratio
+  - til2122_killing_quality_ratio
+  - log_killing_quality_ratio_mean
+  formula: sqrt(((log(til2292_killing_quality_ratio) - log_killing_quality_ratio_mean)**2 + (log(til2276_killing_quality_ratio)
+    - log_killing_quality_ratio_mean)**2 + (log(til2122_killing_quality_ratio) - log_killing_quality_ratio_mean)**2)/2)
+- name: n_patient_til_lines
+  value: 3.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Chacon2013
+  source_location: Figure 6 caption
+  value_snippet: The results of three different patient TIL lines are shown.
+calibration:
+  parameters:
+  - name: phi_vic_kill
+    units: dimensionless
+    nuisance: false
+  forward_model:
+    data_rationale: Figure 6 compares FACS-sorted CD8+ effectors from paired control and anti-4-1BB rapid-expansion
+      cultures at identical E:T ratios. Converting each matched pair to a killing-hazard ratio ln(1-f_4-1BB)/ln(1-f_control)
+      cancels effector number, target number, and assay duration and, unlike the raw percent ratio, is
+      exact for a first-order killing process. Geometric averaging over the three E:T points gives one
+      robust quality ratio per patient and avoids pseudoreplication.
+    submodel_rationale: In the QSP model phi_vic_kill is a dimensionless per-cell killing-quality multiplier
+      on the 4-1BB-gated CD8_vic effector pool, applied to the killing RATE constant k_C_vic_eff relative
+      to bulk tumor CD8. Because it multiplies a rate, the correct experimental analog is the ratio of
+      first-order killing HAZARDS, h = -ln(1 - f)/t, not the ratio of endpoint killing percentages f.
+      Sorting CD8 effectors and matching E:T cancels effector/target number and assay duration, so the
+      paired anti-4-1BB/control hazard ratio isolates the multiplicative per-cell quality upgrade that
+      phi_vic_kill represents.
+    type: algebraic
+    formula: anti-4-1BB/control per-cell killing-HAZARD ratio at matched effector number = phi_vic_kill,
+      where hazard h = -ln(1 - specific_killing_fraction)/t_assay
+    code: "def compute(params, inputs):\n    return params['phi_vic_kill']"
+  error_model:
+  - name: patient_level_4_1bb_killing_quality_multiplier
+    units: dimensionless
+    uses_inputs:
+    - log_killing_quality_ratio_mean
+    - log_killing_quality_ratio_sd
+    - n_patient_til_lines
+    sample_size_input: n_patient_til_lines
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy\
+      \ as np\n    mu_ln = inputs['log_killing_quality_ratio_mean']\n    sigma_ln = inputs['log_killing_quality_ratio_sd']\n\
+      \    # Fit the three donor log hazard-ratios directly; scale by sqrt(n) so the\n    # likelihood\
+      \ constrains the population CENTER (SEM, repo convention). The\n    # melanoma->PDAC / REP->urelumab\
+      \ process gap is carried by translation_sigma\n    # during joint calibration, not inflated into\
+      \ this within-source spread.\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
+    n_bootstrap: 10000
+    observed_distribution: null
+  identifiability_notes: 'The paired ratio directly identifies phi_vic_kill because the QSP parameter
+    is itself a multiplicative per-cell quality factor. Matching E:T ratios and sorting CD8-positive cells
+    remove cell-quantity effects. The three points within each patient are not treated as independent
+    biological replicates; they are geometrically averaged before estimating the across-patient center
+    and spread. Remaining non-identifiability is biological rather than algebraic: the durable REP-induced
+    effect may combine altered granule content, signaling competence, and survival during the 3-4 h assay.
+    Figure S6 reports similar MART-1-specific frequencies and the mismatched-target curves remain low,
+    reducing but not eliminating confounding by antigen-specific clone abundance or nonspecific cytotoxicity.'
+experimental_context:
+  species: human
+  system: in_vitro_primary_cells
+  cell_types:
+  - name: Melanoma tumor-infiltrating CD8-positive T lymphocytes
+    phenotype: FACS-sorted post-REP CD8-positive TIL; HLA-A0201-positive patient lines with MART-1-reactive
+      cells
+    isolation_method: Expanded from resected metastatic melanoma fragments, subjected to a 14-day rapid
+      expansion protocol, then FACS sorted for CD8
+    source: Metastatic melanoma patient tumors
+  culture_conditions:
+    substrate: T-25 flask during REP; short suspension coculture for cytotoxicity assay
+    serum_concentration: 10.0
+    serum_concentration_units: percent
+    oxygen_level: normoxic
+    culture_type: 2d_suspension
+    medium: TIL culture medium and AIM-V during REP
+    supplements: 30 ng/mL OKT3 at REP initiation; 6000 IU/mL IL-2 from day 2; treatment arm received 500
+      ng/mL agonistic anti-4-1BB BMS-663513 on day 0
+    duration: 14-day REP followed by 3-4 h target-cell killing assay
+    notes: Sorted effectors were tested at E:T ratios 3:1, 1:1, and 1:3 against HLA-A0201-matched 624
+      melanoma cells. Cleaved caspase-3 in target cells was the killing readout.
+  indication: metastatic melanoma
+study_interpretation: Agonistic 4-1BB costimulation during TIL rapid expansion produced an approximately
+  two-fold patient-average increase in antigen-relevant target-cell killing at matched CD8 effector numbers.
+  Because total effector abundance is controlled by sorting and E:T matching, this fold change is used
+  to calibrate the QSP model's per-cell CD8_vic killing-quality multiplier rather than a proliferation
+  or trafficking parameter.
+key_assumptions:
+- Cleaved-caspase-3-positive target-cell percentage over 3-4 h is proportional to the QSP tumor-cell killing
+  output in the non-saturated range shown.
+- The anti-4-1BB/control killing-HAZARD ratio at matched E:T is dominated by per-cell effector quality,
+  not by different numbers of antigen-specific clones; Figure S6 qualitatively supports similar MART-1
+  tetramer frequencies.
+- The geometric mean across three E:T points is a donor-level estimate of one multiplicative quality effect
+  and the three patient TIL lines are the independent biological units.
+- A durable quality upgrade induced during the 14-day anti-4-1BB REP is a valid proxy for the urelumab-gated
+  CD8_vic quality multiplier in the PDAC QSP model.
+- Human melanoma and PDAC CD8 effector cytolytic machinery respond similarly enough to 4-1BB agonism for
+  the center to be informative after substantial cross-indication and TME translation uncertainty.
+key_study_limitations:
+- The source indication is melanoma, not PDAC; PDAC desmoplasia, hypoxia, suppressive myeloid cells, TGFbeta,
+  and nutrient limitation are absent from the short killing assay.
+- Anti-4-1BB was given during a 14-day ex vivo REP rather than acutely in vivo with urelumab, so the estimate
+  includes durable differentiation and granule-program effects.
+- Only three patient TIL lines were available, making the biological spread estimate imprecise and likely
+  narrower than PDAC patient-to-patient heterogeneity.
+- The figure provides no replicate error bars for each killing-curve point; uncertainty is estimated across
+  patient-level fold changes after digitization.
+- Cleaved caspase-3 is an early apoptosis readout and may not equal completed tumor-cell loss in vivo.
+- Although Figure S6 argues against a large increase in MART-1-specific abundance, small clonal-frequency
+  shifts and changes in target recognition cannot be fully separated from intrinsic killing quality.
+primary_data_source:
+  doi: 10.1371/journal.pone.0060031
+  title: Co-Stimulation through 4-1BB/CD137 Improves the Expansion and Function of CD8+ Melanoma Tumor-Infiltrating
+    Lymphocytes for Adoptive T-Cell Therapy
+  authors:
+  - Chacon
+  - Wu
+  - Sukhumalchandra
+  - Molldrem
+  - Sarnaik
+  - Pilon-Thomas
+  - Weber
+  - Hwu
+  - Radvanyi
+  year: 2013
+  source_tag: Chacon2013
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: Human melanoma TIL are used as a mechanistic proxy for PDAC CD8 effectors
+      because 4-1BB-driven cytolytic programming is T-cell intrinsic, but melanoma antigenicity and the
+      absence of PDAC desmoplasia and layered immunosuppression create substantial translation uncertainty.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_in_vitro
+    perturbation_type: pharmacological
+    perturbation_relevance: The agonistic anti-4-1BB antibody is the perturbation that defines the model
+      multiplier. It was applied during ex vivo expansion, so the observed fold change represents a durable,
+      near-maximally supported effector-quality upgrade rather than untreated physiology and may be an
+      upper-bound proxy for in vivo urelumab activity.
+    tme_compatibility: low
+    tme_compatibility_notes: The short matched-target assay lacks the dense collagen matrix, CXCL12-mediated
+      exclusion, TGFbeta, hypoxia, MDSC metabolites, and suppressive macrophages characteristic of PDAC.
+      These factors can reduce realized in vivo killing even if intrinsic CD8 quality is upgraded, requiring
+      wide translation uncertainty.
+    measurement_directness: direct
+    temporal_resolution: endpoint_pair
+    experimental_system: in_vitro_primary
+    heterogeneity_transfer: low
+    heterogeneity_transfer_justification: Spread is across only three metastatic melanoma patient-derived
+      TIL lines under standardized ex vivo REP and killing conditions. It captures some human donor variation
+      but not PDAC stage, genotype, treatment history, stromal architecture, or immune-suppressive heterogeneity,
+      so it is a lower bound on PDAC patient variability.
+tags:
+- phi_vic_kill
+- CD8_vic
+- 4-1BB
+- CD137
+- urelumab
+- cytotoxicity
+- melanoma TIL
+- PDAC proxy
+- Figure 6
+- digitized
+extraction_model: OpenAI API assistant
+extraction_reasoning_effort: high
