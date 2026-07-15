@@ -1,6 +1,6 @@
 metadata:
   generated_by: qsp_inference.audit.report
-  n_parameters: 173
+  n_parameters: 175
   n_samples: 8000
   freshness:
     comp_013b8ec18ae4c921:
@@ -621,6 +621,26 @@ metadata:
         prior_rows:
           Emax_Cy_Treg: a6e310d8de8533efc3fa7c1df7f2b144dcf1c84b25760c37d49f128fe3dcdcff
           k_Cy_eff_decay: 8d2d3967844cf526bccfd9578984253ad0ebb17e4dcf49694376d8b08de8b2b1
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_8483d2f9f72d15aa:
+      content_hash: 8ee4c5be7641b078f4cd37ea976bbfcc5c473b2c414e61a876be1be9395b6ab3
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          k_pex_diff_PDAC_deriv001.yaml: 56fdadd05e7d044340678b76ffbdd50b462a467615f9b5123ebe87d98ac79956
+        prior_rows:
+          k_pex_diff: 7e00de9a713edb6c65ec417f9ba25d3531120e90029420be895c75cdbbe58f27
+        submodel_config_slice: empty
+        reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
+    comp_84e60228e70c451e:
+      content_hash: 3933025f889ca5893a32dc2f688965bd9a060668a7788399b2b0b73c4e532dce
+      inputs:
+        qsp_inference_version: 0.1.0
+        target_yamls:
+          phi_vic_kill_PDAC_deriv001.yaml: 4c6fc99a0b4878d8ff99730ed4f77dd4bd8178737c2da316a6d3d55905f36775
+        prior_rows:
+          phi_vic_kill: cc8a839088b8dbf0db9863bd03a0c696d8d70965efbb60dc0ba5587c74d4209a
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_87a539f953d497c6:
@@ -2688,6 +2708,15 @@ parameters:
   source_targets:
   - k_nTreg_death
   group: naive_T_death_rates
+- name: k_pex_diff
+  marginal:
+    distribution: lognormal
+    mu: -2.325934
+    sigma: 0.580419
+    median: 0.097692
+    cv: 0.632914
+  source_targets:
+  - k_pex_diff
 - name: k_qpsc_death
   marginal:
     distribution: lognormal
@@ -2866,6 +2895,15 @@ parameters:
   - phi_col_ref_grizzi2019_PDAC_deriv001
   - rho_collagen_valderrama1991_PDAC_deriv001
   - stiffness_collagen_power_law_rubiano2018
+- name: phi_vic_kill
+  marginal:
+    distribution: lognormal
+    mu: 0.723051
+    sigma: 0.550667
+    median: 2.06071
+    cv: 0.595173
+  source_targets:
+  - phi_vic_kill
 - name: q_CD8_P_in
   marginal:
     distribution: lognormal
