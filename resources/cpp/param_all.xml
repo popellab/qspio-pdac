@@ -293,7 +293,7 @@
       <k_reinvig>0.0375</k_reinvig>
       <rho_pex_max>10000000.0</rho_pex_max>
       <k_pex_diff>0.1</k_pex_diff>
-      <k_pex_death>0.06</k_pex_death>
+      <k_pex_death>0.041</k_pex_death>
       <k_pex_reflux>0.005</k_pex_reflux>
       <H_CXCL12_Texcl>0.0</H_CXCL12_Texcl>
       <K50_vasc>10000000.0</K50_vasc>
@@ -721,6 +721,8 @@
       <phi_vic_kill>2.0</phi_vic_kill>
       <k_vic_decay>0.005</k_vic_decay>
       <k_CD137_reinvig>0.0375</k_CD137_reinvig>
+      <f_CD137_func>0.35</f_CD137_func>
+      <k_CD137_prolif>0.1</k_CD137_prolif>
       <H_CD137_T>0.0</H_CD137_T>
       <CXCL13>0.0</CXCL13>
       <H_CXCL13>0.0</H_CXCL13>
