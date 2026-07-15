@@ -1641,7 +1641,7 @@
   },
   "APC_PDL1_base": {
     "units": "molecule",
-    "description": "baseline number of PDL1 molecules per APC cell Estimated per-mDC density; mature DCs in TDLN uniformly express PD-L1 (no PDAC-specific quantitative anchor available)"
+    "description": "baseline number of PDL1 molecules per APC cell Per-mDC PD-L1 surface density; ~8e4 surface consistent with Rieckmann 2017 ~214k total copies/cell (~0.37 surface fraction), PMID 28263321; Mayoux 2020 PMID 32161104"
   },
   "r_PDL2APC": {
     "units": "dimensionless",
@@ -1754,6 +1754,10 @@
   "N_div_costim": {
     "units": "dimensionless",
     "description": "number of activated T cell generations by co-stimulatory signaling only "
+  },
+  "alpha_PD1_costim": {
+    "units": "dimensionless",
+    "description": "maximal fractional suppression of CD28 costim divisions by PD-1 (Hui 2017 SHP-2 axis); 0<alpha<1"
   },
   "N_IL2_CD8": {
     "units": "dimensionless",
