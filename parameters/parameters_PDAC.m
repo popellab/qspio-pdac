@@ -1305,11 +1305,24 @@ params.C_PDL1.Units = 'molecule';
 params.C_PDL1.Notes = '(Zhang 2022, PMID: 35037417; Liang 2018, PMID: 29378617) — PDAC cohort-averaged baseline; per-PDL1+-cell density estimated';
 % Average Baseline PDL1 Expression on mAPCs in TDLN.
 % Decoupled from C_PDL1 because mature DCs upregulate PD-L1 uniformly (every
-% mDC is positive — no cohort-mean discount applies). No PDAC-TDLN-specific
-% quantification available; retain the legacy ~8e4 per-cell estimate.
+% mDC is positive — no cohort-mean discount applies).
+% 2026-07-14: the ~8e4 estimate, originally a bare legacy guess, is now supported by the
+% absolute-count literature and should NOT be lowered. Rieckmann 2017 (Nat Immunol,
+% PMID 28263321; copy-number proteomics) measures ~214,000 total CD274 copies/cell on
+% activated human mDCs (geo-mean, n=4, resting below detection); Mayoux 2020 (PMID 32161104)
+% independently reports DC PD-L1 ~20x B7.1 and far above tumor cells. 8e4 SURFACE out of
+% ~214k TOTAL implies a surface fraction of ~0.37 — ordinary for a type-I membrane protein.
+% So the 17x DC-vs-cancer ratio (8e4 vs C_PDL1 ~4.8e3) is biologically real, and this value
+% is if anything on the low side. IMPORTANT for the PR #248 H_PD1_APC->CD28-costim work:
+% H_PD1_APC saturating at ~0.99 is STRUCTURAL (whole 900 um^2 A_APC diluting the count vs a
+% PD1_50 of 6), NOT a wrong value here — no defensible DC anchor lands it off saturation, so
+% grading that gate is an A_APC-footprint / PD1_50 / Hill-form decision, not a re-anchor of
+% this parameter. See notes/model/apc_pdl1_base_anchor_investigation.md. A clean SURFACE
+% anchor (Mayoux 2020 Fig 2B, per-donor SABC on iDC+mDC) is queued but deferred — it would
+% replace the guess with a measurement without changing the saturation story.
 params.APC_PDL1.Value = 8e4;
 params.APC_PDL1.Units = 'molecule';
-params.APC_PDL1.Notes = 'Estimated per-mDC density; mature DCs in TDLN uniformly express PD-L1 (no PDAC-specific quantitative anchor available)';
+params.APC_PDL1.Notes = 'Per-mDC PD-L1 surface density; ~8e4 surface consistent with Rieckmann 2017 ~214k total copies/cell (~0.37 surface fraction), PMID 28263321; Mayoux 2020 PMID 32161104';
 % PD1-PDL1 complex density for half-maximal T cell inhibition
 % MECHANISTIC INTERPRETATION: This is the synapse density of PD1:PDL1/PDL2 complexes
 % (NOT total PD-1 or PD-L1 expression) at which T cell killing is 50% inhibited.
