@@ -1713,7 +1713,7 @@
     },
     {
       "name": "k_CD8_death",
-      "value": 0.1,
+      "value": 0.03,
       "units": "1/day",
       "description": "CD8 death rate"
     },
@@ -1821,7 +1821,7 @@
     },
     {
       "name": "k_pex_death",
-      "value": 0.06,
+      "value": 0.041,
       "units": "1/day",
       "description": "Death rate of progenitor-exhausted (Tpex) CD8 (~0.4x k_CD8_exh_death, Miller 2019)"
     },
@@ -4385,7 +4385,19 @@
       "name": "k_CD137_reinvig",
       "value": 0.0375,
       "units": "1/day",
-      "description": "Max urelumab/4-1BB (CD137-agonist) reinvigoration rate of progenitor-exhausted (Tpex) CD8 back to functional effectors, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION arm of Tpex reinvigoration, parallel to the anti-PD-1 k_reinvig arm on the same CD8_pex reservoir (Siddiqui/Miller 2019: only progenitor-exhausted TCF1+ cells are rescuable; terminal CD8_exh is not). Captures Muth 2023 (PMID via Zotero 39X6WHRF): aCD137 added to GVAX+aPD-1 increased IFNg in EOMES+ exhausted TILs and effector-memory T cells, synergizing with aPD-1 to re-functionalize exhausted CD8 and prolong survival. Taps the LARGE Tpex reservoir (unlike the ~0.3%-of-bulk vicinity pool), so it is the dominant urelumab antitumor lever. Default ~k_reinvig (0.0375/day); SUBMODEL-ANCHOR queued (4-1BB Tpex reinvigoration kinetics). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
+      "description": "Max TOTAL urelumab/4-1BB (CD137-agonist)-driven differentiation rate of progenitor-exhausted (Tpex) CD8 out of the reservoir, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION drive on the CD8_pex reservoir, parallel to the anti-PD-1 k_reinvig arm. NOTE (2026-07-15): this is NO LONGER a pure reflux to functional effectors — CD137 agonism drives Tpex proliferation AND terminal differentiation (Pichler 2023, Immunity: TCR-independent CD137 signaling promotes exhausted-CD8 proliferation and terminal differentiation), so the CD137-driven exit flux is fate-split in tla_module (fraction f_CD137_func to functional CD8, remainder to terminal CD8_exh). Captures the synergy with aPD-1 (Muth 2023, Zotero 39X6WHRF: aCD137 + aPD-1 increased IFNg in EOMES+ exhausted TILs). Anchorable from CD137-induced Tpex proliferation/expansion kinetics (the confound that made an isolated reflux fraction unmeasurable). Prior framing as \"the dominant urelumab antitumor lever\" was falsified by a Heumann-arm trace (moves bulk CD8 <0.5% over 21 days; urelumab antitumor effect rides on the vicinity/quality arm). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
+    },
+    {
+      "name": "f_CD137_func",
+      "value": 0.35,
+      "units": "dimensionless",
+      "description": "Functional (transitory-effector) fraction of the CD137/4-1BB-driven Tpex differentiation flux; (1-f_CD137_func) is the terminal-CD8_exh fraction (Pichler 2023 terminal-dominant skew). Anchorable from the functional:terminal ratio in head-to-head 4-1BB Tpex assays. Used in tla_module (fate-split of reaction 14)."
+    },
+    {
+      "name": "k_CD137_prolif",
+      "value": 0.1,
+      "units": "1/day",
+      "description": "Max CD137/4-1BB-driven Tpex (CD8_pex) proliferation/self-renewal rate at full urelumab occupancy (H_CD137_T); generative null->CD8_pex, H_CD137_T-gated (zero at baseline/Arms A/B), niche-capped by rho_pex_max. Anchorable from CD137-induced Tpex Ki67/fold-expansion (Li 2023). Used in tla_module."
     },
     {
       "name": "H_CD137_T",
@@ -8837,9 +8849,39 @@
       "products": [
         "V_T.CD8"
       ],
-      "rate_law": "k_CD137_reinvig*V_T.CD8_pex*H_CD137_T",
+      "rate_law": "k_CD137_reinvig*V_T.CD8_pex*H_CD137_T*f_CD137_func",
       "parameters": [
         "k_CD137_reinvig",
+        "f_CD137_func",
+        "H_CD137_T"
+      ]
+    },
+    {
+      "name": "Reaction_331",
+      "reactants": [
+        "V_T.CD8_pex"
+      ],
+      "products": [
+        "V_T.CD8_exh"
+      ],
+      "rate_law": "k_CD137_reinvig*V_T.CD8_pex*H_CD137_T*(1 - f_CD137_func)",
+      "parameters": [
+        "k_CD137_reinvig",
+        "f_CD137_func",
+        "H_CD137_T"
+      ]
+    },
+    {
+      "name": "Reaction_332",
+      "reactants": [],
+      "products": [
+        "V_T.CD8_pex"
+      ],
+      "rate_law": "k_CD137_prolif*V_T.CD8_pex*H_CD137_T*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))",
+      "parameters": [
+        "cell",
+        "rho_pex_max",
+        "k_CD137_prolif",
         "H_CD137_T"
       ]
     }

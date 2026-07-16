@@ -705,10 +705,40 @@ params.k_vic_decay.Value = 0.005;   % 1/day, slow (half-life ~139 d): effector-m
 params.k_vic_decay.Units = '1/day';
 params.k_vic_decay.Notes = ['Turnover of the egressed vicinity effector pool CD8_vic back to bulk V_T.CD8. SLOW (half-life ~139 d at 0.005/day) = effector-memory-like durability: the urelumab vicinity pool is seeded during the brief neoadjuvant urelumab window (single dose, aCD137 clears in weeks) and must PERSIST for months so that, as the vaccine/nivo-driven bulk CD8 contracts post-treatment, the durable throttle-bypassing vicinity pool sustains tumor/recurrence control over the long horizon (the DFS/OS benefit). ESTIMATED, free; wide prior; long-horizon DFS/OS targets pull it. Used in tla_module.'];
 params.k_vic_decay.derivedFrom = {'estimated'};
-params.k_CD137_reinvig.Value = 0.0375; % 1/day, urelumab/4-1BB reinvigoration of Tpex (parallels k_reinvig)
+params.k_CD137_reinvig.Value = 1.42; % 1/day, TOTAL urelumab/4-1BB-driven Tpex differentiation rate (fate-split downstream by f_CD137_func). ANCHORED 2026-07-16 to Pichler2023 Fig3M-P sorted-Tpex transfer (death-free closed form; 7-day exposure-averaged EFFECTIVE rate, 3H3 dosed d0/d4 -- not verified maximal); composed posterior median ~0.97/day. Correlated with k_CD137_prolif -- only the net (kp-kr) is structure-robust.
 params.k_CD137_reinvig.Units = '1/day';
-params.k_CD137_reinvig.Notes = ['Max urelumab/4-1BB (CD137-agonist) reinvigoration rate of progenitor-exhausted (Tpex) CD8 back to functional effectors, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION arm of Tpex reinvigoration, parallel to the anti-PD-1 k_reinvig arm on the same CD8_pex reservoir (Siddiqui/Miller 2019: only progenitor-exhausted TCF1+ cells are rescuable; terminal CD8_exh is not). Captures Muth 2023 (PMID via Zotero 39X6WHRF): aCD137 added to GVAX+aPD-1 increased IFNg in EOMES+ exhausted TILs and effector-memory T cells, synergizing with aPD-1 to re-functionalize exhausted CD8 and prolong survival. Taps the LARGE Tpex reservoir (unlike the ~0.3%-of-bulk vicinity pool), so it is the dominant urelumab antitumor lever. Default ~k_reinvig (0.0375/day); SUBMODEL-ANCHOR queued (4-1BB Tpex reinvigoration kinetics). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module.'];
-params.k_CD137_reinvig.derivedFrom = {'estimated'};
+params.k_CD137_reinvig.Notes = ['Max TOTAL urelumab/4-1BB (CD137-agonist)-driven differentiation rate of progenitor-exhausted (Tpex) CD8 out of the reservoir, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION drive on the CD8_pex reservoir, parallel to the anti-PD-1 k_reinvig arm. NOTE (2026-07-15): this is NO LONGER a pure reflux to functional effectors — CD137 agonism drives Tpex proliferation AND terminal differentiation (Pichler 2023, Immunity: TCR-independent CD137 signaling promotes exhausted-CD8 proliferation and terminal differentiation), so the CD137-driven exit flux is fate-split in tla_module (fraction f_CD137_func to functional CD8, remainder to terminal CD8_exh). Captures the synergy with aPD-1 (Muth 2023, Zotero 39X6WHRF: aCD137 + aPD-1 increased IFNg in EOMES+ exhausted TILs). Anchorable from CD137-induced Tpex proliferation/expansion kinetics (the confound that made an isolated reflux fraction unmeasurable). Prior framing as "the dominant urelumab antitumor lever" was falsified by a Heumann-arm trace (moves bulk CD8 <0.5% over 21 days; urelumab antitumor effect rides on the vicinity/quality arm). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module.'];
+params.k_CD137_reinvig.derivedFrom = {'cd137_tpex_dynamics'};
+
+% Functional fraction of the CD137-driven Tpex differentiation flux (fate split).
+% CD137/4-1BB agonism sends Tpex toward proliferation + terminal differentiation
+% (Pichler 2023), NOT cleanly back to resting functional effectors. f_CD137_func
+% is the fraction of the CD137-driven Tpex exit (k_CD137_reinvig*CD8_pex*H_CD137_T)
+% that becomes functional (transitory-effector) CD8; (1-f_CD137_func) becomes
+% terminal CD8_exh. Default skewed terminal (0.35) per Pichler's terminal-dominant
+% direction; ANCHORABLE from the functional:terminal ratio in head-to-head 4-1BB
+% Tpex assays (Kim 2020 HCC / Pichler 2023 / Muth 2023) — a data-constrained
+% fraction, not a free knob. Dimensionless, 0-1. derivedFrom={} (submodel-anchor
+% queued). Used in tla_module reactions 14a/14b.
+params.f_CD137_func.Value = 0.24; % ANCHORED 2026-07-16: Pichler2023 Fig3P Tpex-donor fate donut, E/(E+T)=Tmem/(Tmem+TermTex)=0.24 (terminal-skewed); mild UPPER bound (differential TermTex death would lower it). Was 0.35 placeholder.
+params.f_CD137_func.Units = 'dimensionless';
+params.f_CD137_func.Notes = 'Functional (transitory-effector) fraction of the CD137/4-1BB-driven Tpex differentiation flux; (1-f_CD137_func) is the terminal-CD8_exh fraction (Pichler 2023 terminal-dominant skew). Anchorable from the functional:terminal ratio in head-to-head 4-1BB Tpex assays. Used in tla_module (fate-split of reaction 14).';
+params.f_CD137_func.derivedFrom = {'cd137_tpex_dynamics'};
+
+% CD137/4-1BB-driven Tpex proliferation (self-renewal) rate. 4-1BB agonism expands
+% the progenitor-exhausted pool (Pichler 2023; Li 2023 Ki67), so the model grows
+% CD8_pex under urelumab rather than only re-partitioning its exit flux. GENERATIVE
+% (null -> CD8_pex) but H_CD137_T-gated -> identically zero at baseline / Arms A/B
+% (so the 2026-06-17 inflow-sourced reservoir reformulation is preserved there) and
+% niche-capped by rho_pex_max (shared with the exhaustion inflow) so it saturates at
+% the Jansen 2019 ceiling. Default 0.1/day (modest, avoids self-igniting to the cap
+% within the ~2-week neoadjuvant urelumab window); ANCHORABLE from CD137-induced
+% Tpex Ki67 / fold-expansion kinetics (Li 2023). Dimensionless-gated 1/day.
+% derivedFrom={} (submodel-anchor queued). Used in tla_module reaction 14c.
+params.k_CD137_prolif.Value = 1.55; % ANCHORED 2026-07-16 to Pichler2023 Fig3M-P sorted-Tpex transfer (death-free closed form; 7-day exposure-averaged EFFECTIVE rate, 3H3 dosed d0/d4 -- not verified maximal); composed posterior median ~1.15/day. Was 0.1 placeholder. Ki67 (Fig3B-D, a different assay) implies lower ~0.1-0.5/day — the wide prior spans this tension. Individual kp/kr are endpoint-equivalent/model-imposed; net (kp-kr)~0.14 is the robust quantity.
+params.k_CD137_prolif.Units = '1/day';
+params.k_CD137_prolif.Notes = 'Max CD137/4-1BB-driven Tpex (CD8_pex) proliferation/self-renewal rate at full urelumab occupancy (H_CD137_T); generative null->CD8_pex, H_CD137_T-gated (zero at baseline/Arms A/B), niche-capped by rho_pex_max. Anchorable from CD137-induced Tpex Ki67/fold-expansion (Li 2023). Used in tla_module.';
+params.k_CD137_prolif.derivedFrom = {'cd137_tpex_dynamics'};
 % ---------------------------------------------------------------------------
 % Local IL-2 niche params (quasi-steady-state supply/demand reformulation).
 % IL-2 is no longer a bulk dynamic species. The bulk V_LN.IL2 pool was

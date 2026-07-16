@@ -99,6 +99,8 @@ addp('k_TLA_egress');
 addp('phi_vic_kill');
 addp('k_vic_decay');
 addp('k_CD137_reinvig');
+addp('f_CD137_func');
+addp('k_CD137_prolif');
 
 %% ---- Rules -------------------------------------------------------------------
 % Tumor-local urelumab engagement (was the LN division-destiny Hill; relocated to
@@ -288,22 +290,49 @@ for i = 1:numel(cancer_vic)
         end
     end
 end
-% (14) Urelumab/4-1BB reinvigoration of the progenitor-exhausted (Tpex) reservoir.
-% The DOMINANT urelumab antitumor lever: 4-1BB costimulation rescues progenitor-
-% exhausted CD8 (CD8_pex) back to functional effectors, tapping the LARGE Tpex
-% reservoir (vs the ~0.3%-of-bulk vicinity pool). Mirrors Teff_module's anti-PD-1
-% reinvigoration arm (k_reinvig*CD8_pex*phi_aPD1_C1) on the SAME reservoir, but
-% gated by tumor urelumab occupancy H_CD137_T — so the two checkpoint/costim arms
-% SYNERGIZE (Muth 2023, Zotero 39X6WHRF: aCD137 + aPD-1 increased IFNg in EOMES+
-% exhausted TILs and effector-memory T cells, prolonging survival). Only the
-% rescuable progenitor pool is rescued; terminal CD8_exh is not (Miller/Siddiqui
-% 2019). Inert in Arms A/B and no-treatment (H_CD137_T=0 without urelumab).
+% (14) Urelumab/4-1BB drive on the progenitor-exhausted (Tpex) reservoir.
+% CD137 agonism accelerates Tpex DIFFERENTIATION out of the reservoir, gated by
+% tumor urelumab occupancy H_CD137_T. Biologically this is NOT a clean reflux to
+% resting functional effectors: 4-1BB agonism drives Tpex proliferation AND
+% TERMINAL differentiation (Pichler 2023, Immunity, PMID via Zotero: "TCR-
+% independent CD137 (4-1BB) signaling promotes CD8+-exhausted T cell proliferation
+% and terminal differentiation"). So the CD137-driven Tpex exit flux is FATE-SPLIT:
+% a functional/transitory-effector fraction f_CD137_func goes to bulk CD8, and the
+% remaining (1-f_CD137_func) goes to terminal CD8_exh. f_CD137_func is skewed
+% terminal (default ~0.35) and is anchorable from the functional:terminal ratio in
+% head-to-head 4-1BB Tpex assays (Kim 2020 HCC / Pichler 2023 / Muth 2023). This
+% replaces the prior 100%-functional "reflux" (which excluded the terminal fate
+% and mislabeled this as the dominant antitumor lever — a 2026-07-15 trace on the
+% Heumann arm showed it moves bulk CD8 <0.5% over 21 days; the urelumab antitumor
+% effect rides on the vicinity/quality arm, not this one). k_CD137_reinvig is now
+% the TOTAL CD137-driven Tpex differentiation rate. Synergizes with the anti-PD-1
+% k_reinvig arm on the SAME reservoir. Inert in Arms A/B and no-treatment
+% (H_CD137_T=0 without urelumab).
 if isempty(sbioselect(model, 'Name', 'CD8_pex', 'Type', 'species'))
     warning('tla_module:noCD8pex', 'CD8_pex (Tpex) not found; urelumab reinvigoration reaction skipped.');
 else
+    % (14a) CD137-driven Tpex -> functional (transitory-effector) fate.
     r = addreaction(model, 'V_T.CD8_pex -> V_T.CD8');
-        set(r, 'ReactionRate', 'k_CD137_reinvig*V_T.CD8_pex*H_CD137_T');
-        set(r, 'Notes', 'Urelumab/4-1BB reinvigoration: progenitor-exhausted (Tpex) CD8 reflux to functional effectors, gated by tumor urelumab occupancy H_CD137_T (parallels/synergizes with the anti-PD-1 k_reinvig arm; terminal CD8_exh not rescued)');
+        set(r, 'ReactionRate', 'k_CD137_reinvig*V_T.CD8_pex*H_CD137_T*f_CD137_func');
+        set(r, 'Notes', 'Urelumab/4-1BB reinvigoration, FUNCTIONAL fate: CD137-driven Tpex differentiation to functional (transitory-effector) CD8, fraction f_CD137_func of the total CD137 Tpex exit flux (gated by H_CD137_T; synergizes with anti-PD-1 k_reinvig)');
+    % (14b) CD137-driven Tpex -> TERMINAL fate (Pichler 2023: CD137 drives terminal diff).
+    r = addreaction(model, 'V_T.CD8_pex -> V_T.CD8_exh');
+        set(r, 'ReactionRate', 'k_CD137_reinvig*V_T.CD8_pex*H_CD137_T*(1 - f_CD137_func)');
+        set(r, 'Notes', 'Urelumab/4-1BB, TERMINAL fate: CD137-driven Tpex terminal differentiation to CD8_exh, fraction (1-f_CD137_func) of the total CD137 Tpex exit flux (Pichler 2023 — the biologically-correct cost arm the prior pure-functional reflux omitted)');
+    % (14c) CD137-driven Tpex PROLIFERATION (self-renewal). 4-1BB agonism expands the
+    % Tpex pool (Pichler 2023 / Li 2023 Ki67), not just re-partitions its exit. This is
+    % a GENERATIVE null->CD8_pex source — the SAME topology retired at baseline on
+    % 2026-06-17 (it self-ignited the reservoir to the niche cap, decoupling terminal
+    % exhaustion from the exhaustion routes) — but here GATED by H_CD137_T, so it is
+    % identically zero at baseline / Arms A/B (the regime the retirement protected) and
+    % active only transiently under urelumab, where CD137-driven Tpex proliferation IS
+    % the intended biology. Niche-capped by the SAME logistic as the exhaustion inflow
+    % (1 - CD8_pex/(rho_pex_max*V_T)), so proliferation + inflow jointly saturate at the
+    % Jansen 2019 reservoir ceiling and cannot run away. k_CD137_prolif is anchorable
+    % from CD137-induced Tpex Ki67 / fold-expansion (Li 2023).
+    r = addreaction(model, 'null -> V_T.CD8_pex');
+        set(r, 'ReactionRate', 'k_CD137_prolif*V_T.CD8_pex*H_CD137_T*(1 - V_T.CD8_pex/(rho_pex_max*V_T + cell))');
+        set(r, 'Notes', 'Urelumab/4-1BB CD137-driven Tpex proliferation (self-renewal); generative but H_CD137_T-gated (zero at baseline/Arms A/B) and niche-capped by rho_pex_max (Pichler 2023 proliferation; anchorable from Li 2023 Ki67)');
 end
 
 % (11,12) NOTE (2026-06-18, CD8 Proposal 1): the within-TLA CD8 deaths
