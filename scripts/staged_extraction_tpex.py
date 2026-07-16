@@ -102,7 +102,7 @@ MASTER_CSV = Path("notes/targets.csv")
 # are hand-maintained and would be clobbered by an agent regen if their work-dir YAMLs were
 # removed. TARGET_IDS kept non-empty only so the module loads without error.
 TARGET_IDS = [
-    "k_pex_diff",
+    "cd137_tpex_dynamics",
 ]
 WORK_DIR = Path("work/staged_extraction_tpex")
 TARGETS_CSV = WORK_DIR / "tpex_targets.csv"  # work-dir copy of the 5 rows (isolated)

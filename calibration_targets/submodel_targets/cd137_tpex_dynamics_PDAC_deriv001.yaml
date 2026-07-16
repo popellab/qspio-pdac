@@ -1,0 +1,389 @@
+target_id: cd137_tpex_dynamics
+inputs:
+- name: donut_boundary_termtex_tmem_deg
+  value: 89.1512
+  units: degree
+  input_type: direct_measurement
+  source_ref: Pichler2023
+  source_location: Figure 3P, Tpex-injected donut (middle), red/TermTex -> blue/Tmem boundary
+  figure_excerpt:
+    figure_id: Figure 3P
+    value: 89.15 deg boundary angle
+    description: Angular position of the TermTex(red)->Tmem(blue) segment boundary in the sorted-Tpex-donor donut
+    context: Donut boundaries digitized by hand (WebPlotDigitizer angle mode); segment arc spans give the fate fractions.
+- name: donut_boundary_tmem_tpex_deg
+  value: 164.0378
+  units: degree
+  input_type: direct_measurement
+  source_ref: Pichler2023
+  source_location: Figure 3P, Tpex-injected donut (middle), blue/Tmem -> green/Tpex boundary
+  figure_excerpt:
+    figure_id: Figure 3P
+    value: 164.04 deg boundary angle
+    description: Angular position of the Tmem(blue)->Tpex(green) segment boundary in the sorted-Tpex-donor donut
+    context: Donut boundaries digitized by hand; arc from 89.15 to 164.04 deg = the Tmem segment.
+- name: donut_boundary_tpex_termtex_deg
+  value: 213.0629
+  units: degree
+  input_type: direct_measurement
+  source_ref: Pichler2023
+  source_location: Figure 3P, Tpex-injected donut (middle), green/Tpex -> red/TermTex boundary
+  figure_excerpt:
+    figure_id: Figure 3P
+    value: 213.06 deg boundary angle
+    description: Angular position of the Tpex(green)->TermTex(red) segment boundary in the sorted-Tpex-donor donut
+    context: Donut boundaries digitized by hand; the remaining 236.09 deg arc (back to 89.15) = the TermTex segment.
+- name: tmem_fraction
+  value: 0.208018
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Blue/Tmem (functional-memory, model state E) segment arc / 360 deg.
+  source_ref: Pichler2023
+  source_location: Figure 3P Tpex donor donut
+  source_inputs:
+  - donut_boundary_tmem_tpex_deg
+  - donut_boundary_termtex_tmem_deg
+  formula: (donut_boundary_tmem_tpex_deg - donut_boundary_termtex_tmem_deg)/360
+- name: tpex_fraction
+  value: 0.136181
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Green/Tpex (retained progenitor / self-renewal, model state P) segment arc / 360 deg.
+  source_ref: Pichler2023
+  source_location: Figure 3P Tpex donor donut
+  source_inputs:
+  - donut_boundary_tpex_termtex_deg
+  - donut_boundary_tmem_tpex_deg
+  formula: (donut_boundary_tpex_termtex_deg - donut_boundary_tmem_tpex_deg)/360
+- name: termtex_fraction
+  value: 0.655801
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Red/TermTex (terminal, model state T) segment = remaining arc; the dominant fate.
+  source_ref: Pichler2023
+  source_location: Figure 3P Tpex donor donut
+  source_inputs:
+  - tmem_fraction
+  - tpex_fraction
+  formula: 1 - tmem_fraction - tpex_fraction
+- name: f_ratio_center
+  value: 0.240812
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: Functional:terminal split of the differentiated output = E/(E+T) = Tmem/(Tmem+TermTex). The retained
+    Tpex (self-renewal) is excluded from the split; it is governed by the proliferation reaction, not the reinvig
+    exit flux.
+  source_ref: Pichler2023
+  source_location: Figure 3P Tpex donor donut
+  source_inputs:
+  - tmem_fraction
+  - termtex_fraction
+  formula: tmem_fraction/(tmem_fraction + termtex_fraction)
+- name: log_expansion_fold_center
+  value: 2.963919
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Pichler2023
+  source_location: Figure 3N, sorted-Tpex donor arm, day-7 recovered total CD8 counts (x1000)
+  figure_excerpt:
+    figure_id: Figure 3N
+    value: log_fold = 2.964 (19.4x)
+    description: 'Log-scale CD137/IgG fold of recovered total CD8 counts: geomean CD137 ~104k (n=8) vs IgG ~5.4k
+      (n=4)'
+    context: Digitized per-mouse counts; anti-CD137 raised recovered Tpex-donor CD8 ~19-fold over IgG at day 7.
+- name: log_expansion_fold_se
+  value: 0.719523
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Pichler2023
+  source_location: Figure 3N, per-mouse count spread (n=8 CD137, n=4 IgG)
+  figure_excerpt:
+    figure_id: Figure 3N
+    value: log-fold SE = 0.720
+    description: Pooled log-scale standard error of the mean fold, sqrt(var_log(CD137)/8 + var_log(IgG)/4)
+    context: Real inter-mouse sampling spread; 95% fold interval ~[4.7, 79]x.
+- name: t_assay_days
+  value: 7.0
+  units: day
+  input_type: direct_measurement
+  source_ref: Pichler2023
+  source_location: Figure 3M design schematic (Rag2-/-gc-/- transfer)
+  figure_excerpt:
+    figure_id: Figure 3M
+    value: D0 transfer, anti-CD137/IgG at D0 & D4, readout D7
+    description: 'Adoptive-transfer schedule: sorted subsets injected at D0, dosed D0/D4, recovered CD8 analyzed
+      at day 7'
+    context: Day-7 endpoint defines the assay interval t for the closed-form fate/fold map.
+- name: n_cd137_mice
+  value: 8.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Pichler2023
+  source_location: Figure 3N, anti-CD137 Tpex-donor recipients
+  figure_excerpt:
+    figure_id: Figure 3N
+    value: n=8 anti-CD137 recipients
+    description: Digitized individual anti-CD137 data points in the Tpex-donor recovered-count panel
+    context: ''
+- name: n_igg_mice
+  value: 4.0
+  units: dimensionless
+  input_type: direct_measurement
+  source_ref: Pichler2023
+  source_location: Figure 3N, IgG Tpex-donor recipients
+  figure_excerpt:
+    figure_id: Figure 3N
+    value: n=4 IgG recipients
+    description: Digitized individual IgG data points in the Tpex-donor recovered-count panel
+    context: ''
+- name: fP_progenitor_band
+  value: 0.22
+  units: dimensionless
+  input_type: unit_conversion
+  rationale: 'Log-scale spread on the recovered Tpex fraction: donut-arc digitization (~+/-0.02-0.03 absolute on
+    0.136) plus a modest differential-death systematic. Not a per-mouse SE.'
+  source_ref: Pichler2023
+  source_location: Figure 3P Tpex donor donut
+  value_snippet: TermTex Tpex Tmem Injected subsets
+- name: f_ratio_band
+  value: 0.3
+  units: dimensionless
+  input_type: unit_conversion
+  rationale: 'Log-scale spread on the functional:terminal split, DOMINATED by the differential-death systematic:
+    refitting with TermTex dying 1.5x faster drops the true split 0.241 -> ~0.13 (factor ~1.85 ~ 2 sigma), so sigma
+    ~ 0.30. The 0.241 read is a mild upper bound.'
+  source_ref: Pichler2023
+  source_location: Figure 3P Tpex donor donut
+  value_snippet: TermTex Tpex Tmem Injected subsets
+calibration:
+  parameters:
+  - name: k_CD137_prolif
+    units: 1/day
+    nuisance: false
+  - name: k_CD137_reinvig
+    units: 1/day
+    nuisance: false
+  - name: f_CD137_func
+    units: dimensionless
+    nuisance: false
+  forward_model:
+    type: algebraic
+    data_rationale: 'Pichler 2023 Fig 3M-P transfers 5e5 FACS-sorted Tpex-like (PD1+SLAMF6+Tim3-) CD8 into lymphodepleted
+      Rag2-/-gc-/- hosts, then treats with anti-CD137 or IgG and reads day-7 recovered total CD8 counts (3N) and
+      the Tmem/Tpex/TermTex fate composition (3P). The IgG arm (levers gated off; no gc homeostatic support) fixes
+      the loss rate, but that loss cancels analytically: both the recovered fractions and the CD137/IgG count-fold
+      are independent of a common death rate. So {progenitor fraction fP=0.136, count-fold=19.4x, E/(E+T)=0.241}
+      jointly identify (k_CD137_prolif, k_CD137_reinvig, f_CD137_func) in closed form.'
+    submodel_rationale: 'These are the three parameters of the 2026-07-15 CD137/Tpex fate-split refactor (tla_module
+      reactions 14a/14b/14c): 14c = k_CD137_prolif * CD8_pex * H_CD137_T * (1-CD8_pex/cap) (self-renewal, model
+      state P); 14a+14b = k_CD137_reinvig * CD8_pex * H_CD137_T split f_CD137_func : (1-f_CD137_func) into functional
+      CD8 (E) and terminal CD8_exh (T). The transfer is a SATURATING-CD137, lymphodepleted, competition-free assay,
+      so the measured k_CD137_prolif and k_CD137_reinvig are MAXIMAL rate constants (upper bounds); in vivo they
+      are throttled by H_CD137_T<1, the niche cap, and competition. f_CD137_func is skewed terminal (0.241), matching
+      Pichler''s central result that most transferred Tpex acquire a TermTex fate.'
+    formula: "Linear 3-state Tpex ODE, saturating CD137, common death d cancels:\n  P(t)=P0 e^{(kp-kr-d)t};  E,T\
+      \ = (f,1-f)*kr*P0*(e^{(kp-kr-d)t}-e^{-dt})/(kp-kr)\n  fP = 1/(1 + kr(1-e^{-(kp-kr)t})/(kp-kr));  fold = e^{(kp-kr)t}/fP;\
+      \  E/(E+T)=f"
+    code: "def compute(params, inputs):\n    kp = params['k_CD137_prolif']   # CD137-driven Tpex self-renewal proliferation\
+      \ (1/day)\n    kr = params['k_CD137_reinvig']  # total CD137-driven Tpex differentiation-exit (1/day)\n  \
+      \  f  = params['f_CD137_func']     # functional(E):terminal(T) split of the exit flux\n    t  = inputs['t_assay_days']\n\
+      \    # Linear 3-state Tpex ODE under saturating CD137, transferred into a lymphodepleted\n    # (Rag2-/-gc-/-)\
+      \ host: dP=(kp-kr-d)P ; dE=f*kr*P-d*E ; dT=(1-f)*kr*P-d*T. A COMMON\n    # death d cancels exactly in every\
+      \ recovered FRACTION and in the CD137/IgG count-fold,\n    # so the observables below are closed-form and\
+      \ independent of d (and of P0). np is\n    # injected (jnp under MCMC); the removable singularity at kp==kr\
+      \ is handled branch-free.\n    kmkr = kp - kr\n    kmkr_safe = np.where(np.abs(kmkr) < 1e-9, 1e-9, kmkr) \
+      \    # guard denominator; limit ET/P -> kr*t\n    ET_over_P = kr * (1.0 - np.exp(-kmkr_safe * t)) / kmkr_safe\n\
+      \    fP = 1.0 / (1.0 + ET_over_P)              # recovered progenitor (Tpex) fraction at day t\n    log_fold\
+      \ = kmkr * t - np.log(fP)          # ln( N_CD137(t) / N_IgG(t) ) = ln( e^{(kp-kr)t} / fP )\n    f_ratio =\
+      \ f                               # E/(E+T) equals f identically (death-free)\n    return {'fP': fP, 'log_fold':\
+      \ log_fold, 'f_ratio': f_ratio}\n"
+  error_model:
+  - name: progenitor_fraction_day7
+    units: dimensionless
+    uses_inputs:
+    - tpex_fraction
+    - fP_progenitor_band
+    sample_size_input: n_cd137_mice
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n\
+      \    # Recovered Tpex fraction from the single Fig-3P donut (one aggregate arc read), so the\n    # uncertainty\
+      \ is digitization + a differential-death systematic, NOT per-mouse sampling;\n    # sigma is used directly\
+      \ and is NOT divided by sqrt(sample_size).\n    return rng.lognormal(np.log(inputs['tpex_fraction']), inputs['fP_progenitor_band'],\
+      \ n_bootstrap)\n"
+    n_bootstrap: 10000
+    observed_distribution: null
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['fP']\n"
+  - name: log_expansion_fold_day7
+    units: dimensionless
+    uses_inputs:
+    - log_expansion_fold_center
+    - log_expansion_fold_se
+    sample_size_input: n_cd137_mice
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    # log(CD137/IgG) recovered-count\
+      \ fold from Fig 3N (n=8 vs n=4 mice). The SE below is the\n    # ALREADY-pooled log-scale standard error of\
+      \ the mean fold (var/n folded in), so it is used\n    # directly on the log-fold observable (Normal in log\
+      \ space); do NOT divide again by sqrt(n).\n    return rng.normal(inputs['log_expansion_fold_center'], inputs['log_expansion_fold_se'],\
+      \ n_bootstrap)\n"
+    n_bootstrap: 10000
+    observed_distribution: null
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['log_fold']\n"
+  - name: functional_terminal_split_day7
+    units: dimensionless
+    uses_inputs:
+    - f_ratio_center
+    - f_ratio_band
+    sample_size_input: n_cd137_mice
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n\
+      \    # Functional:terminal split E/(E+T) from the Fig-3P donut. The DOMINANT uncertainty is the\n    # differential-death\
+      \ systematic (if TermTex die faster in the 7-day assay the true production\n    # split is LOWER than the\
+      \ standing 0.241 read), so this is a mild upper-bound proxy; sigma is\n    # a systematic band used directly,\
+      \ not a sqrt(n) sampling SE.\n    return rng.lognormal(np.log(inputs['f_ratio_center']), inputs['f_ratio_band'],\
+      \ n_bootstrap)\n"
+    n_bootstrap: 10000
+    observed_distribution: null
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['f_ratio']\n"
+  identifiability_notes: 'Closed-form, DEATH-FREE identification from the Fig 3M-P sorted-Tpex transfer. Because
+    death is common across P/E/T, it cancels exactly in every recovered fraction AND in the CD137/IgG count-fold
+    (verified numerically: fP, fT, fold invariant as d spans 0.2-0.9/day), so no death rate or Ki67 persistence
+    time enters the likelihood. The three observables map cleanly: E/(E+T) pins f_CD137_func (=0.241, exact); the
+    count-fold + progenitor fraction pin the net (kp-kr)=0.14/day and, with the self-renewal topology of reaction
+    14c, the individual kp=1.55, kr=1.42 /day. kp and kr are strongly correlated (high flux, small net) so the robust
+    combination is the net (kp-kr); the individual split rides on the linear-continuous-proliferation structure.
+    THREE caveats define the systematics: (1) Differential death is the dominant one -- if TermTex die faster in
+    the 7-day assay the true production split f is LOWER (0.241 -> ~0.13 at 1.5x, ~0.08 at 2x) and the rates rise;
+    f_CD137_func is therefore a mild UPPER bound (f_ratio_band=0.30 bands this). (2) Fig 3B-D Ki67 is a DIFFERENT
+    assay (naive-WT endogenous Tpex timecourse, not the sorted transfer) and is used only as a qualitative cross-check
+    (confirms CD137-driven proliferation, burst peaking day 5); quantitatively it implies a lower kp (~0.1-0.5/day
+    at tau_Ki67 2-3.5d) than the transfer''s high-flux kp, a tension left OUT of the likelihood because combining
+    the two assays is unwarranted. (3) The rates are MAXIMAL (saturating-CD137, lymphodepleted, competition-free),
+    i.e. upper bounds on the in-vivo H_CD137_T-gated, niche-capped rate constants -- same in-vitro-upper-bound flavor
+    as the CAF proliferation rates. The wide log-fold SE (0.72; 95% fold [4.7,79]x) keeps the net-rate posterior
+    honestly loose.'
+experimental_context:
+  species: mouse
+  system: animal_in_vivo
+  cell_types:
+  - name: progenitor exhausted (Tpex-like) CD8 T cell
+    phenotype: CD44hi PD1+ SLAMF6+ Tim3- (TCF1+); sorted donor population
+    isolation_method: FACS sort of splenic CD44hi CD8 subsets from anti-CD137/IgG-treated WT mice
+    source: C57BL/6 donor spleen
+  - name: functional / transitory-effector CD8 (Tmem output)
+    phenotype: PD1- CD44hi memory phenotype recovered after transfer (model state E)
+    isolation_method: Flow classification of recovered CD45.1/2 donor CD8 at day 7
+    source: Rag2-/-gc-/- recipient spleen
+  - name: terminally exhausted CD8 (TermTex output)
+    phenotype: PD1+ Tim3+ SLAMF6- terminal phenotype recovered after transfer (model state T)
+    isolation_method: Flow classification of recovered donor CD8 at day 7
+    source: Rag2-/-gc-/- recipient spleen
+  indication: chronic antigen / exhaustion (mechanistic proxy)
+study_interpretation: 'Anti-CD137 agonism acting directly on sorted progenitor-exhausted (Tpex) CD8 T cells transferred
+  into lymphodepleted hosts drives a ~19-fold day-7 expansion of recovered CD8 (Fig 3N) whose fate is skewed terminal:
+  ~66% TermTex, ~21% Tmem, ~14% retained Tpex (Fig 3P). Because a common death rate cancels in both the fractions
+  and the fold, these read out, in closed form, the CD137-driven Tpex self-renewal rate (k_CD137_prolif~1.55/day),
+  total differentiation-exit rate (k_CD137_reinvig~1.42/day), and functional:terminal exit split (f_CD137_func~0.241)
+  -- as maximal (saturating-CD137, competition-free) rate constants.'
+key_assumptions:
+- The linear 3-state Tpex ODE (self-renewal P, exit to E and T, common death) captures the day-7 recovered composition.
+- Death is common across P/E/T, so it cancels in the recovered fractions and the CD137/IgG count-fold (verified
+  numerically).
+- Engraftment efficiency is equal in the CD137 and IgG arms, so it cancels in the fold.
+- The saturating-CD137 lymphodepleted transfer yields MAXIMAL rate constants (upper bounds on the in-vivo H_CD137_T-gated,
+  niche-capped rates).
+- TCR-independent CD137 kinetics on the conserved Tpex lineage translate from mouse to human PDAC under broad translation
+  uncertainty.
+key_study_limitations:
+- Differential death (faster TermTex loss) would lower the true functional:terminal split (0.241 -> ~0.13) and raise
+  the rates; f_CD137_func is a mild upper bound.
+- k_CD137_prolif and k_CD137_reinvig are strongly correlated; only the net (kp-kr) is structure-robust, the individual
+  split depends on the self-renewal topology.
+- Single 7-day endpoint (no longitudinal transfer fit); Fig 3B-D Ki67 is a separate assay implying a lower kp and
+  is used only as a qualitative cross-check.
+- Mouse spleen transfer, not human PDAC TME; recovered fractions from one donut with no per-mouse spread.
+- The count-fold cancels engraftment ONLY if it is equal across arms; if anti-CD137 also improves early engraftment/survival
+  of the injected bolus, part of the 19x is not proliferation/differentiation and kp/kr are further inflated (already
+  framed as maximal upper bounds; the net kp-kr and f are more robust to this).
+primary_data_source:
+  doi: 10.1016/j.immuni.2023.06.007
+  title: TCR-independent CD137 (4-1BB) signaling promotes CD8+-exhausted T cell proliferation and terminal differentiation
+  authors:
+  - Pichler
+  - Carrie
+  - Cuisinier
+  - Ghazali
+  - Voisin
+  - Axisa
+  - Tosolini
+  - Mazzotti
+  - Golec
+  - Maheo
+  - do Souto
+  - Ekren
+  - Blanquart
+  - Lemaitre
+  - Feliu
+  - Joubert
+  - Cannons
+  - Guillerey
+  - Avet-Loiseau
+  - Watts
+  - Salomon
+  - Joffre
+  - Grinberg-Bleyer
+  - Schwartzberg
+  - Lucca
+  - Martinet
+  year: 2023
+  source_tag: Pichler2023
+  source_relevance:
+    indication_match: proxy
+    indication_match_justification: CD137/4-1BB drive on the TCF1+ progenitor-exhausted lineage is TCR-independent
+      and conserved across chronic-antigen settings; the assay is not PDAC but the mechanism (Tpex proliferation
+      + terminal differentiation) is the one the QSP urelumab arm models. PDAC-specific stroma, hypoxia, and myeloid
+      suppression are absent, so translation uncertainty should be broad.
+    species_source: mouse
+    species_target: human
+    source_quality: primary_animal_in_vivo
+    perturbation_type: pharmacological
+    perturbation_relevance: Direct anti-CD137 (3H3) agonism vs IgG control -- exactly the urelumab lever modeled
+      by H_CD137_T; the sorted-Tpex + control design isolates the CD137 increment on the reservoir.
+    tme_compatibility: low
+    tme_compatibility_notes: Transfer into lymphodepleted Rag2-/-gc-/- hosts (no homeostatic cytokine support, no
+      competition) is a maximal-drive, TME-free context; measured rates are upper bounds on the in-vivo throttled
+      constants.
+    measurement_directness: steady_state_inversion
+    temporal_resolution: endpoint_pair
+    experimental_system: animal_in_vivo
+    heterogeneity_transfer: low
+    heterogeneity_transfer_justification: Spread is across near-isogenic C57BL/6-derived recipients; captures animal
+      variability, not human PDAC genotype/stage/stromal heterogeneity.
+    validation_warnings:
+    - Fig 3P fate fractions are read from a single donut via hand-digitized boundary angles (no per-mouse spread).
+    - Fig 3B-D Ki67 is a different (naive-WT) assay and is intentionally excluded from the likelihood.
+    - Individual kp,kr are model-structure dependent (self-renewal topology); the net (kp-kr) is the robust quantity.
+tags:
+- k_CD137_prolif
+- k_CD137_reinvig
+- f_CD137_func
+- CD8_pex
+- Tpex
+- progenitor_exhausted
+- terminal_exhausted
+- CD137
+- 4-1BB
+- urelumab
+- adoptive_transfer
+- fate_split
+- Pichler2023
+- Figure_3N
+- Figure_3P
+- death_free
+- maximal_rate
+- digitized
+- PDAC_proxy
+extraction_model: hand-built (Claude Opus 4.8)
+extraction_reasoning_effort: high
