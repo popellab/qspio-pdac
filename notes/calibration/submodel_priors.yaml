@@ -654,11 +654,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_888bb507321e5f41:
-      content_hash: 91d1c2517f47a6015b974f871dbaf1e1e4a2a6e4ae2ee791844a0694be573215
+      content_hash: 4136f5c2248e66c3685e3283a2ca2beeb612429457a6ebc0c165769275685c6a
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          cd137_tpex_dynamics_PDAC_deriv001.yaml: 1dc5287a3babd6bf1a5852d8ae7e5b2671a684025f2b6dba0abd1d958bf9f45a
+          cd137_tpex_dynamics_PDAC_deriv001.yaml: 4a9430832499a08476173635f20291d4248e1ffecc578b251758a604258b0c3e
         prior_rows:
           f_CD137_func: df5301903801214ede38f33348e5068bcea742aab8600243c928f8f3e6196d6a
           k_CD137_prolif: da654dc32bc54bf08ad12511605a1e0c7cd1853a9b1fa29a01ed926959704e89
@@ -1832,10 +1832,10 @@ parameters:
 - name: f_CD137_func
   marginal:
     distribution: lognormal
-    mu: -1.433701
-    sigma: 0.446823
-    median: 0.238425
-    cv: 0.470081
+    mu: -1.432085
+    sigma: 0.439895
+    median: 0.23881
+    cv: 0.462059
   source_targets:
   - cd137_tpex_dynamics
 - name: f_IL6_iCAF
@@ -2004,20 +2004,20 @@ parameters:
   - k_CD137_act
 - name: k_CD137_prolif
   marginal:
-    distribution: lognormal
-    mu: 0.096371
-    sigma: 0.685124
-    median: 1.101168
-    cv: 0.773967
+    distribution: gamma
+    shape: 2.644006
+    scale: 0.505048
+    median: 1.171299
+    cv: 0.614991
   source_targets:
   - cd137_tpex_dynamics
 - name: k_CD137_reinvig
   marginal:
     distribution: lognormal
-    mu: -0.035169
-    sigma: 0.650953
-    median: 0.965442
-    cv: 0.726405
+    mu: -0.046078
+    sigma: 0.632671
+    median: 0.954967
+    cv: 0.701592
   source_targets:
   - cd137_tpex_dynamics
 - name: k_CD8_T_pro
@@ -4546,7 +4546,7 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.8362
+    - 0.8487
     - 0.0
     - 0.0
     - 0.0
@@ -4610,7 +4610,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.8362
+    - 0.8487
     - 1.0
     - 0.0
     - 0.0
