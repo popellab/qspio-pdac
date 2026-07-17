@@ -967,6 +967,10 @@
     "units": "cell/milliliter",
     "description": "Max CD8 density in tumor (carrying capacity for local proliferation)"
   },
+  "rho_CD8_crowd": {
+    "units": "cell/milliliter",
+    "description": "Density set-point for CD8 crowding death (crowding = linear death at this density)"
+  },
   "k_T_activation_per_APC": {
     "units": "1/(day*cell)",
     "description": "Rate of naive T cell activation per mature APC"

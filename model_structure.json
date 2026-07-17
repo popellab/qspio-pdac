@@ -1700,6 +1700,12 @@
       "description": "Max CD8 density in tumor (carrying capacity for local proliferation)"
     },
     {
+      "name": "rho_CD8_crowd",
+      "value": 2.0E+7,
+      "units": "cell/milliliter",
+      "description": "Density set-point for CD8 crowding death (crowding = linear death at this density)"
+    },
+    {
       "name": "k_T_activation_per_APC",
       "value": 0.00032,
       "units": "1/(day*cell)",
@@ -4383,19 +4389,19 @@
     },
     {
       "name": "k_CD137_reinvig",
-      "value": 0.0375,
+      "value": 1.42,
       "units": "1/day",
       "description": "Max TOTAL urelumab/4-1BB (CD137-agonist)-driven differentiation rate of progenitor-exhausted (Tpex) CD8 out of the reservoir, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION drive on the CD8_pex reservoir, parallel to the anti-PD-1 k_reinvig arm. NOTE (2026-07-15): this is NO LONGER a pure reflux to functional effectors — CD137 agonism drives Tpex proliferation AND terminal differentiation (Pichler 2023, Immunity: TCR-independent CD137 signaling promotes exhausted-CD8 proliferation and terminal differentiation), so the CD137-driven exit flux is fate-split in tla_module (fraction f_CD137_func to functional CD8, remainder to terminal CD8_exh). Captures the synergy with aPD-1 (Muth 2023, Zotero 39X6WHRF: aCD137 + aPD-1 increased IFNg in EOMES+ exhausted TILs). Anchorable from CD137-induced Tpex proliferation/expansion kinetics (the confound that made an isolated reflux fraction unmeasurable). Prior framing as \"the dominant urelumab antitumor lever\" was falsified by a Heumann-arm trace (moves bulk CD8 <0.5% over 21 days; urelumab antitumor effect rides on the vicinity/quality arm). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
     },
     {
       "name": "f_CD137_func",
-      "value": 0.35,
+      "value": 0.24,
       "units": "dimensionless",
       "description": "Functional (transitory-effector) fraction of the CD137/4-1BB-driven Tpex differentiation flux; (1-f_CD137_func) is the terminal-CD8_exh fraction (Pichler 2023 terminal-dominant skew). Anchorable from the functional:terminal ratio in head-to-head 4-1BB Tpex assays. Used in tla_module (fate-split of reaction 14)."
     },
     {
       "name": "k_CD137_prolif",
-      "value": 0.1,
+      "value": 1.55,
       "units": "1/day",
       "description": "Max CD137/4-1BB-driven Tpex (CD8_pex) proliferation/self-renewal rate at full urelumab occupancy (H_CD137_T); generative null->CD8_pex, H_CD137_T-gated (zero at baseline/Arms A/B), niche-capped by rho_pex_max. Anchorable from CD137-induced Tpex Ki67/fold-expansion (Li 2023). Used in tla_module."
     },
@@ -5144,8 +5150,10 @@
         "V_T.CD8"
       ],
       "products": [],
-      "rate_law": "k_CD8_death*V_T.CD8",
+      "rate_law": "k_CD8_death*V_T.CD8*(1 + V_T.CD8/(rho_CD8_crowd*V_T + cell))",
       "parameters": [
+        "cell",
+        "rho_CD8_crowd",
         "k_CD8_death"
       ]
     },

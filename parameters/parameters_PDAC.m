@@ -273,6 +273,21 @@ params.rho_CD8_max.Value = 5e6;
 params.rho_CD8_max.Units = 'cell/milliliter';
 params.rho_CD8_max.Notes = 'Max CD8 density in tumor (carrying cap). Re-centered 1e7 -> 5e6 on 2026-06-18 (v26) toward the live cd8_density_baseline_pooled target (61.8 cells/mm^2 via the model 11um Abercrombie projection -> ~5.6e6 cell/mL). Free placeholder (NOT submodel-anchored); once the v24 CD8 seed floored the cold-tumor collapse, the realized cd8_density was dominated by the filled branch at rho_CD8_max*V_T (~291/mm^2 at the old posterior 2.65e7 -> 2.7x over the pooled 62). Lowering the cap is an unambiguous multi-target win: cd8_density, cd8_pct (was 1.4x over post-seed) and cd8exh_pct (4x over) ALL want less CD8, and the shrunk nucleated_total LIFTS cd4_pct (Th absolute is correct but its fraction was diluted). Same placeholder-re-center as rho_Treg_max v23; the seed floor prevents re-collapse. sigma 1.5 keeps the densest tumors reachable.';
 params.rho_CD8_max.derivedFrom = {};
+% Density set-point for a quadratic CD8 crowding-death term (V3 stabilizer, 2026-07-17).
+% The homeostatic death is now k_CD8_death*CD8*(1 + CD8/(rho_CD8_crowd*V_T)) -- a
+% cytokine/nutrient-competition sink that grows with density. Its job is NOT to lower
+% the target CD8 level but to REMOVE the near-critical runaway: linear birth vs linear
+% death sits at a bifurcation (below it CD8 collapses, above it the coupled tumour/immune
+% loop diverges to NaN, ~30% of draws), and the ~62 cell/mm^2 target lives right on that
+% edge. A C^2 death bounds the high-density branch, turning the "explode" side into a
+% finite steady state so the high-density regime becomes reachable. Set-point 2e7 cell/mL
+% (~3.6x the observed ~5.6e6 -> crowding death equals the linear death at ~220 cells/mm^2):
+% ~28% extra death at the target (mild), growing to bound the runaway above it. Free
+% placeholder, not yet submodel-anchored; first-try value to test the mechanism.
+params.rho_CD8_crowd.Value = 2e7;
+params.rho_CD8_crowd.Units = 'cell/milliliter';
+params.rho_CD8_crowd.Notes = 'Density set-point for the quadratic CD8 crowding-death term (V3 stabilizer, 2026-07-17). Crowding death k_CD8_death*CD8^2/(rho_CD8_crowd*V_T) equals the linear death at density = rho_CD8_crowd. Placeholder 2e7 cell/mL (~3.6x observed ~5.6e6); bounds the near-critical high-density runaway without crushing the target.';
+params.rho_CD8_crowd.derivedFrom = {};
 % (alpha_IL2_cap / IL2_cap_50 retired 2026-06-22, in-tumor restructure: the
 % IL-2-niche cap boost was a workaround for dead division destiny. Now IL2_niche
 % fires N_aT, the treated CD8 fold comes from influx/expansion, and a trace showed
