@@ -4412,10 +4412,28 @@
       "description": "PLACEHOLDER: GVAX-vaccine-gated in-situ tumor CD8 proliferation increment (Lutz 2014 Ki-67+ CD8 within intratumoral TLAs). H_P1_spread-gated (zero without vaccine), saturating in CD8_T_tot density. The treatment-differential half of cd8_fc; anchor to the Lutz Ki-67-in-TLA fraction once SBI confirms the pathway."
     },
     {
+      "name": "k_CD137_latch_on",
+      "value": 1,
+      "units": "1/day",
+      "description": "Rate at which urelumab exposure (H_CD137_T) commits the TLA to the durable CD137+ activation program (latch charge, L_CD137). ESTIMATED, free; wide prior. Used in tla_module."
+    },
+    {
+      "name": "k_CD137_latch_off",
+      "value": 0.015,
+      "units": "1/day",
+      "description": "Decay rate of the CD137 activation latch (L_CD137) — the durability of the 4-1BB-induced activation program after urelumab washout (~0.015/day, t1/2 ~6 weeks). Sets how long the within-TLA CD137+ fraction persists post single-dose urelumab (Heumann Arm C d21, 14 d after the dose). ESTIMATED, free; wide prior. Used in tla_module."
+    },
+    {
       "name": "H_CD137_T",
       "value": 0,
       "units": "dimensionless",
       "description": "Hill of tumor urelumab (V_T.aCD137) gating TLA CD8 CD137-activation"
+    },
+    {
+      "name": "L_CD137",
+      "value": 0,
+      "units": "dimensionless",
+      "description": "Integrated-exposure latch for durable CD137/4-1BB activation: charges from H_CD137_T during the urelumab window, decays slowly (k_CD137_latch_off) — drives the TLA CD8 activation-state conversion (reaction 8) so the CD137+ fraction persists to d21 after single-dose urelumab washes out"
     },
     {
       "name": "CXCL13",
@@ -8811,11 +8829,11 @@
       "products": [
         "V_T.CD8_TLA_act"
       ],
-      "rate_law": "k_CD137_act*(f_act_base + (1 - f_act_base)*H_CD137_T)*V_T.CD8_TLA",
+      "rate_law": "k_CD137_act*(f_act_base + (1 - f_act_base)*L_CD137)*V_T.CD8_TLA",
       "parameters": [
         "k_CD137_act",
         "f_act_base",
-        "H_CD137_T"
+        "L_CD137"
       ]
     },
     {

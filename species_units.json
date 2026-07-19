@@ -2775,9 +2775,21 @@
     "units": "1/day",
     "description": "PLACEHOLDER: GVAX-vaccine-gated in-situ tumor CD8 proliferation increment (Lutz 2014 Ki-67+ CD8 within intratumoral TLAs). H_P1_spread-gated (zero without vaccine), saturating in CD8_T_tot density. The treatment-differential half of cd8_fc; anchor to the Lutz Ki-67-in-TLA fraction once SBI confirms the pathway."
   },
+  "k_CD137_latch_on": {
+    "units": "1/day",
+    "description": "Rate at which urelumab exposure (H_CD137_T) commits the TLA to the durable CD137+ activation program (latch charge, L_CD137). ESTIMATED, free; wide prior. Used in tla_module."
+  },
+  "k_CD137_latch_off": {
+    "units": "1/day",
+    "description": "Decay rate of the CD137 activation latch (L_CD137) \u2014 the durability of the 4-1BB-induced activation program after urelumab washout (~0.015/day, t1/2 ~6 weeks). Sets how long the within-TLA CD137+ fraction persists post single-dose urelumab (Heumann Arm C d21, 14 d after the dose). ESTIMATED, free; wide prior. Used in tla_module."
+  },
   "H_CD137_T": {
     "units": "dimensionless",
     "description": "Hill of tumor urelumab (V_T.aCD137) gating TLA CD8 CD137-activation"
+  },
+  "L_CD137": {
+    "units": "dimensionless",
+    "description": "Integrated-exposure latch for durable CD137/4-1BB activation: charges from H_CD137_T during the urelumab window, decays slowly (k_CD137_latch_off) \u2014 drives the TLA CD8 activation-state conversion (reaction 8) so the CD137+ fraction persists to d21 after single-dose urelumab washes out"
   },
   "CXCL13": {
     "units": "nanomolarity",

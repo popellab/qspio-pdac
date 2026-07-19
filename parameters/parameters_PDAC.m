@@ -696,10 +696,14 @@ params.k_TLA_decay.derivedFrom = {'estimated'};
 % --- CD8 residence + CD137 activation-state conversion inside the TLA ---------
 % Residence: a fraction of intratumoral CD8 relocates into the aggregate in
 % proportion to niche size (reversible; relabels existing cells, no new
-% proliferation — decision 4). Conversion: V_T.CD8_TLA -> V_T.CD8_TLA_act gated
-% by H_CD137_T with a small urelumab-independent baseline so no-urelumab arms
-% sit near baseline (~8%) while Arm C is driven to the ~75% asymptote
-% k_CD137_act/(k_CD137_act+k_CD137_deact+k_TLA_egress).
+% proliferation — decision 4). Conversion: V_T.CD8_TLA -> V_T.CD8_TLA_act driven
+% by the durable exposure LATCH L_CD137 (2026-07-19; NOT instantaneous H_CD137_T —
+% urelumab is a single day-7 dose that washes out well before the d21 readout, so
+% instantaneous gating decayed the CD137+ fraction to ~0.41 vs Heumann's ~0.83).
+% A small urelumab-independent baseline (f_act_base) keeps no-urelumab arms low;
+% Arm C is driven toward the saturating asymptote
+% k_CD137_act/(k_CD137_act+k_CD137_deact+k_TLA_egress+k_TLA_release) = 0.847 (the
+% +k_TLA_release activated-pool loss was previously omitted from this comment).
 params.k_TLA_seq.Value = 0.5;       % 1/day, CD8 sequestration into the niche
 params.k_TLA_seq.Units = '1/day';
 params.k_TLA_seq.Notes = 'Rate of intratumoral CD8 sequestration into the TLA niche (scaled by the TLA area fraction a_TLA, NOT the 0-1 niche-formation dial TLA). ESTIMATED; identified by the LA/non-LA CD8 density-ratio submodel target via the product k_TLA_seq*a_TLA. Used in tla_module.';
@@ -728,6 +732,21 @@ params.k_TLA_egress.Value = 0.03;   % 1/day, activated egress to vicinity
 params.k_TLA_egress.Units = '1/day';
 params.k_TLA_egress.Notes = 'Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the neoplastic vicinity (the 2-4% CD137+ subset outside TLA, Fig 5d) as the durable effector pool CD8_vic. ESTIMATED; pinned by the vicinity target. Used in tla_module.';
 params.k_TLA_egress.derivedFrom = {'estimated'};
+% Integrated-exposure latch for durable CD137/4-1BB activation (2026-07-19).
+% See tla_module. Urelumab is a single day-7 dose that washes out (aCD137 t1/2
+% ~5.5 d) well before the d21 readout, so instantaneous-occupancy gating (H_CD137_T)
+% decayed the within-TLA CD137+ fraction to ~0.41 vs Heumann Arm C ~0.83. L_CD137
+% charges from H_CD137_T during the drug window and decays slowly, so the activated
+% state persists (and fresh niche CD8 keep getting activated rather than diluting
+% the fraction). Both params are zero-effect without urelumab.
+params.k_CD137_latch_on.Value = 1.0;    % 1/day, exposure -> commitment (latch charge)
+params.k_CD137_latch_on.Units = '1/day';
+params.k_CD137_latch_on.Notes = 'Rate at which urelumab exposure (H_CD137_T) commits the TLA to the durable CD137+ activation program (latch charge, L_CD137). ESTIMATED, free; wide prior. Used in tla_module.';
+params.k_CD137_latch_on.derivedFrom = {};
+params.k_CD137_latch_off.Value = 0.015; % 1/day, slow latch decay (~weeks memory)
+params.k_CD137_latch_off.Units = '1/day';
+params.k_CD137_latch_off.Notes = 'Decay rate of the CD137 activation latch (L_CD137) — the durability of the 4-1BB-induced activation program after urelumab washout (~0.015/day, t1/2 ~6 weeks). Sets how long the within-TLA CD137+ fraction persists post single-dose urelumab (Heumann Arm C d21, 14 d after the dose). ESTIMATED, free; wide prior. Used in tla_module.';
+params.k_CD137_latch_off.derivedFrom = {};
 params.phi_vic_kill.Value = 2.0;    % dimensionless, per-cell killing quality multiplier of egressed vicinity effectors
 params.phi_vic_kill.Units = 'dimensionless';
 params.phi_vic_kill.Notes = ['Per-cell tumor-killing quality multiplier for the egressed vicinity effector pool CD8_vic relative to bulk V_T.CD8 (4-1BB/CD137-agonism upgrades effector QUALITY, not quantity; Heumann 2023 reports flat bulk GZMB density but a survival-associated CD8+CD137+GZMB+ activated-cytotoxic subset that egresses to the neoplastic vicinity, Fig 5d). >1 means vicinity effectors kill better per cell. ESTIMATED, free; wide prior; constrained by the urelumab DFS/OS and Fig-5d vicinity targets. Urelumab-gated downstream (CD8_vic~0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module.'];
