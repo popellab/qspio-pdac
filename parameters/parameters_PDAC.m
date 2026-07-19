@@ -273,6 +273,22 @@ params.rho_CD8_max.Value = 5e6;
 params.rho_CD8_max.Units = 'cell/milliliter';
 params.rho_CD8_max.Notes = 'Max CD8 density in tumor (carrying cap). Re-centered 1e7 -> 5e6 on 2026-06-18 (v26) toward the live cd8_density_baseline_pooled target (61.8 cells/mm^2 via the model 11um Abercrombie projection -> ~5.6e6 cell/mL). Free placeholder (NOT submodel-anchored); once the v24 CD8 seed floored the cold-tumor collapse, the realized cd8_density was dominated by the filled branch at rho_CD8_max*V_T (~291/mm^2 at the old posterior 2.65e7 -> 2.7x over the pooled 62). Lowering the cap is an unambiguous multi-target win: cd8_density, cd8_pct (was 1.4x over post-seed) and cd8exh_pct (4x over) ALL want less CD8, and the shrunk nucleated_total LIFTS cd4_pct (Th absolute is correct but its fraction was diluted). Same placeholder-re-center as rho_Treg_max v23; the seed floor prevents re-collapse. sigma 1.5 keeps the densest tumors reachable.';
 params.rho_CD8_max.derivedFrom = {};
+% Vaccine-driven in-situ (intratumoral) CD8 proliferation increment (2026-07-18).
+% GVAX establishes intratumoral tertiary lymphoid aggregates (TLAs) with Ki-67+
+% proliferating CD8 inside them (Lutz 2014, Cancer Immunol Res 2:616 -- the same
+% Zheng group as the cd8_fc data). Vaccine-primed, antigen-experienced CD8 undergo
+% antigen-driven in-situ proliferation on tumoral antigen re-encounter -- the
+% treatment-DIFFERENTIAL half of tumor CD8 expansion that the constitutive
+% k_CD8_T_pro (vaccine-blind, Blessin-anchored, pins the baseline cd8_density)
+% cannot supply. Added as a SEPARATE saturating source on bulk V_T.CD8 in
+% tla_module, gated by the GVAX antigen Hill H_P1_spread (=0 at diagnosis and in
+% no-vaccine arms), which decouples cd8_fc from the baseline density. PLACEHOLDER
+% magnitude; anchor to the Lutz Ki-67+-in-TLA fraction once SBI confirms the
+% pathway. See notes/calibration/cd8_fc_vaccine_expansion_deficit.md.
+params.k_CD8_T_vac_pro.Value = 0.5;
+params.k_CD8_T_vac_pro.Units = '1/day';
+params.k_CD8_T_vac_pro.Notes = 'PLACEHOLDER: GVAX-vaccine-gated in-situ tumor CD8 proliferation increment (Lutz 2014 Ki-67+ CD8 within intratumoral TLAs). H_P1_spread-gated (zero without vaccine), saturating in CD8_T_tot density. The treatment-differential half of cd8_fc; anchor to the Lutz Ki-67-in-TLA fraction once SBI confirms the pathway.';
+params.k_CD8_T_vac_pro.derivedFrom = {};
 % Density set-point for a quadratic CD8 crowding-death term (V3 stabilizer, 2026-07-17).
 % The homeostatic death is now k_CD8_death*CD8*(1 + CD8/(rho_CD8_crowd*V_T)) -- a
 % cytokine/nutrient-competition sink that grows with density. Its job is NOT to lower

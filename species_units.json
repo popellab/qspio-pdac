@@ -2771,6 +2771,10 @@
     "units": "1/day",
     "description": "Max CD137/4-1BB-driven Tpex (CD8_pex) proliferation/self-renewal rate at full urelumab occupancy (H_CD137_T); generative null->CD8_pex, H_CD137_T-gated (zero at baseline/Arms A/B), niche-capped by rho_pex_max. Anchorable from CD137-induced Tpex Ki67/fold-expansion (Li 2023). Used in tla_module."
   },
+  "k_CD8_T_vac_pro": {
+    "units": "1/day",
+    "description": "PLACEHOLDER: GVAX-vaccine-gated in-situ tumor CD8 proliferation increment (Lutz 2014 Ki-67+ CD8 within intratumoral TLAs). H_P1_spread-gated (zero without vaccine), saturating in CD8_T_tot density. The treatment-differential half of cd8_fc; anchor to the Lutz Ki-67-in-TLA fraction once SBI confirms the pathway."
+  },
   "H_CD137_T": {
     "units": "dimensionless",
     "description": "Hill of tumor urelumab (V_T.aCD137) gating TLA CD8 CD137-activation"

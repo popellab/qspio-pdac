@@ -724,6 +724,7 @@
       <k_CD137_reinvig>1.42</k_CD137_reinvig>
       <f_CD137_func>0.24</f_CD137_func>
       <k_CD137_prolif>1.55</k_CD137_prolif>
+      <k_CD8_T_vac_pro>0.5</k_CD8_T_vac_pro>
       <H_CD137_T>0.0</H_CD137_T>
       <CXCL13>0.0</CXCL13>
       <H_CXCL13>0.0</H_CXCL13>

@@ -762,3 +762,61 @@ reported number** — it's an artifact of the detection-limit floor (flooring at
   GVAX+nivo (5.98, tight [2.70, 8.85], n=10, no 82× outlier). Error model NOT
   edited (faithful bootstrap of empirical data). Stray "n=10/[2.7,8.9]" note in
   the Arm-A YAML is a copy-paste bug from the nivo file — cosmetic.
+
+## Path C — in-situ intratumoral proliferation (2026-07-18)
+
+Paths A/B (above) are LN-side: they lift priming/production, and the residual
+median gap was pinned to the **LN→tumor translation** (`V_C.CD8` ~4.4× diluting to
+`V_T.CD8` ~2.4×). Path C closes that gap on the tumor side.
+
+**Diagnosis (trace `gvax_neoadjuvant_zheng2022` d21, composed prior).** cd8_fc is
+unresponsive to *every* trafficking/chemokine/expansion parameter — cloud
+correlations: `f_epitope_spread_CD4` +0.06, `k_CXCR3_rec` +0.04, `N_div_costim`
++0.07, `k_CXCL9_sec` −0.01, `q_CD8_T_in`/`CXCL12`/`K_C2_recruit` ≈0. The **only**
+driver is `k_CD8_T_pro` at **−0.48** (negative: it raises the baseline density and
+shrinks the fold; `cd8_density` and `cd8_fc` are in direct opposition through it).
+Trace: `V_T.CD8` (85.6M) ≈ **22× circulating `V_C.CD8`** (3.8M); delivery gates
+barely closed (`H_vasc`=1.0, `H_CXCL12_Texcl`=0.23). So tumor CD8 is
+**proliferation-dominated, not influx-dominated** — which is *why* nothing
+trafficking-side moves the fold. The thin vaccine-driven influx dilutes into the
+large locally-proliferated pool. (The earlier "delivery is lossy" framing was wrong.)
+
+**Literature (Lutz 2014, Cancer Immunol Res 2:616, Zotero S4ALU5K8; Lei Zheng
+senior author = the cd8_fc data group):** GVAX induces intratumoral TLAs with IFN-γ
+upregulation and **Ki-67+ (proliferating) T cells within the aggregates**; TLA
+density predicts survival. In-situ, vaccine-driven CD8 proliferation is real and
+documented. The constitutive `k_CD8_T_pro` (Blessin-anchored) is vaccine-blind, so
+it fires equally at diagnosis and d21 and cannot be the treatment-differential.
+
+**Fix.** A SEPARATE saturating proliferation source in `tla_module.m`:
+```
+null -> V_T.CD8   at   k_CD8_T_vac_pro * V_T.CD8 * H_P1_spread
+                       / (1 + CD8_T_tot/(rho_CD8_max*V_T + cell))
+```
+- **Vaccine-gated** by `H_P1_spread` (GVAX antigen Hill, = 0 at diagnosis / every
+  no-vaccine arm) → decouples cd8_fc from the baseline `cd8_density` that pins
+  `k_CD8_T_pro`. This is the decoupling we wanted: baseline and post-treatment are
+  no longer forced through one knob.
+- **Acts on BULK `V_T.CD8`, not the `CD8_TLA` sub-pool.** The observable is
+  `cd8_fc_nonLA` and `CD8_total_T = V_T.CD8 + exh + pex + vic` excludes
+  `CD8_TLA`/`_act`. More decisively, the within-TLA pool is only ~`a_TLA` (~0.55%,
+  Hiraoka; pinned by the `tla_seq_release_partition` target) of bulk — at a
+  Ki-67-anchored division rate (~0.1–0.3/day) it can push only ~2% into bulk over
+  21 d, far too small to source a bulk-scale fold. To move the aggregate enough you'd
+  need ~50–90/day, which smuggles the `1/a_TLA` geometric factor into a rate you'd
+  then (falsely) cite Lutz Ki-67 for. So: the aggregate is the histological
+  *signature*; numerically the non-LA expansion is bulk cells dividing. (Considered
+  and rejected: `CD8_TLA -> CD8_TLA + V_T.CD8` — same reservoir-size problem; and a
+  `TLA`-niche gate — thematically nicer, ties to Lutz survival, but `TLA` is not
+  provably 0 at baseline given the constant-`a_TLA` seed. User chose `H_P1_spread`.)
+- **Self-limiting**: shares the constitutive term's `CD8_T_tot` density brake, so
+  the two jointly saturate at carrying capacity; progeny follow the normal exhaustion
+  routes.
+
+**Parameter.** `k_CD8_T_vac_pro` — PLACEHOLDER, median 0.5/day, σ 1.5 in the CSV
+(NOT submodel-shadowed, so the CSV prior is operative). Anchor to the Lutz
+Ki-67-in-TLA fraction once SBI confirms the pathway. Documented as **Path C** in
+CLAUDE.md. Zero without GVAX → baseline / Arm-nivo / no-treatment fits bit-identical.
+
+**Status:** built, `make refresh-cpp` in progress; parity + a fresh baseline/gvax
+stage-2 run to verify the fold moves and baseline is untouched.

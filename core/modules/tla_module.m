@@ -101,6 +101,7 @@ addp('k_vic_decay');
 addp('k_CD137_reinvig');
 addp('f_CD137_func');
 addp('k_CD137_prolif');
+addp('k_CD8_T_vac_pro');
 
 %% ---- Rules -------------------------------------------------------------------
 % Tumor-local urelumab engagement (was the LN division-destiny Hill; relocated to
@@ -189,6 +190,30 @@ else
         end
     end
 end
+
+%% ---- Vaccine-driven in-situ intratumoral CD8 proliferation (cd8_fc) ----------
+% GVAX establishes intratumoral TLAs with Ki-67+ proliferating CD8 (Lutz 2014,
+% Cancer Immunol Res 2:616 -- the Zheng group, source of the cd8_fc data).
+% Vaccine-primed, antigen-experienced CD8 undergo antigen-driven in-situ
+% proliferation on tumoral antigen re-encounter -- the treatment-DIFFERENTIAL half
+% of tumor CD8 expansion that the constitutive k_CD8_T_pro (vaccine-blind,
+% Blessin-anchored, pins baseline cd8_density) cannot supply.
+%
+% A SEPARATE saturating source on BULK V_T.CD8 (not the CD8_TLA sub-pool): the
+% cd8_fc observable is CD8_total_T = V_T.CD8 + exh + pex + vic (the non-LA bulk;
+% CD8_TLA/act are excluded), and the within-TLA pool is only ~a_TLA (~0.55%) of
+% bulk -- far too small a reservoir to source a bulk-scale fold at any Ki-67-
+% anchored division rate. So the aggregate is the histological SIGNATURE of the
+% vaccine proliferative program, but numerically the non-LA expansion is bulk cells
+% dividing. Gated by the GVAX antigen Hill H_P1_spread (defined in gvax_module;
+% identically 0 at diagnosis and in every no-vaccine arm), which decouples cd8_fc
+% from the baseline density. Shares the SAME CD8_T_tot density brake as the
+% constitutive term so the two jointly saturate at carrying capacity and cannot run
+% away. Zero without GVAX -> baseline / Arm-nivo / no-treatment fits untouched.
+% See notes/calibration/cd8_fc_vaccine_expansion_deficit.md.
+r = addreaction(model, 'null -> V_T.CD8');
+    set(r, 'ReactionRate', 'k_CD8_T_vac_pro*V_T.CD8*H_P1_spread/(1 + CD8_T_tot/(rho_CD8_max*V_T + cell))');
+    set(r, 'Notes', 'GVAX-vaccine-gated in-situ tumor CD8 proliferation increment (Lutz 2014 Ki-67+ CD8 within intratumoral TLAs); H_P1_spread-gated (0 without vaccine), saturating in CD8_T_tot density. The treatment-differential half of cd8_fc, decoupled from the constitutive k_CD8_T_pro so baseline cd8_density is untouched. Acts on bulk V_T.CD8 (the non-LA countable pool), not the small CD8_TLA sub-pool -- see header note.');
 
 %% ---- Vicinity effector tumor killing (throttle-bypassing, durable) -----------
 % The egressed vicinity pool CD8_vic (Heumann Fig 5d 2-4% outside-TLA activated

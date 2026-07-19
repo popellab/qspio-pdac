@@ -4406,6 +4406,12 @@
       "description": "Max CD137/4-1BB-driven Tpex (CD8_pex) proliferation/self-renewal rate at full urelumab occupancy (H_CD137_T); generative null->CD8_pex, H_CD137_T-gated (zero at baseline/Arms A/B), niche-capped by rho_pex_max. Anchorable from CD137-induced Tpex Ki67/fold-expansion (Li 2023). Used in tla_module."
     },
     {
+      "name": "k_CD8_T_vac_pro",
+      "value": 0.5,
+      "units": "1/day",
+      "description": "PLACEHOLDER: GVAX-vaccine-gated in-situ tumor CD8 proliferation increment (Lutz 2014 Ki-67+ CD8 within intratumoral TLAs). H_P1_spread-gated (zero without vaccine), saturating in CD8_T_tot density. The treatment-differential half of cd8_fc; anchor to the Lutz Ki-67-in-TLA fraction once SBI confirms the pathway."
+    },
+    {
       "name": "H_CD137_T",
       "value": 0,
       "units": "dimensionless",
@@ -8744,6 +8750,21 @@
     },
     {
       "name": "Reaction_322",
+      "reactants": [],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_CD8_T_vac_pro*V_T.CD8*H_P1_spread/(1 + CD8_T_tot/(rho_CD8_max*V_T + cell))",
+      "parameters": [
+        "cell",
+        "rho_CD8_max",
+        "H_P1_spread",
+        "k_CD8_T_vac_pro",
+        "CD8_T_tot"
+      ]
+    },
+    {
+      "name": "Reaction_323",
       "reactants": [
         "V_T.CD8"
       ],
@@ -8757,7 +8778,7 @@
       ]
     },
     {
-      "name": "Reaction_323",
+      "name": "Reaction_324",
       "reactants": [
         "V_T.CD8_TLA"
       ],
@@ -8770,7 +8791,7 @@
       ]
     },
     {
-      "name": "Reaction_324",
+      "name": "Reaction_325",
       "reactants": [
         "V_T.CD8_TLA_act"
       ],
@@ -8783,7 +8804,7 @@
       ]
     },
     {
-      "name": "Reaction_325",
+      "name": "Reaction_326",
       "reactants": [
         "V_T.CD8_TLA"
       ],
@@ -8798,7 +8819,7 @@
       ]
     },
     {
-      "name": "Reaction_326",
+      "name": "Reaction_327",
       "reactants": [
         "V_T.CD8_TLA_act"
       ],
@@ -8811,7 +8832,7 @@
       ]
     },
     {
-      "name": "Reaction_327",
+      "name": "Reaction_328",
       "reactants": [
         "V_T.CD8_TLA_act"
       ],
@@ -8824,7 +8845,7 @@
       ]
     },
     {
-      "name": "Reaction_328",
+      "name": "Reaction_329",
       "reactants": [
         "V_T.CD8_vic"
       ],
@@ -8837,7 +8858,7 @@
       ]
     },
     {
-      "name": "Reaction_329",
+      "name": "Reaction_330",
       "reactants": [
         "V_T.C1"
       ],
@@ -8850,7 +8871,7 @@
       ]
     },
     {
-      "name": "Reaction_330",
+      "name": "Reaction_331",
       "reactants": [
         "V_T.CD8_pex"
       ],
@@ -8865,7 +8886,7 @@
       ]
     },
     {
-      "name": "Reaction_331",
+      "name": "Reaction_332",
       "reactants": [
         "V_T.CD8_pex"
       ],
@@ -8880,7 +8901,7 @@
       ]
     },
     {
-      "name": "Reaction_332",
+      "name": "Reaction_333",
       "reactants": [],
       "products": [
         "V_T.CD8_pex"
