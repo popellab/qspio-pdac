@@ -46,9 +46,14 @@ MODEL_VERSION = "multi_scenario_v5_qual_migration"
 DEFAULT_CLASSIFIER = "tests/fixtures/restriction_classifier"
 
 
-def load_cloud(scenarios: list[str]) -> tuple[np.ndarray, list[str], dict[str, pd.DataFrame]]:
-    """Theta block + per-scenario observable frames from the current pools."""
-    pools, theta_hash = resolve_current_pools(scenarios, MODEL_VERSION)
+def load_cloud(scenarios: list[str], anchor_theta_hash: str | None = None) -> tuple[np.ndarray, list[str], dict[str, pd.DataFrame]]:
+    """Theta block + per-scenario observable frames from the current pools.
+
+    ``anchor_theta_hash`` pins a specific pool set (e.g. a fresh 10k re-sim that
+    would otherwise lose to a stale, larger pool under the "newest-of-largest"
+    default). Omit to use the newest-of-largest baseline pool.
+    """
+    pools, theta_hash = resolve_current_pools(scenarios, MODEL_VERSION, anchor_theta_hash=anchor_theta_hash)
     print(f"Pools resolved (θ-hash {theta_hash}):")
 
     theta = None
@@ -181,6 +186,9 @@ def main() -> None:
     ap.add_argument("--diagnose", action="store_true",
                     help="also run the self-target solver-sanity control (the marginal "
                          "centering table and duplicate-observable guard always run)")
+    ap.add_argument("--anchor-theta-hash", default=None,
+                    help="pin the baseline pool set by θ-hash instead of newest-of-largest "
+                         "(use when a fresh smaller re-sim pool would lose to a stale 30k pool)")
     args = ap.parse_args()
 
     out = Path(args.out)
@@ -188,7 +196,7 @@ def main() -> None:
     rng = np.random.default_rng(args.seed)
     scenarios = list(SCENARIOS)
 
-    theta, param_names, obs_frames = load_cloud(scenarios)
+    theta, param_names, obs_frames = load_cloud(scenarios, anchor_theta_hash=args.anchor_theta_hash)
     sim_obs, obs_names, observed, n_obs = select_observables(scenarios, obs_frames)
 
     # A failed sim is not a patient.
