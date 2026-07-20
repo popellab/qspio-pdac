@@ -2,14 +2,19 @@
 
 The point of this file is that the thing we are fitting to should be a visible,
 hand-editable artifact -- not something assembled inside a loader. One row per
-across-patient observable, with a ``fit`` flag you can toggle by hand.
+across-patient observable.
 
 The ``kind`` column is the important one. ``real`` means the row's quantiles come
-from genuinely digitized per-patient values (n=6-10, and the raw values are kept
+from genuinely digitized per-patient values (n=6-16, and the raw values are kept
 in ``values``). ``synthesized`` means the calibration target's ``distribution_code``
 fitted a parametric family to a published median + CI95 and drew 1e5-1e6 Monte
 Carlo samples -- so the row's *shape* is our own assumption and only its center
-and spread carry information. All 27 baseline observables are synthesized.
+and spread carry information. Of 49 rows, 21 are real and 28 synthesized; the
+only real baseline observations are the two Fig 2F pre-treatment levels.
+
+Reads nothing but the calibration-target YAMLs -- no simulation pool -- so the
+fit-target definition can always be regenerated, including while the pool is
+stale or mid-re-simulation.
 
     python -m workflows.make_marginal_targets
     python -m workflows.make_marginal_targets --out somewhere/else.csv
@@ -26,7 +31,6 @@ import pandas as pd
 import yaml
 
 from workflows.run_config import DEFAULT_SCENARIOS as SCENARIOS
-from workflows.run_vpop import load_cloud, select_observables
 
 OUT = Path("calibration_targets/vpop_marginal_targets.csv")
 
@@ -60,6 +64,60 @@ def _first(x):
         return x[0]
     return x
 
+
+def _observed_targets(scenarios):
+    """The across-patient targets and their observed samples, per scenario.
+
+    Deliberately does NOT load the simulation pool. Everything this file emits
+    comes from the calibration-target YAMLs -- the pool contributes nothing but
+    a 30k-row read and, worse, a dependency: routing through
+    ``run_vpop.select_observables`` meant the fit-target definition could not be
+    regenerated whenever the pool was stale or mid-re-simulation, which is
+    exactly when you want to look at what you are fitting to.
+
+    Mirrors ``select_observables``'s filtering (drop cross ``::role`` inputs and
+    ``center_only`` targets, require >= 4 finite samples) so the row set matches
+    what the VPop fit actually uses.
+    """
+    from workflows.emulator import scenario_observable_map
+    from workflows.observation_bootstrap import build_bootstrap_samples
+    from workflows.run_config import DEFAULT_SCENARIOS as SCEN_CFG
+
+    names: list[str] = []
+    observed: dict[str, np.ndarray] = {}
+    n_obs: dict[str, int] = {}
+    skipped = {"cross": 0, "center_only": 0, "no_samples": 0}
+
+    for scen in scenarios:
+        cal_dirs = SCEN_CFG[scen].get("calibration_targets", [])
+        cross_dirs = SCEN_CFG[scen].get("cross_scenario_targets", [])
+        omap = scenario_observable_map(scen, cal_dirs, cross_dirs)
+        ids = [r.test_statistic_id for r in omap.itertuples() if not r.is_cross]
+        by_id = dict(zip(ids, build_bootstrap_samples(ids, list(cal_dirs), verbose=False)))
+
+        for row in omap.itertuples():
+            if row.is_cross:
+                skipped["cross"] += 1
+                continue
+            if row.center_only:
+                skipped["center_only"] += 1
+                continue
+            s = by_id.get(row.test_statistic_id)
+            if s is None or np.isfinite(np.asarray(s, dtype=float)).sum() < 4:
+                skipped["no_samples"] += 1
+                continue
+            key = f"{scen}/{row.test_statistic_id}"
+            names.append(key)
+            observed[key] = np.asarray(s, dtype=np.float64)
+            n_obs[key] = max(int(row.sample_size), 1)
+
+    print(
+        f"Across-patient targets: {len(names)} "
+        f"(skipped {skipped['center_only']} center_only, {skipped['cross']} cross, "
+        f"{skipped['no_samples']} without samples)"
+    )
+    return names, observed, n_obs
+
 # A sample array whose unique-value count is far below its length is a tiled set
 # of real per-patient values; one where every draw is distinct is Monte Carlo.
 REAL_UNIQUE_FRAC = 0.5
@@ -71,8 +129,7 @@ def main() -> None:
     args = ap.parse_args()
 
     scenarios = list(SCENARIOS)
-    _theta, _param_names, obs_frames = load_cloud(scenarios)
-    _sim, obs_names, observed, n_obs = select_observables(scenarios, obs_frames)
+    obs_names, observed, n_obs = _observed_targets(scenarios)
 
     ydocs = _yaml_by_id()
 
