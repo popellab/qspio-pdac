@@ -48,6 +48,7 @@ from sbi.neural_nets import posterior_nn
 from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
 from qsp_hpc.simulation.multi_scenario_runner import MultiScenarioRunner
+from workflows.simulator_factory import build_prior, build_simulators, build_msr
 from qsp_inference.inference import (
     get_observed_data,
     compute_per_param_calibration,
@@ -436,34 +437,6 @@ def _generate_ppc_grid(save_dir: Path) -> None:
 # ============================================================================
 
 
-def _load_csv_only_prior_log(csv_path):
-    """CSV-only equivalent of load_composite_prior_log: independent normals
-    in log-space for every parameter in the CSV, no copula correlations.
-
-    Used when ``cfg.skip_submodel_sync=True`` — pdac_priors.csv as-is.
-    """
-    import csv as csv_mod
-    from qsp_inference.priors.copula_prior import GaussianCopulaPrior
-    from scipy import stats
-
-    csv_params = []
-    with open(csv_path, "r", encoding="utf-8") as f:
-        reader = csv_mod.DictReader(f)
-        for row in reader:
-            csv_params.append(
-                {
-                    "name": row["name"],
-                    "mu": float(row["dist_param1"]),
-                    "sigma": float(row["dist_param2"]),
-                }
-            )
-    param_names = [p["name"] for p in csv_params]
-    marginals = [stats.norm(loc=p["mu"], scale=p["sigma"]) for p in csv_params]
-    R = np.eye(len(param_names))
-    prior = GaussianCopulaPrior(marginals=marginals, correlation=R, param_names=param_names)
-    return prior, param_names
-
-
 # ============================================================================
 # RUN CONFIG
 # ============================================================================
@@ -481,66 +454,6 @@ from workflows.run_config import (
     RunConfig,
     _PDAC_BUILD_ROOT,
 )
-
-
-def _check_submodel_priors_freshness(
-    *,
-    yaml_path: Path,
-    submodel_dir: Path,
-    priors_csv: Path,
-    strict: bool,
-) -> None:
-    """Warn (or abort) if `submodel_priors.yaml` is stale.
-
-    Compares the per-component fingerprint manifest stored in the YAML
-    header against a freshly-recomputed manifest from the current tree.
-    Drift means the static composite prior the runner is about to consume
-    no longer reflects the current submodel target / prior CSV / config.
-    """
-    try:
-        from qsp_inference.submodel.freshness import (
-            check_submodel_priors_freshness,
-            load_stored_freshness,
-        )
-    except ImportError:
-        # Older qsp-inference without freshness support — skip silently
-        # rather than gate launches on a version bump.
-        return
-
-    if not yaml_path.exists():
-        return  # downstream loader will raise its own error
-
-    stored = load_stored_freshness(yaml_path)
-    if not stored:
-        msg = (
-            f"  [submodel-freshness] {yaml_path} has no freshness header "
-            f"(pre-fingerprint vintage). Cannot verify staleness — "
-            f"regenerate with `python scripts/regen_submodel_priors.py "
-            f"--rebuild-all` to add fingerprints."
-        )
-        if strict:
-            raise SystemExit(msg + "\n  --strict-submodel-freshness set; aborting.")
-        print(msg)
-        return
-
-    report = check_submodel_priors_freshness(yaml_path, submodel_dir, priors_csv)
-    if report.is_fresh():
-        n = len(stored)
-        print(f"  [submodel-freshness] OK ({n} component fingerprints match current tree).")
-        return
-
-    print("  [submodel-freshness] STALE:")
-    for line in report.format().splitlines():
-        print(f"    {line}")
-    print(
-        "    Regenerate with `python scripts/regen_submodel_priors.py "
-        "--invalidate <PARAM> [<PARAM> ...]` for the affected parameters, "
-        "or `--rebuild-all` for a clean slate."
-    )
-    if strict:
-        raise SystemExit(
-            "  --strict-submodel-freshness set; aborting before consuming a stale composite prior."
-        )
 
 
 def _fmt_dur(seconds: float) -> str:
@@ -718,38 +631,17 @@ def run_inference(cfg: RunConfig) -> dict:
     # ============================================================================
     # 1b. LOAD PRIOR (composite from submodel YAML + CSV, OR CSV-only)
     # ============================================================================
-    # Parallel population (ω) prior — the Option-A block that carries genuine
-    # across-unit spread for params with a population observed_distribution.
-    # Only present when submodel_priors.yaml was built with the population pass;
-    # consumed by the hierarchical runner to widen ω off the SEM-scale center.
-    population_prior_log = None
-    population_param_names = None
-    if cfg.skip_submodel_sync:
-        print("  [skip_submodel_sync=True] CSV-only prior; submodel_priors.yaml ignored.")
-        prior_log_full, prior_param_names = _load_csv_only_prior_log(PRIORS_CSV)
-        # Drop submodel_priors_yaml from the simulator pool key so a CSV-only
-        # run doesn't share a pool with composite-prior runs.
-        SUBMODEL_PRIORS_YAML = None
-    else:
-        SUBMODEL_PRIORS_YAML = cfg.submodel_priors_yaml
-        _check_submodel_priors_freshness(
-            yaml_path=Path(SUBMODEL_PRIORS_YAML),
-            submodel_dir=Path('calibration_targets/submodel_targets'),
-            priors_csv=Path(PRIORS_CSV),
-            strict=cfg.strict_submodel_freshness,
-        )
-        prior_log_full, prior_param_names = load_composite_prior_log(SUBMODEL_PRIORS_YAML, PRIORS_CSV)
-        if cfg.hierarchical:
-            from qsp_inference.priors.copula_prior import load_copula_prior_log
-            try:
-                population_prior_log, population_param_names = load_copula_prior_log(
-                    SUBMODEL_PRIORS_YAML, block="population"
-                )
-                print(f"  Population ω block: {len(population_param_names)} param(s)")
-            except KeyError:
-                print("  Population ω block: absent (submodel_priors.yaml built "
-                      "without the population pass; ω rides center-scale spread)")
-    print(f"  Prior: {len(prior_param_names)} params (QSP)")
+    # Construction extracted to workflows/simulator_factory.build_prior so the
+    # notebook / re-centering experiment loads the identical composed prior.
+    # population_prior_log/population_param_names carry the Option-A ω block
+    # (present only when the YAML was built with the population pass; consumed by
+    # the hierarchical runner to widen ω off the SEM-scale center).
+    _bp = build_prior(cfg)
+    prior_log_full = _bp.prior_log
+    prior_param_names = _bp.param_names
+    population_prior_log = _bp.population_prior_log
+    population_param_names = _bp.population_param_names
+    SUBMODEL_PRIORS_YAML = _bp.submodel_priors_yaml
 
     # --- 1c. Auxiliary parameters (measurement-bridging) ---
     # Walk every scenario's calibration_target dirs (plus cross-scenario
@@ -885,129 +777,24 @@ def run_inference(cfg: RunConfig) -> dict:
         scenario_meta = {}  # stores per-scenario data for downstream steps
         Path('cache').mkdir(exist_ok=True)
 
-        job_manager = HPCJobManager(verbose=True)
-
-        # Branch overrides applied in-place on the loaded credentials. Same
-        # pattern as scripts/smoke_sbi_hpc.py in qsp-hpc-tools.
-        if cfg.cpp_branch:
-            job_manager.config.cpp_branch = cfg.cpp_branch
-        if cfg.tools_branch:
-            src = job_manager.config.qsp_hpc_tools_source
-            if '.git' in src:
-                head, _sep, _tail = src.partition('.git')
-                job_manager.config.qsp_hpc_tools_source = f'{head}.git@{cfg.tools_branch}'
-            else:
-                job_manager.config.qsp_hpc_tools_source = f'{src}@{cfg.tools_branch}'
-        if cfg.codegen_branch:
-            src = job_manager.config.cpp_codegen_source
-            if '.git' in src:
-                head, _sep, _tail = src.partition('.git')
-                job_manager.config.cpp_codegen_source = f'{head}.git@{cfg.codegen_branch}'
-            else:
-                job_manager.config.cpp_codegen_source = f'{src}@{cfg.codegen_branch}'
-        if cfg.cpp_branch or cfg.tools_branch or cfg.codegen_branch:
-            print(
-                f'  Overriding refs: cpp_branch={job_manager.config.cpp_branch}, '
-                f'qsp_hpc_tools_source={job_manager.config.qsp_hpc_tools_source}, '
-                f'cpp_codegen_source={job_manager.config.cpp_codegen_source}'
-            )
-        if cfg.cpp_jobs_per_chunk is not None:
-            job_manager.config.jobs_per_chunk = cfg.cpp_jobs_per_chunk
-            print(f'  jobs_per_chunk override: {cfg.cpp_jobs_per_chunk}')
-
-        # Cross-scenario targets (loaded once, before Phase 1). Used to:
-        #   (a) append each scenario's per-arm cross-input rows
-        #       ({target}::{role}) to its test-stats CSV so they derive in-band
-        #       as ordinary test stats and ride the existing test-stats
-        #       transport into x, and
-        #   (b) compose the cross-arm reduction after sample_index alignment.
-        # The per-arm rows are stripped back out of the NPE training x in
-        # Phase 3 (they are derived but are not standalone NPE observables).
+        # Cross-scenario target dirs are also consumed downstream (cohort-id
+        # attach on the composed cross target_df), so keep them as a local.
         cross_scenario_dirs = list(cfg.cross_scenario_targets or [])
-        cross_df = None
-        cross_rows_by_scen: dict = {}
-        if cross_scenario_dirs:
-            from qsp_hpc.batch.cross_scenario_derive import build_cross_input_test_stats_df
-            from qsp_hpc.calibration import load_cross_scenario_targets
 
-            cross_dfs = [load_cross_scenario_targets(d) for d in cross_scenario_dirs]
-            cross_df = pd.concat(cross_dfs, ignore_index=True)
-            print(
-                f"  Cross-scenario targets: {len(cross_df)} from "
-                f"{len(cross_scenario_dirs)} dir(s)"
-            )
-
-        # Phase 1: build all CppSimulators (fast — no HPC calls).
-        sims = {}
-        for scen_name in scenario_names:
-            scen_cfg = SCENARIOS[scen_name]
-            scenario_yaml = scen_cfg.get(
-                'scenario_yaml', f'{SCENARIOS_DIR}/{scen_name}.yaml'
-            )
-            # Per-arm cross-input rows for cross targets referencing this
-            # scenario (None when none do → no-op append).
-            cross_rows = (
-                build_cross_input_test_stats_df(cross_df, scen_name)
-                if cross_df is not None
-                else None
-            )
-            cross_rows_by_scen[scen_name] = cross_rows
-            sims[scen_name] = CppSimulator(
-                priors_csv=PRIORS_CSV,
-                binary_path=CPP_BINARY_PATH,
-                template_xml=CPP_TEMPLATE_XML,
-                subtree=CPP_SUBTREE,
-                model_version=MODEL_VERSION,
-                scenario=scen_name,
-                submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
-                scenario_yaml=scenario_yaml,
-                drug_metadata_yaml=CPP_DRUG_METADATA_YAML,
-                healthy_state_yaml=CPP_HEALTHY_STATE_YAML,
-                calibration_targets=scen_cfg['calibration_targets'],
-                cross_input_test_stats_df=cross_rows,
-                model_structure_file=MODEL_STRUCTURE_FILE,
-                job_manager=job_manager,
-                t_end_days=CPP_T_END_DAYS,
-                min_cadence_hours=4.0,
-                seed=SEED,
-                # Size the theta pool to the request — CppSimulator defaults
-                # to 100k which mis-matches any NUM_TOTAL_SIMULATIONS > 100k
-                # and blows up inside theta_for_indices with IndexError.
-                theta_pool_size=max(NUM_TOTAL_SIMULATIONS, 100_000),
-                restriction_classifier_dir=RESTRICTION_CLASSIFIER_DIR,
-                restriction_threshold=RESTRICTION_THRESHOLD,
-                classifier_feature_fills=CLASSIFIER_FEATURE_FILLS,
-                # qsp-hpc-tools #90 replaced the LMDB evolve cache (which
-                # deadlocked on NFS write-locks at fan-out >~50, #86) with
-                # append-only QSEP shards — each task writes its own shard,
-                # no shared mutable store, no fcntl locks. NFS-safe by
-                # construction, so the persistent theta-keyed cache is back
-                # on: cross-run θ reuse skips the ~84% evolve_to_diagnosis
-                # burn-in, and #90 Phase 2 fusion shares it within a run.
-                evolve_cache=True,
-                verbose=True,
-            )
-
-        # Param-order invariant: simulator.param_names, prior_param_names,
-        # and priors_df['name'] must agree (all read the same priors CSV in
-        # row order). A divergence here scrambles every NPE training column
-        # against its label silently — guard the run before sbatch gets
-        # involved. Cheap (just list equality), runs once per workflow.
-        _csv_names = list(pd.read_csv(PRIORS_CSV)['name'])
-        for _scen, _sim in sims.items():
-            if list(_sim.param_names) != _csv_names:
-                raise RuntimeError(
-                    f"param_names order mismatch: sims['{_scen}'].param_names "
-                    f"diverges from {PRIORS_CSV} row order. Likely cause: "
-                    f"simulator and runner reading different priors files."
-                )
-        if list(prior_param_names) != _csv_names:
-            raise RuntimeError(
-                f"param_names order mismatch: prior_param_names diverges from "
-                f"{PRIORS_CSV} row order. Likely cause: composite-prior loader "
-                f"received a different CSV than the simulator did."
-            )
-        del _csv_names
+        # Per-scenario CppSimulators + cross-input rows, over one shared
+        # HPCJobManager (with --*-branch overrides), plus the param-order
+        # invariant guard. Construction lives in simulator_factory so the
+        # notebook / re-centering experiment builds the identical stack.
+        built = build_simulators(
+            cfg,
+            prior_param_names=prior_param_names,
+            submodel_priors_yaml=SUBMODEL_PRIORS_YAML,
+            num_total_simulations=NUM_TOTAL_SIMULATIONS,
+        )
+        job_manager = built.job_manager
+        sims = built.sims
+        cross_df = built.cross_df
+        cross_rows_by_scen = built.cross_rows_by_scen
 
         # Disk hygiene: prune stale HPC simulation pools before submitting.
         # The config hash churns run-to-run so old pools are never reused —
@@ -1036,7 +823,7 @@ def run_inference(cfg: RunConfig) -> dict:
         # cache + top-up logic stays intact per scenario. discard_trajectories
         # drops raw chunk parquets after inline-derive (test stats are all
         # that's consumed) to keep pools small.
-        msr = MultiScenarioRunner(sims, discard_trajectories=cfg.discard_trajectories)
+        msr = build_msr(sims, discard_trajectories=cfg.discard_trajectories)
         if aux_csv_path is not None:
             msr.attach_auxiliary_samples(aux_csv_path, aux_units_by_name)
 
