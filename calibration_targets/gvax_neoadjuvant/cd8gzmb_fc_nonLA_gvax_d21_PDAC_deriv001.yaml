@@ -117,10 +117,10 @@ scenario:
       '
 empirical_data:
   median:
-  - 3.289
+  - 3.12789
   ci95:
-  - - 1.7246
-    - 6.3104
+  - - 1.6156
+    - 6.0629
   units: dimensionless
   population_spread: across_patient
   sample_size: 6

@@ -39,6 +39,10 @@ key_study_limitations:
 
   '
 observable:
+  species:
+  - V_T.CD8
+  - nucleated_total_T
+  units: dimensionless
   code: "def compute_observable(time, species_dict, constants):\n    \"\"\"Pre-treatment CD8+GZMB+ cells\
     \ as a fraction of all nucleated cells.\n\n    Diagnosis-state (treatment-naive) level, matching the\
     \ pre-treatment\n    EUS-FNB biopsy arm of the Figure 2F paired design.\n    \"\"\"\n    numerator\
@@ -54,7 +58,7 @@ experimental_context:
   treatment:
     history:
     - treatment_naive
-    status: pre_treatment
+    status: off_treatment
     specifier: Pre-treatment EUS-FNB biopsy from NCT02451982, collected before the first vaccine dose.
       Arms A and B pooled.
   tissue_source: 'Pre-treatment endoscopic ultrasound fine-needle biopsy of primary resectable PDAC; non-lymphoid-aggregate
@@ -79,7 +83,9 @@ scenario:
 empirical_data:
   median:
   - 0.00447
-  ci95: null
+  ci95:
+  - - 0.00351
+    - 0.0066
   units: dimensionless
   population_spread: across_patient
   sample_size: 16
@@ -96,11 +102,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX column, pre endpoint of line 1
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.41% of all cells in ROI
+      description: Pre-treatment endpoint of patient-1 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS<2y subgroup of GVAX.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -112,11 +128,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX column, pre endpoint of line 2
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.35% of all cells in ROI
+      description: Pre-treatment endpoint of patient-2 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS<2y subgroup of GVAX.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -128,11 +154,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX column, pre endpoint of line 3
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.14% of all cells in ROI
+      description: Pre-treatment endpoint of patient-3 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS<2y subgroup of GVAX.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -144,11 +180,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX column, pre endpoint of line 4
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.49% of all cells in ROI
+      description: Pre-treatment endpoint of patient-4 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS>2y subgroup of GVAX.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -160,11 +206,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX column, pre endpoint of line 5
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.88% of all cells in ROI
+      description: Pre-treatment endpoint of patient-5 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS>2y subgroup of GVAX.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -176,11 +232,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX column, pre endpoint of line 6
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.82% of all cells in ROI
+      description: Pre-treatment endpoint of patient-6 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS>2y subgroup of GVAX.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -192,11 +258,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX+Nivo column, pre endpoint of line 1
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.71% of all cells in ROI
+      description: Pre-treatment endpoint of patient-1 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS<2y subgroup of GVAX+Nivo.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -208,11 +284,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX+Nivo column, pre endpoint of line 2
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.36% of all cells in ROI
+      description: Pre-treatment endpoint of patient-2 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS<2y subgroup of GVAX+Nivo.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -224,11 +310,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX+Nivo column, pre endpoint of line 3
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.31% of all cells in ROI
+      description: Pre-treatment endpoint of patient-3 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS<2y subgroup of GVAX+Nivo.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -240,11 +336,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX+Nivo column, pre endpoint of line 4
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.21% of all cells in ROI
+      description: Pre-treatment endpoint of patient-4 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS>2y subgroup of GVAX+Nivo.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -256,11 +362,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX+Nivo column, pre endpoint of line 5
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.36% of all cells in ROI
+      description: Pre-treatment endpoint of patient-5 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS>2y subgroup of GVAX+Nivo.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -272,11 +388,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX+Nivo column, pre endpoint of line 6
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.24% of all cells in ROI
+      description: Pre-treatment endpoint of patient-6 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS>2y subgroup of GVAX+Nivo.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -288,11 +414,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX+Nivo column, pre endpoint of line 7
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.66% of all cells in ROI
+      description: Pre-treatment endpoint of patient-7 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS>2y subgroup of GVAX+Nivo.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -304,11 +440,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX+Nivo column, pre endpoint of line 8
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.90% of all cells in ROI
+      description: Pre-treatment endpoint of patient-8 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS>2y subgroup of GVAX+Nivo.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -320,11 +466,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX+Nivo column, pre endpoint of line 9
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.66% of all cells in ROI
+      description: Pre-treatment endpoint of patient-9 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS>2y subgroup of GVAX+Nivo.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
@@ -336,11 +492,21 @@ empirical_data:
     source_ref: Li2022_CancerCell_PDAC_AntiPD1
     value_location: Figure 2F, GVAX+Nivo column, pre endpoint of line 10
     value_snippet: null
+    figure_excerpt:
+      figure_id: Figure 2F
+      value: ~0.48% of all cells in ROI
+      description: Pre-treatment endpoint of patient-10 pre->post line in the CD8+GZMB+ T (non-LA tumor
+        area) subpanel of Figure 2F. Patient is in the OS>2y subgroup of GVAX+Nivo.
+      context: Figure 2F right subpanel, header "Pre vs. Post"; y-axis "% of All Cells in the ROI" (linear);
+        four categorical groups under GVAX and GVAX+Nivo arms, each with Pre and Post tick marks connected
+        by per-patient lines. Digitized via WebPlotDigitizer from the Li 2022 Cancer Cell main article
+        PDF (Author Manuscript page 32).
+    table_excerpt: null
     input_type: direct_parameter
     conversion_formula: null
     source_type: figure
     figure_id: Figure 2F
-    extraction_method: figure-digitized
+    extraction_method: manual
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
