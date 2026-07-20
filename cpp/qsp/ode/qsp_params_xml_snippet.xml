@@ -203,6 +203,7 @@
       <V_ID_mAPC>0.0</V_ID_mAPC>
       <V_ID_GMCSF>0.0</V_ID_GMCSF>
       <V_ID_P1_GVAX>0.0</V_ID_P1_GVAX>
+      <L_CD137>0.0</L_CD137>
       <TLA>0.0</TLA>
     </Species>
     <Parameter>
@@ -271,6 +272,7 @@
       <k_CD8_pro>1.0</k_CD8_pro>
       <k_CD8_T_pro>0.05</k_CD8_T_pro>
       <rho_CD8_max>5000000.0</rho_CD8_max>
+      <rho_CD8_crowd>20000000.0</rho_CD8_crowd>
       <k_T_activation_per_APC>0.00032</k_T_activation_per_APC>
       <H_CD4_help>1.0</H_CD4_help>
       <k_CD8_death>0.03</k_CD8_death>
@@ -718,9 +720,12 @@
       <k_TLA_egress>0.03</k_TLA_egress>
       <phi_vic_kill>2.0</phi_vic_kill>
       <k_vic_decay>0.005</k_vic_decay>
-      <k_CD137_reinvig>0.0375</k_CD137_reinvig>
-      <f_CD137_func>0.35</f_CD137_func>
-      <k_CD137_prolif>0.1</k_CD137_prolif>
+      <k_CD137_reinvig>1.42</k_CD137_reinvig>
+      <f_CD137_func>0.24</f_CD137_func>
+      <k_CD137_prolif>1.55</k_CD137_prolif>
+      <k_CD8_T_vac_pro>0.5</k_CD8_T_vac_pro>
+      <k_CD137_latch_on>1.0</k_CD137_latch_on>
+      <k_CD137_latch_off>0.015</k_CD137_latch_off>
       <H_CD137_T>0.0</H_CD137_T>
       <CXCL13>0.0</CXCL13>
       <H_CXCL13>0.0</H_CXCL13>

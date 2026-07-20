@@ -57,6 +57,10 @@ p.UserData.Source = params.k_CD8_T_pro.Notes;
 p = addparameter(model,'rho_CD8_max',params.rho_CD8_max.Value,'ValueUnits',params.rho_CD8_max.Units, 'Notes', 'Max CD8 density in tumor (carrying capacity for local proliferation)');
 p.UserData.Source = params.rho_CD8_max.Notes;
     p.UserData.derivedFrom = params.rho_CD8_max.derivedFrom;
+% Density set-point for the quadratic CD8 crowding-death term (V3 stabilizer, 2026-07-17).
+p = addparameter(model,'rho_CD8_crowd',params.rho_CD8_crowd.Value,'ValueUnits',params.rho_CD8_crowd.Units, 'Notes', 'Density set-point for CD8 crowding death (crowding = linear death at this density)');
+p.UserData.Source = params.rho_CD8_crowd.Notes;
+    p.UserData.derivedFrom = params.rho_CD8_crowd.derivedFrom;
 % IL-2-niche cap boost RETIRED 2026-06-22 (in-tumor restructure). The cd8_fc fix
 % (alpha_IL2_cap*H_IL2_cap scaling of rho_CD8_max) was a workaround for dead division
 % destiny: when N_aT was stuck ~4.7 the treated CD8 fold-change had no source, so the
@@ -291,8 +295,8 @@ reaction = addreaction(model,'null -> V_T.CD8');
 % (V_C/V_P/V_LN) and shares the k_CD8_death De Boer & Perelson 1995 anchor. This is
 % the +k_CD8_death term in the influx/turnover balance that sets the in-tumor level.
 reaction = addreaction(model,'V_T.CD8 -> null');
-    set(reaction,'ReactionRate','k_CD8_death*V_T.CD8');
-    set(reaction,'Notes','Tumor-local homeostatic CD8 death (apoptosis/AICD; restored 2026-06-22). Distinct from exhaustion routing; sets the influx/turnover balance level with the trafficking + seed influx.');
+    set(reaction,'ReactionRate','k_CD8_death*V_T.CD8*(1 + V_T.CD8/(rho_CD8_crowd*V_T + cell))');
+    set(reaction,'Notes','Tumor-local homeostatic CD8 death with a density-dependent CROWDING term (V3 stabilizer, 2026-07-17). Linear apoptosis/AICD k_CD8_death*CD8 plus a quadratic crowding death k_CD8_death*CD8^2/(rho_CD8_crowd*V_T) representing cytokine/nutrient competition (per-cell survival drops as local CD8 density rises). The crowding term is NOT meant to lower the target CD8 level -- it removes the near-critical runaway. With linear birth vs linear death the in-tumor CD8 balance sits at a bifurcation (below it CD8 collapses, above it the coupled tumour/immune loop diverges to NaN; ~30% of prior draws blow up and the ~62 cells/mm^2 target lives on that edge). The C^2 death bounds the high-density branch, converting the explode side into a finite steady state so the high-density regime becomes reachable. Crowding equals the linear death at density = rho_CD8_crowd (2e7 cell/mL ~ 220 cells/mm^2), ~28% extra death at the target. Distinct from exhaustion routing.');
 % k_CD8_seed REMOVED 2026-07-13. A cancer-gated constitutive CD8 homing flux was added here in
 % v24 (732b9f6) to stop ~1/3 of virtual patients collapsing to an unphysical ~0 CD8 -- V_T.CD8=0
 % is a fixed point of the proportional effector+Tpex cascade, and draws with k_CD8_T_pro below

@@ -273,6 +273,37 @@ params.rho_CD8_max.Value = 5e6;
 params.rho_CD8_max.Units = 'cell/milliliter';
 params.rho_CD8_max.Notes = 'Max CD8 density in tumor (carrying cap). Re-centered 1e7 -> 5e6 on 2026-06-18 (v26) toward the live cd8_density_baseline_pooled target (61.8 cells/mm^2 via the model 11um Abercrombie projection -> ~5.6e6 cell/mL). Free placeholder (NOT submodel-anchored); once the v24 CD8 seed floored the cold-tumor collapse, the realized cd8_density was dominated by the filled branch at rho_CD8_max*V_T (~291/mm^2 at the old posterior 2.65e7 -> 2.7x over the pooled 62). Lowering the cap is an unambiguous multi-target win: cd8_density, cd8_pct (was 1.4x over post-seed) and cd8exh_pct (4x over) ALL want less CD8, and the shrunk nucleated_total LIFTS cd4_pct (Th absolute is correct but its fraction was diluted). Same placeholder-re-center as rho_Treg_max v23; the seed floor prevents re-collapse. sigma 1.5 keeps the densest tumors reachable.';
 params.rho_CD8_max.derivedFrom = {};
+% Vaccine-driven in-situ (intratumoral) CD8 proliferation increment (2026-07-18).
+% GVAX establishes intratumoral tertiary lymphoid aggregates (TLAs) with Ki-67+
+% proliferating CD8 inside them (Lutz 2014, Cancer Immunol Res 2:616 -- the same
+% Zheng group as the cd8_fc data). Vaccine-primed, antigen-experienced CD8 undergo
+% antigen-driven in-situ proliferation on tumoral antigen re-encounter -- the
+% treatment-DIFFERENTIAL half of tumor CD8 expansion that the constitutive
+% k_CD8_T_pro (vaccine-blind, Blessin-anchored, pins the baseline cd8_density)
+% cannot supply. Added as a SEPARATE saturating source on bulk V_T.CD8 in
+% tla_module, gated by the GVAX antigen Hill H_P1_spread (=0 at diagnosis and in
+% no-vaccine arms), which decouples cd8_fc from the baseline density. PLACEHOLDER
+% magnitude; anchor to the Lutz Ki-67+-in-TLA fraction once SBI confirms the
+% pathway. See notes/calibration/cd8_fc_vaccine_expansion_deficit.md.
+params.k_CD8_T_vac_pro.Value = 0.5;
+params.k_CD8_T_vac_pro.Units = '1/day';
+params.k_CD8_T_vac_pro.Notes = 'PLACEHOLDER: GVAX-vaccine-gated in-situ tumor CD8 proliferation increment (Lutz 2014 Ki-67+ CD8 within intratumoral TLAs). H_P1_spread-gated (zero without vaccine), saturating in CD8_T_tot density. The treatment-differential half of cd8_fc; anchor to the Lutz Ki-67-in-TLA fraction once SBI confirms the pathway.';
+params.k_CD8_T_vac_pro.derivedFrom = {};
+% Density set-point for a quadratic CD8 crowding-death term (V3 stabilizer, 2026-07-17).
+% The homeostatic death is now k_CD8_death*CD8*(1 + CD8/(rho_CD8_crowd*V_T)) -- a
+% cytokine/nutrient-competition sink that grows with density. Its job is NOT to lower
+% the target CD8 level but to REMOVE the near-critical runaway: linear birth vs linear
+% death sits at a bifurcation (below it CD8 collapses, above it the coupled tumour/immune
+% loop diverges to NaN, ~30% of draws), and the ~62 cell/mm^2 target lives right on that
+% edge. A C^2 death bounds the high-density branch, turning the "explode" side into a
+% finite steady state so the high-density regime becomes reachable. Set-point 2e7 cell/mL
+% (~3.6x the observed ~5.6e6 -> crowding death equals the linear death at ~220 cells/mm^2):
+% ~28% extra death at the target (mild), growing to bound the runaway above it. Free
+% placeholder, not yet submodel-anchored; first-try value to test the mechanism.
+params.rho_CD8_crowd.Value = 2e7;
+params.rho_CD8_crowd.Units = 'cell/milliliter';
+params.rho_CD8_crowd.Notes = 'Density set-point for the quadratic CD8 crowding-death term (V3 stabilizer, 2026-07-17). Crowding death k_CD8_death*CD8^2/(rho_CD8_crowd*V_T) equals the linear death at density = rho_CD8_crowd. Placeholder 2e7 cell/mL (~3.6x observed ~5.6e6); bounds the near-critical high-density runaway without crushing the target.';
+params.rho_CD8_crowd.derivedFrom = {};
 % (alpha_IL2_cap / IL2_cap_50 retired 2026-06-22, in-tumor restructure: the
 % IL-2-niche cap boost was a workaround for dead division destiny. Now IL2_niche
 % fires N_aT, the treated CD8 fold comes from influx/expansion, and a trace showed
@@ -665,10 +696,14 @@ params.k_TLA_decay.derivedFrom = {'estimated'};
 % --- CD8 residence + CD137 activation-state conversion inside the TLA ---------
 % Residence: a fraction of intratumoral CD8 relocates into the aggregate in
 % proportion to niche size (reversible; relabels existing cells, no new
-% proliferation — decision 4). Conversion: V_T.CD8_TLA -> V_T.CD8_TLA_act gated
-% by H_CD137_T with a small urelumab-independent baseline so no-urelumab arms
-% sit near baseline (~8%) while Arm C is driven to the ~75% asymptote
-% k_CD137_act/(k_CD137_act+k_CD137_deact+k_TLA_egress).
+% proliferation — decision 4). Conversion: V_T.CD8_TLA -> V_T.CD8_TLA_act driven
+% by the durable exposure LATCH L_CD137 (2026-07-19; NOT instantaneous H_CD137_T —
+% urelumab is a single day-7 dose that washes out well before the d21 readout, so
+% instantaneous gating decayed the CD137+ fraction to ~0.41 vs Heumann's ~0.83).
+% A small urelumab-independent baseline (f_act_base) keeps no-urelumab arms low;
+% Arm C is driven toward the saturating asymptote
+% k_CD137_act/(k_CD137_act+k_CD137_deact+k_TLA_egress+k_TLA_release) = 0.847 (the
+% +k_TLA_release activated-pool loss was previously omitted from this comment).
 params.k_TLA_seq.Value = 0.5;       % 1/day, CD8 sequestration into the niche
 params.k_TLA_seq.Units = '1/day';
 params.k_TLA_seq.Notes = 'Rate of intratumoral CD8 sequestration into the TLA niche (scaled by the TLA area fraction a_TLA, NOT the 0-1 niche-formation dial TLA). ESTIMATED; identified by the LA/non-LA CD8 density-ratio submodel target via the product k_TLA_seq*a_TLA. Used in tla_module.';
@@ -697,6 +732,21 @@ params.k_TLA_egress.Value = 0.03;   % 1/day, activated egress to vicinity
 params.k_TLA_egress.Units = '1/day';
 params.k_TLA_egress.Notes = 'Rate of activated within-TLA CD8 (CD8_TLA_act) egress to the neoplastic vicinity (the 2-4% CD137+ subset outside TLA, Fig 5d) as the durable effector pool CD8_vic. ESTIMATED; pinned by the vicinity target. Used in tla_module.';
 params.k_TLA_egress.derivedFrom = {'estimated'};
+% Integrated-exposure latch for durable CD137/4-1BB activation (2026-07-19).
+% See tla_module. Urelumab is a single day-7 dose that washes out (aCD137 t1/2
+% ~5.5 d) well before the d21 readout, so instantaneous-occupancy gating (H_CD137_T)
+% decayed the within-TLA CD137+ fraction to ~0.41 vs Heumann Arm C ~0.83. L_CD137
+% charges from H_CD137_T during the drug window and decays slowly, so the activated
+% state persists (and fresh niche CD8 keep getting activated rather than diluting
+% the fraction). Both params are zero-effect without urelumab.
+params.k_CD137_latch_on.Value = 1.0;    % 1/day, exposure -> commitment (latch charge)
+params.k_CD137_latch_on.Units = '1/day';
+params.k_CD137_latch_on.Notes = 'Rate at which urelumab exposure (H_CD137_T) commits the TLA to the durable CD137+ activation program (latch charge, L_CD137). ESTIMATED, free; wide prior. Used in tla_module.';
+params.k_CD137_latch_on.derivedFrom = {};
+params.k_CD137_latch_off.Value = 0.015; % 1/day, slow latch decay (~weeks memory)
+params.k_CD137_latch_off.Units = '1/day';
+params.k_CD137_latch_off.Notes = 'Decay rate of the CD137 activation latch (L_CD137) — the durability of the 4-1BB-induced activation program after urelumab washout (~0.015/day, t1/2 ~6 weeks). Sets how long the within-TLA CD137+ fraction persists post single-dose urelumab (Heumann Arm C d21, 14 d after the dose). ESTIMATED, free; wide prior. Used in tla_module.';
+params.k_CD137_latch_off.derivedFrom = {};
 params.phi_vic_kill.Value = 2.0;    % dimensionless, per-cell killing quality multiplier of egressed vicinity effectors
 params.phi_vic_kill.Units = 'dimensionless';
 params.phi_vic_kill.Notes = ['Per-cell tumor-killing quality multiplier for the egressed vicinity effector pool CD8_vic relative to bulk V_T.CD8 (4-1BB/CD137-agonism upgrades effector QUALITY, not quantity; Heumann 2023 reports flat bulk GZMB density but a survival-associated CD8+CD137+GZMB+ activated-cytotoxic subset that egresses to the neoplastic vicinity, Fig 5d). >1 means vicinity effectors kill better per cell. ESTIMATED, free; wide prior; constrained by the urelumab DFS/OS and Fig-5d vicinity targets. Urelumab-gated downstream (CD8_vic~0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module.'];

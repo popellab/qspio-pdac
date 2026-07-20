@@ -762,3 +762,139 @@ reported number** — it's an artifact of the detection-limit floor (flooring at
   GVAX+nivo (5.98, tight [2.70, 8.85], n=10, no 82× outlier). Error model NOT
   edited (faithful bootstrap of empirical data). Stray "n=10/[2.7,8.9]" note in
   the Arm-A YAML is a copy-paste bug from the nivo file — cosmetic.
+
+## Path C — in-situ intratumoral proliferation (2026-07-18)
+
+Paths A/B (above) are LN-side: they lift priming/production, and the residual
+median gap was pinned to the **LN→tumor translation** (`V_C.CD8` ~4.4× diluting to
+`V_T.CD8` ~2.4×). Path C closes that gap on the tumor side.
+
+**Diagnosis (trace `gvax_neoadjuvant_zheng2022` d21, composed prior).** cd8_fc is
+unresponsive to *every* trafficking/chemokine/expansion parameter — cloud
+correlations: `f_epitope_spread_CD4` +0.06, `k_CXCR3_rec` +0.04, `N_div_costim`
++0.07, `k_CXCL9_sec` −0.01, `q_CD8_T_in`/`CXCL12`/`K_C2_recruit` ≈0. The **only**
+driver is `k_CD8_T_pro` at **−0.48** (negative: it raises the baseline density and
+shrinks the fold; `cd8_density` and `cd8_fc` are in direct opposition through it).
+Trace: `V_T.CD8` (85.6M) ≈ **22× circulating `V_C.CD8`** (3.8M); delivery gates
+barely closed (`H_vasc`=1.0, `H_CXCL12_Texcl`=0.23). So tumor CD8 is
+**proliferation-dominated, not influx-dominated** — which is *why* nothing
+trafficking-side moves the fold. The thin vaccine-driven influx dilutes into the
+large locally-proliferated pool. (The earlier "delivery is lossy" framing was wrong.)
+
+**Literature (Lutz 2014, Cancer Immunol Res 2:616, Zotero S4ALU5K8; Lei Zheng
+senior author = the cd8_fc data group):** GVAX induces intratumoral TLAs with IFN-γ
+upregulation and **Ki-67+ (proliferating) T cells within the aggregates**; TLA
+density predicts survival. In-situ, vaccine-driven CD8 proliferation is real and
+documented. The constitutive `k_CD8_T_pro` (Blessin-anchored) is vaccine-blind, so
+it fires equally at diagnosis and d21 and cannot be the treatment-differential.
+
+**Fix.** A SEPARATE saturating proliferation source in `tla_module.m`:
+```
+null -> V_T.CD8   at   k_CD8_T_vac_pro * V_T.CD8 * H_P1_spread
+                       / (1 + CD8_T_tot/(rho_CD8_max*V_T + cell))
+```
+- **Vaccine-gated** by `H_P1_spread` (GVAX antigen Hill, = 0 at diagnosis / every
+  no-vaccine arm) → decouples cd8_fc from the baseline `cd8_density` that pins
+  `k_CD8_T_pro`. This is the decoupling we wanted: baseline and post-treatment are
+  no longer forced through one knob.
+- **Acts on BULK `V_T.CD8`, not the `CD8_TLA` sub-pool.** The observable is
+  `cd8_fc_nonLA` and `CD8_total_T = V_T.CD8 + exh + pex + vic` excludes
+  `CD8_TLA`/`_act`. More decisively, the within-TLA pool is only ~`a_TLA` (~0.55%,
+  Hiraoka; pinned by the `tla_seq_release_partition` target) of bulk — at a
+  Ki-67-anchored division rate (~0.1–0.3/day) it can push only ~2% into bulk over
+  21 d, far too small to source a bulk-scale fold. To move the aggregate enough you'd
+  need ~50–90/day, which smuggles the `1/a_TLA` geometric factor into a rate you'd
+  then (falsely) cite Lutz Ki-67 for. So: the aggregate is the histological
+  *signature*; numerically the non-LA expansion is bulk cells dividing. (Considered
+  and rejected: `CD8_TLA -> CD8_TLA + V_T.CD8` — same reservoir-size problem; and a
+  `TLA`-niche gate — thematically nicer, ties to Lutz survival, but `TLA` is not
+  provably 0 at baseline given the constant-`a_TLA` seed. User chose `H_P1_spread`.)
+- **Self-limiting**: shares the constitutive term's `CD8_T_tot` density brake, so
+  the two jointly saturate at carrying capacity; progeny follow the normal exhaustion
+  routes.
+
+**Parameter.** `k_CD8_T_vac_pro` — PLACEHOLDER, median 0.5/day, σ 1.5 in the CSV
+(NOT submodel-shadowed, so the CSV prior is operative). Anchor to the Lutz
+Ki-67-in-TLA fraction once SBI confirms the pathway. Documented as **Path C** in
+CLAUDE.md. Zero without GVAX → baseline / Arm-nivo / no-treatment fits bit-identical.
+
+**Status:** built, `make refresh-cpp` in progress; parity + a fresh baseline/gvax
+stage-2 run to verify the fold moves and baseline is untouched.
+
+## GZMB-dilution refinement — vaccine progeny are dysfunctional (2026-07-19)
+
+**Symptom (Path C stage-2).** `cd8gzmb_fc_nonLA_gvax_nivo_d21` obs **1.40** landed
+OUTSIDE post CI [1.87, 87]. Path C made it worse: proliferating `V_T.CD8` inflated
+the FUNCTIONAL pool, and `cd8gzmb_fc` maps to `V_T.CD8` (functional) while `cd8_fc`
+maps to the total.
+
+**Trace (gvax_nivo, d0 vs d21).** The model expands the functional pool FASTER than
+the total, inverting the biology:
+
+| pool | pre | post | fold |
+|---|---|---|---|
+| `V_T.CD8` (functional = GZMB+) | 6.4e7 | 9.2e8 | **14.3×** (obs `cd8gzmb_fc` 1.40) |
+| `CD8_exh` | 2.0e7 | 5.5e7 | 2.7× |
+| `CD8_pex` | 3.1e7 | 8.4e7 | 2.7× |
+| total | 1.2e8 | 1.1e9 | 9.1× (obs `cd8_fc` 5.98) |
+
+Functional fraction *rises* 55%→87% under vaccine. Observed: total ~6×, functional
+~1.4× — the expanding cells are dysfunctional, not cytotoxic.
+
+**Literature check (Li 2022, Cancer Cell, the cd8_fc/cd8gzmb source — is GZMB− =
+dysfunctional?).** Yes, for this setting. The paper's thesis: PDAC immunotherapy
+expands CD8 but fails to maintain cytotoxic Teff. "insufficient activation of Teffs
+through anti-PD-1 therapy"; "exhausted phenotype of CD8+EOMES+ T cells ... as a
+potential resistance mechanism"; "mechanisms promoting T cell exhaustion following
+PD-1 antibody therapy"; even the GZMB+ cells "are not effectors that directly kill
+tumors." The expanding non-GZMB+ CD8 are exhausted (PD-1+/EOMES+). (GZMB− is not
+universally exhausted — can be naive/memory — but here the paper characterizes it as
+exhausted, and the model has no tumor-infiltrating naive/memory pool anyway.)
+
+**Fix (NO new param).** Path C progeny now deposit into `CD8_pex` (progenitor-
+exhausted), not `V_T.CD8`: `null -> V_T.CD8_pex` at the same rate. `cd8_fc` (total,
+pan-CD8 counts pex) stays driven; `cd8gzmb_fc` (functional) drops to the baseline-only
+fold (~2×, near the mean of the noisy obs 1.40 / 3.29). Chose CD8_pex over terminal
+CD8_exh because Li 2022 ties the reinvigoratable pool to CD137 ("further expanded and
+mobilized by CD137 agonist") — the Tpex reservoir the urelumab arm mobilizes. A tunable
+`f_vac_func` split (functional vs pex) is the fallback if SBI can't fit the functional
+fold with the hard route.
+
+### CORRECTION (2026-07-19) — it's the NIVO reinvigoration, not Path C
+
+The pex-reroute above was WRONG. Tracing with Path C fully off showed the functional
+over-expansion is NOT from Path C:
+
+| arm | func fold (Path C OFF) | total |
+|---|---|---|
+| gvax | **3.14** (obs 3.29 ✓) | 2.45 |
+| gvax+nivo | **12.98** (obs 1.40 ✗) | 8.46 |
+
+The gvax arm is fine; the **nivo arm** blows up. Nivo's only functional mechanism is
+`k_reinvig` (anti-PD-1 reinvigoration `V_T.CD8_pex -> V_T.CD8`), which was **100% ->
+functional**, quadrupling the functional fold (3.1x -> 13x). Routing Path C to pex made
+it slightly WORSE (12.98 -> 14.89) because the pex gets reinvigorated straight back to
+functional. Li 2022's thesis is that anti-PD-1 FAILS to reinvigorate to cytotoxic Teffs
+in PDAC ("insufficient activation of Teffs"), so the real fix is the **anti-PD-1
+reinvigoration fate-split** (mirror of the CD137 f_CD137_func split): fraction
+`f_reinvig_func` (default 0.2, terminal-skewed) -> functional V_T.CD8, rest -> terminal
+CD8_exh. Path C stays on V_T.CD8 (reverted the pex reroute). The code already carried a
+NOTE flagging the old lumped-pool k_reinvig mapping as needing this revisit.
+
+### PARKED (2026-07-19) — nivo→functional driver not localized; reverted
+
+Both attempts (Path C→pex reroute, anti-PD-1 reinvigoration fate-split) were REVERTED
+— neither fixed cd8gzmb, and the fate-split had near-zero numerical effect (zeroing
+k_reinvig moves the functional fold ~0.1x, so reinvigoration is NOT the driver). Ruled
+out by single-knob traces: Path C, k_reinvig, and (inconclusively) the PD-1-gated
+exhaustion route 337. The real driver of the nivo-arm functional balloon (gvax func
+fold ~3x -> gvax+nivo ~13x; the two scenarios differ ONLY in nivolumab) was NOT
+localized — likely an aPD-1-mediated loop (killing-relief -> antigen release -> priming
+-> influx) but unconfirmed.
+
+**Decision: PARK.** cd8gzmb_fc is a soft target (1 of 64; the Zheng/Li gvax->nivo arm
+contrasts are statistically NOISE — see project_zheng_arm_contrasts_are_noise; the nivo
+1.40 vs gvax 3.29 difference is non-significant). The model's GVAX-arm functional fold
+already matches obs (~3.1 vs 3.29). Not worth a structural change for the noisy nivo
+value. If revisited, use the posterior-cloud outcome-split diagnostic (runbook §3),
+NOT single-knob guessing. Model state restored to f4a54cd (latch + Path C on V_T.CD8).

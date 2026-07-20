@@ -1700,6 +1700,12 @@
       "description": "Max CD8 density in tumor (carrying capacity for local proliferation)"
     },
     {
+      "name": "rho_CD8_crowd",
+      "value": 2.0E+7,
+      "units": "cell/milliliter",
+      "description": "Density set-point for CD8 crowding death (crowding = linear death at this density)"
+    },
+    {
       "name": "k_T_activation_per_APC",
       "value": 0.00032,
       "units": "1/(day*cell)",
@@ -4383,27 +4389,51 @@
     },
     {
       "name": "k_CD137_reinvig",
-      "value": 0.0375,
+      "value": 1.42,
       "units": "1/day",
       "description": "Max TOTAL urelumab/4-1BB (CD137-agonist)-driven differentiation rate of progenitor-exhausted (Tpex) CD8 out of the reservoir, at full tumor urelumab occupancy (H_CD137_T). The 4-1BB COSTIMULATION drive on the CD8_pex reservoir, parallel to the anti-PD-1 k_reinvig arm. NOTE (2026-07-15): this is NO LONGER a pure reflux to functional effectors — CD137 agonism drives Tpex proliferation AND terminal differentiation (Pichler 2023, Immunity: TCR-independent CD137 signaling promotes exhausted-CD8 proliferation and terminal differentiation), so the CD137-driven exit flux is fate-split in tla_module (fraction f_CD137_func to functional CD8, remainder to terminal CD8_exh). Captures the synergy with aPD-1 (Muth 2023, Zotero 39X6WHRF: aCD137 + aPD-1 increased IFNg in EOMES+ exhausted TILs). Anchorable from CD137-induced Tpex proliferation/expansion kinetics (the confound that made an isolated reflux fraction unmeasurable). Prior framing as \"the dominant urelumab antitumor lever\" was falsified by a Heumann-arm trace (moves bulk CD8 <0.5% over 21 days; urelumab antitumor effect rides on the vicinity/quality arm). Urelumab-gated (H_CD137_T=0 without urelumab), so Arms A/B and no-treatment are untouched. Used in tla_module."
     },
     {
       "name": "f_CD137_func",
-      "value": 0.35,
+      "value": 0.24,
       "units": "dimensionless",
       "description": "Functional (transitory-effector) fraction of the CD137/4-1BB-driven Tpex differentiation flux; (1-f_CD137_func) is the terminal-CD8_exh fraction (Pichler 2023 terminal-dominant skew). Anchorable from the functional:terminal ratio in head-to-head 4-1BB Tpex assays. Used in tla_module (fate-split of reaction 14)."
     },
     {
       "name": "k_CD137_prolif",
-      "value": 0.1,
+      "value": 1.55,
       "units": "1/day",
       "description": "Max CD137/4-1BB-driven Tpex (CD8_pex) proliferation/self-renewal rate at full urelumab occupancy (H_CD137_T); generative null->CD8_pex, H_CD137_T-gated (zero at baseline/Arms A/B), niche-capped by rho_pex_max. Anchorable from CD137-induced Tpex Ki67/fold-expansion (Li 2023). Used in tla_module."
+    },
+    {
+      "name": "k_CD8_T_vac_pro",
+      "value": 0.5,
+      "units": "1/day",
+      "description": "PLACEHOLDER: GVAX-vaccine-gated in-situ tumor CD8 proliferation increment (Lutz 2014 Ki-67+ CD8 within intratumoral TLAs). H_P1_spread-gated (zero without vaccine), saturating in CD8_T_tot density. The treatment-differential half of cd8_fc; anchor to the Lutz Ki-67-in-TLA fraction once SBI confirms the pathway."
+    },
+    {
+      "name": "k_CD137_latch_on",
+      "value": 1,
+      "units": "1/day",
+      "description": "Rate at which urelumab exposure (H_CD137_T) commits the TLA to the durable CD137+ activation program (latch charge, L_CD137). ESTIMATED, free; wide prior. Used in tla_module."
+    },
+    {
+      "name": "k_CD137_latch_off",
+      "value": 0.015,
+      "units": "1/day",
+      "description": "Decay rate of the CD137 activation latch (L_CD137) — the durability of the 4-1BB-induced activation program after urelumab washout (~0.015/day, t1/2 ~6 weeks). Sets how long the within-TLA CD137+ fraction persists post single-dose urelumab (Heumann Arm C d21, 14 d after the dose). ESTIMATED, free; wide prior. Used in tla_module."
     },
     {
       "name": "H_CD137_T",
       "value": 0,
       "units": "dimensionless",
       "description": "Hill of tumor urelumab (V_T.aCD137) gating TLA CD8 CD137-activation"
+    },
+    {
+      "name": "L_CD137",
+      "value": 0,
+      "units": "dimensionless",
+      "description": "Integrated-exposure latch for durable CD137/4-1BB activation: charges from H_CD137_T during the urelumab window, decays slowly (k_CD137_latch_off) — drives the TLA CD8 activation-state conversion (reaction 8) so the CD137+ fraction persists to d21 after single-dose urelumab washes out"
     },
     {
       "name": "CXCL13",
@@ -5144,8 +5174,10 @@
         "V_T.CD8"
       ],
       "products": [],
-      "rate_law": "k_CD8_death*V_T.CD8",
+      "rate_law": "k_CD8_death*V_T.CD8*(1 + V_T.CD8/(rho_CD8_crowd*V_T + cell))",
       "parameters": [
+        "cell",
+        "rho_CD8_crowd",
         "k_CD8_death"
       ]
     },
@@ -8736,6 +8768,21 @@
     },
     {
       "name": "Reaction_322",
+      "reactants": [],
+      "products": [
+        "V_T.CD8"
+      ],
+      "rate_law": "k_CD8_T_vac_pro*V_T.CD8*H_P1_spread/(1 + CD8_T_tot/(rho_CD8_max*V_T + cell))",
+      "parameters": [
+        "cell",
+        "rho_CD8_max",
+        "H_P1_spread",
+        "k_CD8_T_vac_pro",
+        "CD8_T_tot"
+      ]
+    },
+    {
+      "name": "Reaction_323",
       "reactants": [
         "V_T.CD8"
       ],
@@ -8749,7 +8796,7 @@
       ]
     },
     {
-      "name": "Reaction_323",
+      "name": "Reaction_324",
       "reactants": [
         "V_T.CD8_TLA"
       ],
@@ -8762,7 +8809,7 @@
       ]
     },
     {
-      "name": "Reaction_324",
+      "name": "Reaction_325",
       "reactants": [
         "V_T.CD8_TLA_act"
       ],
@@ -8775,22 +8822,22 @@
       ]
     },
     {
-      "name": "Reaction_325",
+      "name": "Reaction_326",
       "reactants": [
         "V_T.CD8_TLA"
       ],
       "products": [
         "V_T.CD8_TLA_act"
       ],
-      "rate_law": "k_CD137_act*(f_act_base + (1 - f_act_base)*H_CD137_T)*V_T.CD8_TLA",
+      "rate_law": "k_CD137_act*(f_act_base + (1 - f_act_base)*L_CD137)*V_T.CD8_TLA",
       "parameters": [
         "k_CD137_act",
         "f_act_base",
-        "H_CD137_T"
+        "L_CD137"
       ]
     },
     {
-      "name": "Reaction_326",
+      "name": "Reaction_327",
       "reactants": [
         "V_T.CD8_TLA_act"
       ],
@@ -8803,7 +8850,7 @@
       ]
     },
     {
-      "name": "Reaction_327",
+      "name": "Reaction_328",
       "reactants": [
         "V_T.CD8_TLA_act"
       ],
@@ -8816,7 +8863,7 @@
       ]
     },
     {
-      "name": "Reaction_328",
+      "name": "Reaction_329",
       "reactants": [
         "V_T.CD8_vic"
       ],
@@ -8829,7 +8876,7 @@
       ]
     },
     {
-      "name": "Reaction_329",
+      "name": "Reaction_330",
       "reactants": [
         "V_T.C1"
       ],
@@ -8842,7 +8889,7 @@
       ]
     },
     {
-      "name": "Reaction_330",
+      "name": "Reaction_331",
       "reactants": [
         "V_T.CD8_pex"
       ],
@@ -8857,7 +8904,7 @@
       ]
     },
     {
-      "name": "Reaction_331",
+      "name": "Reaction_332",
       "reactants": [
         "V_T.CD8_pex"
       ],
@@ -8872,7 +8919,7 @@
       ]
     },
     {
-      "name": "Reaction_332",
+      "name": "Reaction_333",
       "reactants": [],
       "products": [
         "V_T.CD8_pex"

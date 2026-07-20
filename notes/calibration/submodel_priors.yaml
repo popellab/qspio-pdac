@@ -428,7 +428,7 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_6295326ba389c80a:
-      content_hash: 0ba595d94cca82a6264547eb3a4cd5a3eb470bf528d884a4a9f616690cd6ed0c
+      content_hash: 21a8e96ac8fddaab39beec01eae4359be346ed8ffa063dfbd233a7b9997f00e6
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
@@ -438,7 +438,7 @@ metadata:
           tla_seq_release_partition_PDAC_deriv001.yaml: 3cc27603361b5170e751f52c9177094f62c9d07a079dd5279cd6d506613a9093
         prior_rows:
           k_CD8_basal_exh: 5e0199639a776793319f71f61a847daf40d5ff504fd41dc930447b0fad1e05af
-          k_CD8_death: e6ad1717fbb10e98bdf5102d7851637b7024ae6a55ce0f0cab52ac16891a467f
+          k_CD8_death: 621888a7d687f8cecb381e1531245c1ffd17f83ff370f3158e27f80994e45791
           k_TLA_egress: 4deead0ac16839e937c118821d6b7b0bccbe7669b3c0fd739311c4543c7e65cb
           k_TLA_release: 8a9e11aa1f1e69c78d7713a4b4b0aa7b923bc5faae26a241d02a99938980f412
           k_TLA_seq: 0d1e21402bbab0dfc8d0a21f055a0a3ef7c58de35b29a5bf8af89fabbb5706e8
@@ -570,13 +570,13 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_7e6e340609988a0d:
-      content_hash: e7c7920b07e552ce78a57ca8cc6f5affb729396827fc47b82c7775856ae2b608
+      content_hash: 5837c65fead8850a60e1694b8f95ea50c889eb73dbd0179a9141af81e223407e
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
           CXCL12_50_Texcl_PDAC_deriv001.yaml: e1079e86980982bce142ac52e50bf13f0c7e8e4b7973c5f2fcf74452f3147cc4
         prior_rows:
-          CXCL12_50_Texcl: 15ee9d3d0efad3e896c5b9a8da326d82aa69402ad3486e612d2ddd27d98e886f
+          CXCL12_50_Texcl: 8285ff0cef875bd8c9f1f5151f39ae07f50731a05862af8ea28134c16ad7f5d6
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_7e9e6f54c1219884:
@@ -1411,10 +1411,10 @@ parameters:
 - name: CXCL12_50_Texcl
   marginal:
     distribution: lognormal
-    mu: 1.823001
-    sigma: 0.628266
-    median: 6.190407
-    cv: 0.695676
+    mu: 2.212577
+    sigma: 0.629586
+    median: 9.139236
+    cv: 0.697447
   source_targets:
   - CXCL12_50_Texcl_PDAC_deriv001
 - name: EC50_GMCSF
@@ -2032,19 +2032,19 @@ parameters:
 - name: k_CD8_basal_exh
   marginal:
     distribution: lognormal
-    mu: -2.987469
-    sigma: 1.008675
-    median: 0.050415
-    cv: 1.328934
+    mu: -3.00243
+    sigma: 0.99512
+    median: 0.049666
+    cv: 1.300748
   source_targets:
   - k_CD8_basal_exh
 - name: k_CD8_death
   marginal:
-    distribution: gamma
-    shape: 8.243023
-    scale: 0.006402
-    median: 0.050658
-    cv: 0.348303
+    distribution: lognormal
+    mu: -3.894907
+    sigma: 0.485904
+    median: 0.020345
+    cv: 0.516047
   source_targets:
   - k_CD8_basal_exh
   - k_CD8_death
@@ -2504,10 +2504,10 @@ parameters:
 - name: k_TLA_egress
   marginal:
     distribution: lognormal
-    mu: -2.890889
-    sigma: 0.403048
-    median: 0.055527
-    cv: 0.419984
+    mu: -2.885958
+    sigma: 0.398069
+    median: 0.055801
+    cv: 0.414372
   source_targets:
   - k_TLA_egress
 - name: k_TLA_form
@@ -2522,19 +2522,19 @@ parameters:
 - name: k_TLA_release
   marginal:
     distribution: lognormal
-    mu: -1.825837
-    sigma: 0.375208
-    median: 0.161083
-    cv: 0.388809
+    mu: -1.793093
+    sigma: 0.361996
+    median: 0.166445
+    cv: 0.374185
   source_targets:
   - tla_seq_release_partition
 - name: k_TLA_seq
   marginal:
     distribution: lognormal
-    mu: -0.401749
-    sigma: 0.333627
-    median: 0.669148
-    cv: 0.343129
+    mu: -0.495237
+    sigma: 0.346361
+    median: 0.609427
+    cv: 0.357013
   source_targets:
   - tla_seq_release_partition
 - name: k_T_activation_per_APC
@@ -4701,8 +4701,8 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
-    - 0.183
+    - -0.0527
+    - 0.089
     - 0.0
     - 0.0
     - 0.0
@@ -6237,7 +6237,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.0
+    - -0.0527
     - 0.0
     - 0.0
     - 0.0
@@ -6262,7 +6262,7 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.6067
+    - 0.6611
     - 0.0
     - 0.0
     - 0.0
@@ -6302,7 +6302,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.183
+    - 0.089
     - 0.0
     - 0.0
     - 0.0
@@ -6326,7 +6326,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.6067
+    - 0.6611
     - 1.0
     - 0.0
     - 0.0

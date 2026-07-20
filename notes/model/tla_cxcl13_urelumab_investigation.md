@@ -350,3 +350,38 @@ pores → more throttle), not an independently mis-specified rate. This sharpens
 the base-killing lever *away* from "collagen is over-produced" and *toward* the
 H_pore_T-on-killing formulation (and, secondarily, whether the diagnosis-state
 phi_collagen ≈ 24% / the C_total-coupling lets myCAF run unbounded).
+
+## Integrated-exposure latch for the within-TLA CD137+ fraction (2026-07-19)
+
+**Symptom.** Stage-2 (Path C run): `cd8cd137_pct_inTLA_urelumab_d21` obs **0.827**
+lands OUTSIDE the posterior 90% CI **[0.38, 0.80]** — the model cannot reach the
+observed within-TLA CD137+ fraction.
+
+**Trace (urelumab scenario, default XML, 12 h cadence).** Urelumab is a single
+**day-7** dose; readout is **day 21** (14 d later). `V_T.aCD137` decays t½ ~5.5 d:
+1.08 nM (d7.5) → 0.36 (d10) → 0.14 (d14) → 0.070 (d21). So `H_CD137_T` collapses
+0.78 → 0.19. Activation (reaction 8) was gated on instantaneous `H_CD137_T`, so the
+activated fraction **peaks ~0.67 at d10 then decays to ~0.41 by d21**. Two causes:
+1. **Washout** — the activation drive is basically gone by the readout.
+2. **Dilution** — fresh CD8 keep being sequestered into the niche as *resting*
+   `CD8_TLA` (grows 1.7M → 5.3M over the window) and, with no drug, never activate,
+   swelling the denominator.
+
+The observed persistence (83% CD137+ a full two weeks after one dose) means the
+CD137+ state is a **durable latched program**, not a live occupancy readout.
+
+**Fix — integrated-exposure latch `L_CD137`.** A parameter with a rate rule
+`dL_CD137/dt = k_CD137_latch_on·H_CD137_T·(1 − L_CD137) − k_CD137_latch_off·L_CD137`
+(defaults `k_CD137_latch_on` 1.0/day, `k_CD137_latch_off` 0.015/day → t½ ~6 wk).
+Reaction 8 now reads `k_CD137_act·(f_act_base + (1−f_act_base)·L_CD137)·CD8_TLA` —
+driven by the latch, not `H_CD137_T`. `L` charges during the d7–12 drug window and
+stays high, so activation **persists after washout** AND **fresh niche cells keep
+getting activated** (fixes both causes). Inert without urelumab (`H_CD137_T=0 → L=0
+→` `f_act_base` floor) → Arms A/B untouched. Saturating asymptote
+`k_CD137_act/(k_CD137_act+k_CD137_deact+k_TLA_egress+k_TLA_release)` = 1.0/1.18 =
+**0.847 > obs 0.827** → reachable. At defaults, hand-calc: L ≈ 0.83 at d21 → fraction
+≈ 0.82. Ceiling-formula comment at `parameters_PDAC.m` (had omitted the
+`+k_TLA_release` activated-pool loss) corrected. Two new estimated CSV params.
+
+`H_CD137_T` still directly gates the `k_CD137_reinvig`/`k_CD137_prolif` Tpex arm —
+instantaneous is correct there (during-drug fluxes, not a latched marker).
