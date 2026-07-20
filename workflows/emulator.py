@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import glob
+import warnings
 import hashlib
 import os
 from dataclasses import dataclass
@@ -64,8 +65,21 @@ def _pool_parquets(scenario: str, model_version: str) -> list[str]:
         if not os.path.isdir(d):
             continue
         pqs = glob.glob(os.path.join(d, "test_stats", "*", "test_stats.parquet"))
-        if pqs:
-            out.append(pqs[0])
+        if not pqs:
+            continue
+        if len(pqs) > 1:
+            # Each test_stats/<hash>/ is a distinct observable configuration. Taking
+            # pqs[0] would pick by filesystem order, which is not deterministic and
+            # could silently hand back a pool built from a different target set.
+            pqs = sorted(pqs, key=_mtime, reverse=True)
+            warnings.warn(
+                f"{len(pqs)} test-stats configurations under {os.path.basename(d)}; "
+                f"using the newest ({os.path.basename(os.path.dirname(pqs[0]))}). "
+                f"These correspond to different calibration-target sets.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+        out.append(pqs[0])
     return out
 
 
