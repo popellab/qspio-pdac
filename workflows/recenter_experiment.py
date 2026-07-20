@@ -38,7 +38,7 @@ import pandas as pd
 
 from workflows.run_config import RunConfig
 from workflows.simulator_factory import build_fused_stack
-from workflows.emulator import _pool_parquets, _mtime, scenario_observable_map
+from workflows.emulator import _pool_parquets, _mtime
 from workflows.hierarchical_runner import _build_accept_fn
 
 # ---- experiment configuration ----------------------------------------------
@@ -90,8 +90,9 @@ for role, tid in JOINT_OBS.items():
 # %% [markdown]
 # ## 2. Load the current-main baseline cloud (freshest θ-matched pool)
 # Pool parquets store physical θ in `param:<name>` columns and observables in
-# positional `ts:<j>` columns. `scenario_observable_map` names the ts columns in
-# the fused-derive order so we can pull the three joint observables out.
+# `ts:<test_statistic_id>` columns, so the three joint observables come out by
+# name — a pool built from a different target set raises rather than handing
+# back some other target's column.
 
 # %%
 pools = _pool_parquets(SCENARIO, cfg.model_version)
@@ -117,15 +118,11 @@ if pool_pnames != param_names:
 else:
     theta_cloud = cloud[pcols].to_numpy(float)
 
-# Map the joint observable ids to their positional ts:<j> columns.
-omap = scenario_observable_map(SCENARIO, cfg.scenarios[SCENARIO]["calibration_targets"],
-                               cfg.cross_scenario_targets or [])
-id_to_j = {r["test_statistic_id"]: j for j, r in omap.iterrows()}
+# Pool columns are keyed by test_statistic_id, so read them by name.
 obs_cloud = {}
 for role, tid in JOINT_OBS.items():
-    j = id_to_j[tid]
-    obs_cloud[role] = cloud[f"ts:{j}"].to_numpy(float)
-    print(f"  {role:5s} → ts:{j}  ({tid})")
+    obs_cloud[role] = cloud[f"ts:{tid}"].to_numpy(float)
+    print(f"  {role:5s} → ts:{tid}")
 
 # %% [markdown]
 # ## 3. Score the cloud: baseline jointly-good fraction
