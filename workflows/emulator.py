@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import glob
+import warnings
 import hashlib
 import os
 from dataclasses import dataclass
@@ -64,8 +65,21 @@ def _pool_parquets(scenario: str, model_version: str) -> list[str]:
         if not os.path.isdir(d):
             continue
         pqs = glob.glob(os.path.join(d, "test_stats", "*", "test_stats.parquet"))
-        if pqs:
-            out.append(pqs[0])
+        if not pqs:
+            continue
+        if len(pqs) > 1:
+            # Each test_stats/<hash>/ is a distinct observable configuration. Taking
+            # pqs[0] would pick by filesystem order, which is not deterministic and
+            # could silently hand back a pool built from a different target set.
+            pqs = sorted(pqs, key=_mtime, reverse=True)
+            warnings.warn(
+                f"{len(pqs)} test-stats configurations under {os.path.basename(d)}; "
+                f"using the newest ({os.path.basename(os.path.dirname(pqs[0]))}). "
+                f"These correspond to different calibration-target sets.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+        out.append(pqs[0])
     return out
 
 
@@ -312,17 +326,19 @@ def build_scenario_emulator(
     model_kwargs = model_kwargs or _default_model_kwargs()
     df = pd.read_parquet(pool_path)
     pcols = [c for c in df.columns if c.startswith("param:")]
-    # ts columns in positional order ts:0, ts:1, … (the fused-derive column order).
-    ts_all = sorted((c for c in df.columns if c.startswith("ts:")),
-                    key=lambda c: int(c.split(":", 1)[1]))
     pnames = [c[len("param:"):] for c in pcols]
 
     omap = scenario_observable_map(scenario, cal_dirs, cross_dirs, default_n=default_n)
-    if len(omap) != len(ts_all):
+    # Columns are keyed by test_statistic_id, so take them BY NAME in derive
+    # order rather than by position. A pool built from a different target set now
+    # names the mismatch instead of silently pairing the wrong column.
+    ts_all = [f"ts:{tid}" for tid in omap["test_statistic_id"]]
+    missing = [c for c in ts_all if c not in df.columns]
+    if missing:
         raise ValueError(
-            f"{scenario}: observable-map length {len(omap)} != pool ts columns "
-            f"{len(ts_all)}. The pool and calibration/cross targets are out of "
-            f"sync — recheck the θ-matched pool."
+            f"{scenario}: pool is missing {len(missing)} of the {len(ts_all)} "
+            f"observables this scenario derives (e.g. {missing[:5]}). The pool "
+            f"was simulated from a different calibration-target set — re-simulate."
         )
     # Keep standalone observables (drop cross ``::role`` inputs), in ts order.
     keep_pos = [j for j in range(len(ts_all)) if not bool(omap.iloc[j]["is_cross"])]

@@ -103,7 +103,7 @@ def select_observables(scenarios, obs_frames) -> tuple[np.ndarray, list[str], di
         by_id = dict(zip(ids, samples))
 
         frame = obs_frames[scen]
-        for pos, row in enumerate(omap.itertuples()):
+        for row in omap.itertuples():
             if row.is_cross:
                 skipped["cross"] += 1
                 continue
@@ -115,8 +115,18 @@ def select_observables(scenarios, obs_frames) -> tuple[np.ndarray, list[str], di
                 skipped["no_samples"] += 1
                 continue
 
+            # BY NAME, not by position. Pool columns are keyed by
+            # test_statistic_id, so a pool simulated from a different target set
+            # raises here instead of silently pairing an observable with some
+            # other target's column.
+            col = f"ts:{row.test_statistic_id}"
+            if col not in frame.columns:
+                raise ValueError(
+                    f"{scen}: pool has no column {col!r}. It was simulated from a "
+                    f"different calibration-target set and must be re-simulated."
+                )
             key = f"{scen}/{row.test_statistic_id}"
-            sim_cols.append(frame.iloc[:, pos].to_numpy(dtype=np.float64))
+            sim_cols.append(frame[col].to_numpy(dtype=np.float64))
             names.append(key)
             observed[key] = np.asarray(s, dtype=np.float64)
             n_obs[key] = max(int(row.sample_size), 1)

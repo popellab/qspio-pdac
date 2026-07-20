@@ -25,9 +25,11 @@ key_assumptions:
   at diagnosis (model t=0 after evolve_to_diagnosis).
 
   '
-- 'Patient 06 (OS>2y) had pre-treatment CD8+ density at the digitization floor (pre=0.0%); we floored to 0.1% of nucleated cells as a conservative mIHC detection limit. This interprets the zero reading
-  as "below detection limit" rather than "genuinely zero CD8 cells". Alternative floors (e.g., 0.05% or 0.5%) would change patient 06''s fold change by a factor of 2, but not the qualitative result (a large
-  positive fold change).
+- 'Patient 06 (OS>2y) read at the digitization floor (pre=0.0%), i.e. below the mIHC detection limit. The input retains the epsilon of 0.1% for provenance, but distribution_code does NOT divide by it.
+  A below-detection reading is left-CENSORED, so the likelihood used is "true pre lies below the read resolution": the posterior is the cohort prior truncated to (0, delta), with delta uncertain over
+  the stated +/-0.1-0.5% digitization range. This matters because the substituted epsilon sat at the BOTTOM of that range and so inflated the ratio. The censored posterior puts the effective floor
+  near 0.0027, giving fc_06 = 30.6 (90% interval [19, 76]) rather than 82.1. Treating the same patient instead as a noisy observation at 0.001 lands at 26.6, so the correction does not hinge on which
+  of the two likelihoods is chosen -- both reject 82.1.
 
   '
 key_study_limitations:
@@ -52,9 +54,11 @@ key_study_limitations:
   cross-cohort confirmation.
 
   '
-- 'One patient (patient 06, OS>2y) had pre-treatment CD8+ below the digitization floor; their fold change depends on the detection-limit ε and is therefore highly uncertain. With ε=0.1%, fc_06 = 82.1. Inclusion
-  of this patient pulls the median fold change upward and substantially widens the bootstrap CI95 (upper bound driven by fc_06). Excluding the patient would bias the effect estimate downward; including
-  them with an ε-floor preserves the sign of the effect but accepts wider uncertainty.
+- 'One patient (patient 06, OS>2y) had pre-treatment CD8+ below the digitization floor, so their fold change is not identified by the data alone and rests on the censored posterior described in
+  key_assumptions (fc_06 = 30.6, 90% interval [19, 76]). It is the least certain of the six by roughly an order of magnitude and should not be read as a measurement on par with the others; the
+  target''s effective sample size is below its nominal n=6. More broadly, Figure 2F is a LINEAR-axis scatter, so its read error is additive and uniform across patients -- but dividing converts that
+  into a 1/pre RELATIVE error, leaving every low-baseline patient with a poorly determined fold change even though the underlying level measurements are no worse than anyone else''s. The
+  pre-treatment levels are therefore also carried as their own baseline target, where no division occurs.
 
   '
 observable:
@@ -475,17 +479,77 @@ empirical_data:
     def derive_distribution(inputs, ureg):
         import numpy as np
         from maple.core.calibration import population as pop
+
         rng = np.random.default_rng(42)
-        vals = [inputs[f'fc_{i:02d}'] for i in range(1, 7)]
-        # center: point median with a bootstrap-median CI (measurement uncertainty)
+        N_DRAW = 40000
+        EPS_FLOOR = 0.001   # the epsilon substituted for below-detection readings
+
+        def mag(x):
+            return float(getattr(x, "magnitude", x))
+
+        n = sum(1 for k in inputs if str(k).startswith("pre_"))
+        pre_obs = np.array([mag(inputs[f"pre_{i:02d}"]) for i in range(1, n + 1)])
+        post_obs = np.array([mag(inputs[f"post_{i:02d}"]) for i in range(1, n + 1)])
+
+        # --- Why this is not just post/pre --------------------------------------
+        # Figure 2F is a LINEAR-axis scatter, so its read error is ADDITIVE with a
+        # fixed absolute width (key_study_limitations: "+/-0.1-0.5%", i.e. 0.001 to
+        # 0.005 in fraction-of-nucleated-cells units). Dividing turns that uniform
+        # absolute error into a 1/pre RELATIVE error, so patients with a small
+        # baseline get wildly uncertain fold changes while the measurements
+        # themselves are no worse. delta is left uncertain across its stated range.
+        delta = rng.uniform(0.001, 0.005, size=(n, N_DRAW))
+
+        # --- Empirical-Bayes prior on the true pre-treatment level ---------------
+        # The cohort's own baseline distribution, fitted on the log scale with a
+        # robust (IQR-derived) scale, EXCLUDING any below-detection patient so a
+        # substituted epsilon cannot contaminate the prior meant to correct it.
+        obs_mask = pre_obs > EPS_FLOOR
+        logs = np.log(pre_obs[obs_mask]) if obs_mask.sum() >= 4 else np.log(pre_obs)
+        mu_pre = np.median(logs)
+        q1, q3 = np.percentile(logs, [25, 75])
+        sd_pre = max((q3 - q1) / 1.349, 1e-6)
+
+        cand = rng.lognormal(mu_pre, sd_pre, size=(n, N_DRAW))
+        pre_shrunk = np.empty(n)
+        for i in range(n):
+            if pre_obs[i] <= EPS_FLOOR:
+                # CENSORED. This patient did not read as 0.001 -- they read as 0.0%
+                # (below the panel's detection floor) and key_assumptions records
+                # that an epsilon was substituted by hand. The honest likelihood is
+                # therefore "true pre lies below the read resolution", not "true pre
+                # was measured at epsilon": posterior = prior truncated to (0, delta).
+                # Note the substituted epsilon sits at the BOTTOM of the plausible
+                # resolution range, which inflates the fold change; the posterior
+                # puts the effective floor near 0.0027.
+                keep = cand[i] < delta[i]
+                draws = cand[i][keep] if keep.sum() >= 100 else np.array([EPS_FLOOR])
+            else:
+                # OBSERVED with additive read error.
+                # posterior ∝ LogNormal(mu_pre, sd_pre) x Normal(pre_obs, delta).
+                w = np.exp(-0.5 * ((cand[i] - pre_obs[i]) / delta[i]) ** 2)
+                tot = w.sum()
+                w = w / tot if tot > 0 else np.full(N_DRAW, 1.0 / N_DRAW)
+                draws = rng.choice(cand[i], size=N_DRAW, replace=True, p=w)
+            pre_shrunk[i] = np.median(draws)
+
+        # Post values sit well above the read-error floor, so they are used as
+        # measured; shrinking them would move nothing.
+        fc = post_obs / pre_shrunk
+
+        # `samples` is the ACROSS-PATIENT (omega) spread, so it is built from the
+        # per-patient corrected point estimates -- NOT from pooled posterior draws.
+        # Pooling the draws would fold measurement (epistemic) error into the
+        # population (aleatoric) spread and inflate omega with noise.
+        dimensionless = ureg("dimensionless")
+        vals = [float(x) * dimensionless for x in fc]
         median_obs, ci95_lower, ci95_upper = pop.bootstrap_median(vals, rng=rng)
-        # population (omega): per-patient fold-changes, resampled for a stable empirical
-        # spread -- measured, no distributional/correlation assumption.
+
         return {
-            'median_obs': median_obs,
-            'ci95_lower': ci95_lower,
-            'ci95_upper': ci95_upper,
-            'samples': pop.empirical_population(vals, rng=rng, n=10000),
+            "median_obs": median_obs,
+            "ci95_lower": ci95_lower,
+            "ci95_upper": ci95_upper,
+            "samples": pop.empirical_population(vals, rng=rng, n=10000),
         }
 primary_data_source:
   source_tag: Li2022_CancerCell_PDAC_AntiPD1
