@@ -109,10 +109,21 @@ print(f"{len(cdfs)} target CDFs  "
 # ### Self-check: score each target against ITSELF
 # Push a target's own observed values back through its own CDF. The scores must
 # come out ~uniform on (0,1) -- that is what "the CDF describes this data" means.
-# For a `real` row this is a direct read on fit quality: 6-16 patients, so expect
-# noise, but a systematically lopsided mean flags a family that does not
-# describe its own data. For a `synthesized` row it is near-exact by
-# construction (the samples ARE draws from that CDF), so it only checks wiring.
+# For a `real` row this reads on fit quality (6-16 patients, so expect noise);
+# for a `synthesized` row it is near-exact by construction (the samples ARE
+# draws from that CDF), so it only verifies wiring.
+#
+# `mean_u` alone is NOT a uniformity check -- any distribution symmetric about
+# 0.5 has mean 0.5, including all mass at 0.5 (spread far too narrow) and mass
+# split between 0 and 1 (far too wide). It detects location shift and nothing
+# else. `var_ratio` = var(u)/(1/12) is the spread companion: <1 too narrow, >1
+# too wide. On this self-check they happen to agree (var_ratio spans 0.71-1.24,
+# no row passes on mean while failing on spread), but that is a fact about
+# comparing a fit to its own data, not a property of the statistic. Scoring the
+# MODEL's cloud is where it matters: the prior predictive spans 58.5x against an
+# observed 22x, so a correctly centred but over-dispersed cloud gives mean_u
+# ~0.5 and var_ratio well above 1. The fitting objective below avoids the issue
+# entirely by using the full p-grid, which sees centre, spread and shape.
 
 # %%
 _, observed_all, _ = _observed_targets(list(SCENARIOS))
@@ -124,14 +135,16 @@ for _, m in cdf_meta.iterrows():
     vals = np.unique(a) if m["kind"] == "real" else a   # real rows are tiled
     u = np.clip(cdfs[m["key"]](vals), _EPS, 1 - _EPS)
     rows.append({"key": m["key"], "kind": m["kind"], "n": len(vals),
-                 "mean_u": u.mean(), "min_u": u.min(), "max_u": u.max(),
+                 "mean_u": u.mean(), "var_ratio": u.var() / (1 / 12),
                  "ks": stats.kstest(u, "uniform").statistic})
 
 self_check = pd.DataFrame(rows).sort_values("ks", ascending=False)
-print("\nWorst self-consistency (mean_u should be ~0.5, ks small):")
+print("\nWorst self-consistency (uniform => mean_u 0.5, var_ratio 1.0, ks small):")
 print(self_check.head(8).to_string(index=False))
-print(f"\nreal rows      : mean|mean_u-0.5| = {(self_check[self_check.kind=='real'].mean_u - 0.5).abs().mean():.3f}")
-print(f"synthesized rows: mean|mean_u-0.5| = {(self_check[self_check.kind=='synthesized'].mean_u - 0.5).abs().mean():.3f}")
+for k in ("real", "synthesized"):
+    s = self_check[self_check.kind == k]
+    print(f"{k:12s}: mean|mean_u-0.5| = {(s.mean_u - 0.5).abs().mean():.3f}   "
+          f"mean|var_ratio-1| = {(s.var_ratio - 1).abs().mean():.3f}")
 
 # %% [markdown]
 # ## 2. Load the cloud and score every patient
