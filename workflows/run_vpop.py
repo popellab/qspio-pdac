@@ -56,20 +56,45 @@ def load_cloud(scenarios: list[str], anchor_theta_hash: str | None = None) -> tu
     pools, theta_hash = resolve_current_pools(scenarios, MODEL_VERSION, anchor_theta_hash=anchor_theta_hash)
     print(f"Pools resolved (θ-hash {theta_hash}):")
 
+    # Align every scenario on `sample_index` rather than assuming equal row
+    # counts in a shared order. A top-up or a retried job APPENDS rows, so pools
+    # routinely end up ragged with different amounts of duplication per scenario
+    # (a 60k re-sim left 71780/68140/65520/63200/60120 rows -- all 60000 unique).
+    # Stacking those positionally either raises deep inside np.column_stack or,
+    # worse, silently pairs one scenario's patient with another's.
+    frames: dict[str, pd.DataFrame] = {}
+    common: set | None = None
+    for scen in scenarios:
+        df = pd.read_parquet(pools[scen])
+        if "sample_index" not in df.columns:
+            raise ValueError(
+                f"{scen}: pool has no 'sample_index' column, so scenarios cannot be "
+                f"aligned. Re-simulate; positional alignment is not safe here."
+            )
+        n_raw = len(df)
+        df = df.drop_duplicates(subset="sample_index", keep="first")
+        frames[scen] = df.set_index("sample_index")
+        ids = set(frames[scen].index)
+        common = ids if common is None else (common & ids)
+        tcols = [c for c in df.columns if c.startswith("ts:")]
+        dup = n_raw - len(df)
+        print(f"  {scen:44s} {len(df):6d} sims, {len(tcols):3d} observables"
+              + (f"  ({dup} duplicate row(s) dropped)" if dup else ""))
+
+    index = np.sort(np.fromiter(common, dtype=np.int64))
+    if len(index) < max(len(f) for f in frames.values()):
+        print(f"  -> aligned on {len(index):,} sample_index common to all scenarios")
+
     theta = None
     param_names: list[str] = []
     obs_frames: dict[str, pd.DataFrame] = {}
-
     for scen in scenarios:
-        df = pd.read_parquet(pools[scen])
+        df = frames[scen].loc[index]
         pcols = [c for c in df.columns if c.startswith("param:")]
-        tcols = [c for c in df.columns if c.startswith("ts:")]
-        print(f"  {scen:44s} {len(df):6d} sims, {len(tcols):3d} observables")
-
         if theta is None:
             theta = df[pcols].to_numpy(dtype=np.float64)
             param_names = [c.removeprefix("param:") for c in pcols]
-        obs_frames[scen] = df[tcols]
+        obs_frames[scen] = df[[c for c in df.columns if c.startswith("ts:")]]
 
     return theta, param_names, obs_frames
 
