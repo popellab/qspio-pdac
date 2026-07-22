@@ -168,6 +168,16 @@ calibration:
       \ (n=451)\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size),\
       \ n_bootstrap)\n"
     n_bootstrap: 10000
+    observed_distribution:
+      moments:
+        center: 0.12
+        center_type: mean
+        scale: 0.138
+        scale_type: sd
+        shape: lognormal
+      spread_source: across_patient
+      n_biological: 451
+      experimental_unit_type: biological
   identifiability_notes: "This target constrains the steady-state Ki67 fraction among
     intratumoral CD8+ T cells in untreated human pancreatic cancers via the dimensionally-consistent
     renewal-process mapping f_Ki67 = 1 - exp(-k_CD8_T_pro * tau_Ki67_CD8). Only the
