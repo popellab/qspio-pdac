@@ -3106,6 +3106,14 @@ def _build_cli_parser():
                    help='Abort if submodel_priors.yaml has stale per-component '
                         'fingerprints (or no fingerprint header). Default: warn '
                         'and continue. Has no effect with --skip-submodel-sync.')
+    p.add_argument('--vary-policy', type=str, default=None,
+                   help='Path to a VPop vary/pin policy YAML (top-level `vary:` '
+                        'list of param names). Applies a σ-overlay to the composite '
+                        'center prior for cloud generation: params outside the vary '
+                        'list are pinned to their center μ (σ→~0), params with a '
+                        'population observed_distribution get their population σ. '
+                        'Reduces T-cell-fraction over-dispersion from the tail '
+                        'riding a guessed CSV σ. No effect with --skip-submodel-sync.')
     p.add_argument('--null-shuffle', action='store_true',
                    help='Diagnostic: permute x_train rows relative to theta_train '
                         'before NPE training, destroying all true (theta,x) coupling. '
@@ -3312,6 +3320,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['skip_submodel_sync'] = True
     if args.strict_submodel_freshness:
         kwargs['strict_submodel_freshness'] = True
+    if args.vary_policy is not None:
+        kwargs['vary_policy'] = args.vary_policy
     if args.tau_cohort is not None:
         kwargs['tau_cohort'] = args.tau_cohort
     if args.null_shuffle:

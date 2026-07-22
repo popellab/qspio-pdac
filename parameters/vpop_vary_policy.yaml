@@ -1,0 +1,84 @@
+# VPop σ-overlay vary/pin policy (issue #256)
+#
+# Interim triage policy for the composite-prior σ-overlay
+# (qsp_inference.priors.compose_overlay_prior). Params in `vary:` keep their
+# center/population σ in the cloud-generation prior; EVERY param not listed is
+# pinned to its center μ (σ→~0, copula-decoupled). Consumed by
+# workflows.simulator_factory.build_prior via `--vary-policy`.
+#
+# Rationale: the cloud drew every param's spread from the center prior, so the
+# ~200-param tail rode a *guessed CSV σ* — the source of the T-cell-fraction
+# over-dispersion. Pinning the tail to its center leaves only the sensitive
+# biological axes varying.
+#
+# Seeded from LIVE-CLOUD sensitivity: max |corr(log θ, log observable)| over the
+# frozen cloud (theta_c / sim_c), NOT PRCC — the PRCC ranking is stale and misses
+# recently-added params including the #1 driver k_CD8_T_vac_pro. Regenerate with
+# scratchpad draft_vary_list_v2 against the current cloud.
+#
+# 271 params total | 20 intrinsic constants force-excluded from eligibility
+# (division counts N_*, Hill exponents n_* [except clone counts], reference
+# volumes/_ref, MW, physical constants) | top 50 by sensitivity vary.
+#
+# NB the two known placeholder DRIVERS (k_CD8_T_vac_pro, rho_Thexh_max) stay in
+# `vary` deliberately — they are real vaccine/exhaustion biology and should vary
+# across patients. Their over-wide guessed σ is fixed by anchoring them to data
+# (observed_distribution) under #257, which flows through this same overlay; it
+# is NOT fixed by pinning them here.
+metadata:
+  source: live-cloud sensitivity  max|corr(log theta, log obs)|
+  seeded_by: draft_vary_list_v2
+  n_params_total: 271
+  n_vary: 50
+  weakest_included: k_Treg_pro_tumor  # max|corr|=0.265
+vary:
+  - k_CD8_T_vac_pro             # max|corr|=0.707
+  - k_IL6_sec_C                 # max|corr|=0.681
+  - k_vas_deg                   # max|corr|=0.661
+  - f_act_base                  # max|corr|=0.659
+  - k_M1_pol                    # max|corr|=0.654
+  - k_CD137_act                 # max|corr|=0.645
+  - rho_Mac_max                 # max|corr|=0.623
+  - cDC2_recruit_target_T       # max|corr|=0.590
+  - k_MDSC_rec                  # max|corr|=0.587
+  - q_nCD8_P_out                # max|corr|=0.577
+  - cDC1_recruit_target_T       # max|corr|=0.569
+  - k_NK_rec                    # max|corr|=0.565
+  - f_iCAF_of_non_apCAF         # max|corr|=0.562
+  - k_CCL2_sec                  # max|corr|=0.534
+  - k_CCL2_deg                  # max|corr|=0.497
+  - rho_Thexh_max               # max|corr|=0.481
+  - k_IL6_sec_TAM               # max|corr|=0.478
+  - k_Th_to_Treg                # max|corr|=0.466
+  - k_nCD8_death                # max|corr|=0.461
+  - TGFb_50_APC                 # max|corr|=0.453
+  - k_col_myCAF_sec             # max|corr|=0.450
+  - k_IL10_sec_Treg             # max|corr|=0.444
+  - k_IL10_sec_MDSC             # max|corr|=0.437
+  - k_myCAF_to_iCAF             # max|corr|=0.431
+  - k_nTreg_death               # max|corr|=0.426
+  - k_CD8_basal_exh             # max|corr|=0.424
+  - k_TGFb_sec_myCAF            # max|corr|=0.413
+  - k_IL10_sec                  # max|corr|=0.410
+  - f_stroma_max                # max|corr|=0.403
+  - f_active_TGFb               # max|corr|=0.402
+  - n_CD4_clones                # max|corr|=0.401
+  - k_iCAF_to_myCAF             # max|corr|=0.399
+  - rho_Treg_max                # max|corr|=0.390
+  - k_IL10_deg                  # max|corr|=0.384
+  - k_CD137_latch_on            # max|corr|=0.381
+  - k_CD8_T_pro                 # max|corr|=0.377
+  - k_IL6_sec_iCAF              # max|corr|=0.332
+  - k_C1_growth                 # max|corr|=0.323
+  - k_NK_death                  # max|corr|=0.321
+  - k_MDSC_death                # max|corr|=0.317
+  - k_Treg_death                # max|corr|=0.315
+  - k_CD8_exh_death             # max|corr|=0.303
+  - d_crit_APC                  # max|corr|=0.301
+  - k_MMP_M2                    # max|corr|=0.296
+  - k_Th_pro_tumor              # max|corr|=0.294
+  - IL12_50                     # max|corr|=0.284
+  - k_vas_Msec                  # max|corr|=0.276
+  - k_IL2_cons                  # max|corr|=0.275
+  - k_M2_pol                    # max|corr|=0.271
+  - k_Treg_pro_tumor            # max|corr|=0.265
