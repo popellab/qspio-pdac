@@ -125,6 +125,65 @@ def _check_submodel_priors_freshness(
         )
 
 
+def _load_vary_policy(policy_path) -> list:
+    """Read the top-level ``vary:`` list of param names from a policy YAML."""
+    from ruamel.yaml import YAML
+
+    yaml = YAML()
+    with open(policy_path) as f:
+        data = yaml.load(f)
+    vary = list(data.get("vary") or [])
+    if not vary:
+        raise ValueError(f"vary policy {policy_path} has no non-empty `vary:` list")
+    return vary
+
+
+def _apply_vary_policy_overlay(prior_log, param_names, policy_path, submodel_priors_yaml):
+    """σ-overlay for cloud generation (#256): pin every param outside the vary
+    policy to its center μ, override σ from the population block where declared.
+
+    Keeps center μ for all params. Params in the ``vary:`` list keep their
+    center σ (or the population σ if they declare an observed_distribution);
+    everything else is pinned (σ→~0, copula-decoupled). Declaration status does
+    NOT force a param to vary — the vary/pin call is purely the policy, and
+    "pins win over population" in the overlay so a pinned declared param (e.g.
+    a reference constant that happens to carry an observed_distribution) stays
+    pinned.
+    """
+    from qsp_inference.priors.copula_prior import (
+        compose_overlay_prior,
+        load_copula_prior_log,
+    )
+
+    vary = set(_load_vary_policy(policy_path))
+    missing = vary - set(param_names)
+    if missing:
+        print(f"  ⚠ vary policy names not in prior ({len(missing)}): {sorted(missing)}")
+    pin_params = [p for p in param_names if p not in vary]
+
+    # Population σ from the block, where present. Its log-space marginals are
+    # normals, so .std() is exactly the population σ.
+    population_sigma: dict = {}
+    try:
+        pop_prior, pop_names = load_copula_prior_log(submodel_priors_yaml, block="population")
+        population_sigma = {
+            nm: float(pop_prior._marginals[i].std()) for i, nm in enumerate(pop_names)
+        }
+    except KeyError:
+        pass
+
+    overlaid, names = compose_overlay_prior(
+        prior_log, population_sigma=population_sigma, pin_params=pin_params
+    )
+    n_vary = len(param_names) - len(pin_params)
+    n_pop_applied = sum(1 for nm in population_sigma if nm in vary)
+    print(
+        f"  σ-overlay (vary policy): {n_vary} varying, {len(pin_params)} pinned, "
+        f"{n_pop_applied} population-σ override(s)"
+    )
+    return overlaid, names
+
+
 # ============================================================================
 # 1. PRIOR
 # ============================================================================
@@ -168,6 +227,10 @@ def build_prior(cfg) -> BuiltPrior:
             strict=cfg.strict_submodel_freshness,
         )
         prior_log_full, prior_param_names = load_composite_prior_log(submodel_priors_yaml, PRIORS_CSV)
+        if getattr(cfg, "vary_policy", None):
+            prior_log_full, prior_param_names = _apply_vary_policy_overlay(
+                prior_log_full, prior_param_names, cfg.vary_policy, submodel_priors_yaml
+            )
         if cfg.hierarchical:
             from qsp_inference.priors.copula_prior import load_copula_prior_log
             try:

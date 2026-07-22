@@ -185,6 +185,16 @@ class RunConfig:
     # `skip_submodel_sync=True` since the composite prior is unused then.
     strict_submodel_freshness: bool = False
 
+    # --- VPop σ-overlay vary/pin policy (#256) ---
+    # Path to a vary/pin policy YAML (a top-level ``vary:`` list of param names).
+    # When set (and not skip_submodel_sync), build_prior applies a σ-overlay to
+    # the composite center prior for cloud generation: every param NOT in the
+    # vary list is pinned to its center μ (σ→~0, copula-decoupled), and params
+    # with a population ``observed_distribution`` get their population σ. Reduces
+    # VPop over-dispersion from the ~200-param tail riding a guessed CSV σ.
+    # None → no overlay (every param rides center-scale spread). CLI: --vary-policy.
+    vary_policy: Optional[str] = None
+
     # --- scenarios ---
     scenarios: dict = field(default_factory=lambda: dict(DEFAULT_SCENARIOS))
     # Where per-scenario YAMLs live (used to auto-derive the scenario_yaml
