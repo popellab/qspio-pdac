@@ -18,21 +18,35 @@
 #
 # 271 params total | 20 intrinsic constants force-excluded from eligibility
 # (division counts N_*, Hill exponents n_* [except clone counts], reference
-# volumes/_ref, MW, physical constants) | top 50 by sensitivity vary.
+# volumes/_ref, MW, physical constants) | top 50 by sensitivity, minus
+# k_CD8_T_vac_pro (pinned, see below) = 49 vary.
 #
-# NB the two known placeholder DRIVERS (k_CD8_T_vac_pro, rho_Thexh_max) stay in
-# `vary` deliberately — they are real vaccine/exhaustion biology and should vary
-# across patients. Their over-wide guessed σ is fixed by anchoring them to data
-# (observed_distribution) under #257, which flows through this same overlay; it
-# is NOT fixed by pinning them here.
+# NB on the two known placeholder drivers, after the #257 anchor recon:
+#   - k_CD8_T_vac_pro (vaccine in-situ CD8 proliferation increment, was max|corr|
+#     #1 = 0.707): NO population-σ anchor exists — Lutz 2014 Ki-67 is only a
+#     qualitative image, Heumann 2023 uses CD137 not Ki-67. PINNED here (removed
+#     from `vary`): its own across-patient spread is unmeasured, and the real
+#     in-situ-proliferation heterogeneity is now carried by the Blessin-anchored
+#     k_CD8_T_pro (observed_distribution, CV~115%) that feeds the SAME CD8 pool —
+#     so pinning the vaccine increment avoids double-counting the variance. The
+#     clean long-term form is reparameterizing vac = f_vac * k_CD8_T_pro
+#     (correlated, inherits Blessin spread); deferred as a model change.
+#   - rho_Thexh_max (exhausted-Th carrying-capacity ceiling, was max|corr| #16
+#     = 0.481): NO clean exhausted-specific density anchor — Mi 2022 Fig 2B is
+#     TOTAL CD4, not PD-1+CD4 (the recon over-read a spatial-distance phenotype
+#     as a density panel). PINNED here (removed from `vary`): a max-density
+#     ceiling should not vary ~20x across patients (σ=1.5 is a placeholder
+#     artifact), and no data supplies its population σ. Its CENTER was re-centered
+#     5e6 → 1e7 cell/mL in pdac_priors.csv from the Mi total-CD4 upper bound
+#     (~180 cells/mm² @ 5µm → 3.6e7 total CD4, ×~30% PD-1+ → ~1e7); order-of-mag,
+#     to be refined with the exact PD-1+CD4 density from the Mi per-cell database.
 metadata:
   source: live-cloud sensitivity  max|corr(log theta, log obs)|
   seeded_by: draft_vary_list_v2
   n_params_total: 271
-  n_vary: 50
+  n_vary: 48  # top-50 minus k_CD8_T_vac_pro + rho_Thexh_max (both pinned, #257)
   weakest_included: k_Treg_pro_tumor  # max|corr|=0.265
 vary:
-  - k_CD8_T_vac_pro             # max|corr|=0.707
   - k_IL6_sec_C                 # max|corr|=0.681
   - k_vas_deg                   # max|corr|=0.661
   - f_act_base                  # max|corr|=0.659
@@ -47,7 +61,6 @@ vary:
   - f_iCAF_of_non_apCAF         # max|corr|=0.562
   - k_CCL2_sec                  # max|corr|=0.534
   - k_CCL2_deg                  # max|corr|=0.497
-  - rho_Thexh_max               # max|corr|=0.481
   - k_IL6_sec_TAM               # max|corr|=0.478
   - k_Th_to_Treg                # max|corr|=0.466
   - k_nCD8_death                # max|corr|=0.461
