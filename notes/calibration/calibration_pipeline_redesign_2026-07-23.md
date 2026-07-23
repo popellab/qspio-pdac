@@ -90,11 +90,20 @@ few rounds π̃ has been truncated down to ≈ the posterior support, so `w = π
 is evaluated over a *concentrated* region and the ESS is fine. And the weight
 itself is already a one-liner — `GaussianCopulaPrior.log_prob` is fully
 implemented (`copula_prior.py:181-215`), so the weight is
-`w = exp(π.log_prob(θ_log) − π̃.log_prob(θ_log))` in log-θ space — no new math, **with
-one correctness catch**: once TSNPE has truncated π̃ to a restricted support, the
-proposal density carries a normalizing constant the raw `log_prob` omits, so `w` must
-be evaluated against the *restricted* π̃-density (or the truncation normalizer added
-back), not the untruncated one. Two consequences to state up front: (1) the reweight
+`w = exp(π.log_prob(θ_log) − π̃.log_prob(θ_log))` in log-θ space — no new math.
+
+**Correction (2026-07-23, on building it):** an earlier draft of this note claimed the
+TSNPE truncation normalizer had to be added back. It does not. A truncated proposal has
+density `π̃_base(θ)·1[θ∈S] / Z` with `Z = P_{π̃_base}(S)`, and `Z` does not depend on θ —
+so under *self-normalized* importance weights it cancels exactly, and evaluating
+`log_prob` on the untruncated base object is correct, provided every reweighted sample
+was drawn from the truncated proposal and therefore lies in `S`. The normalizer would
+matter only for an absolute density comparison across rounds or a marginal-likelihood
+estimate, neither of which we compute. The real correctness risk turned out to be
+elsewhere: **parameter misalignment** between two independently-built priors, which
+yields finite, plausible-looking, uniformly wrong weights — so the implementation
+checks names and ordering rather than assuming them. Landed as
+`qsp_inference.inference.importance` (qsp-inference #64). Two further consequences: (1) the reweight
 ESS is cheap only when the data and the anchor π *agree* — under prior-data conflict
 the posterior sits in π's tail and `w` collapses, but that low ESS is a *downstream
 compute symptom of an already-detected conflict* (caught in observable space, step 2
