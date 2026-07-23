@@ -106,22 +106,56 @@ def _mtime(parquet_path: str) -> float:
     return os.path.getmtime(parquet_path)
 
 
+def newest_pool_hash(
+    anchor_scenario: str = "baseline_no_treatment",
+    model_version: str = None,
+) -> str:
+    """θ-hash of the FRESHEST (newest-by-mtime) base pool for ``anchor_scenario``.
+
+    The explicit, opt-in "give me the pool I just simulated" selector. Note this
+    is newest-by-**mtime**, NOT newest-of-largest — a fresh 10k re-sim wins over a
+    stale 70k pool, which is the whole point. ``resolve_current_pools`` itself no
+    longer guesses; callers that want the freshest pool call this and pass the
+    result in, so the choice is visible at the call site.
+    """
+    if model_version is None:
+        raise ValueError("newest_pool_hash requires an explicit model_version.")
+    pools = _pool_parquets(anchor_scenario, model_version)
+    if not pools:
+        raise FileNotFoundError(
+            f"No {anchor_scenario} training pool for model_version="
+            f"{model_version!r} under {CACHE_ROOT}."
+        )
+    return _theta_hash(max(pools, key=_mtime))
+
+
 def resolve_current_pools(
     scenario_names,
     model_version: str,
     anchor_scenario: str = "baseline_no_treatment",
-    anchor_theta_hash: str | None = None,
+    anchor_theta_hash: str = None,
 ) -> tuple[dict[str, str], str]:
     """Map each scenario to its current-config training pool via θ-matching.
 
-    The anchor is the NEWEST pool among those with the max row count for
-    ``anchor_scenario`` — "newest of the largest". Many equally-sized pools share
-    the version prefix (different config-hashes from binary rebuilds etc.); the
-    newest full pool is the current one. Every other scenario's pool must share
-    the anchor's θ-hash (same fused run → identical θ block). Pass
-    ``anchor_theta_hash`` to pin a specific set explicitly. Raises if a scenario
-    has no θ-matched pool. Returns ``({scenario: parquet}, anchor_theta_hash)``.
+    ``anchor_theta_hash`` is REQUIRED — there is no default pool selection. The
+    old "newest-of-largest" fallback silently let a stale, larger pool win over a
+    fresh smaller re-sim, so it was removed: every caller must name the pool it
+    means. Use ``newest_pool_hash(anchor_scenario, model_version)`` at the call
+    site if you explicitly want the freshest one.
+
+    The anchor is the largest pool matching ``anchor_theta_hash`` for
+    ``anchor_scenario``; every other scenario's pool must share that θ-hash (same
+    fused run → identical θ block). Raises if a scenario has no θ-matched pool.
+    Returns ``({scenario: parquet}, anchor_theta_hash)``.
     """
+    if anchor_theta_hash is None:
+        raise ValueError(
+            "resolve_current_pools requires an explicit anchor_theta_hash — the "
+            "newest-of-largest default was removed because a stale larger pool "
+            "silently won over a fresh re-sim. Pass a θ-hash, or call "
+            "newest_pool_hash(anchor_scenario, model_version) to select the "
+            "freshest pool explicitly."
+        )
     scenario_names = list(scenario_names)
     anchor_pools = _pool_parquets(anchor_scenario, model_version)
     if not anchor_pools:
@@ -129,20 +163,13 @@ def resolve_current_pools(
             f"No {anchor_scenario} training pool for model_version="
             f"{model_version!r} under {CACHE_ROOT}. Run the base SBI sim first."
         )
-    if anchor_theta_hash is not None:
-        matched = [p for p in anchor_pools if _theta_hash(p) == anchor_theta_hash]
-        if not matched:
-            raise FileNotFoundError(
-                f"No {anchor_scenario} pool with θ-hash {anchor_theta_hash}."
-            )
-        anchor = max(matched, key=_num_rows)
-        anchor_hash = anchor_theta_hash
-    else:
-        # newest of the largest: break the many-same-size tie by mtime.
-        max_rows = max(_num_rows(p) for p in anchor_pools)
-        largest = [p for p in anchor_pools if _num_rows(p) == max_rows]
-        anchor = max(largest, key=_mtime)
-        anchor_hash = _theta_hash(anchor)
+    matched = [p for p in anchor_pools if _theta_hash(p) == anchor_theta_hash]
+    if not matched:
+        raise FileNotFoundError(
+            f"No {anchor_scenario} pool with θ-hash {anchor_theta_hash}."
+        )
+    anchor = max(matched, key=_num_rows)
+    anchor_hash = anchor_theta_hash
 
     resolved: dict[str, str] = {}
     for scen in scenario_names:

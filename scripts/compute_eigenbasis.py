@@ -193,7 +193,9 @@ def main():
     ap.add_argument("--model-version", default=RunConfig.model_version,
                     help="Pool model_version prefix.")
     ap.add_argument("--anchor-theta-hash", default=None,
-                    help="Pin the pool set to a specific θ-hash.")
+                    help="Pin the multi-scenario pool set to a θ-hash (REQUIRED "
+                         "unless --pool is given). Pass 'newest' to auto-select the "
+                         "freshest baseline pool by mtime.")
     ap.add_argument("--default-n", type=int, default=100,
                     help="Fallback per-target n for center_only targets (default 100).")
     ap.add_argument("--stage2", type=str,
@@ -225,8 +227,16 @@ def main():
                        DEFAULT_SCENARIOS["baseline_no_treatment"]["calibration_targets"]}
     else:
         scen_names = args.scenarios or list(DEFAULT_SCENARIOS)
+        anchor = args.anchor_theta_hash
+        if anchor is None:
+            ap.error("--anchor-theta-hash is required in multi-scenario mode "
+                     "(or pass 'newest', or use --pool). No default pool selection.")
+        if anchor == "newest":
+            from workflows.emulator import newest_pool_hash
+            anchor = newest_pool_hash("baseline_no_treatment", args.model_version)
+            print(f"--anchor-theta-hash newest → {anchor}")
         pools, anchor_hash = resolve_current_pools(
-            scen_names, args.model_version, anchor_theta_hash=args.anchor_theta_hash)
+            scen_names, args.model_version, anchor_theta_hash=anchor)
         cal_by_scen = {s: DEFAULT_SCENARIOS[s]["calibration_targets"] for s in scen_names}
         print(f"Anchor θ-hash: {anchor_hash}  (model_version={args.model_version})")
     for s, p in pools.items():

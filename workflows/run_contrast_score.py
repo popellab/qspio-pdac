@@ -35,6 +35,8 @@ def main() -> None:
     ap.add_argument("--vpop-weights", default="",
                     help="dir with prevalence_weights.csv; score the WEIGHTED cloud instead "
                          "of the raw prior-predictive one")
+    ap.add_argument("--anchor-theta-hash", default="newest",
+                    help="pool θ-hash, or 'newest' (default) for the freshest by mtime")
     args = ap.parse_args()
 
     out = Path(args.out)
@@ -42,7 +44,13 @@ def main() -> None:
     pd.set_option("display.width", 250)
 
     scenarios = list(SCENARIOS)
-    theta, param_names, obs_frames = load_cloud(scenarios)
+    anchor = args.anchor_theta_hash
+    if anchor == "newest":
+        from workflows.emulator import newest_pool_hash
+        from workflows.run_vpop import MODEL_VERSION
+        anchor = newest_pool_hash("baseline_no_treatment", MODEL_VERSION)
+        print(f"--anchor-theta-hash newest → {anchor}")
+    theta, param_names, obs_frames = load_cloud(scenarios, anchor_theta_hash=anchor)
     sim_obs, obs_names, observed, n_obs = select_observables(scenarios, obs_frames)
 
     keep = np.isfinite(sim_obs).all(axis=1)

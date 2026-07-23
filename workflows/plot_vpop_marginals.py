@@ -93,13 +93,21 @@ def main() -> None:
     ap.add_argument("--top", type=int, default=0,
                     help="only plot the N worst-centered observables (0 = all)")
     ap.add_argument("--out", default="figures/vpop")
+    ap.add_argument("--anchor-theta-hash", default="newest",
+                    help="pool θ-hash, or 'newest' (default) for the freshest by mtime")
     args = ap.parse_args()
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     scenarios = list(SCENARIOS)
 
-    theta, param_names, obs_frames = load_cloud(scenarios)
+    anchor = args.anchor_theta_hash
+    if anchor == "newest":
+        from workflows.emulator import newest_pool_hash
+        from workflows.run_vpop import MODEL_VERSION
+        anchor = newest_pool_hash("baseline_no_treatment", MODEL_VERSION)
+        print(f"--anchor-theta-hash newest → {anchor}")
+    theta, param_names, obs_frames = load_cloud(scenarios, anchor_theta_hash=anchor)
     sim_obs, obs_names, observed, n_obs = select_observables(scenarios, obs_frames)
 
     finite = np.isfinite(sim_obs).all(axis=1)

@@ -46,12 +46,13 @@ MODEL_VERSION = "multi_scenario_v5_qual_migration"
 DEFAULT_CLASSIFIER = "tests/fixtures/restriction_classifier"
 
 
-def load_cloud(scenarios: list[str], anchor_theta_hash: str | None = None) -> tuple[np.ndarray, list[str], dict[str, pd.DataFrame]]:
-    """Theta block + per-scenario observable frames from the current pools.
+def load_cloud(scenarios: list[str], anchor_theta_hash: str) -> tuple[np.ndarray, list[str], dict[str, pd.DataFrame]]:
+    """Theta block + per-scenario observable frames from the pinned pool set.
 
-    ``anchor_theta_hash`` pins a specific pool set (e.g. a fresh 10k re-sim that
-    would otherwise lose to a stale, larger pool under the "newest-of-largest"
-    default). Omit to use the newest-of-largest baseline pool.
+    ``anchor_theta_hash`` is REQUIRED — it pins the pool set (e.g. a fresh 10k
+    re-sim). There is no default: ``resolve_current_pools`` no longer guesses,
+    because a stale larger pool used to silently win. To take the freshest pool,
+    call ``newest_pool_hash("baseline_no_treatment", MODEL_VERSION)`` and pass it.
     """
     pools, theta_hash = resolve_current_pools(scenarios, MODEL_VERSION, anchor_theta_hash=anchor_theta_hash)
     print(f"Pools resolved (θ-hash {theta_hash}):")
@@ -221,10 +222,14 @@ def main() -> None:
     ap.add_argument("--diagnose", action="store_true",
                     help="also run the self-target solver-sanity control (the marginal "
                          "centering table and duplicate-observable guard always run)")
-    ap.add_argument("--anchor-theta-hash", default=None,
-                    help="pin the baseline pool set by θ-hash instead of newest-of-largest "
-                         "(use when a fresh smaller re-sim pool would lose to a stale 30k pool)")
+    ap.add_argument("--anchor-theta-hash", required=True,
+                    help="REQUIRED: pin the baseline pool set by θ-hash. No default — "
+                         "pass 'newest' to auto-select the freshest pool by mtime.")
     args = ap.parse_args()
+    if args.anchor_theta_hash == "newest":
+        from workflows.emulator import newest_pool_hash
+        args.anchor_theta_hash = newest_pool_hash("baseline_no_treatment", MODEL_VERSION)
+        print(f"--anchor-theta-hash newest → {args.anchor_theta_hash}")
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

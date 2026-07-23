@@ -16,18 +16,21 @@ Falsification strategy: run the solver on cases where the answer is known a prio
 If B ~ D, the "collapse" is an estimator artifact and carries no information about our model.
 If F stays high, shrinkage is a whitewash and we cannot use it.
 """
+import os
 import sys
 import numpy as np
 import pandas as pd
 
 sys.path.insert(0, ".")
-from workflows.run_vpop import load_cloud, select_observables, SCENARIOS, DEFAULT_CLASSIFIER
-from workflows.emulator import scenario_observable_map
+from workflows.run_vpop import load_cloud, select_observables, SCENARIOS, DEFAULT_CLASSIFIER, MODEL_VERSION
+from workflows.emulator import scenario_observable_map, newest_pool_hash
 from qsp_inference.vpop.weighting import fit_prevalence_weights
 from qsp_inference.vpop.diagnostics import self_target_control, perfect_model_null
 
 scenarios = list(SCENARIOS)
-theta, param_names, obs_frames = load_cloud(scenarios)
+_anchor = os.environ.get("VPOP_ANCHOR") or newest_pool_hash("baseline_no_treatment", MODEL_VERSION)
+print(f"[vpop_solver_control] anchor θ-hash: {_anchor}")
+theta, param_names, obs_frames = load_cloud(scenarios, anchor_theta_hash=_anchor)
 sim_obs, obs_names, observed = select_observables(scenarios, obs_frames)
 
 # ---- collect the REAL published sample size per observable (run_vpop drops this) ----

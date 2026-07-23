@@ -31,7 +31,7 @@ import yaml
 
 from workflows.run_vpop import load_cloud, select_observables, DEFAULT_CLASSIFIER, MODEL_VERSION
 from workflows.run_config import DEFAULT_SCENARIOS as SCENARIOS
-from workflows.emulator import _theta_hash, _num_rows, _mtime, _pool_parquets
+from workflows.emulator import newest_pool_hash as _newest_pool_hash
 from qsp_inference.vpop import fit_prevalence_weights
 from qsp_inference.inference.restriction import RestrictionClassifier
 
@@ -43,8 +43,7 @@ CPP_BRANCH = "feature/cd8-crowd"
 
 
 def newest_pool_hash() -> str:
-    pools = _pool_parquets("baseline_no_treatment", MODEL_VERSION)
-    return _theta_hash(max(pools, key=_mtime))
+    return _newest_pool_hash("baseline_no_treatment", MODEL_VERSION)
 
 
 def fit_cloud(anchor_hash: str):
