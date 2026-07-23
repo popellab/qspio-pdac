@@ -195,6 +195,15 @@ class RunConfig:
     # None → no overlay (every param rides center-scale spread). CLI: --vary-policy.
     vary_policy: Optional[str] = None
 
+    # When set, build_prior replaces the listed params by power-law children of
+    # their parents (derived priors): value_d = coeff * prod parent^power,
+    # coeff ~ LogNormal(log_coeff, sigma_coeff). Applied AFTER the σ-overlay, so a
+    # derived child tracks its post-overlay parents and is itself neither pinned
+    # nor population-widened. The defensible home for no-data params that are
+    # structural children of an anchored parent (e.g. k_CD8_T_vac_pro = f *
+    # k_CD8_T_pro). None → no derived params. CLI: --derived-yaml.
+    derived_yaml: Optional[str] = None
+
     # --- scenarios ---
     scenarios: dict = field(default_factory=lambda: dict(DEFAULT_SCENARIOS))
     # Where per-scenario YAMLs live (used to auto-derive the scenario_yaml

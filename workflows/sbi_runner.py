@@ -3113,6 +3113,13 @@ def _build_cli_parser():
                         'population observed_distribution get their population σ. '
                         'Reduces T-cell-fraction over-dispersion from the tail '
                         'riding a guessed CSV σ. No effect with --skip-submodel-sync.')
+    p.add_argument('--derived-yaml', type=str, default=None,
+                   help='Path to a derived-parameter policy YAML. Replaces listed '
+                        'params by power-law children of their parents (value_d = '
+                        'coeff * prod parent^power, coeff ~ LogNormal). The defensible '
+                        'home for no-data params that are structural children of an '
+                        'anchored parent (e.g. k_CD8_T_vac_pro = f * k_CD8_T_pro). '
+                        'Applied after the σ-overlay. No effect with --skip-submodel-sync.')
     p.add_argument('--null-shuffle', action='store_true',
                    help='Diagnostic: permute x_train rows relative to theta_train '
                         'before NPE training, destroying all true (theta,x) coupling. '
@@ -3321,6 +3328,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['strict_submodel_freshness'] = True
     if args.vary_policy is not None:
         kwargs['vary_policy'] = args.vary_policy
+    if args.derived_yaml is not None:
+        kwargs['derived_yaml'] = args.derived_yaml
     if args.tau_cohort is not None:
         kwargs['tau_cohort'] = args.tau_cohort
     if args.null_shuffle:

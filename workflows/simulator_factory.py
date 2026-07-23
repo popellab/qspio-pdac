@@ -231,6 +231,19 @@ def build_prior(cfg) -> BuiltPrior:
             prior_log_full, prior_param_names = _apply_vary_policy_overlay(
                 prior_log_full, prior_param_names, cfg.vary_policy, submodel_priors_yaml
             )
+        if getattr(cfg, "derived_yaml", None):
+            # Derived params (power-law children of anchored parents) applied
+            # AFTER the overlay, so a derived child tracks its post-overlay
+            # parents and is itself neither pinned nor population-widened. This
+            # keeps the embedding prior consistent with the cloud (the theta pool
+            # applies the same derived_yaml).
+            from qsp_inference.priors.copula_prior import (
+                apply_derived_priors,
+                load_derived_specs,
+            )
+            prior_log_full = apply_derived_priors(
+                prior_log_full, load_derived_specs(cfg.derived_yaml)
+            )
         if cfg.hierarchical:
             from qsp_inference.priors.copula_prior import load_copula_prior_log
             try:
@@ -407,6 +420,11 @@ def build_simulators(
             # the theta pool so the policy actually reaches the cloud, not just
             # the Python-side embedding prior in build_prior.
             vary_policy=getattr(cfg, "vary_policy", None),
+            # Derived-parameter policy: power-law children of anchored parents,
+            # injected into the composite copula prior. Threaded into the theta
+            # pool (folded into the pool hash) so it reaches the cloud θ, matching
+            # the embedding prior in build_prior.
+            derived_yaml=getattr(cfg, "derived_yaml", None),
             # qsp-hpc-tools #90 replaced the LMDB evolve cache (which
             # deadlocked on NFS write-locks at fan-out >~50, #86) with
             # append-only QSEP shards — each task writes its own shard,
