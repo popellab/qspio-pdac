@@ -102,6 +102,8 @@ observable:
     \ + species_dict['V_LN.Treg']\n                 + species_dict['V_LN.aTreg'])\n\
     \    return 100.0 * foxp3_cd4 / total_cd4\n"
   units: percent
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_LN.Treg
   - V_LN.aTreg

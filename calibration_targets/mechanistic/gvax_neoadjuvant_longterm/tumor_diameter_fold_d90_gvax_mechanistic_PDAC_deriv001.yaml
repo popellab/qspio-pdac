@@ -128,6 +128,8 @@ observable:
         )
 
   units: dimensionless
+  readout_time: 90.0
+  readout_time_unit: day
   species:
   - V_T.C1
   - V_T
@@ -176,10 +178,6 @@ empirical_data:
   sample_size_rationale: Mechanistic prior; sample size set to 1 to denote a single
     soft-prior assertion. The CI95 [0.80, 1.35] dimensionless carries directional
     uncertainty about the GVAX-monotherapy d90 outcome distribution.
-  index_values:
-  - 90.0
-  index_unit: day
-  index_type: time
   inputs: []
   assumptions: []
   distribution_code: "def derive_distribution(inputs, ureg):\n    import numpy as\

@@ -113,7 +113,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "kwargs": {"landmark_days": 365.0, "n_c_lethal": ce.N_C_LETHAL_DEFAULT},
         "units": "dimensionless",
         "species": ["V_T.C1"],
-        "index_values": [365.0],
+        "readout_time": 365.0,
         "description": (
             "Overall survival at 12 months (alive=1 / dead=0). Death defined as "
             f"V_T.C1 ≥ {ce.N_C_LETHAL_DEFAULT:.0e} cells at any t ≤ 365 days."
@@ -130,7 +130,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "kwargs": {"landmark_days": 730.0, "n_c_lethal": ce.N_C_LETHAL_DEFAULT},
         "units": "dimensionless",
         "species": ["V_T.C1"],
-        "index_values": [730.0],
+        "readout_time": 730.0,
         "description": "Overall survival at 24 months. Same death threshold as os_at_12mo.",
         "rationale": "24-month OS captures late-event separation across PDAC treatment arms.",
     },
@@ -141,7 +141,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "kwargs": {"landmark_days": 1095.0, "n_c_lethal": ce.N_C_LETHAL_DEFAULT},
         "units": "dimensionless",
         "species": ["V_T.C1"],
-        "index_values": [1095.0],
+        "readout_time": 1095.0,
         "description": "Overall survival at 36 months (long-term outcome).",
         "rationale": (
             "3-year OS is the published durable-benefit landmark for PDAC "
@@ -161,7 +161,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         },
         "units": "dimensionless",
         "species": ["V_T.C1", "V_T"],
-        "index_values": [365.0],
+        "readout_time": 365.0,
         "description": (
             "Disease-free survival at 12 months. DFS=1 when patient is alive AND "
             "has not progressed from nadir per RECIST 1.1 (≥20% diameter increase "
@@ -181,7 +181,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         },
         "units": "dimensionless",
         "species": ["V_T.C1", "V_T"],
-        "index_values": [730.0],
+        "readout_time": 730.0,
         "description": "Disease-free survival at 24 months. Same progression rules as dfs_at_12mo.",
         "rationale": "2-year DFS captures durable-response fraction and approximates 'cure' in resectable PDAC.",
     },
@@ -194,7 +194,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "kwargs": {"landmark_days": 365.0, "n_c_lethal": ce.N_C_LETHAL_DEFAULT},
         "units": "centimeter",
         "species": ["V_T.C1", "V_T"],
-        "index_values": [365.0],
+        "readout_time": 365.0,
         "description": (
             "Tumor diameter (cm) at day 365, linearly interpolated from the "
             "simulator trajectory. Sphere-equivalent from V_T volume when "
@@ -211,7 +211,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "kwargs": {"landmark_days": 730.0, "n_c_lethal": ce.N_C_LETHAL_DEFAULT},
         "units": "centimeter",
         "species": ["V_T.C1", "V_T"],
-        "index_values": [730.0],
+        "readout_time": 730.0,
         "description": (
             "Tumor diameter (cm) at day 730, linearly interpolated. NaN when "
             f"V_T.C1 ≥ {ce.N_C_LETHAL_DEFAULT:.0e} cells before day 730."
@@ -231,7 +231,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         },
         "units": "day",
         "species": ["V_T.C1", "V_T"],
-        "index_values": [1095.0],
+        "readout_time": 1095.0,
         "description": (
             "Time (days) from baseline to RECIST 1.1 PD; censored at 1095 days "
             "when no progression observed."
@@ -254,7 +254,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "extract_key": "CR",
         "units": "dimensionless",
         "species": ["V_T.C1", "V_T"],
-        "index_values": [90.0],
+        "readout_time": 90.0,
         "description": "RECIST 1.1 Complete Response indicator at day 90 (1.0 if CR, else 0.0).",
         "rationale": "CR fraction at day-90 landmark — most meaningful for treatment scenarios; near-zero for untreated natural history.",
     },
@@ -273,7 +273,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "extract_key": "PR",
         "units": "dimensionless",
         "species": ["V_T.C1", "V_T"],
-        "index_values": [90.0],
+        "readout_time": 90.0,
         "description": "RECIST 1.1 Partial Response indicator at day 90 (≥30% diameter decrease from baseline).",
         "rationale": "PR fraction is the primary objective response rate metric; most informative for treatment arms.",
     },
@@ -292,7 +292,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "extract_key": "SD",
         "units": "dimensionless",
         "species": ["V_T.C1", "V_T"],
-        "index_values": [90.0],
+        "readout_time": 90.0,
         "description": "RECIST 1.1 Stable Disease indicator at day 90.",
         "rationale": "SD fraction surfaces the low-signal middle ground; included for completeness of the RECIST one-hot.",
     },
@@ -311,7 +311,7 @@ ENDPOINT_TEMPLATES: list[dict] = [
         "extract_key": "PD",
         "units": "dimensionless",
         "species": ["V_T.C1", "V_T"],
-        "index_values": [90.0],
+        "readout_time": 90.0,
         "description": "RECIST 1.1 Progressive Disease indicator at day 90 (≥20% increase from nadir AND ≥5 mm absolute).",
         "rationale": "PD fraction at day 90 — dominant outcome for natural-history cohort; informative for treatment failure.",
     },
@@ -398,13 +398,15 @@ def _yaml_for(tpl: dict, scenario: dict) -> dict:
         "observable": {
             "code": code,
             "units": tpl["units"],
+            # The time-series reduction is declared on the observable: the
+            # series is interpolated at ``readout_time`` to give the reported
+            # scalar. Every clinical endpoint here is a landmark readout.
+            "readout_time": tpl["readout_time"],
+            "readout_time_unit": "day",
             "species": list(tpl["species"]),
             "constants": [],
         },
         "scenario": scenario["name"],
-        "index_values": list(tpl["index_values"]),
-        "index_unit": "day",
-        "index_type": "time",
         "rationale": rationale,
         "tags": ["ai-generated", "codegen"],
     }

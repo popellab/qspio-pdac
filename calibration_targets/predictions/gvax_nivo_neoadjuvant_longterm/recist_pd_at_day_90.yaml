@@ -137,15 +137,13 @@ observable:
         _result = recist_category_at_day(time, species_dict, landmark_days=90.0, baseline_day=0.0, progression_increase=0.2, response_decrease=0.3, cr_diameter_cm=0.1, min_absolute_increase_cm=0.5)
         return _result['PD']
   units: dimensionless
+  readout_time: 90.0
+  readout_time_unit: day
   species:
   - V_T.C1
   - V_T
   constants: []
 scenario: gvax_nivo_neoadjuvant_longterm
-index_values:
-- 90.0
-index_unit: day
-index_type: time
 rationale: 'PD fraction at day 90 — dominant outcome for natural-history cohort; informative for treatment
   failure. Scenario: neoadjuvant GVAX + nivolumab (no surgery/adjuvant modeled).'
 tags:

@@ -32,6 +32,8 @@ observable:
         return frac_vals
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.Th
   - V_T.Th_exh
@@ -87,9 +89,6 @@ empirical_data:
   sample_size: 11
   sample_size_rationale: |
     Sample size for PD-1 expression analysis was estimated by visually counting individual data points in Figure 5C (tumor CD4+ group); the flow cytometry subset appears to include 11 tumors, but n is not explicitly tabulated in the manuscript.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: mean_frac_pd1_cd4_tumor
     value: 0.75

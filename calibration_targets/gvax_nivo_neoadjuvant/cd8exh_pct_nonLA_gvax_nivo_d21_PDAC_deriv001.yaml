@@ -21,6 +21,8 @@ observable:
         return numerator / species_dict['nucleated_total_T']
 
   units: dimensionless
+  readout_time: 21.0
+  readout_time_unit: day
   species:
   - CD8_total_T
   - V_T.CD8
@@ -89,10 +91,6 @@ empirical_data:
   sample_size: 10
   sample_size_rationale: |
     n=10 from Arm B (GVAX+nivolumab) of NCT02451982. Pooled across OS <2y and OS >2y subgroups.
-  index_values:
-  - 21.0
-  index_unit: day
-  index_type: time
   inputs:
   - name: val_01
     value: 0.0014

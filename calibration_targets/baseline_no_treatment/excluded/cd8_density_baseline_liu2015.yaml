@@ -69,6 +69,8 @@ observable:
         return (density) * 1e-06
 
   units: cell / millimeter**2
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - CD8_total_T
   - V_T
@@ -148,9 +150,6 @@ empirical_data:
     Median and CI95 derived via lognormal Monte Carlo bootstrap from the reported mean
     (16.07 cells/HPF) and SD (6.25 cells/HPF), then converted to cells/mm^2 via the
     standard 400x HPF area (0.2375 mm^2); see distribution_code.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: mean_cd8_per_hpf
     value: 16.07

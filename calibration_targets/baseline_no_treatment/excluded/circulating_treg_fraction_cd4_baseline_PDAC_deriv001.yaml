@@ -90,6 +90,8 @@ observable:
     \  # Return percentage points: 100 * Treg / total CD4.\n    return 100.0 * treg\
     \ / total_cd4\n"
   units: percent
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_C.Treg
   - V_C.Th

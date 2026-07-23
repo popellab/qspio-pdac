@@ -120,15 +120,13 @@ observable:
 
         return dfs_at_landmark(time, species_dict, landmark_days=365.0, n_c_lethal=100000000000.0, progression_increase=0.2, min_absolute_increase_cm=0.5)
   units: dimensionless
+  readout_time: 365.0
+  readout_time_unit: day
   species:
   - V_T.C1
   - V_T
   constants: []
 scenario: gvax_neoadjuvant_longterm
-index_values:
-- 365.0
-index_unit: day
-index_type: time
 rationale: '12-month DFS is a co-primary endpoint alongside OS in neoadjuvant PDAC trials. Scenario: neoadjuvant
   GVAX alone (no surgery/adjuvant modeled).'
 tags:

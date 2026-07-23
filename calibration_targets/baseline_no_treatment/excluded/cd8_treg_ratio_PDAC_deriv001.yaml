@@ -18,6 +18,8 @@ observable:
         return ratio
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.CD8
   - V_T.CD8_exh
@@ -63,9 +65,6 @@ empirical_data:
   units: dimensionless
   sample_size: 113
   sample_size_rationale: n=113 from Sivagnanam et al. 2021, Table S5.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: cd8_density_median
     value: 76.0

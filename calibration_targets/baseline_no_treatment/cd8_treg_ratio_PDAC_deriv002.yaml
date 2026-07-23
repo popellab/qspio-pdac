@@ -43,6 +43,8 @@ observable:
         return ratio
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - CD8_total_T
   - V_T.Treg
@@ -103,9 +105,6 @@ empirical_data:
   sample_size_rationale: |
     n=166 HR/MMR-intact resected PDAC patients from Golesworthy et al. 2022,
     with per-patient CD8+:FOXP3+ ratios directly reported as group mean ± SD.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: cd8_foxp3_ratio_mean
     value: 9.8

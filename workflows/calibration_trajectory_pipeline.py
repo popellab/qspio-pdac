@@ -216,7 +216,7 @@ def load_cal_targets_from_dirs(
     trajectory-plot regen. Downstream consumers (the trajectory evaluator
     and the cal-traj plotter) only need attribute access to a small,
     known surface (``observable.code/constants/species/auxiliary_parameters``,
-    ``empirical_data.median/ci95_*/index_values/units``,
+    ``observable.readout_time``, ``empirical_data.median/ci95_*/units``,
     ``calibration_target_id``), all of which a recursive
     dict→SimpleNamespace map provides.
 

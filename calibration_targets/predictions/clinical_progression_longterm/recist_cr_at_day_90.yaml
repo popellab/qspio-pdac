@@ -137,15 +137,13 @@ observable:
         _result = recist_category_at_day(time, species_dict, landmark_days=90.0, baseline_day=0.0, progression_increase=0.2, response_decrease=0.3, cr_diameter_cm=0.1, min_absolute_increase_cm=0.5)
         return _result['CR']
   units: dimensionless
+  readout_time: 90.0
+  readout_time_unit: day
   species:
   - V_T.C1
   - V_T
   constants: []
 scenario: clinical_progression_longterm
-index_values:
-- 90.0
-index_unit: day
-index_type: time
 rationale: 'CR fraction at day-90 landmark — most meaningful for treatment scenarios; near-zero for untreated
   natural history. Scenario: untreated natural-history cohort.'
 tags:

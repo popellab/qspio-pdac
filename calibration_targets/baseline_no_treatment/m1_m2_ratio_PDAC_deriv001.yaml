@@ -40,6 +40,8 @@ observable:
         return ratio
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.Mac_M1
   - V_T.Mac_M2
@@ -85,9 +87,6 @@ empirical_data:
   sample_size: 30
   sample_size_rationale: |
     Sample size n=30 corresponds to the up-front surgery group in Table 2 (stromal regions) of Costa et al. 2022, which reports immune cell densities for patients who underwent up-front resection without neoadjuvant therapy.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: M1_stromal_median
     value: 120.0

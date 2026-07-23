@@ -18,9 +18,9 @@ diagnosis with explicit evidence:
   (true degeneracy / partner-tightening might help).
 
 Skips:
-- observables whose cal-target YAML defines empty ``index_values``
-  (mechanistic peak-ordering targets — can't evaluate at a single time
-  point).
+- observables whose cal-target YAML reduces the series via
+  ``observable.reduce_observable`` (mechanistic peak-ordering targets —
+  can't evaluate at a single time point).
 - observables without a parseable scenario name in the prefix.
 """
 from __future__ import annotations
@@ -347,25 +347,35 @@ def run_reach_sweep(
 
             try:
                 cal = yaml.safe_load(cal_path.read_text())
-                code = cal["observable"]["code"]
-                constants_list = cal["observable"].get("constants") or []
+                observable = cal["observable"]
+                code = observable["code"]
+                constants_list = observable.get("constants") or []
                 constants = {c["name"]: float(c["value"]) for c in constants_list}
                 empirical = cal["empirical_data"]
-                idx_vals = empirical.get("index_values") or []
-                idx_type = empirical.get("index_type") or ""
-                if not idx_vals:
-                    # Convention per yaml_loader.py: empty index_values =>
-                    # evaluate at t=0 (diagnosis snapshot). Matches the
-                    # baseline_no_treatment scenario stop_time=1d behavior.
-                    target_time = 0.0
-                elif idx_type and idx_type != "time":
+                # The time-series reduction is declared on the observable:
+                # readout_time (interpolate the series at that time) XOR
+                # reduce_observable (author function series -> scalar). Only
+                # the former has a single time this sweep can evaluate at; a
+                # diagnosis/baseline snapshot states readout_time: 0.0.
+                if observable.get("reduce_observable"):
                     rows.append(_skip_row(
                         obs_name, top_driver,
-                        f"non-temporal index_type={idx_type!r} (mechanistic ordering target)",
+                        "observable uses reduce_observable (no single readout time)",
                     ))
                     continue
-                else:
-                    target_time = float(idx_vals[0])
+                readout_time = observable.get("readout_time")
+                if readout_time is None:
+                    raise ValueError(
+                        "observable sets neither 'readout_time' nor 'reduce_observable'"
+                    )
+                readout_unit = observable.get("readout_time_unit") or "day"
+                if readout_unit not in ("day", "days"):
+                    rows.append(_skip_row(
+                        obs_name, top_driver,
+                        f"readout_time_unit={readout_unit!r} is not days",
+                    ))
+                    continue
+                target_time = float(readout_time)
                 ci95 = empirical["ci95"]
                 ci_lo, ci_hi = float(ci95[0][0]), float(ci95[0][1])
             except Exception as exc:

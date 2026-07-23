@@ -30,7 +30,7 @@ key_assumptions:
   nudges rather than dominates the likelihood.
 - |
   Observable scaling: end fold-change C1(t) / C1(0), evaluated at
-  t=90 days via index_values. A monotonically growing trajectory
+  t=90 days via observable.readout_time. A monotonically growing trajectory
   has fold > 1.0; values below 1.0 indicate net regression by the
   end of the window. Earlier versions used a running-min ratio
   (bounded in (0, 1] by construction), which made the [1, 5] CI95
@@ -45,7 +45,7 @@ key_study_limitations:
   Its role is structural: catch trajectories that should not exist
   in the untreated regime.
 - |
-  The observable is evaluated only at t=d90 (via index_values).
+  The observable is evaluated only at t=d90 (via observable.readout_time).
   Brief mid-trajectory dips that recover by d90 are not penalized;
   the older running-min variant did catch those but its (0, 1]
   range conflicted with the [1, 5] CI95 the prior asserts.
@@ -59,6 +59,8 @@ observable:
         return (c1 / c1[0])
 
   units: dimensionless
+  readout_time: 90.0
+  readout_time_unit: day
   species:
   - V_T.C1
   constants: []
@@ -109,10 +111,6 @@ empirical_data:
     Mechanistic prior; sample size set to 1 to denote a single
     soft-prior assertion. The CI95 [1.0, 5.0] carries the
     uncertainty.
-  index_values:
-  - 90.0
-  index_unit: day
-  index_type: time
   inputs: []
   assumptions: []
   distribution_code: |

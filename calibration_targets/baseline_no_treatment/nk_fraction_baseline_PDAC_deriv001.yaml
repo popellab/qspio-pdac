@@ -37,6 +37,8 @@ observable:
         return frac
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.NK
   - CD8_total_T
@@ -90,9 +92,6 @@ empirical_data:
   sample_size: 21
   sample_size_rationale: |
     n=21 PDAC tumor-infiltrating-lymphocyte (TIL) samples with NK fraction quantified by flow cytometry (Figure 1B legend: "PDAC TIL, n = 21"). The PBMC arm used n=80.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: nk_fraction_til_mean
     value: 0.34

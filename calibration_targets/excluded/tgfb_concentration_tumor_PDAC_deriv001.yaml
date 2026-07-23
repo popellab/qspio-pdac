@@ -62,6 +62,8 @@ observable:
         return (predicted_plasma_mass) * 0.001
 
   units: nanogram / milliliter
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.TGFb
   constants:

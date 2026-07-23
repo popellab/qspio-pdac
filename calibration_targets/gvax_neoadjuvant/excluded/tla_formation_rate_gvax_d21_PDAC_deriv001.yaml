@@ -55,6 +55,8 @@ observable:
         return species_dict['TLA']
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - TLA
   constants:
@@ -142,9 +144,6 @@ empirical_data:
   sample_size_rationale: |
     n=39 vaccinated patients with evaluable resected PDACs (Lutz 2014); 33 formed
     intratumoral TLAs.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: n_tla_formed
     value: 33.0

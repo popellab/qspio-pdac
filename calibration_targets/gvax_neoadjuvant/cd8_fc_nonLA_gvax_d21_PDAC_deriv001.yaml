@@ -77,6 +77,8 @@ observable:
         return fold_change
 
   units: dimensionless
+  readout_time: 21.0
+  readout_time_unit: day
   species:
   - CD8_total_T
   constants: []
@@ -149,10 +151,6 @@ empirical_data:
     had pre-treatment CD8+ floored to 0.1% (digitization read 0.0%).
 
     '
-  index_values:
-  - 21.0
-  index_unit: day
-  index_type: time
   inputs:
   - name: pre_01
     value: 0.0332

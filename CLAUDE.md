@@ -183,7 +183,12 @@ The antigen release function (`antigen_rate.m`) searches for killing reactions b
 
 **Test statistics function signature**: All test statistics in `scenarios/test_statistics/*.csv` must use the 3-argument Pint-aware signature: `compute_test_statistic(time, species_dict, ureg)`. The `species_dict` values are Pint Quantities with units from `model_structure.json`. Functions returning dimensionless values should return `value * ureg.dimensionless`. The old 2-argument signature `(time, species_dict)` without Pint will silently produce NaN.
 
-**Calibration target `index_values` for temporal observables**: When a calibration target YAML has empty `index_values`, the wrapper in `yaml_loader.py` defaults `_target_t = 0.0`, evaluating the observable at t=0 (initial conditions) instead of the intended time point. For any treatment scenario where observables measure post-treatment endpoints (e.g., day 21 mIHC), `index_values` MUST be populated (e.g., `index_values: [21.0]`, `index_unit: day`, `index_type: time`). Missing this causes treatment observables to silently return diagnosis-state values.
+**Calibration/prediction target time-series reduction**: The reduction from an observable time-series to the scalar compared against the data is declared on the `observable:` block, and exactly one of the two forms is required — there is no implicit default, so omitting both is a hard error rather than a silent t=0.
+
+- `readout_time: <float>` + `readout_time_unit: <str>` — linearly interpolate the series at that simulation time. This is the common case (e.g. a day-21 resection endpoint uses `readout_time: 21.0`, `readout_time_unit: day`). A diagnosis/baseline snapshot states `readout_time: 0.0` explicitly.
+- `reduce_observable: |` — a `def reduce_observable(time, series) -> float` for peak/Cmax, AUC, final-value, or time-to-threshold measurements that have no single readout time.
+
+The older `empirical_data.index_values` / `index_unit` / `index_type` fields (and the top-level equivalents on prediction targets) are gone. Cross-scenario targets do not use this reduction and keep their own per-arm `observable.inputs[*].observable_code` shape.
 
 See `notes/model/model_additions_ranked.md` (Implementation Audit section) for full details.
 

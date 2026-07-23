@@ -24,6 +24,8 @@ observable:
         return (icaf / total_caf)
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.iCAF
   - V_T.myCAF
@@ -76,9 +78,6 @@ empirical_data:
   sample_size: 215
   sample_size_rationale: |
     n=215 treatment-naive PDACs from Ogawa et al. 2021, after exclusion of 47 preoperative therapy, 17 PDAC variants, 14 poor staining.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: acta2_fib_proportion_median
     value: 30.6

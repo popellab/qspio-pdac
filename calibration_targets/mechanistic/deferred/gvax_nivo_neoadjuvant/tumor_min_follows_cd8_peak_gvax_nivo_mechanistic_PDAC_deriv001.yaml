@@ -129,6 +129,8 @@ observable:
         return np.full_like(t, delta_clipped, dtype=float)
 
   units: day
+  readout_time: 21.0
+  readout_time_unit: day
   species:
   - V_T.C1
   - V_T.CD8
@@ -183,10 +185,6 @@ empirical_data:
   sample_size: 1
   sample_size_rationale: |
     Mechanistic prior; sample size 1 (single soft-prior assertion).
-  index_values:
-  - 21.0
-  index_unit: day
-  index_type: time
   inputs: []
   assumptions: []
   distribution_code: |

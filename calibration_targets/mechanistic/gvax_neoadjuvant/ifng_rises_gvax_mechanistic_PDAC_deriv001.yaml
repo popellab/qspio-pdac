@@ -61,6 +61,8 @@ observable:
         return ifng / ifng[0]
 
   units: dimensionless
+  readout_time: 21.0
+  readout_time_unit: day
   species:
   - V_T.IFNg
   constants: []
@@ -116,10 +118,6 @@ empirical_data:
     Mechanistic prior; sample size 1 denotes a single soft-prior
     assertion. The CI95 [1.0, 3.0] carries the directional uncertainty
     about per-patient d21 tumor IFNγ fold-change under GVAX monotherapy.
-  index_values:
-  - 21.0
-  index_unit: day
-  index_type: time
   inputs: []
   assumptions: []
   distribution_code: |

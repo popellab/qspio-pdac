@@ -67,6 +67,8 @@ observable:
         return (k / k[0])
 
   units: dimensionless
+  readout_time: 14.0
+  readout_time_unit: day
   species:
   - k_C_Tcell_eff
   constants: []
@@ -115,10 +117,6 @@ empirical_data:
   sample_size_rationale: |
     Mechanistic prior; sample size set to 1 to denote a single
     soft-prior assertion.
-  index_values:
-  - 14.0
-  index_unit: day
-  index_type: time
   inputs: []
   assumptions: []
   distribution_code: |

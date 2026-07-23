@@ -58,6 +58,8 @@ observable:
         return ratio / ratio[0]
 
   units: dimensionless
+  readout_time: 90.0
+  readout_time_unit: day
   species:
   - V_T.Treg
   - CD8_total_T
@@ -106,10 +108,6 @@ empirical_data:
   sample_size_rationale: |
     Mechanistic prior; sample size 1 denotes a single soft-prior
     assertion. The CI95 [1.0, 3.0] carries the directional uncertainty.
-  index_values:
-  - 90.0
-  index_unit: day
-  index_type: time
   inputs: []
   assumptions: []
   distribution_code: |

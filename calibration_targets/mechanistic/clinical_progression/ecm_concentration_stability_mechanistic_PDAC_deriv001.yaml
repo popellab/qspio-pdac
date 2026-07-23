@@ -59,6 +59,8 @@ observable:
         return (conc / conc[0])
 
   units: dimensionless
+  readout_time: 90.0
+  readout_time_unit: day
   species:
   - V_T.collagen
   - V_T
@@ -109,10 +111,6 @@ empirical_data:
     soft-prior assertion. CI95 [0.667, 1.5] is symmetric in log
     space around the asserted "stable" center of 1.0; tails
     correspond to ~50pct expansion / ~33pct compression.
-  index_values:
-  - 90.0
-  index_unit: day
-  index_type: time
   inputs: []
   assumptions: []
   distribution_code: |
