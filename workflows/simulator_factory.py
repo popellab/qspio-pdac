@@ -340,6 +340,8 @@ def build_simulators(
 
     Path('cache').mkdir(exist_ok=True)
 
+    from maple.core.calibration import load_calibration_targets
+
     # Cross-scenario targets (loaded once). Used to (a) append each scenario's
     # per-arm cross-input rows so they derive in-band, and (b) compose the
     # cross-arm reduction after sample_index alignment.
@@ -348,7 +350,7 @@ def build_simulators(
     cross_rows_by_scen: dict = {}
     if cross_scenario_dirs:
         from qsp_hpc.batch.cross_scenario_derive import build_cross_input_test_stats_df
-        from qsp_hpc.calibration import load_cross_scenario_targets
+        from maple.core.calibration import load_cross_scenario_targets
 
         cross_dfs = [load_cross_scenario_targets(d) for d in cross_scenario_dirs]
         cross_df = pd.concat(cross_dfs, ignore_index=True)
@@ -385,7 +387,7 @@ def build_simulators(
             scenario_yaml=scenario_yaml,
             drug_metadata_yaml=cfg.cpp_drug_metadata_yaml,
             healthy_state_yaml=cfg.cpp_healthy_state_yaml,
-            calibration_targets=scen_cfg['calibration_targets'],
+            test_stats_df=load_calibration_targets(scen_cfg['calibration_targets']),
             cross_input_test_stats_df=cross_rows,
             model_structure_file=cfg.model_structure_file,
             job_manager=job_manager,

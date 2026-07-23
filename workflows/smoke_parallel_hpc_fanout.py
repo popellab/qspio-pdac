@@ -21,6 +21,7 @@ from pathlib import Path
 # CppSimulator and HPCJobManager come from qsp-hpc-tools.
 from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
+from maple.core.calibration import load_calibration_targets
 
 # Config mirrors workflows/sbi_runner.py defaults.
 PRIORS_CSV = "parameters/pdac_priors.csv"
@@ -73,7 +74,7 @@ def build_sim(scen_name: str, scen_cfg: dict, job_manager: HPCJobManager) -> Cpp
         scenario_yaml=scenario_yaml,
         drug_metadata_yaml=CPP_DRUG_METADATA_YAML,
         healthy_state_yaml=CPP_HEALTHY_STATE_YAML,
-        calibration_targets=scen_cfg["calibration_targets"],
+        test_stats_df=load_calibration_targets(scen_cfg["calibration_targets"]),
         model_structure_file=MODEL_STRUCTURE_FILE,
         job_manager=job_manager,
         t_end_days=scen_cfg.get("t_end_days", CPP_T_END_DAYS),

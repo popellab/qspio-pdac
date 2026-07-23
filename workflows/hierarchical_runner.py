@@ -444,7 +444,7 @@ def _emulate_training_summaries(
     Returns (x_summary, obs_vector, summary_names, valid_all, scen_obs_counts,
     total_from_samples, total_obs).
     """
-    from qsp_hpc.calibration import load_calibration_targets
+    from maple.core.calibration import load_calibration_targets
 
     n_cohorts = mu_all.shape[0]
     # ~750k patients/batch: peak ≈ batch·n_draw·P·8 bytes ×2 (θ + log θ) ≈ 3 GB.

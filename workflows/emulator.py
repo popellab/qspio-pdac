@@ -184,7 +184,7 @@ def scenario_observable_map(scenario, cal_dirs, cross_dirs, default_n: int = 100
     (``build_bootstrap_samples`` returns None). For those, per-target-n subsampling
     uses ``default_n`` (a degenerate tiny-n IQR would otherwise mistrain the NPE).
     """
-    from qsp_hpc.calibration import load_calibration_targets, load_cross_scenario_targets
+    from maple.core.calibration import load_calibration_targets, load_cross_scenario_targets
     from qsp_hpc.batch.cross_scenario_derive import build_cross_input_test_stats_df
     from workflows.observation_bootstrap import build_bootstrap_samples
 

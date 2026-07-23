@@ -50,6 +50,7 @@ from sbi.neural_nets import posterior_nn
 
 from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
+from maple.core.calibration import load_calibration_targets
 from qsp_inference.inference.gaussian_copula_transform import transform_to_normal_from_array
 from qsp_inference.inference.restriction import RestrictionClassifier
 
@@ -140,7 +141,7 @@ def _build_simulators(cfg: SeqConfig, job_manager: Optional[HPCJobManager]) -> d
             scenario_yaml=str(cfg.scenarios_dir / f'{scen}.yaml'),
             drug_metadata_yaml=str(cfg.cpp_drug_metadata_yaml),
             healthy_state_yaml=str(cfg.cpp_healthy_state_yaml),
-            calibration_targets=str(_REPO / cal_dir),
+            test_stats_df=load_calibration_targets(str(_REPO / cal_dir)),
             model_structure_file=str(cfg.model_structure_file),
             job_manager=job_manager,
             t_end_days=cfg.cpp_t_end_days,

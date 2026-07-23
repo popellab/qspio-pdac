@@ -26,6 +26,7 @@ import pandas as pd
 from sbi.inference import NPE
 
 from qsp_hpc import QSPSimulator
+from maple.core.calibration import load_calibration_targets
 from qsp_inference.inference import (
     get_observed_data,
     sbi_recovery,
@@ -75,7 +76,7 @@ print("=" * 80)
 print("\n1. Loading simulations from pool...")
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
-    calibration_targets=CALIBRATION_TARGETS_DIR,
+    test_stats_df=load_calibration_targets(CALIBRATION_TARGETS_DIR),
     model_structure_file=MODEL_STRUCTURE_FILE,
     model_script=MODEL_SCRIPT,
     model_version=MODEL_VERSION,
