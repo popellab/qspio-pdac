@@ -424,6 +424,19 @@ its domain current with the proposal).
    hand-setting it via `vary_policy`. Requires the validation the reparam-
    hierarchical work still owes (built, landed #242, *not* validated vs real NPE)
    — do that validation as part of promotion.
+
+   **Also fixes a real understatement of uncertainty that flat SBI cannot
+   express.** `vary_policy` pins a non-varying parameter by driving σ→0, which
+   asserts we *know its value exactly*. What we mean is "this doesn't vary across
+   patients" — the common value is still uncertain, often completely so, since
+   most parameters are unidentified. Those are different objects in the
+   hierarchical model (`ω_j = 0` with `μ_j` uncertain), and flat SBI has no way to
+   say the first without also saying the second, so the σ-overlay collapses them.
+   Every pinned parameter in a flat run is therefore reported with false
+   confidence. Stage 3 is where this becomes expressible; it is not patchable at
+   stages 1–2, and tempering deliberately does not paper over it (`√T·0 = 0`, so a
+   pinned parameter stays pinned in the proposal — which parameters vary is a
+   claim about the population, not about a sampling device).
 4. **OBED (long game).** The only real *dissolver* of the residual degeneracy:
    instead of anchoring degenerate params by hand forever, compute which
    measurement would identify them. The exit from perpetual anchoring, not a
