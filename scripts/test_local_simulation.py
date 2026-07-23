@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from qsp_hpc import QSPSimulator
+from maple.core.calibration import load_calibration_targets
 
 # ============================================================================
 # Configuration
@@ -47,7 +48,7 @@ print(f"Seed:         {SEED}")
 
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
-    calibration_targets=CALIBRATION_TARGETS_DIR,
+    test_stats_df=load_calibration_targets(CALIBRATION_TARGETS_DIR),
     model_structure_file=MODEL_STRUCTURE_FILE,
     model_script=MODEL_SCRIPT,
     model_version='local_test',

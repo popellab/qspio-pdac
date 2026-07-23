@@ -107,6 +107,7 @@ def load_pool(scenario: str, pool_path: Path):
     """
     from workflows.run_config import RunConfig, DEFAULT_SCENARIOS
     from qsp_hpc.simulation.cpp_simulator import CppSimulator
+    from maple.core.calibration import load_calibration_targets
 
     rc = RunConfig()
     scen = DEFAULT_SCENARIOS[scenario]
@@ -118,7 +119,7 @@ def load_pool(scenario: str, pool_path: Path):
         scenario_yaml=REPO / f"scenarios/{scenario}.yaml",
         drug_metadata_yaml=rc.cpp_drug_metadata_yaml,
         healthy_state_yaml=rc.cpp_healthy_state_yaml,
-        calibration_targets=[REPO / p for p in scen["calibration_targets"]],
+        test_stats_df=load_calibration_targets([REPO / p for p in scen["calibration_targets"]]),
         model_structure_file=REPO / rc.model_structure_file,
         t_end_days=scen.get("t_end_days", 21), min_cadence_hours=24.0, seed=17,
         cache_dir=REPO / "cache" / "local_prior_pc_smoke", verbose=False,

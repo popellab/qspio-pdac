@@ -40,6 +40,7 @@ from sklearn.ensemble import RandomForestRegressor
 from sklearn.inspection import permutation_importance
 
 from qsp_hpc import QSPSimulator
+from maple.core.calibration import load_calibration_targets
 
 # ============================================================================
 # CONFIGURATION
@@ -89,7 +90,7 @@ print(f"   {n_params} parameters loaded")
 print(f"\n   Setting up QSPSimulator (scenario: {SCENARIO})...")
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
-    calibration_targets=CALIBRATION_TARGETS_DIR,
+    test_stats_df=load_calibration_targets(CALIBRATION_TARGETS_DIR),
     model_structure_file=MODEL_STRUCTURE_FILE,
     model_script=MODEL_SCRIPT,
     model_version=MODEL_VERSION,

@@ -34,6 +34,7 @@ from SALib.sample import morris as morris_sampler
 from SALib.analyze import morris as morris_analyzer
 
 from qsp_hpc import QSPSimulator
+from maple.core.calibration import load_calibration_targets
 
 # ============================================================================
 # CONFIGURATION
@@ -223,7 +224,7 @@ print(f"   Theta range [{theta.min():.2e}, {theta.max():.2e}]")
 print(f"\n3. Setting up QSPSimulator...")
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
-    calibration_targets=CALIBRATION_TARGETS_DIR,
+    test_stats_df=load_calibration_targets(CALIBRATION_TARGETS_DIR),
     model_structure_file=MODEL_STRUCTURE_FILE,
     model_script=MODEL_SCRIPT,
     model_version=MODEL_VERSION,

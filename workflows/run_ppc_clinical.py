@@ -27,6 +27,7 @@ import numpy as np
 import pandas as pd
 
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
+from maple.core.calibration import load_calibration_targets, load_prediction_targets
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
@@ -106,7 +107,7 @@ def build_simulator(
         scenario_yaml=REPO_ROOT / scen_cfg["scenario_yaml"],
         drug_metadata_yaml=run_cfg["cpp_drug_metadata_yaml"],
         healthy_state_yaml=run_cfg["cpp_healthy_state_yaml"],
-        calibration_targets=REPO_ROOT / scen_cfg["calibration_targets"],
+        test_stats_df=load_calibration_targets(REPO_ROOT / scen_cfg["calibration_targets"]),
         model_structure_file=REPO_ROOT / run_cfg["model_structure_file"],
         t_end_days=T_END_DAYS,
         seed=run_cfg.get("seed", 2025),
@@ -223,7 +224,7 @@ def main() -> int:
         sim = build_simulator(scen_name, scen_cfg, run_cfg, args.cache_dir)
         _, table = sim.simulate_with_parameters(
             theta,
-            prediction_targets=pred_dir,
+            prediction_test_stats_df=load_prediction_targets(pred_dir),
         )
 
         preds = extract_prediction_columns(table, pred_ids)

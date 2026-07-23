@@ -25,7 +25,7 @@ import yaml
 from maple.core.calibration import CrossScenarioCalibrationTarget
 from qsp_hpc.batch.cross_scenario_derive import cross_input_column_key
 from qsp_hpc.batch.cross_scenario_worker import compute_cross_scenario_statistics
-from qsp_hpc.calibration import load_cross_scenario_targets
+from maple.core.calibration import load_cross_scenario_targets
 
 CROSS_SCENARIO_DIR = Path(__file__).parent.parent / "calibration_targets" / "cross_scenario"
 

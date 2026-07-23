@@ -43,6 +43,7 @@ from sklearn.model_selection import cross_val_score
 from sbi.utils import RestrictionEstimator
 
 from qsp_hpc import QSPSimulator
+from maple.core.calibration import load_calibration_targets
 from qsp_inference.priors import load_prior
 
 # ============================================================================
@@ -85,7 +86,7 @@ print(f"   Prior type: {type(prior).__name__}")
 print(f"\n   Setting up QSPSimulator for scenario: {SCENARIO}")
 sim = QSPSimulator(
     priors_csv=PRIORS_CSV,
-    calibration_targets=CALIBRATION_TARGETS_DIR,
+    test_stats_df=load_calibration_targets(CALIBRATION_TARGETS_DIR),
     model_structure_file=MODEL_STRUCTURE_FILE,
     model_script=MODEL_SCRIPT,
     model_version=MODEL_VERSION,

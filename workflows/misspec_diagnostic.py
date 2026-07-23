@@ -35,6 +35,7 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import TwoSlopeNorm
 
 from qsp_hpc import QSPSimulator
+from maple.core.calibration import load_calibration_targets
 
 
 if __name__ == "__main__":
@@ -93,7 +94,7 @@ if __name__ == "__main__":
     # --- Set up simulator ---
     sim = QSPSimulator(
         priors_csv=PRIORS_CSV,
-        calibration_targets=CALIBRATION_TARGETS_DIR,
+        test_stats_df=load_calibration_targets(CALIBRATION_TARGETS_DIR),
         model_structure_file=MODEL_STRUCTURE_FILE,
         model_script=MODEL_SCRIPT,
         model_version=MODEL_VERSION,
