@@ -68,7 +68,12 @@ Starts wide *on the identified directions only* (widening a degenerate direction
 buys nothing but ESS cost), then is **refined automatically by TSNPE truncation**
 toward the reachable / high-posterior region across rounds. Replaces both the
 hand-pinned `vary_policy` proposal and the hand-relocated `recenter_smc`
-moment-match.
+moment-match. **π̃ is the only auxiliary distribution** — there is deliberately *no*
+separate "biological envelope" object. The hard admissible domain (positivity via
+the log transform, fractions in [0,1] via logit, first-principles ceilings) already
+lives in the parameter transforms and is physics, not a knob; the *reachability*
+question the labeler needs ("could any physical θ produce `x_obs`?") is answered by
+the sampler pointed at `x_obs`, not by a hand-drawn box (see the labeler, step 3).
 
 ### (μ, ω) — the population, inferred not set
 For a VPop the width should be **inferred where there's signal** and fall back to
@@ -84,10 +89,20 @@ wide to narrow). **TSNPE truncation is what makes the decoupling cheap**: after 
 few rounds π̃ has been truncated down to ≈ the posterior support, so `w = π/π̃`
 is evaluated over a *concentrated* region and the ESS is fine. And the weight
 itself is already a one-liner — `GaussianCopulaPrior.log_prob` is fully
-implemented (`copula_prior.py:181-215`), so
-`w = exp(π.log_prob(θ_log) − π̃.log_prob(θ_log))` in log-θ space, no new math.
-Hierarchical (μ, ω) then sits on top to turn the median-patient posterior into a
-population with an *inferred* width.
+implemented (`copula_prior.py:181-215`), so the weight is
+`w = exp(π.log_prob(θ_log) − π̃.log_prob(θ_log))` in log-θ space — no new math, **with
+one correctness catch**: once TSNPE has truncated π̃ to a restricted support, the
+proposal density carries a normalizing constant the raw `log_prob` omits, so `w` must
+be evaluated against the *restricted* π̃-density (or the truncation normalizer added
+back), not the untruncated one. Two consequences to state up front: (1) the reweight
+ESS is cheap only when the data and the anchor π *agree* — under prior-data conflict
+the posterior sits in π's tail and `w` collapses, but that low ESS is a *downstream
+compute symptom of an already-detected conflict* (caught in observable space, step 2
+of the labeler), **never a diagnostic we read**; (2) reporting "under π" is what we
+want in the *consistent* case — in the *conflict* case the collapsing ESS is telling
+us to fix the anchor or the mechanism, not to reweight harder. Hierarchical (μ, ω)
+then sits on top to turn the median-patient posterior into a population with an
+*inferred* width.
 
 ## Two targets, handled differently
 
@@ -109,7 +124,7 @@ are genuinely different problems:
   full-covariance proposal (`fit_proposal` :95-114) as a fallback if the
   hierarchical NPE underperforms, but it should stop being the primary loop.
 
-## Labeling structural misses — principled tests only
+## Localizing misses and gating the trace — principled tests only
 
 A miss label is only worth acting on if it comes from a test with a **null
 distribution calibrated from model simulations** — a statistic you can locate
@@ -120,6 +135,26 @@ with proposal mismatch and dimensionality, and have repeatedly misled (the
 known-perfect model scoring ESS 0.4%; ESS transient across the resim E-step).
 Cheap triage that lies is worse than no triage. The stack below is the whole
 labeler — there is no heuristic pre-screen.
+
+**What this stack is, and is not.** It is a **localizer + a gate, not a
+prescriber.** No summary statistic — principled or not — can tell you *what
+mechanism to add* or *what anchor value is correct*; that always comes from a trace
+plus biology. The failure mode we are escaping is not merely "the old tools lacked a
+null" — it is that they *prescribed* (`crank rho_Thexh_max to 3e7`) when they could
+at best *localize*, and the prescription was fabricated (it was CD4 over-supply in a
+fraction denominator, not the cap). So the honest job of this stack is: (a) decide a
+miss is real, not noise — that needs a null; (b) localize it — which observable,
+which parameter family, marginal vs joint; (c) hand a short ranked list to the
+**trace**, where the actual fix is read off the dynamics. The value delivered is
+localization and *stopped wrong actions* — not auto-fixes. Worked through the
+`rho_Thexh_max` disaster: step 2 flags `th_exhausted` as a *real* miss (0.42 vs
+0.78, not noise); the joint D²/summary check (step 4) sees it **coupled to
+`cd4_helper` and `treg`** → `structural (joint)`, the CD4 cluster, *not* a marginal
+cap problem; parameter-space shift does *not* cleanly finger the cap. Verdict handed
+to you: *"joint miss, CD4-supply cluster, go trace the CD4 rates."* The trace then
+shows `Th_exh/(Th+Th_exh)` with Th 5× high — a denominator problem. The stack never
+named the fix; it **stopped you cranking the cap.** Any version that claims to
+prescribe from a scalar is the trap again.
 
 **Dropping the heuristic triage costs nothing here — because of amortization.**
 The reason people keep cheap heuristics is that the principled check (LOO) is
@@ -156,32 +191,64 @@ passed):
    Conflict → a real miss, and step 3 says whether the prior or the mechanism owns
    it.
 
-3. **The same tail, under π̃ — is it the prior or the mechanism?** Re-evaluate the
-   *identical* prior-predictive tail of `x_obs`, now under the physically-widest
-   prior π̃ (bounded to biologically-defensible θ). It is the **contrast** between
-   the two priors that assigns the label:
-   - reachable under π̃ (tail not small) → **prior-limited**: a plausible θ *does*
-     produce `x_obs`, the anchor just doesn't put mass there → fix by re-anchoring
-     (the parameter-space read below says which anchors).
-   - excluded even under π̃ → **structural (marginal)**: not even physical extremes
-     reach it → the observable's mechanism is wrong.
+3. **Is `x_obs` reachable at all — prior or mechanism?** A conflict under π means the
+   *anchor* doesn't predict `x_obs`; it does not yet say whether *some* physical θ
+   could. Answer that with the **sampler, not a hand-drawn envelope**: point one
+   TSNPE round at `x_obs` (draw θ from the NPE posterior at `x_obs`, simulate forward,
+   keep the admissible ones), and ask whether any land near `x_obs`.
+   - the refined proposal finds admissible θ that reach `x_obs` → **prior-limited**: a
+     plausible θ *does* produce it, the anchor just doesn't put mass there → fix by
+     re-anchoring (the parameter-space read below says which anchors), and the fitted
+     θ is the concrete point the trace judges for defensibility.
+   - the inverse model's own best guesses, simulated forward, *still* miss →
+     **structural (marginal)**: the mechanism cannot produce `x_obs` → the
+     observable's mechanism is wrong.
 
-   The bare "is it in the support" version is the heuristic we dropped; the
-   tail-probability-with-a-null is the replacement. π̃'s width is the load-bearing
-   assumption — beyond biological plausibility the test goes vacuous, so π̃'s
-   bounds are a documented modeling choice, not a free knob.
+   The only bound in play is the **hard admissible domain** (positivity, [0,1]
+   fractions, first-principles ceilings), which already lives in the parameter
+   transforms and is physics, not a knob. There is deliberately **no soft "biological
+   envelope" object**: an envelope's walls would *set* the prior-vs-mechanism verdict,
+   smuggling back the exact tunable knob we are removing. Reachability is the sampler's
+   job, and the final call is a **trace at one concrete fitted θ** — a judgment on a
+   single number you can check against literature, not a box drawn in advance. OOD
+   caveat: if `x_obs` sits outside the current cloud's predictive support a bare
+   "can't fit" is untrustworthy (the NPE is extrapolating), so a `structural` verdict
+   *requires that the TSNPE round actually tried* — resimulated toward `x_obs` — and
+   still missed. That is why reachability is a sampler probe, not a one-shot lookup.
 
-4. **SBI-native summary-space discrepancy — the joint check.** Amortized inference
-   has a special hazard: at an OOD `x_obs` the NPE posterior is not just wide but
-   *wrong*, so you cannot read misspecification off the posterior itself. The
-   BayesFlow-group misspecification detector (Schmitt et al., ~2023) trains a
-   discrepancy (MMD) in the learned summary space with a null from simulated
-   datasets; robust-NPE (Ward et al., ~2022) and Frazier et al.'s
-   SBI-under-misspecification work are the same family. On the *joint* summary
-   vector this detects **structural (joint)** misspecification — it fires when no
-   θ reconciles the target set even though each marginal (steps 2–3) is
-   consistent-or-reachable, and per-dimension MMD contributions give the
-   attribution the coherent-corner heuristic was gesturing at, but with a null.
+4. **Joint summary-space discrepancy — the joint check (already mostly built).** No
+   single θ may reconcile the target *set* even when every marginal (steps 2–3) is
+   consistent-or-reachable; that joint misspecification needs its own detector with a
+   null. **We already have one and it is live:** `sbi_self_reference_null`
+   (`qsp-inference .../inference/diagnostics.py:578`, wired at `sbi_runner.py:~2637`)
+   computes the Mahalanobis D² of `x_obs` against the predictive distribution with a
+   **self-reference null** (each predictive sample is a pseudo-observation;
+   p = fraction of D²ᵢ ≥ D²_obs), no chi-square assumption, and — the property we
+   need — over-parameterization-robust (D²_obs and the null shift together). It also
+   emits **per-observable LOO influence with null bands** (`sbi_loo_predictive_check`,
+   :781, is the no-null ranked version already wired into the runners), which is the
+   joint attribution the coherent-corner heuristic gestured at *but with a null*. So
+   step 4 is a **promotion, not a from-scratch build**.
+
+   Two upgrades over the raw-D² version, in priority order:
+   - **OOD robustness → learned-summary MMD.** Raw Mahalanobis approximates the
+     predictive as Gaussian via its covariance, which degrades exactly at an OOD
+     `x_obs` — the same hazard as reading misspec off an OOD posterior. The
+     BayesFlow-family detector (Schmitt et al. ~2023; robust-NPE Ward et al. ~2022;
+     Frazier et al.) trains an MMD in the *learned summary space* with a
+     simulated-dataset null — the OOD-robust successor, built on the NPE embedding
+     once the D² version is confirmed live in the new pipeline.
+   - **True leave-one-observable-out PIT.** What we have is LOO *influence* on the
+     joint D² ("how much does obs j inflate the joint distance"); a proper **LOO-PIT**
+     asks the sharper question — *drop obs j, re-predict its own posterior-predictive,
+     locate obs_j's rank* — a per-observable calibration check (uniform PIT under
+     correct specification; Gelfand 1996 / Vehtari 2017). This needs a
+     **masking-capable conditioning** (predict with obs j held out) the fixed-dim
+     embedding does not support yet, so it is the planned refinement: a
+     masked/amortized-over-subsets embedding or a set-based encoder that accepts a
+     variable observable set. Until it lands, the self-reference-null D² + its
+     per-observable influence is the joint detector, and LOO-PIT is the per-observable
+     sharpening layered on top.
 
 5. **Trace to confirm.** Every flagged observable gets a single-θ trace before
    "structural" is believed — on a QSP model a small p-value can be a unit/codegen
@@ -228,7 +295,7 @@ both forms:
 |---|---|---|
 | SBC gate | rank of θ\* in `p(θ|x)` | rank of φ\* in `p(φ | cohort summary)` |
 | prior-data conflict | target median in the tail of the θ-prior-predictive? (**center**) | observed (median, IQR) in the tail of the cohort-summary prior-predictive? (**center *and* spread**) |
-| π̃-reachability | center reachable at physical θ? | (median, IQR) reachable at physical (μ, ω)? |
+| sampler-reachability | center reachable — TSNPE-at-`x_obs` finds admissible θ? | (median, IQR) reachable — finds admissible (μ, ω)? |
 | summary-space discrepancy | on the observable vector | on the cohort-summary vector |
 | parameter-space attribution | θ-shift off π (`local_calibration.csv`) | (μ, ω)-shift off the hyperprior — center-anchor vs **spread-anchor** |
 
@@ -261,18 +328,18 @@ on. Four terminal states:
 | state | test result | fix |
 |---|---|---|
 | **consistent** | no conflict under π (step 2) | none — it's a fit |
-| **prior-limited** | conflict under π, reachable under π̃ | re-anchor the parameters the parameter-space shift flags |
-| **structural (marginal)** | conflict under π, excluded under π̃ | that observable's mechanism |
+| **prior-limited** | conflict under π, sampler finds admissible θ that reach `x_obs` | re-anchor the parameters the parameter-space shift flags |
+| **structural (marginal)** | conflict under π, TSNPE-at-`x_obs` still misses within the admissible domain | that observable's mechanism |
 | **structural (joint)** | marginals consistent/reachable, joint discrepancy fires (step 4) | the shared-parameter coupling |
 
 Crosswalk for translating the earlier notes: prior-limited ≈ COVERAGE,
 structural-marginal ≈ SHAPE, structural-joint = TENSION.
 
-One honest wrinkle: leave-one-*observable*-out (proper LOO-PIT) needs a
-masking-capable conditioning (drop obs *j*, re-predict) that our fixed-dim
-embedding doesn't support yet — so the joint summary-space discrepancy (step 4)
-is the primary joint/structural detector, and LOO-PIT is a per-observable
-refinement to add if/when the embedding handles masking.
+One honest wrinkle (detailed in step 4): proper **LOO-PIT** — drop obs *j*, re-predict
+its own posterior-predictive, check rank uniformity — needs a masking-capable
+conditioning the fixed-dim embedding doesn't support yet. It is a **planned addition**
+(masked / set-based embedding); until it lands, the self-reference-null D² +
+per-observable influence (step 4, already live) is the joint/structural detector.
 
 ## Concrete mapping to the current stack
 
@@ -282,7 +349,7 @@ refinement to add if/when the embedding handles masking.
 | **TSNPE proposal refinement** | HPR-truncation wrapper: each round, keep θ where the current posterior density exceeds a quantile, resimulate, retrain with `force_first_round_loss` | `sbi_runner.py:1778` already has the recipe; `restriction_estimator.py:176-214` `RestrictedPrior` rejection is the truncation substrate; `sequential_runner.py` step 2 (~:287) already rejects low-p(valid) θ — TSNPE adds a *second* gate (posterior-density quantile) beside the NaN-viability one; `sequential_sbi_workflow.py:396-408` Wasserstein convergence is the stop test |
 | **Hierarchical ω as the VPop path** | Promote `hierarchical_runner` from `cfg.hierarchical`-gated side-path to the default VPop generator; ω inferred where identified, = π-σ where not | `hierarchical_runner.py` (`_build_hyperprior_reparam` :360, `omega_prior.build_omega_center` :576, per-target-n emulator :429) already infers (μ, ω) |
 | **Retire the hand-tuning** | `vary_policy` hand-pins and `recenter_smc.moment_match` (:64-85) hand-relocation are *replaced* by TSNPE truncation + inferred ω | `recenter_smc` is the thing being retired; `recenter_pmc.fit_proposal` (:95-114, full-cov) kept as fallback |
-| **Principled misfit labeler** (see section above) | SBC gate → per-observable prior-data conflict → π̃-reachability tail probability → joint summary-space discrepancy → trace. No heuristic triage (ESS / coherent-corner / support-eyeballing dropped) | SBC ranks (`hierarchical_runner.py:934`); prior-predictive cloud = the training sims; summary-space MMD detector is new (BayesFlow-family), built on the NPE embedding |
+| **Principled misfit labeler** (see section above) | SBC gate → per-observable prior-data conflict → sampler-reachability (TSNPE-at-`x_obs`) → joint D² / summary-space discrepancy → trace. No heuristic triage (ESS / coherent-corner / support-eyeballing dropped) | SBC ranks (`hierarchical_runner.py:934`); prior-predictive cloud = the training sims; **joint detector already live** — `sbi_self_reference_null` + `sbi_loo_predictive_check` (`diagnostics.py:578`/`:781`, wired `sbi_runner.py:~2637`); MMD-on-embedding + LOO-PIT are the upgrades |
 
 ## Hierarchical internals under the redesign — eigenbasis + emulator
 
@@ -365,16 +432,19 @@ its domain current with the proposal).
   (no plausible θ reaches the target) or `structural (joint)` (no single θ
   reconciles the set) is a *mechanism* problem. The automation's job is to *label*
   it cleanly — via the principled tests only (SBC → prior-data conflict →
-  π̃-reachability tail → summary-space discrepancy → trace; the "Labeling
-  structural misses" section) — and to keep it distinct from `prior-limited`
+  sampler-reachability → joint D² / summary-space discrepancy → trace; the
+  "Localizing misses and gating the trace" section) — and to keep it distinct from `prior-limited`
   (which re-anchoring fixes) so we stop wasting prior-tuning effort papering over
   mechanism (the `rho_Thexh_max` = 3e7 crank was exactly that waste). Fixing the
   structural buckets is modeling work, and it stays manual.
-- **Validation gap is real.** The hierarchical path is unvalidated vs real NPE,
-  and the importance-reweight route has its own failure mode (weight variance) if
-  the truncation isn't tight enough. SBC-on-synthetic-truth has to gate all of it
-  before we trust a number — otherwise we've just automated a way to be
-  confidently wrong.
+- **Validation gap is real.** The hierarchical path is unvalidated vs real NPE, and
+  the importance-reweight route has two failure modes: weight variance if the
+  truncation isn't tight enough, and a **normalizer bug** if `w` is evaluated against
+  the untruncated π̃-density instead of the restricted one (see "why the three
+  reinforce"). SBC-on-synthetic-truth has to gate the **full shipped path** — train on
+  π̃_prop, reweight to π, rank θ\* drawn from π — not just "train and infer"; otherwise
+  SBC blesses a pipeline we don't run, and we've automated a way to be confidently
+  wrong.
 
 ## What stays manual, and why that's fine
 
