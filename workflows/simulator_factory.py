@@ -401,6 +401,12 @@ def build_simulators(
             restriction_classifier_dir=cfg.restriction_classifier_dir,
             restriction_threshold=cfg.restriction_threshold,
             classifier_feature_fills=cfg.classifier_feature_fills or None,
+            # σ-overlay vary/pin policy (#256): draws the training cloud θ from
+            # the overlay prior (pins the tail, applies population σ where
+            # declared) instead of the plain center composite. Threaded into
+            # the theta pool so the policy actually reaches the cloud, not just
+            # the Python-side embedding prior in build_prior.
+            vary_policy=getattr(cfg, "vary_policy", None),
             # qsp-hpc-tools #90 replaced the LMDB evolve cache (which
             # deadlocked on NFS write-locks at fan-out >~50, #86) with
             # append-only QSEP shards — each task writes its own shard,
