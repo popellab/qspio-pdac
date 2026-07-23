@@ -31,6 +31,11 @@ class _Empirical:
 @dataclass
 class _Observable:
     units: str
+    # Time-series reduction, declared on the observable: readout_time
+    # (interpolate the series at that time) XOR reduce_observable.
+    readout_time: float | None = None
+    readout_time_unit: str | None = None
+    reduce_observable: str | None = None
 
 
 @dataclass
@@ -214,9 +219,9 @@ def test_observable_id_fallback_to_id() -> None:
     assert "legacy_obs" in ax.get_title()
 
 
-def test_phase_post_scenario_observed_marker_uses_index_values() -> None:
-    """``phase='post_scenario'`` with a target.empirical_data.index_values
-    set places the observed marker at index_values[0], not at 0."""
+def test_phase_post_scenario_observed_marker_uses_readout_time() -> None:
+    """``phase='post_scenario'`` with a target.observable.readout_time set
+    places the observed marker at that readout time, not at 0."""
 
     @dataclass
     class _PostEmpirical:
@@ -224,14 +229,15 @@ def test_phase_post_scenario_observed_marker_uses_index_values() -> None:
         ci95_lower: float
         ci95_upper: float
         units: str
-        index_values: list[float]
 
     @dataclass
     class _PostTarget:
         calibration_target_id: str
         empirical_data: _PostEmpirical
         observable: _Observable = field(
-            default_factory=lambda: _Observable(units="day")
+            default_factory=lambda: _Observable(
+                units="day", readout_time=28.0, readout_time_unit="day"
+            )
         )
 
     target = _PostTarget(
@@ -241,7 +247,6 @@ def test_phase_post_scenario_observed_marker_uses_index_values() -> None:
             ci95_lower=30.0,
             ci95_upper=60.0,
             units="day",
-            index_values=[28.0],
         ),
     )
     rows = []
@@ -261,7 +266,7 @@ def test_phase_post_scenario_observed_marker_uses_index_values() -> None:
         obs_df, [target], phase="post_scenario"
     )
     ax = next(a for a in fig.axes if a.has_data())
-    # Errorbar lands at x=28 (the cal target's index_values[0]).
+    # Errorbar lands at x=28 (the cal target's observable.readout_time).
     found_at_28 = False
     for c in ax.containers:
         if hasattr(c, "lines") and c.lines:
@@ -269,14 +274,15 @@ def test_phase_post_scenario_observed_marker_uses_index_values() -> None:
             if len(xs) == 1 and xs[0] == 28.0 and ys[0] == 42.0:
                 found_at_28 = True
                 break
-    assert found_at_28, "observed marker should be at x=28 (index_values[0])"
+    assert found_at_28, "observed marker should be at x=28 (observable.readout_time)"
     # x-axis label reflects phase.
     assert "since diagnosis" in ax.get_xlabel().lower()
 
 
 def test_phase_post_scenario_falls_back_to_rightmost_data_point() -> None:
-    """When index_values is None, post-scenario marker lands at the last
-    data point (rightmost time in the sim band)."""
+    """When the observable has no readout_time (e.g. it reduces the series
+    via reduce_observable), the post-scenario marker lands at the last data
+    point (rightmost time in the sim band)."""
 
     @dataclass
     class _PostEmpirical:
@@ -284,14 +290,20 @@ def test_phase_post_scenario_falls_back_to_rightmost_data_point() -> None:
         ci95_lower: float
         ci95_upper: float
         units: str
-        index_values: None
 
     @dataclass
     class _PostTarget:
         calibration_target_id: str
         empirical_data: _PostEmpirical
         observable: _Observable = field(
-            default_factory=lambda: _Observable(units="dimensionless")
+            default_factory=lambda: _Observable(
+                units="dimensionless",
+                reduce_observable=(
+                    "def reduce_observable(time, series):\n"
+                    "    import numpy as np\n"
+                    "    return float(np.max(series))\n"
+                ),
+            )
         )
 
     target = _PostTarget(
@@ -301,7 +313,6 @@ def test_phase_post_scenario_falls_back_to_rightmost_data_point() -> None:
             ci95_lower=0.5,
             ci95_upper=2.0,
             units="dimensionless",
-            index_values=None,
         ),
     )
     rows = []

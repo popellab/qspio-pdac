@@ -44,6 +44,8 @@ observable:
     \ pre-treatment\n    EUS-FNB biopsy arm of the Figure 2F paired design.\n    \"\"\"\n    numerator\
     \ = species_dict['V_T.CD8']\n    return numerator / species_dict['nucleated_total_T']\n"
   constants: []
+  readout_time: 0.0
+  readout_time_unit: day
 experimental_context:
   species: human
   system: clinical.biopsy
@@ -85,9 +87,6 @@ empirical_data:
     Arm B n=10); every patient with a digitized pre endpoint.
 
     '
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: val_01
     value: 0.00415

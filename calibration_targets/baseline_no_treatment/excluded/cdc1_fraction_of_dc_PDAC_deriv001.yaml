@@ -38,6 +38,8 @@ observable:
         return frac
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.cDC1
   - V_T.mcDC1
@@ -85,9 +87,6 @@ empirical_data:
   sample_size: 40
   sample_size_rationale: |
     Multiplex immunohistochemistry (mIHC) for cDC1 and cDC2 was performed on 40 resected PDAC tumors; Figure 2 legend states n = 40 for both cDC1s and cDC2s in the whole tumor area (WTA).
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: mean_cdc1_wta
     value: 9.84

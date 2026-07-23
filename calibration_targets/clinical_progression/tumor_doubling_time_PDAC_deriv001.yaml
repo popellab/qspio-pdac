@@ -42,6 +42,8 @@ observable:
         return np.full_like(t, vdt)
 
   units: day
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.C1
   constants: []
@@ -86,9 +88,6 @@ empirical_data:
   sample_size: 100
   sample_size_rationale: |
     One hundred patients with histologically proven pancreatic ductal adenocarcinoma examined with at least two CT scans with no intervening treatment were included (Methods/Abstract).
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: mean_vdt
     value: 132.3

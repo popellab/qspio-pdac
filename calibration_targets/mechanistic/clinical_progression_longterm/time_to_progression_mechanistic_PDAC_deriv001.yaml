@@ -99,6 +99,8 @@ observable:
         return time_to_progression(time, species_dict, baseline_day=0.0, progression_increase=0.2, min_absolute_increase_cm=0.5, censoring_day=1095.0)
 
   units: day
+  readout_time: 1095.0
+  readout_time_unit: day
   species:
   - V_T.C1
   - V_T
@@ -144,10 +146,6 @@ empirical_data:
   sample_size: 1
   sample_size_rationale: Mechanistic prior; sample size set to 1 to denote a single soft-prior assertion.
     The CI95 [30.0, 365.0] day carries the uncertainty about the natural-history outcome distribution.
-  index_values:
-  - 1095.0
-  index_unit: day
-  index_type: time
   inputs: []
   assumptions: []
   distribution_code: "def derive_distribution(inputs, ureg):\n    import numpy as np\n    rng = np.random.default_rng(42)\n\

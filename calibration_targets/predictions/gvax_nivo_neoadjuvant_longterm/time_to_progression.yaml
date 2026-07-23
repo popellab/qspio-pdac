@@ -164,15 +164,13 @@ observable:
 
         return time_to_progression(time, species_dict, baseline_day=0.0, progression_increase=0.2, min_absolute_increase_cm=0.5, censoring_day=1095.0)
   units: day
+  readout_time: 1095.0
+  readout_time_unit: day
   species:
   - V_T.C1
   - V_T
   constants: []
 scenario: gvax_nivo_neoadjuvant_longterm
-index_values:
-- 1095.0
-index_unit: day
-index_type: time
 rationale: 'Continuous PFS analog; essential for Kaplan-Meier-style OBED attribution. Scenario: neoadjuvant
   GVAX + nivolumab (no surgery/adjuvant modeled).'
 tags:

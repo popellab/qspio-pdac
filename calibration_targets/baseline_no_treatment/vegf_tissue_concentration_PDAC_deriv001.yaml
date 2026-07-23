@@ -36,6 +36,8 @@ observable:
         return (vegf * ml_per_mg_protein)
 
   units: picogram/milligram
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.VEGF
   constants:
@@ -95,9 +97,6 @@ empirical_data:
   sample_size: 36
   sample_size_rationale: |
     Pancreatic adenocarcinoma group size n = 36 reported in the patient cohorts and Table 1 of Delitto et al. 2015.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: vegf_mean_pg_per_mg
     value: 252.0

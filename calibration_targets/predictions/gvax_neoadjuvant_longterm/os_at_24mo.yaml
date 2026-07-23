@@ -56,14 +56,12 @@ observable:
 
         return os_at_landmark(time, species_dict, landmark_days=730.0, n_c_lethal=100000000000.0)
   units: dimensionless
+  readout_time: 730.0
+  readout_time_unit: day
   species:
   - V_T.C1
   constants: []
 scenario: gvax_neoadjuvant_longterm
-index_values:
-- 730.0
-index_unit: day
-index_type: time
 rationale: '24-month OS captures late-event separation across PDAC treatment arms. Scenario: neoadjuvant
   GVAX alone (no surgery/adjuvant modeled).'
 tags:

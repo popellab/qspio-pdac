@@ -56,6 +56,8 @@ observable:
         return fold_change
 
   units: dimensionless
+  readout_time: 21.0
+  readout_time_unit: day
   species:
   - V_T.CD8
   constants: []
@@ -126,10 +128,6 @@ empirical_data:
     by OS (3 OS<2y, 3 OS>2y); we pool across OS subgroups.
 
     '
-  index_values:
-  - 21.0
-  index_unit: day
-  index_type: time
   inputs:
   - name: pre_01
     value: 0.00415

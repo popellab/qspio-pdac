@@ -37,6 +37,8 @@ observable:
         return frac
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.Treg
   - CD8_total_T
@@ -91,9 +93,6 @@ empirical_data:
   sample_size: 85
   sample_size_rationale: |
     n=85 consecutive PDAC patients who underwent R0 resection between January 2005 and March 2019 and had both Foxp3+ and CD3+ T cell densities assessed on resected tumor tissue.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: foxp3_density_median
     value: 48.5

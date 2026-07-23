@@ -49,6 +49,8 @@ observable:
         return ratio
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.iCAF
   - V_T.myCAF
@@ -102,9 +104,6 @@ empirical_data:
   sample_size: 356
   sample_size_rationale: |
     n=356 PDAC tissue cores representing 114 resected PDAC patients; stated in Results: "A total of 356 confirmed PDAC tissues cores representative of 114 patients were analyzed." We treat each core-level α-SMA measurement as an independent replicate for the stromal area fraction.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: alpha_sma_core_mean
     value: 0.572

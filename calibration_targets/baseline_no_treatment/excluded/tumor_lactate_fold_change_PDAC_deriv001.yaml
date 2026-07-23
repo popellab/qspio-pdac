@@ -33,6 +33,8 @@ observable:
         return ratio
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.lactate
   constants:
@@ -89,9 +91,6 @@ empirical_data:
   sample_size: 53
   sample_size_rationale: |
     Table 2 compares pancreatic parenchyma (PP) and pancreatic adenocarcinoma (PA) samples without neoadjuvant chemotherapy, using 9 PP samples and 44 PA samples (total n=53) as described in the patient population section and the Fig. 3 caption.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: lactate_pp_mean
     value: 11.004

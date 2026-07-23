@@ -101,11 +101,11 @@ def plot_calibration_trajectories(
             diagnosis'. ``"post_scenario"`` treats the time column as
             non-negative (0 = scenario start = diagnosis for evolve-to-
             diagnosis scenarios), looks up each cal target's observed
-            marker x-position from
-            ``empirical_data.index_values[0]`` (falling back to the
-            rightmost data point), and labels the axis as 'time since
-            diagnosis'. Used by sbi_runner to plot one figure per
-            scenario phase.
+            marker x-position from ``observable.readout_time`` (falling
+            back to the rightmost data point, which is also what
+            ``reduce_observable`` targets get), and labels the axis as
+            'time since diagnosis'. Used by sbi_runner to plot one figure
+            per scenario phase.
         title: Optional figure-level suptitle.
 
     Returns:
@@ -250,10 +250,44 @@ def _extract_units(target: Any) -> str:
     return ""
 
 
+def _readout_time_days(target: Any) -> Optional[float]:
+    """Observable readout time in canonical days, or ``None``.
+
+    The time-series reduction is declared on the *observable*:
+    ``readout_time`` (+ ``readout_time_unit``) interpolates the series at a
+    single simulation time, while ``reduce_observable`` collapses the whole
+    series (peak / AUC / time-to-threshold). Only the former pins the observed
+    marker to a specific x — a ``reduce_observable`` target has no single
+    readout time, so ``None`` is returned and the caller falls back to the
+    rightmost data point.
+    """
+    obs = getattr(target, "observable", None)
+    if obs is None:
+        return None
+    readout_time = getattr(obs, "readout_time", None)
+    if readout_time is None:
+        return None
+    try:
+        readout_time = float(readout_time)
+    except (TypeError, ValueError):
+        return None
+
+    unit = getattr(obs, "readout_time_unit", None) or "day"
+    if unit in ("day", "days"):
+        return readout_time
+    try:
+        from maple.core.unit_registry import ureg
+
+        return float((readout_time * ureg(unit)).to("day").magnitude)
+    except Exception:
+        return readout_time
+
+
 def _extract_empirical(target: Any) -> dict:
-    """Pull median + 95% CI + index_values off ``target.empirical_data``,
-    supporting both flat (``median``, ``ci95_lower``, ``ci95_upper``) and
-    maple's list schema (``median = [m]``, ``ci95 = [[lo, hi]]``).
+    """Pull median + 95% CI off ``target.empirical_data`` and the observable's
+    readout time off ``target.observable``, supporting both flat (``median``,
+    ``ci95_lower``, ``ci95_upper``) and maple's list schema
+    (``median = [m]``, ``ci95 = [[lo, hi]]``).
     """
     emp = getattr(target, "empirical_data", None)
     if emp is None:
@@ -261,7 +295,6 @@ def _extract_empirical(target: Any) -> dict:
     median = getattr(emp, "median", None)
     lo = getattr(emp, "ci95_lower", None)
     hi = getattr(emp, "ci95_upper", None)
-    index_values = getattr(emp, "index_values", None)
     if median is not None and isinstance(median, (list, tuple)) and len(median) > 0:
         median = median[0]
     if lo is None and hi is None:
@@ -274,7 +307,7 @@ def _extract_empirical(target: Any) -> dict:
         "median": median,
         "ci95_lower": lo,
         "ci95_upper": hi,
-        "index_values": index_values,
+        "readout_time": _readout_time_days(target),
     }
 
 
@@ -582,15 +615,13 @@ def _draw_trajectory_panel(
 
     # Observed marker x-position depends on resolved phase:
     #   burn_in       → 0.0 (diagnosis = end of burn-in)
-    #   post_scenario → cal target's index_values[0] if set, else the
-    #                   rightmost data point (end-of-scenario default).
+    #   post_scenario → the observable's readout_time (in days) if set, else
+    #                   the rightmost data point (end-of-scenario default,
+    #                   also used for reduce_observable targets).
     if panel_phase == "post_scenario":
-        idx_vals = empirical.get("index_values")
-        if isinstance(idx_vals, (list, tuple)) and idx_vals:
-            try:
-                marker_x = float(idx_vals[0])
-            except (TypeError, ValueError):
-                marker_x = float(t_vals[-1]) if len(t_vals) else 0.0
+        readout_time = empirical.get("readout_time")
+        if readout_time is not None:
+            marker_x = float(readout_time)
         else:
             marker_x = float(t_vals[-1]) if len(t_vals) else 0.0
     else:

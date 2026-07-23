@@ -56,14 +56,12 @@ observable:
 
         return os_at_landmark(time, species_dict, landmark_days=1095.0, n_c_lethal=100000000000.0)
   units: dimensionless
+  readout_time: 1095.0
+  readout_time_unit: day
   species:
   - V_T.C1
   constants: []
 scenario: gvax_nivo_neoadjuvant_longterm
-index_values:
-- 1095.0
-index_unit: day
-index_type: time
 rationale: '3-year OS is the published durable-benefit landmark for PDAC immunotherapy (Zheng 2021 OS>2y
   subset). Scenario: neoadjuvant GVAX + nivolumab (no surgery/adjuvant modeled).'
 tags:

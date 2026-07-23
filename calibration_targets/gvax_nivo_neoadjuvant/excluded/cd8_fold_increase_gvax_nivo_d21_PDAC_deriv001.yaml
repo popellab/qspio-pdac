@@ -47,6 +47,8 @@ observable:
         return fold_change
 
   units: dimensionless
+  readout_time: 21.0
+  readout_time_unit: day
   species:
   - V_T.CD8
   constants: []
@@ -94,10 +96,6 @@ empirical_data:
   sample_size: 10
   sample_size_rationale: |
     Figure 1G legend states: "Summary of the density of all immune cell subtypes analyzed as indicated in the paired pre-treatment versus post-treatment non-LA tumor areas from the same arm A patients (F, n = 6) and arm B patients (G, n = 10)." We use n = 10 arm B (GVAX + nivolumab) patients with paired pre- and post-treatment measurements.
-  index_values:
-  - 21.0
-  index_unit: day
-  index_type: time
   inputs:
   - name: cd8_pre_mean
     value: 0.05

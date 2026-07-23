@@ -120,15 +120,13 @@ observable:
 
         return tumor_diameter_at_day(time, species_dict, landmark_days=365.0, n_c_lethal=100000000000.0)
   units: centimeter
+  readout_time: 365.0
+  readout_time_unit: day
   species:
   - V_T.C1
   - V_T
   constants: []
 scenario: gvax_neoadjuvant_longterm
-index_values:
-- 365.0
-index_unit: day
-index_type: time
 rationale: 'Continuous diameter landmark supports downstream response-binning and feeds tumor-burden OBED.
   Scenario: neoadjuvant GVAX alone (no surgery/adjuvant modeled).'
 tags:

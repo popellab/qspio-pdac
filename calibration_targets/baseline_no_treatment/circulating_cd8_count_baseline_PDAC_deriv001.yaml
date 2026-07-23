@@ -172,6 +172,8 @@ observable:
     \    total_cd8 = naive_total + species_dict['V_C.CD8']\n    blood_volume_liter = constants['central_blood_volume']\n\
     \    return total_cd8 / (blood_volume_liter * 1.0e6)\n"
   units: cell/microliter
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_C.CD8
   - V_C.nCD8

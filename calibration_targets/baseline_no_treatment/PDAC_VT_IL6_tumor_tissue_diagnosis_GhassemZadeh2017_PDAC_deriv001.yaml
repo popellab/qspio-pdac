@@ -26,6 +26,8 @@ observable:
         return il6
 
   units: nanomolar
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.IL6
   constants: []

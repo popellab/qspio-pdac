@@ -45,6 +45,8 @@ observable:
         return frac_array
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.Treg
   - V_T.Th
@@ -113,9 +115,6 @@ empirical_data:
   sample_size_rationale: |
     n=198 resected PDAC patients with FOXP3 IHC, as stated in the paper
     (84 PanIN, 51 IPMN, and 15 nonneoplastic also studied but not included here).
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: mean_treg_fraction
     value: 0.346

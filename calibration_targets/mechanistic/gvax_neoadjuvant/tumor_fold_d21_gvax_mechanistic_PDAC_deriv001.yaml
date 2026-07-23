@@ -50,6 +50,8 @@ observable:
         return c1 / c1[0]
 
   units: dimensionless
+  readout_time: 21.0
+  readout_time_unit: day
   species:
   - V_T.C1
   constants: []
@@ -103,10 +105,6 @@ empirical_data:
     Mechanistic prior; sample size 1 denotes a single soft-prior assertion.
     CI95 [0.6, 1.4] carries directional uncertainty about per-patient d21
     C1 fold-change under GVAX monotherapy.
-  index_values:
-  - 21.0
-  index_unit: day
-  index_type: time
   inputs: []
   assumptions: []
   distribution_code: |

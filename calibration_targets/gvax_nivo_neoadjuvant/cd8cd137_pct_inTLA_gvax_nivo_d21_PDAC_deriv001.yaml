@@ -40,6 +40,8 @@ observable:
         return np.divide(act, total, out=np.zeros_like(act), where=total > 0.0)
 
   units: dimensionless
+  readout_time: 21.0
+  readout_time_unit: day
   species:
   - V_T.CD8_TLA
   - V_T.CD8_TLA_act
@@ -100,10 +102,6 @@ empirical_data:
   sample_size: 8
   sample_size_rationale: |
     n=8 patients with evaluable TLA ROIs in Arm B (Cy/GVAX+nivolumab), Fig 5b Source Data.
-  index_values:
-  - 21.0
-  index_unit: day
-  index_type: time
   inputs:
   - name: val_01
     value: 0.0007215

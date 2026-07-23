@@ -92,6 +92,8 @@ observable:
         return (density) * 1e-06
 
   units: cell / millimeter**2
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - CD8_total_T
   - V_T
@@ -174,9 +176,6 @@ empirical_data:
     + Jansen 2021 n=444). Pooled median and CI95 derived by inverse-variance random-effects
     meta-analysis (DerSimonian-Laird) on the log scale; see distribution_code. tau^2 = 0
     (Q = 1.53 < df = 2), so random-effects = fixed-effect.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: gol_median
     value: 25.231

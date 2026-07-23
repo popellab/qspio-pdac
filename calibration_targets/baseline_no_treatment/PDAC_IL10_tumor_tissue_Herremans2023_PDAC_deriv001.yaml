@@ -34,6 +34,8 @@ observable:
         return R_total_to_free * il10
 
   units: nanomolar
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.IL10
   constants: []

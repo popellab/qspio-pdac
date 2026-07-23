@@ -45,6 +45,8 @@ observable:
         return frac
 
   units: dimensionless
+  readout_time: 21.0
+  readout_time_unit: day
   species:
   - V_T.Treg
   - CD8_total_T
@@ -115,10 +117,6 @@ empirical_data:
   sample_size: 10
   sample_size_rationale: |
     Arm B (GVAX + nivolumab) post-treatment resection specimens with evaluable multiplex IHC in lymphoid aggregates; Figure 2A caption states 'arm A (n =9) versus arm B (n=10) patients.'
-  index_values:
-  - 21.0
-  index_unit: day
-  index_type: time
   inputs:
   - name: treg_fraction_mean
     value: 0.08

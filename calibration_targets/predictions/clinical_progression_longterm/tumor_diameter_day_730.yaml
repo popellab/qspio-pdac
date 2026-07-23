@@ -119,15 +119,13 @@ observable:
 
         return tumor_diameter_at_day(time, species_dict, landmark_days=730.0, n_c_lethal=100000000000.0)
   units: centimeter
+  readout_time: 730.0
+  readout_time_unit: day
   species:
   - V_T.C1
   - V_T
   constants: []
 scenario: clinical_progression_longterm
-index_values:
-- 730.0
-index_unit: day
-index_type: time
 rationale: 'Late-horizon diameter captures long-term growth/regression dynamics. Scenario: untreated natural-history
   cohort.'
 tags:

@@ -35,6 +35,8 @@ observable:
         return (icaf / total_caf)
 
   units: dimensionless
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.iCAF
   - V_T.myCAF
@@ -93,9 +95,6 @@ empirical_data:
   sample_size_rationale: |
     n=20 KPC tumors with flow cytometry analysis for PDPN+ CAF subtype
     proportions, as stated in Elyada et al. 2019.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: icaf_fraction_mean
     value: 0.444

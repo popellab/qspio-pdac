@@ -57,14 +57,12 @@ observable:
 
         return os_at_landmark(time, species_dict, landmark_days=365.0, n_c_lethal=100000000000.0)
   units: dimensionless
+  readout_time: 365.0
+  readout_time_unit: day
   species:
   - V_T.C1
   constants: []
 scenario: gvax_neoadjuvant_longterm
-index_values:
-- 365.0
-index_unit: day
-index_type: time
 rationale: '12-month OS is the standard landmark across adjuvant PDAC trials (Heumann 2023, Zheng 2021).
   Scenario: neoadjuvant GVAX alone (no surgery/adjuvant modeled).'
 tags:

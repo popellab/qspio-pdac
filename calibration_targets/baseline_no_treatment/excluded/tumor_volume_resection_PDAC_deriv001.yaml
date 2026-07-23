@@ -71,6 +71,8 @@ observable:
         return total_vol
 
   units: centimeter**3
+  readout_time: 0.0
+  readout_time_unit: day
   species:
   - V_T.C1
   - V_T.iCAF
@@ -180,9 +182,6 @@ empirical_data:
   sample_size: 315
   sample_size_rationale: |
     315 consecutive resected PDAC cases from Oslo University Hospital (2015–2020). Neoadjuvantly treated tumors were excluded. All 315 were histologically confirmed ductal adenocarcinoma.
-  index_values: null
-  index_unit: null
-  index_type: null
   inputs:
   - name: mean_tumor_diameter
     value: 30.0
