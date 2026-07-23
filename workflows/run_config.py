@@ -237,10 +237,11 @@ class RunConfig:
     cpp_drug_metadata_yaml: str = str(_PDAC_BUILD_ROOT / 'resources/cpp/drug_metadata.yaml')
     cpp_healthy_state_yaml: str = str(_PDAC_BUILD_ROOT / 'resources/cpp/healthy_state.yaml')
     # qsp_sim reads stop_time from the scenario YAML when present and
-    # overrides --t-end-days, so this is a fallback only. dt_days controls
-    # the output sampling step (not the integrator step).
+    # overrides --t-end-days, so this is a fallback only.
+    # min_cadence_hours bounds the output sampling cadence (not the
+    # integrator step, which CV_ONE_STEP chooses adaptively).
     cpp_t_end_days: float = 1.0
-    cpp_dt_days: float = 0.5
+    cpp_min_cadence_hours: float = 12.0
 
     # --- Classifier-based prior restriction ---
     # Path to a RestrictionClassifier serialization dir (classifier.pkl +

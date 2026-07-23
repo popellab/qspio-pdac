@@ -185,7 +185,7 @@ def _load_scenario_stop_time(scenario: str) -> float:
     return float(sim_cfg.get("stop_time", 1.0))
 
 
-def _run_scenario(scenario: str, *, dt_days: float = 1.0) -> pd.DataFrame:
+def _run_scenario(scenario: str, *, min_cadence_hours: float = 24.0) -> pd.DataFrame:
     """Run one scenario at median theta; return a single-row dataframe."""
     from qsp_hpc.cpp.batch_runner import CppBatchRunner
 
@@ -206,7 +206,7 @@ def _run_scenario(scenario: str, *, dt_days: float = 1.0) -> pd.DataFrame:
             theta_matrix=theta,
             param_names=names,
             t_end_days=t_end,
-            dt_days=dt_days,
+            min_cadence_hours=min_cadence_hours,
             output_path=out,
             scenario=scenario,
             seed=0,
@@ -287,7 +287,7 @@ def build_sim_outputs(*, include_treatment: bool = True) -> dict:
     out: dict = {"vol_cell_mL": vol_cell_mL}
 
     # --- Tier 1: baseline snapshot ---
-    base_df = _run_scenario(BASELINE_SCENARIO, dt_days=0.5)
+    base_df = _run_scenario(BASELINE_SCENARIO, min_cadence_hours=12.0)
     base_ok = _status_ok(base_df)
     out["evolve_success"] = 1 if base_ok else 0
     if base_ok:
@@ -298,7 +298,7 @@ def build_sim_outputs(*, include_treatment: bool = True) -> dict:
         out["hill"] = _hill_values(row, idx0)
 
     # --- Tier 2: progression (0..90d) ---
-    prog_df = _run_scenario(PROGRESSION_SCENARIO, dt_days=1.0)
+    prog_df = _run_scenario(PROGRESSION_SCENARIO, min_cadence_hours=24.0)
     if _status_ok(prog_df):
         row = prog_df.iloc[0]
         time_arr = row["time"]
@@ -321,7 +321,7 @@ def build_sim_outputs(*, include_treatment: bool = True) -> dict:
 
     # --- Tier 3: GVAX+nivo ---
     if include_treatment:
-        tx_df = _run_scenario(TX_SCENARIO, dt_days=1.0)
+        tx_df = _run_scenario(TX_SCENARIO, min_cadence_hours=24.0)
         if _status_ok(tx_df):
             row = tx_df.iloc[0]
             time_arr = row["time"]
@@ -359,7 +359,7 @@ def build_evolve_outputs() -> dict:
         fallback_success, fallback_diam_cm, fallback_V_T_mL
 
     Runs the baseline scenario (which bundles evolve_to_diagnosis) via
-    a :class:`CppEvolveCache` so the QSTH header carries
+    :meth:`CppRunner.dump_evolve_state` so the QSTH header carries
     ``t_diagnosis_days`` + ``vt_diameter_cm``. The "fallback" path has
     no C++ analogue (no MATLAB variants); we report the baseline values
     since the default C++ path already reads ``initial_tumour_diameter``
@@ -367,7 +367,7 @@ def build_evolve_outputs() -> dict:
     """
     import tempfile
 
-    from qsp_hpc.cpp.evolve_cache import CppEvolveCache, QsthHeader
+    from qsp_hpc.cpp.qsth import QsthHeader, theta_hash_for_xml, wire_hash
     from qsp_hpc.cpp.param_xml import ParamXMLRenderer
     from qsp_hpc.cpp.runner import CppRunner
     import yaml
@@ -414,9 +414,21 @@ def build_evolve_outputs() -> dict:
         template_path=cfg["cpp_template_xml"], subtree=cfg.get("cpp_subtree", "QSP")
     )
 
+    # One theta, one blob — no cache needed. EvolveCache is now a QSEP
+    # shard store keyed by theta_hash (qsp-hpc-tools #90) with no
+    # build-on-miss path, so we call the same dump_evolve_state entry
+    # point CppBatchRunner uses to populate it.
     with tempfile.TemporaryDirectory() as td:
-        cache = CppEvolveCache(cache_root=Path(td) / "evolve", renderer=renderer, runner=runner)
-        state_path, _ = cache.get_or_build(params=params, workdir=Path(td) / "work")
+        theta_hash = theta_hash_for_xml(renderer.render(params))
+        state_path = Path(td) / f"{theta_hash[:16]}.evolve_state.bin"
+        workdir = Path(td) / "work"
+        workdir.mkdir(parents=True, exist_ok=True)
+        runner.dump_evolve_state(
+            params=params,
+            params_hash=wire_hash(theta_hash),
+            state_out=state_path,
+            workdir=workdir,
+        )
         header = QsthHeader.parse(state_path)
 
     out["evolution_success"] = 1
@@ -425,7 +437,7 @@ def build_evolve_outputs() -> dict:
     out["V_T_diagnosis_mL"] = (math.pi / 6.0) * header.vt_diameter_cm ** 3
 
     # --- Post-evolve species densities via the baseline scenario ---
-    base_df = _run_scenario(BASELINE_SCENARIO, dt_days=0.5)
+    base_df = _run_scenario(BASELINE_SCENARIO, min_cadence_hours=12.0)
     row = base_df.iloc[0]
     idx0 = _time_index(row["time"], at=None)
     V_T = _at(row, "V_T", idx0)
@@ -590,7 +602,7 @@ def _run_scenario_batch(
     names: list[str],
     *,
     evolve_cache_root: Path,
-    dt_days: float = 1.0,
+    min_cadence_hours: float = 24.0,
 ) -> pd.DataFrame:
     """Run ``scenario`` for N theta in a single batched CppBatchRunner call,
     sharing an evolve cache so evolve-to-diagnosis runs once per (theta,
@@ -614,7 +626,7 @@ def _run_scenario_batch(
             theta_matrix=theta,
             param_names=names,
             t_end_days=t_end,
-            dt_days=dt_days,
+            min_cadence_hours=min_cadence_hours,
             output_path=out,
             scenario=scenario,
             seed=0,
@@ -698,17 +710,17 @@ def build_coverage_outputs(
     # that completed every scenario.
     base_df = _run_scenario_batch(
         BASELINE_SCENARIO, theta, names,
-        evolve_cache_root=evolve_cache_root, dt_days=0.5,
+        evolve_cache_root=evolve_cache_root, min_cadence_hours=12.0,
     )
     prog_df = _run_scenario_batch(
         PROGRESSION_SCENARIO, theta, names,
-        evolve_cache_root=evolve_cache_root, dt_days=1.0,
+        evolve_cache_root=evolve_cache_root, min_cadence_hours=24.0,
     )
     scenario_dfs = {"base": base_df, "prog": prog_df}
     if include_treatment:
         scenario_dfs["tx"] = _run_scenario_batch(
             TX_SCENARIO, theta, names,
-            evolve_cache_root=evolve_cache_root, dt_days=1.0,
+            evolve_cache_root=evolve_cache_root, min_cadence_hours=24.0,
         )
 
     valid_mask = np.ones(len(theta), dtype=bool)

@@ -37,7 +37,7 @@ CPP_SUBTREE = "QSP"
 CPP_DRUG_METADATA_YAML = str(_SPQSP_ROOT / "PDAC/sim/resource/drug_metadata.yaml")
 CPP_HEALTHY_STATE_YAML = str(_SPQSP_ROOT / "PDAC/sim/resource/healthy_state.yaml")
 CPP_T_END_DAYS = 21.0  # both scenarios here use a treatment window
-CPP_DT_DAYS = 1.0
+CPP_MIN_CADENCE_HOURS = 24.0
 
 SEED = 2025
 N_TOTAL = 800  # 2 array tasks × 400 sims — smallest shape that exercises the
@@ -78,7 +78,7 @@ def build_sim(scen_name: str, scen_cfg: dict, job_manager: HPCJobManager) -> Cpp
         model_structure_file=MODEL_STRUCTURE_FILE,
         job_manager=job_manager,
         t_end_days=scen_cfg.get("t_end_days", CPP_T_END_DAYS),
-        dt_days=CPP_DT_DAYS,
+        min_cadence_hours=CPP_MIN_CADENCE_HOURS,
         seed=SEED,
         theta_pool_size=max(N_TOTAL, 100_000),
         restriction_classifier_dir=RESTRICTION_CLASSIFIER_DIR,

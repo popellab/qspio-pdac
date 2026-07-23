@@ -93,7 +93,7 @@ def time_scenario(
         theta_matrix=theta,
         param_names=names,
         t_end_days=t_end,
-        dt_days=1.0,
+        min_cadence_hours=24.0,
         output_path=out_path,
         scenario=scenario,
         seed=0,
