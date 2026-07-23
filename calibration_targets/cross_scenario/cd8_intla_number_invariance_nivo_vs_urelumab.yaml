@@ -60,10 +60,6 @@ empirical_data:
     (Cy/GVAX+nivo+urelumab) with evaluable "% of CD8+ T cells in TLA"
     (Supplementary Data 1, mIHC data sheet). The cross-arm ratio is unpaired
     (different patients per arm), so its bootstrap CI is conservatively wide.
-  index_values:
-  - 21.0
-  index_unit: day
-  index_type: time
   inputs:
   - name: val_B_01
     value: 40.84
