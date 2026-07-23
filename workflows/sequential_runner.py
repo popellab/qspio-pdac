@@ -98,7 +98,7 @@ class SeqConfig:
     cpp_healthy_state_yaml: Path = _SPQSP_ROOT / 'PDAC' / 'sim' / 'resource' / 'healthy_state.yaml'
     cpp_subtree: str = 'QSP'
     cpp_t_end_days: float = 1.0
-    cpp_dt_days: float = 0.5
+    cpp_min_cadence_hours: float = 12.0
     model_version: str = 'multi_scenario_v4_all_scenarios'
     seed: int = 2025
     cpp_branch: Optional[str] = None
@@ -145,7 +145,7 @@ def _build_simulators(cfg: SeqConfig, job_manager: Optional[HPCJobManager]) -> d
             model_structure_file=str(cfg.model_structure_file),
             job_manager=job_manager,
             t_end_days=cfg.cpp_t_end_days,
-            dt_days=cfg.cpp_dt_days,
+            min_cadence_hours=cfg.cpp_min_cadence_hours,
             seed=cfg.seed,
             verbose=True,
         )

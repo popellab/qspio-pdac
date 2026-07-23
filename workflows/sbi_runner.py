@@ -599,7 +599,6 @@ def run_inference(cfg: RunConfig) -> dict:
     CPP_DRUG_METADATA_YAML = cfg.cpp_drug_metadata_yaml
     CPP_HEALTHY_STATE_YAML = cfg.cpp_healthy_state_yaml
     CPP_T_END_DAYS = cfg.cpp_t_end_days
-    CPP_DT_DAYS = cfg.cpp_dt_days
     RESTRICTION_CLASSIFIER_DIR = cfg.restriction_classifier_dir
     RESTRICTION_THRESHOLD = cfg.restriction_threshold
     CLASSIFIER_FEATURE_FILLS = cfg.classifier_feature_fills or None

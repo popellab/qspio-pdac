@@ -42,7 +42,7 @@ cpp_subtree: str = 'QSP'
 cpp_drug_metadata_yaml: str = '<SPQSP_PDAC>/PDAC/sim/resource/drug_metadata.yaml'
 cpp_healthy_state_yaml: str = '<SPQSP_PDAC>/PDAC/sim/resource/healthy_state.yaml'
 cpp_t_end_days: float = 1.0
-cpp_dt_days: float = 0.5
+cpp_min_cadence_hours: float = 12.0
 ```
 
 Per-scenario YAMLs auto-resolve as `f'{scenarios_dir}/{scen_name}.yaml'`
