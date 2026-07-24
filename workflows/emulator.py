@@ -206,18 +206,19 @@ def scenario_observable_map(scenario, cal_dirs, cross_dirs, default_n: int = 100
     Per-target ``sample_size`` is the REAL published patient count (the calibration
     df ``sample_size`` column — NOT the bootstrap replicate count, which is a
     smooth 100k–1M-sample representation of the population). ``center_only`` marks
-    targets whose observed IQR is CI95-derived rather than from an across-patient
-    samples array — the SAME condition ``_observed_iqr`` uses to fall back to CI95
-    (``build_bootstrap_samples`` returns None). For those, per-target-n subsampling
-    uses ``default_n`` (a degenerate tiny-n IQR would otherwise mistrain the NPE).
+    targets whose observed summary is CI95-derived rather than from an across-
+    patient samples array — the SAME condition the anchor producer uses to fall
+    back to ci95 (``load_population_samples`` returns None). For those, per-target-n
+    subsampling uses ``default_n`` (a degenerate tiny-n summary would otherwise
+    mistrain the NPE).
     """
     from maple.core.calibration import load_calibration_targets, load_cross_scenario_targets
     from qsp_hpc.batch.cross_scenario_derive import build_cross_input_test_stats_df
-    from workflows.observation_bootstrap import build_bootstrap_samples
+    from qsp_inference.targets import load_population_samples
 
     cal = load_calibration_targets(list(cal_dirs)).reset_index(drop=True)
     ids = cal["test_statistic_id"].tolist()
-    samples = build_bootstrap_samples(ids, list(cal_dirs), verbose=False)
+    samples = load_population_samples(ids, list(cal_dirs), verbose=False)
     rows = []
     for i, tid in enumerate(ids):
         s = samples[i]

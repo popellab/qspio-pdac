@@ -39,7 +39,7 @@ from qsp_inference.vpop import (
     self_target_control,
 )
 from workflows.emulator import resolve_current_pools, scenario_observable_map
-from workflows.observation_bootstrap import build_bootstrap_samples
+from qsp_inference.targets import load_population_samples
 from workflows.run_config import DEFAULT_SCENARIOS as SCENARIOS
 
 MODEL_VERSION = "multi_scenario_v5_qual_migration"
@@ -125,7 +125,7 @@ def select_observables(scenarios, obs_frames) -> tuple[np.ndarray, list[str], di
         omap = scenario_observable_map(scen, cal_dirs, cross_dirs)
 
         ids = [r.test_statistic_id for r in omap.itertuples() if not r.is_cross]
-        samples = build_bootstrap_samples(ids, list(cal_dirs), verbose=False)
+        samples = load_population_samples(ids, list(cal_dirs), verbose=False)
         by_id = dict(zip(ids, samples))
 
         frame = obs_frames[scen]

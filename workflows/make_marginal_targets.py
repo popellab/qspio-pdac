@@ -34,7 +34,7 @@ from workflows.run_config import DEFAULT_SCENARIOS as SCENARIOS
 
 OUT = Path("calibration_targets/vpop_marginal_targets.csv")
 
-# Same id -> yaml rule as observation_bootstrap.build_bootstrap_samples.
+# Same id -> yaml rule as qsp_inference.targets.load_population_samples.
 CAL_DIRS = [
     "calibration_targets/baseline_no_treatment",
     "calibration_targets/gvax_neoadjuvant",
@@ -80,7 +80,7 @@ def _observed_targets(scenarios):
     what the VPop fit actually uses.
     """
     from workflows.emulator import scenario_observable_map
-    from workflows.observation_bootstrap import build_bootstrap_samples
+    from qsp_inference.targets import load_population_samples
     from workflows.run_config import DEFAULT_SCENARIOS as SCEN_CFG
 
     names: list[str] = []
@@ -93,7 +93,7 @@ def _observed_targets(scenarios):
         cross_dirs = SCEN_CFG[scen].get("cross_scenario_targets", [])
         omap = scenario_observable_map(scen, cal_dirs, cross_dirs)
         ids = [r.test_statistic_id for r in omap.itertuples() if not r.is_cross]
-        by_id = dict(zip(ids, build_bootstrap_samples(ids, list(cal_dirs), verbose=False)))
+        by_id = dict(zip(ids, load_population_samples(ids, list(cal_dirs), verbose=False)))
 
         for row in omap.itertuples():
             if row.is_cross:

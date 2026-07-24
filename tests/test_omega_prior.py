@@ -10,12 +10,15 @@ import pytest
 from workflows.omega_prior import (
     OMEGA_GLOBAL_DEFAULT,
     ROLE_OMEGA,
-    _shrink_toward_prior,
     build_omega_center,
     load_omega_overrides,
     load_population_n,
     write_provenance,
 )
+
+# The shrinkage math itself (shrink_toward_prior monotonicity / uninformative-n)
+# is tested in qsp-inference (tests/unit/test_targets_omega.py); here we test the
+# pdac binding: the ROLE_OMEGA map, the real priors/targets, and provenance.
 
 
 @pytest.fixture
@@ -96,17 +99,6 @@ def test_large_n_lets_data_dominate(overrides_csv):
         population_n={"k_whatever": 500},
     )
     assert omega[0] == pytest.approx(1.0, rel=0.05)
-
-
-def test_shrinkage_is_monotone_in_n():
-    vals = [_shrink_toward_prior(1.0, n, 0.35) for n in (2, 6, 30, 200)]
-    assert vals == sorted(vals)
-    assert all(0.35 <= v <= 1.0 for v in vals)
-
-
-@pytest.mark.parametrize("n", [None, 0, 1])
-def test_uninformative_n_leaves_prior_untouched(n):
-    assert _shrink_toward_prior(1.0, n, 0.35) == pytest.approx(0.35)
 
 
 def test_data_cannot_smuggle_past_a_tight_role(overrides_csv):
