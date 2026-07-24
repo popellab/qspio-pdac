@@ -3183,9 +3183,9 @@ def _build_cli_parser():
                    default=None,
                    help='Hierarchical: forward model for the population VPC '
                         'cloud (spread-axis conflict check, §10). Default: '
-                        'emulator when --emulate (descriptive until the error '
-                        'budget lands), else off. hpc submits the VPop as a '
-                        'fused HPC array; decoupled from --ppc-backend.')
+                        'emulator when --emulate (its null is error-budget-'
+                        'inflated, so a real verdict), else off. hpc submits the '
+                        'VPop as a fused HPC array; decoupled from --ppc-backend.')
     p.add_argument('--summary-anchor-quantiles', type=str, default=None,
                    help='Hierarchical: comma-separated probability levels the '
                         'summary conditions on per observable (default '

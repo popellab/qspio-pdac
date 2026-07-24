@@ -57,6 +57,7 @@ from qsp_inference.inference import (
     weighted_sbc,
     expected_coverage,
     quantile_vpc,
+    inflate_cloud,
 )
 from qsp_inference.inference.gaussian_copula_transform import (
     compute_quantiles_from_array,
@@ -520,26 +521,37 @@ def _vpop_observable_cloud(
     of ω, which the fixed-effects prediction discrepancy cannot see.
 
     backend:
-      ``'emulator'`` — θ→obs GBM surrogate (free; needs ``emus``). Its verdict is
-        DESCRIPTIVE ONLY until the emulator error budget inflates the VPC null
-        (redesign step 3c); otherwise deterministic surrogate error is scored as
-        a spread miss and produces a false ``structural-spread`` label.
+      ``'emulator'`` — θ→obs GBM surrogate (free; needs ``emus``). The surrogate's
+        per-observable approximation error (``resid_sd``, asinh space) is folded
+        into the cloud via :func:`qsp_inference.inference.inflate_cloud`, so the
+        VPC null carries it and a spread miss must exceed the surrogate error to be
+        flagged (redesign step 3c). Without that inflation deterministic surrogate
+        error would be scored as a spread miss and produce a false
+        ``structural-spread`` label, so the un-inflated emulator verdict was
+        descriptive only; with it, it is a real verdict.
       ``'local'`` / ``'hpc'`` — the real C++ forward model via
         ``msr.simulate_with_parameters_all`` (``'hpc'`` submits the VPop as a
-        fused array). Surrogate-free, so its verdict is a full one.
+        fused array). Surrogate-free, so no budget inflation is applied.
 
-    Returns ``(cloud, anchors, obs_names, cohort_sizes, descriptive)`` where
-    ``anchors`` is per-observable ``[(p, observed_value), ...]``; columns are
-    concatenated across scenarios in ``scenario_names`` order.
+    Returns ``(cloud, anchors, obs_names, cohort_sizes)`` where ``anchors`` is
+    per-observable ``[(p, observed_value), ...]``; columns are concatenated across
+    scenarios in ``scenario_names`` order. The emulator null is error-budget-
+    inflated (3c), so its verdict is real, not descriptive-only.
     """
     from maple.core.calibration import load_calibration_targets
 
     if backend == "emulator":
         log_vp = np.log(np.clip(vp_theta, 1e-300, None))
+        # 4th slot: the surrogate error budget (resid_sd, asinh_scale) in asinh
+        # space, aligned to obs_names — folded into the cloud below so the VPC null
+        # is honest about approximation error. None for the real forward model,
+        # which carries no surrogate error.
         per_scen_obs = {
             scen: (list(emus[scen].obs_names),
                    emus[scen].predict(log_vp, param_names),
-                   np.asarray(emus[scen].sample_size, dtype=int))
+                   np.asarray(emus[scen].sample_size, dtype=int),
+                   (np.asarray(emus[scen].resid_sd, dtype=np.float64),
+                    np.asarray(emus[scen].asinh_scale, dtype=np.float64)))
             for scen in scenario_names
         }
     else:
@@ -553,11 +565,17 @@ def _vpop_observable_cloud(
             df = table.to_pandas() if hasattr(table, "to_pandas") else pd.DataFrame(table)
             ts_cols = [c for c in df.columns if c.startswith("ts:") and "::" not in c]
             onames = [c[len("ts:"):] for c in ts_cols]
-            per_scen_obs[scen] = (onames, df[ts_cols].to_numpy(dtype=np.float64), None)
+            per_scen_obs[scen] = (onames, df[ts_cols].to_numpy(dtype=np.float64), None, None)
 
     cloud_parts, anchor_parts, name_parts, n_parts = [], [], [], []
     for scen in scenario_names:
-        onames, X, emu_n = per_scen_obs[scen]
+        onames, X, emu_n, noise_budget = per_scen_obs[scen]
+        if noise_budget is not None:
+            # Fold the surrogate error budget into the emulator cloud: inject the
+            # held-out residual SD in asinh space (where it was measured), widening
+            # the null so the VPC is conservative wrt surrogate error.
+            resid_sd, asinh_scale = noise_budget
+            X = inflate_cloud(X, resid_sd, asinh_scale=asinh_scale, seed=seed + 700)
         cal_dirs = SCENARIOS.get(scen, {}).get("calibration_targets", [])
         cal = (load_calibration_targets(list(cal_dirs))
                .set_index("test_statistic_id").reindex(onames).reset_index())
@@ -583,8 +601,10 @@ def _vpop_observable_cloud(
         name_parts += [f"{scen}/{n}" for n in onames]
         n_parts.append(ncoh)
 
+    # descriptive=False: the emulator null is now error-budget-inflated (3c), so
+    # its verdict is real, not descriptive-only; the real-sim path never was.
     return (np.hstack(cloud_parts), anchor_parts,
-            name_parts, np.hstack(n_parts), backend == "emulator")
+            name_parts, np.hstack(n_parts), False)
 
 
 def run_hierarchical_inference(
@@ -1148,9 +1168,9 @@ def run_hierarchical_inference(
     # (median, IQR). The IQR arm is the SPREAD axis — over/under-dispersion of ω
     # — that the flat prediction discrepancy is structurally blind to. Backend
     # is a dedicated knob decoupled from --ppc-backend: default emulator when
-    # --emulate (free, DESCRIPTIVE until 3c inflates the null by the emulator
-    # error budget), else off (no extra sims unless asked); 'local'/'hpc' run
-    # the real forward model for a full verdict.
+    # --emulate (free; its null is inflated by the emulator error budget (3c) so
+    # the verdict is real, not descriptive), else off (no extra sims unless
+    # asked); 'local'/'hpc' run the real forward model for a surrogate-free verdict.
     VPC_BACKEND = getattr(cfg, "vpc_backend", None)
     if VPC_BACKEND is None:
         VPC_BACKEND = "emulator" if EMULATE else "off"
@@ -1165,7 +1185,6 @@ def run_hierarchical_inference(
 
     vpc_backend_used = VPC_BACKEND
     n_vpc_over_disp = n_vpc_under_disp = None
-    vpc_descriptive = None
     if VPC_BACKEND != "off":
         print(f"\n  Population VPC: {vp_theta.shape[0]} virtual patients → "
               f"observables via the {VPC_BACKEND} forward model…")
@@ -1178,8 +1197,7 @@ def run_hierarchical_inference(
                     vp_theta.shape[0], seed=CACHE_SAMPLING_SEED + 1
                 )
                 vpc_aux = {i: rec for i, rec in enumerate(_recs)}
-            (cloud, vpc_anchors, vpc_names,
-             vpc_n, vpc_descriptive) = _vpop_observable_cloud(
+            (cloud, vpc_anchors, vpc_names, vpc_n) = _vpop_observable_cloud(
                 vp_theta, backend=VPC_BACKEND, scenario_names=scenario_names,
                 SCENARIOS=SCENARIOS, param_names=param_names, msr=msr, emus=emus,
                 default_cohort_n=N_COHORT, anchor_quantiles=ANCHOR_Q,
@@ -1199,8 +1217,8 @@ def run_hierarchical_inference(
             n_vpc_over_disp = int((_sv == "under").sum())
             n_vpc_under_disp = int((_sv == "over").sum())
             n_ok = int((_sv == "ok").sum())
-            _tag = ("  [DESCRIPTIVE — emulator null not error-budget-inflated "
-                    "(3c)]" if vpc_descriptive else "")
+            _tag = ("  [emulator null error-budget-inflated (3c)]"
+                    if VPC_BACKEND == "emulator" else "  [surrogate-free]")
             print(f"  Population VPC → {save_dir / 'population_vpc.csv'}{_tag}")
             print(f"    spread: {n_vpc_over_disp} over-dispersed (ω too wide), "
                   f"{n_vpc_under_disp} under-dispersed (ω too narrow), {n_ok} ok")
@@ -1270,10 +1288,9 @@ def run_hierarchical_inference(
         "tarp_verdict": (_cov.verdict if _cov is not None else None),
         "tarp_atc": (float(_cov.atc) if _cov is not None else None),
         # Population VPC spread axis (§10): how many observables the VPop is
-        # over-/under-dispersed on. descriptive=True means an emulator cloud
-        # whose null is not yet error-budget-inflated (3c), so read as indicative.
+        # over-/under-dispersed on. The emulator null is error-budget-inflated (3c),
+        # so the verdict is real for every backend.
         "vpc_backend": vpc_backend_used,
-        "vpc_descriptive": vpc_descriptive,
         "n_vpc_over_dispersed": n_vpc_over_disp,
         "n_vpc_under_dispersed": n_vpc_under_disp,
         "n_obs_iqr_from_samples": int(total_from_samples),
