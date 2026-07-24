@@ -50,15 +50,15 @@ from qsp_hpc.simulation.multi_scenario_runner import MultiScenarioRunner
 from workflows.simulator_factory import build_prior, build_simulators, build_msr
 from qsp_inference.inference import (
     get_observed_data,
-    compute_per_param_calibration,
+    per_parameter_calibration,
     convert_posterior_samples_to_original_space,
     plot_posterior_vs_prior_marginals,
-    sbi_recovery,
-    sbi_z_score_contraction,
-    sbi_calibration_ecdf,
-    sbi_loo_predictive_check,
-    sbi_self_reference_null,
-    sbi_posterior_predictive_coverage,
+    parameter_recovery,
+    eta_shrinkage,
+    sbc_rank_ecdf,
+    loo_influence,
+    joint_npde,
+    posterior_predictive_coverage,
     save_diagnostics,
 )
 from qsp_inference.inference.data_processing import (
@@ -72,6 +72,7 @@ from qsp_inference.inference.predictive_checks import (
     loo_pit,
     prediction_discrepancy,
 )
+from qsp_inference.inference.sbc import weighted_pit, weighted_sbc
 from qsp_inference.inference.importance import weighted_quantile
 from qsp_inference.inference.gaussian_copula_transform import transform_to_normal_from_array
 from qsp_inference.priors.copula_prior import load_composite_prior_log
@@ -1798,7 +1799,7 @@ def run_inference(cfg: RunConfig) -> dict:
               f"(samples shape: {tuple(samples.shape)})")
 
         # R² recovery
-        _, _, r2_values = sbi_recovery(samples, theta_test, param_names, plot=False)
+        _, _, r2_values = parameter_recovery(samples, theta_test, param_names, plot=False)
         r2_array = np.array([r2_values[name] for name in param_names])
         r2_ranking = np.argsort(r2_array)[::-1]
         plot_indices = r2_ranking[:N_PLOT_PARAMS].tolist()
@@ -1810,16 +1811,16 @@ def run_inference(cfg: RunConfig) -> dict:
         for i in r2_ranking[-5:]:
             print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
 
-        fig_recovery, _, _ = sbi_recovery(samples, theta_test, param_names, param_indices=plot_indices)
+        fig_recovery, _, _ = parameter_recovery(samples, theta_test, param_names, param_indices=plot_indices)
         fig_recovery.savefig(SAVE_DIR / 'recovery.png', dpi=150, bbox_inches='tight')
         plt.close(fig_recovery)
 
         # Z-score contraction (all params for save_diagnostics)
-        _, _, z_scores, contractions = sbi_z_score_contraction(
+        _, _, z_scores, contractions = eta_shrinkage(
             samples, theta_test, prior_normal, param_names, plot=False, prior_var=prior_var
         )
         # Plot subset
-        sbi_z_score_contraction(
+        eta_shrinkage(
             samples, theta_test, prior_normal, param_names, param_indices=plot_indices, prior_var=prior_var
         )
         median_contraction = float(np.median(contractions))
@@ -1827,10 +1828,10 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  (1.0 = no learning, 0.0 = perfect recovery)")
 
         # SBC calibration ECDF (global) — compute for all params, plot top N
-        _, _, ranks_global, ks_global = sbi_calibration_ecdf(
+        _, _, ranks_global, ks_global = sbc_rank_ecdf(
             samples, theta_test, param_names, plot=False,
         )
-        fig_ecdf, _, _, _ = sbi_calibration_ecdf(
+        fig_ecdf, _, _, _ = sbc_rank_ecdf(
             samples, theta_test, param_names, param_indices=plot_indices, difference=True,
         )
         fig_ecdf.suptitle('SBC calibration ECDF (global)', fontsize=14)
@@ -1845,6 +1846,41 @@ def run_inference(cfg: RunConfig) -> dict:
             for i in worst:
                 if ks_pvals_global[i] < 0.05:
                     print(f"    {param_names[i]}: KS p = {ks_pvals_global[i]:.4f}")
+
+        # --- 5a'. Weighted-SBC gate (the shipped-path calibration gate) ---
+        # The ECDF above is an estimator check: it ranks theta_test ~ pi-tilde in
+        # UNWEIGHTED draws, so it can pass while the *reported* (reweighted-to-pi)
+        # posterior is miscalibrated. weighted_sbc is the gate the redesign calls
+        # for: per test replicate, rank the truth in the posterior draws weighted
+        # by pi/pi-tilde, then read PIT uniformity as a three-valued pass / fail /
+        # inconclusive verdict. Weights are None at temperature 1, so the gate is
+        # then the ordinary SBC gate; above 1 it validates the reweighted path
+        # (and its ESS floor catches a proposal tempered too hard to resolve).
+        _samples_np = (
+            samples.detach().cpu().numpy() if hasattr(samples, "detach") else np.asarray(samples)
+        )  # (L, n_test, d)
+        _theta_star = (
+            theta_test.detach().cpu().numpy() if hasattr(theta_test, "detach")
+            else np.asarray(theta_test)
+        )  # (n_test, d)
+        _n_qsp_sbc = len(param_names) - len(aux_member_names)
+        _pit_rows, _ess_rows = [], []
+        for _i in range(_samples_np.shape[1]):
+            _post_i = _samples_np[:, _i, :]  # (L, d)
+            _w_i = None if cfg.null_shuffle else _reporting_weights(
+                _pair, _post_i[:, :_n_qsp_sbc]
+            )
+            _pit_rows.append(weighted_pit(_post_i, _theta_star[_i], _w_i))
+            _ess_rows.append(
+                float(_post_i.shape[0]) if _w_i is None else float(1.0 / np.sum(_w_i ** 2))
+            )
+        _sbc = weighted_sbc(
+            np.stack(_pit_rows), param_names=param_names,
+            ess=np.array(_ess_rows), theta_star=_theta_star,
+        )
+        _sbc_gate = _sbc.gate()
+        print("\n  " + _sbc_gate.summary().replace("\n", "\n  "))
+        _sbc.table().to_csv(SAVE_DIR / 'diagnostics' / 'weighted_sbc.csv', index=False)
 
         # --- 5b. LOCAL CALIBRATION (near observed data) ---
         # Standard SBC averages over the prior. Local SBC restricts to test observations
@@ -1868,20 +1904,20 @@ def run_inference(cfg: RunConfig) -> dict:
         samples_local = samples[:, local_idx]
         theta_test_local = theta_test[local_idx]
 
-        _, _, r2_local = sbi_recovery(samples_local, theta_test_local, param_names, plot=False)
+        _, _, r2_local = parameter_recovery(samples_local, theta_test_local, param_names, plot=False)
         r2_local_array = np.array([r2_local[name] for name in param_names])
 
         # Local z-score contraction
-        _, _, z_scores_local, contractions_local = sbi_z_score_contraction(
+        _, _, z_scores_local, contractions_local = eta_shrinkage(
             samples_local, theta_test_local, prior_normal, param_names, plot=False, prior_var=prior_var
         )
         median_contraction_local = float(np.median(contractions_local))
 
         # Local SBC calibration ECDF — compute for all params, plot top N
-        _, _, ranks_local, ks_local = sbi_calibration_ecdf(
+        _, _, ranks_local, ks_local = sbc_rank_ecdf(
             samples_local, theta_test_local, param_names, plot=False,
         )
-        fig_ecdf_local, _, _, _ = sbi_calibration_ecdf(
+        fig_ecdf_local, _, _, _ = sbc_rank_ecdf(
             samples_local, theta_test_local, param_names, param_indices=plot_indices, difference=True,
         )
         fig_ecdf_local.suptitle('SBC calibration ECDF (local — near observed data)', fontsize=14)
@@ -1918,7 +1954,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
         # Per-param metrics beyond r2/ks/contraction (local subset). samples_local
         # is log-space (theta_train was log-transformed upstream).
-        pp = compute_per_param_calibration(samples_local, theta_test_local, z_scores=z_scores_local)
+        pp = per_parameter_calibration(samples_local, theta_test_local, z_scores=z_scores_local)
 
         # Save local calibration summary
         local_cal_df = pd.DataFrame({
@@ -2267,7 +2303,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
         # --- 7b. Per-observable coverage ---
         print("\n  Per-observable posterior predictive coverage:")
-        coverage_df, fig_coverage = sbi_posterior_predictive_coverage(
+        coverage_df, fig_coverage = posterior_predictive_coverage(
             x_posterior_pred_clean, obs_diag_original, observable_names, log_scale=True
         )
         fig_coverage.savefig(SAVE_DIR / 'posterior_predictive_coverage.png', dpi=150, bbox_inches='tight')
@@ -2492,7 +2528,7 @@ def run_inference(cfg: RunConfig) -> dict:
         # prior-vs-posterior D² ratio.
         np.save(artifacts_dir / 'x_posterior_pred_transformed.npy', x_pp_copula)
 
-        loo_post_df, fig_loo_post = sbi_loo_predictive_check(
+        loo_post_df, fig_loo_post = loo_influence(
             x_pp_copula, obs_diag_transformed, observable_names,
         )
         fig_loo_post.savefig(SAVE_DIR / 'loo_posterior_predictive.png', dpi=150, bbox_inches='tight')
@@ -2508,7 +2544,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
         # Self-reference null for posterior predictive D²
         print("\n  Self-reference null (posterior predictive):")
-        sr_post, fig_sr_post = sbi_self_reference_null(
+        sr_post, fig_sr_post = joint_npde(
             x_pp_copula, obs_diag_transformed, observable_names, loo_bias_correction=True
         )
         fig_sr_post.savefig(SAVE_DIR / 'diagnostics' / 'self_reference_null_posterior.png',
