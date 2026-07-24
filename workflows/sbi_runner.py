@@ -42,8 +42,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from scipy import stats as sp_stats
 
-from sbi.inference import NPE
-from sbi.neural_nets import posterior_nn
+from qsp_inference.inference.npe_training import build_npe, train_npe
 
 from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
@@ -1504,19 +1503,17 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  WARNING: could not serialize prior ({_e}); "
               f"LOO audit will fall back to an empirical prior")
 
-    # num_bins is NSF-specific (spline knots); MAF/MDN don't take it.
-    de_kwargs = dict(
+    # build_npe constructs the posterior_nn estimator + NPE; num_bins is
+    # NSF-specific (spline knots) and forwarded only for nsf.
+    inference = build_npe(
+        prior_normal,
         model=NPE_MODEL,
         hidden_features=NPE_HIDDEN_FEATURES,
         num_transforms=NPE_NUM_TRANSFORMS,
+        num_bins=NPE_NUM_BINS,
     )
-    if NPE_MODEL == 'nsf':
-        de_kwargs['num_bins'] = NPE_NUM_BINS
-    density_estimator = posterior_nn(**de_kwargs)
     print(f"  {NPE_MODEL.upper()}: {NPE_NUM_TRANSFORMS} transforms, {NPE_HIDDEN_FEATURES} hidden"
           + (f", {NPE_NUM_BINS} bins" if NPE_MODEL == 'nsf' else ""))
-
-    inference = NPE(prior=prior_normal, density_estimator=density_estimator)
 
     if cfg.null_shuffle:
         # Null-shuffle diagnostic: permute x_train rows relative to theta_train
@@ -1568,24 +1565,25 @@ def run_inference(cfg: RunConfig) -> dict:
         progress_thread = threading.Thread(target=_progress_poll, daemon=True)
         progress_thread.start()
         try:
-            estimator = inference.train(
+            _npe_result = train_npe(
+                inference,
                 training_batch_size=NPE_TRAINING_BATCH_SIZE,
                 max_num_epochs=NPE_MAX_EPOCHS,
                 show_train_summary=True,
             )
         finally:
             stop_event.set()
-        posterior = inference.build_posterior()
-
-        train_losses = inference._summary['training_loss']
-        val_losses = inference._summary['validation_loss']
-        n_epochs = len(train_losses)
-        best_val_loss = inference._summary['best_validation_loss'][-1]
-        n_nn_params = sum(p.numel() for p in estimator.parameters())
+        estimator = _npe_result.estimator
+        posterior = _npe_result.posterior
+        train_losses = _npe_result.train_losses
+        val_losses = _npe_result.val_losses
+        n_epochs = _npe_result.n_epochs
+        best_val_loss = _npe_result.best_val_loss
+        n_nn_params = _npe_result.n_nn_params
         print(f"  Training complete: {n_epochs} epochs, best val loss = {best_val_loss:.4f}")
         print(f"  NN parameters: {n_nn_params:,}")
 
-        if n_epochs >= NPE_MAX_EPOCHS:
+        if _npe_result.hit_max_epochs(NPE_MAX_EPOCHS):
             print(f"  WARNING: hit max_epochs ({NPE_MAX_EPOCHS}) — training may not have converged")
             recent_val = val_losses[-5:]
             if len(recent_val) >= 5 and recent_val[-1] < recent_val[0]:
