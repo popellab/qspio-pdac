@@ -492,11 +492,12 @@ class RunConfig:
     # and marginalizing the sloppy complement over its prior spread (redrawn
     # per-cohort, not inferred), so virtual patients stay full-rank and
     # correlated and the top-K posterior integrates out sloppy uncertainty.
-    # V + operating point are
-    # precomputed offline into eigenbasis.npz by scripts/compute_eigenbasis.py.
+    # The data Fisher G + operating point are precomputed offline into
+    # eigenbasis.npz by scripts/compute_eigenbasis.py; the runner eigendecomposes G
+    # in its live population-prior metric at load time (so π sets the geometry).
     # See notes/calibration/reparameterized_hierarchical_spec.md.
     reparameterize: bool = False
-    eigenbasis_path: Optional[str] = None   # path to eigenbasis.npz (V, provenance)
+    eigenbasis_path: Optional[str] = None   # path to eigenbasis.npz (data Fisher G + provenance)
     n_eigen_directions: int = 15            # top-K inferred spread directions
 
     # --- emulator + per-target-n cohort summaries ---

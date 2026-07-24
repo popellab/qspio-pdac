@@ -1,8 +1,9 @@
 """Population-ω consumption in the hierarchical runner.
 
 ``_population_sigma_map`` reads the submodel `population` block into the level-4
-(data) input of the layered ω source, and ``_sigma_u_prior_from_prior``'s
-``sigma_rescale`` carries the resulting ω into the reparameterized eigen-directions.
+(data) input of the layered ω source, and ``_population_prior_cov``'s
+``omega_rescale`` carries the resulting ω into the population-prior metric that
+defines the reparameterized eigen-directions.
 
 The old ``_population_omega_override`` (a HARD swap of the ω center for the
 population-scale spread) is gone: a population SD from a handful of donors is itself
@@ -16,7 +17,7 @@ import torch
 
 from workflows.hierarchical_runner import (
     _population_sigma_map,
-    _sigma_u_prior_from_prior,
+    _population_prior_cov,
 )
 from workflows.omega_prior import OMEGA_GLOBAL_DEFAULT, build_omega_center
 
@@ -65,14 +66,12 @@ def test_population_data_pulls_omega_off_the_default(tmp_path):
     assert omega[1] == pytest.approx(OMEGA_GLOBAL_DEFAULT)
 
 
-def test_sigma_u_prior_rescale_inflates_direction():
-    # Two independent params, eigenbasis = identity → σ_u,k == per-param spread.
+def test_population_prior_cov_rescale_inflates_marginal():
+    """The ω override (omega_rescale) scales the population-prior metric: doubling a
+    parameter's deviation ~quadruples its variance in Γ, leaving the other alone."""
     prior = _FixedStdPrior([0.3, 0.3], seed=5)
-    V = np.eye(2)
-    base = _sigma_u_prior_from_prior(prior, V, n_draws=40_000, seed=5)
-    rescaled = _sigma_u_prior_from_prior(
-        prior, V, n_draws=40_000, seed=5, sigma_rescale=np.array([2.0, 1.0])
-    )
-    # First direction ~doubled, second ~unchanged (independent draws → ~2%).
-    assert abs(rescaled[0] / base[0] - 2.0) < 0.05
-    assert abs(rescaled[1] / base[1] - 1.0) < 0.05
+    base = _population_prior_cov(prior, np.array([1.0, 1.0]), n_draws=60_000, seed=5)
+    rescaled = _population_prior_cov(prior, np.array([2.0, 1.0]), n_draws=60_000, seed=5)
+    # Variance scales by rescale^2: param 0 ~4x, param 1 unchanged (independent draws).
+    assert rescaled[0, 0] / base[0, 0] == pytest.approx(4.0, rel=0.05)
+    assert rescaled[1, 1] / base[1, 1] == pytest.approx(1.0, rel=0.05)
