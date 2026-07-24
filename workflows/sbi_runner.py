@@ -62,7 +62,12 @@ from qsp_inference.inference import (
     sbi_posterior_predictive_coverage,
     save_diagnostics,
 )
-from qsp_inference.inference.data_processing import add_observation_noise, fit_scenario_transform
+from qsp_inference.inference.data_processing import (
+    add_observation_noise,
+    fit_scenario_transform,
+    joint_finite_mask,
+    train_test_split_indices,
+)
 from qsp_inference.inference.gaussian_copula_transform import transform_to_normal_from_array
 from qsp_inference.priors.copula_prior import load_composite_prior_log
 from qsp_inference.auxiliary import (
@@ -1060,14 +1065,15 @@ def run_inference(cfg: RunConfig) -> dict:
                   f"finite rows {int(np.all(np.isfinite(cross_x), axis=1).sum())}/{cross_x.shape[0]}")
 
         # --- 2d. Joint NaN filter across all scenarios ---
+        # A draw is kept only if it produced finite observables under EVERY
+        # scenario (joint_finite_mask), so the scenarios' surviving observables
+        # still come from one shared set of parameter draws.
         theta_raw = theta_ref
         n_sims = theta_raw.shape[0]
 
-        valid_mask_all = np.ones(n_sims, dtype=bool)
-        for scen_name in scenario_names:
-            x_scen = scenario_meta[scen_name]['x_raw']
-            valid_mask_all &= np.all(np.isfinite(x_scen), axis=1)
-
+        valid_mask_all = joint_finite_mask(
+            [scenario_meta[scen_name]['x_raw'] for scen_name in scenario_names]
+        )
         theta_clean = theta_raw[valid_mask_all]
         n_survived = len(theta_clean)
         print(f"\n  Joint NaN filter: {n_survived}/{n_sims} survived ({n_survived/n_sims:.0%})")
@@ -1103,21 +1109,18 @@ def run_inference(cfg: RunConfig) -> dict:
             )
 
         # --- 2d. Shared train/test split ---
-        # Replicate _split_data's shuffling (np.random.seed + np.random.permutation) to get indices
-        np.random.seed(SPLIT_SEED)
+        # train_test_split_indices reproduces the legacy seed+permutation split
+        # byte-for-byte (local RandomState, no global-RNG side effect) and applies
+        # the optional train subsample with default_rng(SPLIT_SEED + 1).
         n_total = len(theta_clean)
-        split_indices = np.random.permutation(n_total)
         n_test = int(n_total * 0.1)
-        n_train = n_total - n_test
-        train_idx = split_indices[:n_train]
-        test_idx = split_indices[n_train:]
-        print(f"  Train/test split: {n_train} train (90%), {n_test} test (10%)")
-
-        if N_TRAIN_SUBSAMPLE is not None and N_TRAIN_SUBSAMPLE < n_train:
-            rng_sub = np.random.default_rng(SPLIT_SEED + 1)
-            keep = rng_sub.choice(n_train, size=N_TRAIN_SUBSAMPLE, replace=False)
-            train_idx = train_idx[keep]
-            n_train = N_TRAIN_SUBSAMPLE
+        pre_n_train = n_total - n_test
+        train_idx, test_idx = train_test_split_indices(
+            n_total, test_fraction=0.1, seed=SPLIT_SEED, subsample=N_TRAIN_SUBSAMPLE,
+        )
+        print(f"  Train/test split: {pre_n_train} train (90%), {n_test} test (10%)")
+        n_train = len(train_idx)
+        if N_TRAIN_SUBSAMPLE is not None and N_TRAIN_SUBSAMPLE < pre_n_train:
             print(f'  Train subsample: {n_train} rows (seed {SPLIT_SEED + 1})')
 
         theta_train_np = theta_clean[train_idx]
