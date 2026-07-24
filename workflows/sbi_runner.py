@@ -62,8 +62,8 @@ from qsp_inference.inference import (
     sbi_posterior_predictive_coverage,
     save_diagnostics,
 )
-from qsp_inference.inference.data_processing import add_observation_noise
-from qsp_inference.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
+from qsp_inference.inference.data_processing import add_observation_noise, fit_scenario_transform
+from qsp_inference.inference.gaussian_copula_transform import transform_to_normal_from_array
 from qsp_inference.priors.copula_prior import load_composite_prior_log
 from qsp_inference.auxiliary import (
     HierarchicalAuxiliaryPrior,
@@ -1144,21 +1144,21 @@ def run_inference(cfg: RunConfig) -> dict:
             x_test_scen = x_clean_scen[test_idx]
             x_train_raw_scen = x_train_scen.copy()
 
-            # Add observation noise
-            x_train_noisy = add_observation_noise(
+            # Noise-inject the training observables and fit this scenario's
+            # copula transform on the noisy training set. The returned transform
+            # carries the held-out test set and the observed vector into the same
+            # latent space with no re-fit (fit_scenario_transform).
+            x_train_t, xf = fit_scenario_transform(
                 x_train_scen,
                 ci95_lower=target_df_scen['ci95_lower'].values,
                 ci95_upper=target_df_scen['ci95_upper'].values,
                 medians=target_df_scen['median'].values,
                 bootstrap_samples=meta.get('bootstrap_samples'),
-                seed=NOISE_SEED,
                 sample_sizes=target_df_scen['sample_size'].values,
+                noise_seed=NOISE_SEED,
             )
-
-            # Compute per-scenario copula quantiles from noisy training data
-            quantiles_scen = compute_quantiles_from_array(x_train_noisy, n_quantiles=1000)
-            x_train_t = transform_to_normal_from_array(x_train_noisy, quantiles_scen)
-            x_test_t = transform_to_normal_from_array(x_test_scen, quantiles_scen)
+            quantiles_scen = xf.quantiles
+            x_test_t = xf.transform(x_test_scen)
 
             # Cohort random-effect: per-cohort additive shift in copula-Gauss
             # space, applied after the copula transform so the shift is
@@ -1179,9 +1179,7 @@ def run_inference(cfg: RunConfig) -> dict:
             # Load observed data for this scenario
             obs_scen = get_observed_data(meta['summary_csv'], value_column='median')
             obs_vals_scen = np.array([np.squeeze(obs_scen[name]) for name in obs_names_scen])
-            obs_transformed_scen = transform_to_normal_from_array(
-                obs_vals_scen[np.newaxis, :], quantiles_scen
-            )[0]
+            obs_transformed_scen = xf.transform_vector(obs_vals_scen)
 
             # Prefix observable names for multi-scenario to avoid collisions
             if is_multi:
