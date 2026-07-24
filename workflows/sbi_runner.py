@@ -72,7 +72,7 @@ from qsp_inference.inference.predictive_checks import (
     loo_pit,
     prediction_discrepancy,
 )
-from qsp_inference.inference.sbc import weighted_pit, weighted_sbc
+from qsp_inference.inference.sbc import expected_coverage, weighted_pit, weighted_sbc
 from qsp_inference.inference.importance import weighted_quantile
 from qsp_inference.inference.gaussian_copula_transform import transform_to_normal_from_array
 from qsp_inference.priors.copula_prior import load_composite_prior_log
@@ -1864,7 +1864,7 @@ def run_inference(cfg: RunConfig) -> dict:
             else np.asarray(theta_test)
         )  # (n_test, d)
         _n_qsp_sbc = len(param_names) - len(aux_member_names)
-        _pit_rows, _ess_rows = [], []
+        _pit_rows, _ess_rows, _w_rows = [], [], []
         for _i in range(_samples_np.shape[1]):
             _post_i = _samples_np[:, _i, :]  # (L, d)
             _w_i = None if cfg.null_shuffle else _reporting_weights(
@@ -1874,6 +1874,7 @@ def run_inference(cfg: RunConfig) -> dict:
             _ess_rows.append(
                 float(_post_i.shape[0]) if _w_i is None else float(1.0 / np.sum(_w_i ** 2))
             )
+            _w_rows.append(_w_i)
         _sbc = weighted_sbc(
             np.stack(_pit_rows), param_names=param_names,
             ess=np.array(_ess_rows), theta_star=_theta_star,
@@ -1881,6 +1882,21 @@ def run_inference(cfg: RunConfig) -> dict:
         _sbc_gate = _sbc.gate()
         print("\n  " + _sbc_gate.summary().replace("\n", "\n  "))
         _sbc.table().to_csv(SAVE_DIR / 'diagnostics' / 'weighted_sbc.csv', index=False)
+
+        # --- 5a''. Expected coverage (joint TARP) ---
+        # weighted_sbc is per-parameter; TARP is a JOINT coverage test, so it
+        # catches a posterior that is marginally calibrated but has the wrong
+        # correlation structure. Same draws and same pi/pi-tilde weights (uniform
+        # at T=1). ATC < 0 means the reported joint credible regions undercover
+        # (over-confident), > 0 conservative.
+        _tarp_w = None if _w_rows[0] is None else np.stack(_w_rows)
+        _cov = expected_coverage(
+            np.transpose(_samples_np, (1, 0, 2)), _theta_star, weights=_tarp_w,
+        )
+        print("  " + _cov.summary())
+        pd.DataFrame({'alpha': _cov.alpha, 'ecp': _cov.ecp}).to_csv(
+            SAVE_DIR / 'diagnostics' / 'expected_coverage_tarp.csv', index=False
+        )
 
         # --- 5b. LOCAL CALIBRATION (near observed data) ---
         # Standard SBC averages over the prior. Local SBC restricts to test observations
