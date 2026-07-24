@@ -332,14 +332,27 @@ def _processed_cache_path(cfg) -> Path:
     """Path of the processed-tensors cache bundle for the given config.
 
     Keyed by the fields that determine the step-2 output: model version,
-    scenarios, PRCC tier, train-subsample, both seeds that affect theta
-    draws and the train/test split, AND the restriction classifier
-    fingerprint when set (so restricted + unrestricted bundles don't
-    collide at the same n_train_subsample). Priors CSV content is
-    intentionally NOT hashed here — use ``model_version`` to bump.
+    scenarios, PRCC tier, train-subsample, both seeds that affect theta draws
+    and the train/test split, AND the restriction classifier fingerprint when
+    set (so restricted + unrestricted bundles don't collide at the same
+    n_train_subsample).
+
+    The distribution θ_train is drawn from is folded in as
+    ``PriorSpec.fingerprint()`` — the content hash of the priors CSV, submodel
+    YAML, vary policy, derived policy and proposal temperature, the same token
+    the theta pool and the simulator config hash key on. This replaces the old
+    "priors CSV intentionally NOT hashed, bump ``model_version`` by convention"
+    gap: a silent edit to any of those inputs now changes the bundle path
+    instead of serving a stale bundle. It also subsumes the temperature, which a
+    T-only key used to carry. The one-time cost is that bundles cached before
+    this fingerprint existed no longer match and are recomputed once from the
+    (still-cached) simulations.
     """
+    from workflows.simulator_factory import spec_from_cfg
+
     scen_key = '-'.join(sorted(cfg.scenarios.keys()))
     tier_key = str(cfg.prcc_tier) if cfg.prcc_tier is not None else 'none'
+    prior_key = f"__pf{spec_from_cfg(cfg).fingerprint(8)}"
     sub_key = str(cfg.n_train_subsample) if cfg.n_train_subsample else 'all'
     if cfg.restriction_classifier_dir is not None:
         import hashlib
@@ -355,7 +368,7 @@ def _processed_cache_path(cfg) -> Path:
         restrict_key = ""
     tag = (
         f"{cfg.model_version}__{scen_key}__tier{tier_key}__sub{sub_key}"
-        f"__split{cfg.split_seed}__s{cfg.cache_sampling_seed}{restrict_key}"
+        f"__split{cfg.split_seed}__s{cfg.cache_sampling_seed}{restrict_key}{prior_key}"
     )
     return Path('cache/sbi_processed') / f"{tag}.pkl"
 
@@ -635,12 +648,16 @@ def run_inference(cfg: RunConfig) -> dict:
     # population_prior_log/population_param_names carry the Option-A ω block
     # (present only when the YAML was built with the population pass; consumed by
     # the hierarchical runner to widen ω off the SEM-scale center).
-    _bp = build_prior(cfg)
-    prior_log_full = _bp.prior_log
-    prior_param_names = _bp.param_names
-    population_prior_log = _bp.population_prior_log
-    population_param_names = _bp.population_param_names
-    SUBMODEL_PRIORS_YAML = _bp.submodel_priors_yaml
+    _pair = build_prior(cfg)
+    prior_log_full = _pair.prior
+    prior_param_names = _pair.param_names
+    population_prior_log = _pair.population_prior
+    population_param_names = _pair.population_param_names
+    # The *effective* submodel YAML (None under skip_submodel_sync) lives on the
+    # spec, and it is the same PriorSpec the theta pool is built from — so the
+    # value passed to build_simulators here and the value CppSimulator hashes
+    # into its pool id cannot disagree.
+    SUBMODEL_PRIORS_YAML = _pair.spec.submodel_priors_yaml
 
     # --- 1c. Auxiliary parameters (measurement-bridging) ---
     # Walk every scenario's calibration_target dirs (plus cross-scenario
@@ -3120,6 +3137,15 @@ def _build_cli_parser():
                         'home for no-data params that are structural children of an '
                         'anchored parent (e.g. k_CD8_T_vac_pro = f * k_CD8_T_pro). '
                         'Applied after the σ-overlay. No effect with --skip-submodel-sync.')
+    p.add_argument('--proposal-temperature', type=float, default=1.0,
+                   help='Temperature T of the training proposal π̃ = π^(1/T). The '
+                        'composite prior is log-space normal, so this is exactly '
+                        'σ→√T·σ with the copula correlation unchanged: training θ are '
+                        'drawn from the widened π̃ and reported posteriors are '
+                        'reweighted back to π. T=1 (default) makes π̃ the same object '
+                        'as π — no reweighting, byte-identical pool. Requires the '
+                        'composite prior (not --skip-submodel-sync) and T>0.5 (below '
+                        'that the importance weights have infinite variance).')
     p.add_argument('--null-shuffle', action='store_true',
                    help='Diagnostic: permute x_train rows relative to theta_train '
                         'before NPE training, destroying all true (theta,x) coupling. '
@@ -3330,6 +3356,8 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['vary_policy'] = args.vary_policy
     if args.derived_yaml is not None:
         kwargs['derived_yaml'] = args.derived_yaml
+    if args.proposal_temperature != 1.0:
+        kwargs['proposal_temperature'] = args.proposal_temperature
     if args.tau_cohort is not None:
         kwargs['tau_cohort'] = args.tau_cohort
     if args.null_shuffle:
