@@ -63,6 +63,10 @@ from qsp_inference.inference.gaussian_copula_transform import (
     compute_quantiles_from_array,
     transform_to_normal_from_array,
 )
+from qsp_inference.vpop.eigenbasis import (
+    prior_covariance,
+    prior_metric_eigenbasis,
+)
 
 from workflows.summary_anchors import observed_anchors, cohort_quantiles
 from workflows.omega_prior import (
@@ -281,15 +285,15 @@ def _per_target_n_summary(cube, sample_size, min_patients, rng, anchor_p_levels)
 # notes/calibration/reparameterized_hierarchical_spec.md.
 # ---------------------------------------------------------------------------
 
-def _load_eigenbasis(path, param_names, n_directions):
-    """Load ``eigenbasis.npz`` and reindex V's rows to ``param_names`` order.
+def _load_eigenbasis_gram(path, param_names):
+    """Load ``eigenbasis.npz`` and reindex the data Fisher ``G`` to ``param_names``.
 
-    Returns (V, sigma_u_prior_pool, dir_labels, K). V is (P, P) orthonormal in
-    the runner's parameter order; its first ``K = n_directions`` columns are the
-    inferred spread directions (eigenvalue-descending), the rest frozen.
-    ``sigma_u_prior_pool`` is the artifact's pool-based per-direction spread
-    (reference/fallback). Requires the artifact and runner to cover exactly the
-    same parameter set (a clean square permutation preserves orthonormality).
+    The artifact stores the observation-precision-weighted sensitivity Fisher
+    ``G = Σ_i J_iᵀ Σ_obs⁻¹ J_i`` (pool-based, prior-independent). The prior-metric
+    eigenbasis itself is built at load time from the runner's *live* π, so the
+    anchored prior — not the wide proposal pool — sets the population geometry
+    (redesign 3c part B). Returns ``G`` permuted (rows *and* columns) to the
+    runner's parameter order.
     """
     d = np.load(path, allow_pickle=True)
     art_names = list(d["param_names"])
@@ -302,35 +306,33 @@ def _load_eigenbasis(path, param_names, n_directions):
             f"artifact-only e.g. {extra}, runner-only e.g. {missing}). "
             f"Recompute scripts/compute_eigenbasis.py against the current pool."
         )
+    if "gram" not in d:
+        raise ValueError(
+            f"eigenbasis {path} predates the prior-metric build (no 'gram' key). "
+            f"Recompute scripts/compute_eigenbasis.py."
+        )
     pos = {n: i for i, n in enumerate(art_names)}
-    row_idx = [pos[n] for n in param_names]          # permute rows to runner order
-    V = np.asarray(d["V"], dtype=np.float64)[row_idx, :]
-    sigma_u_prior_pool = np.asarray(d["sigma_u_prior_pool"], dtype=np.float64)
-    K = int(min(n_directions, V.shape[1]))
-    dir_labels = [f"dir{k:02d}" for k in range(K)]
-    return V, sigma_u_prior_pool, dir_labels, K
+    row_idx = [pos[n] for n in param_names]          # permute to runner order
+    return np.asarray(d["gram"], dtype=np.float64)[np.ix_(row_idx, row_idx)]
 
 
-def _sigma_u_prior_from_prior(prior_log_full, V, *, n_draws=20_000, seed, sigma_rescale=None):
-    """Per-direction prior spread σ_u,k = std over prior draws of V[:,k]·(logθ − mean).
+def _population_prior_cov(prior_log_full, omega_rescale, *, n_draws=20_000, seed):
+    """Population-prior covariance Γ = Cov_π[log θ] at the ω spread scale.
 
-    The honest prior spread along each eigen-direction, from the runner's actual
-    composite prior (not the artifact's pool). Frozen sloppy directions ride
-    this; inferred directions center their LogNormal hyperprior here.
-
-    ``sigma_rescale`` (per-parameter, len P) inflates each parameter's prior
-    deviation to population scale before projecting onto the eigenbasis — the
-    Option-A ω override, carried into the reparameterized directions. 1.0
-    entries leave a parameter at its center-scale spread.
+    The metric for the eigenbasis. Correlations come from the runner's actual
+    composite prior (submodel posteriors + copula + derived priors); marginals are
+    rescaled from the flat-prior *center* width to the *population* ω via
+    ``omega_rescale`` (= csv_sigma / center_sigma, the Option-A ω override), because
+    the between-patient spread — not the epistemic width about a center — is what
+    the population geometry must reflect. Whitening ``G`` by this Γ ranks directions
+    by data information per unit of population variance.
     """
     torch.manual_seed(seed)
     with torch.no_grad():
         log_draws = prior_log_full.sample((n_draws,)).cpu().numpy()
     dev = log_draws - log_draws.mean(axis=0)
-    if sigma_rescale is not None:
-        dev = dev * np.asarray(sigma_rescale, dtype=np.float64)[None, :]
-    u = dev @ V                                          # (n_draws, P) eigen-coords
-    return np.clip(u.std(axis=0), 1e-3, None)
+    dev = dev * np.asarray(omega_rescale, dtype=np.float64)[None, :]
+    return prior_covariance(dev)
 
 
 def _build_hyperprior_reparam(csv_mu, sigma_u_prior, K, tau_mu, tau_omega):
@@ -699,14 +701,27 @@ def run_hierarchical_inference(
                 "--reparameterize requires --eigenbasis-path (run "
                 "scripts/compute_eigenbasis.py first)."
             )
-        V, sigma_u_prior_pool, dir_labels, K = _load_eigenbasis(
-            eb_path, param_names, int(cfg.n_eigen_directions)
+        # Data Fisher from the pool (prior-independent); the population geometry
+        # comes from the LIVE π below, not the wide proposal pool.
+        G_data = _load_eigenbasis_gram(eb_path, param_names)
+        Gamma_pop = _population_prior_cov(prior_log_full, omega_rescale, seed=SEED)
+        _eb = prior_metric_eigenbasis(
+            G_data, Gamma_pop, n_directions=int(cfg.n_eigen_directions)
         )
-        sigma_u_prior = _sigma_u_prior_from_prior(
-            prior_log_full, V, seed=SEED, sigma_rescale=omega_rescale
-        )
+        # V is the draw matrix W = L·Ṽ: θ = exp(μ + V(σ_u⊙z)); σ_u=1 on all
+        # directions reproduces Γ_pop exactly, so the anchored population spread is
+        # the reference and the inferred top-K deviate only where the data pulls.
+        V = _eb.draw_matrix
+        sigma_u_prior = _eb.sigma_u_prior
+        K = _eb.n_directions
+        dir_labels = [f"dir{k:02d}" for k in range(K)]
         n_omega = K
         omega_names = dir_labels
+        _sp = _eb.eigenvalues / max(_eb.eigenvalues[0], 1e-12)
+        print(f"  Eigenbasis: prior-metric (active subspace under π); "
+              f"top-{K} of {num_params} dirs inferred")
+        print(f"    whitened spectrum (top {min(K, 8)}, eig/max): "
+              + " ".join(f"{s:.2g}" for s in _sp[:min(K, 8)]))
     else:
         n_omega = n_infer
         omega_names = infer_names

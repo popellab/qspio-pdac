@@ -1,14 +1,18 @@
 """Precompute the simulator cohort-ω eigenbasis for reparameterized hierarchical SBI.
 
 Per-parameter population spread ω is structurally non-identifiable from cohort
-[median, IQR] summaries — only ~3 of 262 parameters recover. The identifiable
-spread lives in ~15 *combination* directions (MDSC recruit/death balance,
-macrophage abundance/turnover, vascular tone, IL-2/Mac coupling, CAF/stroma, DC
-access). This script computes those directions once, offline, so the
-hierarchical runner can rotate its spread into them (``--reparameterize``).
+summaries — only ~3 of 262 parameters recover. The identifiable spread lives in
+~15 *combination* directions (MDSC recruit/death balance, macrophage
+abundance/turnover, vascular tone, IL-2/Mac coupling, CAF/stroma, DC access).
 
-It is the reparameterization's analog of the PRCC-ranking CSV. The default build
-is MULTI-SCENARIO and N-WEIGHTED:
+This script computes the **data Fisher** ``G`` those directions come from — once,
+offline, from the simulation pool. It does NOT form the eigenbasis: the directions
+are ranked in π's covariance metric (the active-subspace / prior-metric
+construction, :func:`qsp_inference.vpop.eigenbasis.prior_metric_eigenbasis`), and
+that metric is the runner's *live* anchored prior, not the wide proposal pool. So
+the runner builds the basis from ``G`` + its π at load time; keeping ``G`` (not a
+baked basis) in the artifact is what lets π set the population geometry (redesign
+3c part B). The default build is MULTI-SCENARIO and N-WEIGHTED:
 
 1. Resolve the current θ-matched pool set across all scenarios (via
    ``workflows.emulator.resolve_current_pools``; pools from one fused run share
@@ -19,18 +23,19 @@ is MULTI-SCENARIO and N-WEIGHTED:
    across scenarios — θ is the same patient under every scenario); each scenario's
    Jacobian is fit with a Gaussian kernel weighting toward it. ``--global`` falls
    back to the pool-median fit.
-3. Per scenario, build the cohort ω-Jacobian rows via the delta method
-   (``M_ik = J_ik²/‖J_i‖``) whitened by the PER-TARGET finite-n IQR sampling noise
-   ``SE_IQR_C·ω₀·‖J_i‖/√n_i`` (n_i = each observable's REAL published sample size,
-   from ``scenario_observable_map``; cross ``::role`` columns excluded) plus the
-   per-obs model floor. Stack rows across scenarios and eigendecompose ``MwᵀMw``.
-4. Save ``eigenbasis.npz`` = {V (P×P orthonormal), eigenvalues, param_names,
-   operating_point, sigma_u_prior_pool (reference), provenance (pools, per-scenario
-   obs/n, n_weighted flag)}.
+3. Per scenario, whiten the sensitivity rows ``J_i / sig_i`` by the PER-TARGET
+   finite-n IQR sampling noise ``sig_i = √((SE_IQR_C·ω₀·‖J_i‖/√n_i)² + floor_i²)``
+   (n_i = each observable's REAL published sample size, from
+   ``scenario_observable_map``; cross ``::role`` columns excluded). Stack rows
+   across scenarios and form the Fisher ``G = Σ_i J_iᵀ Σ_obs⁻¹ J_i`` — the
+   sensitivity Gram, the correct object for the runner's rotated correlated-spread
+   draw.
+4. Save ``eigenbasis.npz`` = {gram (P×P Fisher G), eigenvalues (raw-G spectrum,
+   reference only), param_names, operating_point, provenance}.
 
-The runner reindexes V's rows to its own param order and recomputes
-``sigma_u_prior`` from its actual composite prior. Recompute whenever the pool,
-the stage-2 promotion, the parameter set, or the target sample sizes change.
+The runner reindexes ``G`` to its own param order and eigendecomposes it in the
+live population-prior metric. Recompute whenever the pool, the stage-2 promotion,
+the parameter set, or the target sample sizes change.
 
 See notes/calibration/reparameterized_hierarchical_spec.md.
 
@@ -50,6 +55,12 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from qsp_inference.vpop.eigenbasis import (
+    fit_local_jacobian,
+    whiten_sensitivity_rows,
+    sensitivity_gram,
+)
 
 # Reference population spread for the delta-method whitening. ω₀ cancels out of
 # the direction M_ik = J_ik²/‖J_i‖ itself; it only sets the relative weight of
@@ -84,67 +95,6 @@ def _operating_point(stage2_path: Path | None, pnames, med_lp):
         if n in idx:
             op[j] = arr[idx[n]]
     return op, len(present)
-
-
-def _fit_jacobian(LP, Y0, sd, center, localize):
-    """Weighted linear J = d(asinh obs)/d(log θ). Returns (J, resid_std, ess, bw_mult)."""
-    if not localize:
-        coef, _, _, _ = np.linalg.lstsq(LP - center, Y0, rcond=None)
-        resid = Y0 - (LP - center) @ coef
-        return coef.T, resid.std(0), float(len(LP)), None
-    d2 = (((LP - center) / sd) ** 2).sum(1)
-    bw_mult = None
-    for bw_mult in [0.25, 0.5, 1.0, 2.0, 4.0]:
-        bw = bw_mult * np.median(d2)
-        w = np.exp(-d2 / (2 * bw))
-        ess = w.sum() ** 2 / (w ** 2).sum()
-        if ess >= 3000:
-            break
-    ws = np.sqrt(w)[:, None]
-    Ac = LP - center
-    coef, _, _, _ = np.linalg.lstsq(Ac * ws, Y0 * ws, rcond=None)
-    resid = Y0 - Ac @ coef
-    return coef.T, resid.std(0), float(ess), bw_mult
-
-
-def _omega_rows(J, rfloor, sample_size):
-    """Whitened cohort ω-Jacobian rows for one scenario (delta method).
-
-    Returns ``Mw`` (n_obs, P): each row ``M_i = J_i²/‖J_i‖`` whitened by
-    ``√(se_iqr_i² + rfloor_i²)`` where ``se_iqr_i = SE_IQR_C·ω₀·‖J_i‖/√n_i`` uses
-    the observable's REAL sample size. Stack these across scenarios and
-    eigendecompose ``MwᵀMw`` for the combined ω-Fisher basis.
-    """
-    Jn = np.linalg.norm(J, axis=1) + 1e-12               # ‖J_i‖ per observable
-    M = (J ** 2) / Jn[:, None]                            # (n_obs, P)
-    n = np.clip(np.asarray(sample_size, float), 1.0, None)
-    se_iqr = SE_IQR_C * OMEGA0 * Jn / np.sqrt(n)          # per-target finite-n noise
-    sig = np.sqrt(se_iqr ** 2 + rfloor ** 2)             # + per-obs model floor
-    return M / sig[:, None]
-
-
-def _plain_rows(J, rfloor, sample_size):
-    """Whitened PLAIN sensitivity rows ``J_i/sig_i`` (same whitening as
-    :func:`_omega_rows`).
-
-    Stacking these and eigendecomposing gives the principal-sensitivity Gram
-    ``Σ_i J_iᵀJ_i/sig_i²``. That is the correct basis for the ROTATED,
-    correlated-spread model the runner actually draws from (``θ = exp(μ + V(σ_u⊙z))``,
-    observable variance ``Σ_k σ_u,k²(J_i·v_k)²``), whereas the Hadamard-square
-    rows of :func:`_omega_rows` are the correct object for AXIS-ALIGNED
-    per-parameter variance identifiability. Selected via ``--gram plain``.
-    """
-    Jn = np.linalg.norm(J, axis=1) + 1e-12
-    n = np.clip(np.asarray(sample_size, float), 1.0, None)
-    se_iqr = SE_IQR_C * OMEGA0 * Jn / np.sqrt(n)
-    sig = np.sqrt(se_iqr ** 2 + rfloor ** 2)
-    return J / sig[:, None]
-
-
-def _eigendecompose(Mw):
-    """Eigendecompose stacked ω-Jacobian MwᵀMw. Returns (eigenvalues, V) desc."""
-    ev, V = np.linalg.eigh(Mw.T @ Mw)
-    return ev[::-1], V[:, ::-1]
 
 
 def _load_pool_standalone(pool_path, scenario, cal_dirs, cross_dirs, default_n):
@@ -207,13 +157,7 @@ def main():
                     help="Global (unlocalized) Jacobian instead of localizing at "
                          "the stage-2 operating point.")
     ap.add_argument("--n-report", type=int, default=15,
-                    help="How many top directions to print (default 15).")
-    ap.add_argument("--gram", choices=["hadamard", "plain"], default="hadamard",
-                    help="'hadamard' (default): eigendecompose the squared-Jacobian "
-                         "Gram Σ(J⊙J)(J⊙J)ᵀ — identifiable per-parameter variances. "
-                         "'plain': the sensitivity Gram Σ JᵀJ — principal-sensitivity "
-                         "directions, the correct basis for the runner's rotated "
-                         "correlated-spread draw.")
+                    help="How many top spectrum entries to print (default 15).")
     args = ap.parse_args()
 
     cross_dirs = RunConfig().cross_scenario_targets
@@ -275,9 +219,9 @@ def main():
         scale = np.median(np.abs(x), 0) + 1e-12
         Y0 = np.arcsinh(x / scale)
         Y0 = Y0 - Y0.mean(0)
-        J, rfloor, ess, bw_mult = _fit_jacobian(LP, Y0, sd, center, localize)
-        mw = _omega_rows(J, rfloor, nsamp) if args.gram == "hadamard" \
-            else _plain_rows(J, rfloor, nsamp)
+        J, rfloor, ess, bw_mult = fit_local_jacobian(
+            LP, Y0, center=center, scale=sd, localize=localize)
+        mw = whiten_sensitivity_rows(J, rfloor, nsamp, omega0=OMEGA0, se_iqr_c=SE_IQR_C)
         mw_parts.append(mw)
         scen_info[scen] = dict(n_obs=len(onames), ess=float(ess),
                                n_range=[int(nsamp.min()), int(nsamp.max())])
@@ -285,26 +229,22 @@ def main():
               f"ESS={ess:.0f}")
 
     Mw = np.vstack(mw_parts)                          # (Σ n_obs, P)
-    ev, V = _eigendecompose(Mw)
+    G = sensitivity_gram(Mw)                          # (P, P) data Fisher
+
+    # Reference spectrum of the RAW Fisher (identity metric). The eigenbasis the
+    # runner actually uses is the prior-metric one (G whitened by π's covariance),
+    # built at load time from the live prior — this raw spectrum is just an
+    # identifiability preview, so it is stored for reference, not consumed.
+    ev = np.linalg.eigvalsh(G)[::-1]
     evn = ev / ev.max()
-
-    U = (LP0 - med_lp) @ V                            # eigen-coords on anchor θ
-    sigma_u_prior_pool = U.std(0)
-
-    print(f"\nCombined ω-Fisher: {Mw.shape[0]} observable rows across "
-          f"{len(pools)} scenario(s), {P} params")
-    print(f"Spectrum (top {args.n_report}, log10 eig/max):")
+    print(f"\nCombined ω-Fisher G: {Mw.shape[0]} observable rows across "
+          f"{len(pools)} scenario(s), {P}×{P}")
+    print(f"Raw spectrum (top {args.n_report}, log10 eig/max; reference only — the "
+          f"runner ranks in π's metric):")
     print("  " + "  ".join(f"{np.log10(max(e, 1e-12)):+.1f}"
                            for e in evn[:args.n_report]))
     for thr in [1e-1, 1e-2, 1e-3]:
         print(f"  # dirs > {thr:g}× max: {(evn > thr).sum()}")
-    print(f"\nTop {args.n_report} directions (PR≈1 axis-aligned, PR≫1 combination):")
-    for kk in range(min(args.n_report, P)):
-        v = V[:, kk]
-        top = np.argsort(-np.abs(v))[:4]
-        pr = (v ** 2).sum() ** 2 / ((v ** 2) ** 2).sum()
-        print(f"  dir{kk:02d} eig={evn[kk]:.3f} PR={pr:4.1f}  σ_u_prior={sigma_u_prior_pool[kk]:.3f}  "
-              + ", ".join(f"{pnames0[i]}({v[i]:+.2f})" for i in top))
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -313,7 +253,6 @@ def main():
         "anchor_theta_hash": anchor_hash,
         "multi_scenario": bool(not args.pool),
         "n_weighted": True,
-        "gram": args.gram,
         "scenario_info": scen_info,
         "stage2_path": str(args.stage2) if localize else None,
         "localized": bool(localize),
@@ -324,14 +263,13 @@ def main():
     }
     np.savez(
         out,
-        V=V,
+        gram=G,
         eigenvalues=ev,
         param_names=np.array(pnames0, dtype=object),
         operating_point=op_lp,
-        sigma_u_prior_pool=sigma_u_prior_pool,
         provenance=np.array(provenance, dtype=object),
     )
-    print(f"\nSaved eigenbasis → {out}  (V {V.shape}, {P} directions, "
+    print(f"\nSaved eigenbasis → {out}  (Fisher G {G.shape}, {P} params, "
           f"{'multi-scenario n-weighted' if not args.pool else 'single-pool'})")
 
 
