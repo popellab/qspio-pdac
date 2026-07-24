@@ -53,6 +53,9 @@ from qsp_inference.inference import (
     sbi_z_score_contraction,
     sbi_calibration_ecdf,
     save_diagnostics,
+    weighted_pit,
+    weighted_sbc,
+    expected_coverage,
 )
 from qsp_inference.inference.gaussian_copula_transform import (
     compute_quantiles_from_array,
@@ -951,6 +954,43 @@ def run_hierarchical_inference(
     except Exception as _e:  # plotting is best-effort; CSV/npy are the record
         print(f"  (SBC ecdf plot skipped: {_e})")
 
+    # ---- 6c. Honest calibration gate: weighted SBC + joint TARP over φ ------
+    # §6b's rank-ECDF is the estimator check — it ranks φ_test in *unweighted*
+    # draws and can pass while the reported posterior is wrong (see CLAUDE.md /
+    # the redesign's "validate the full shipped path" caveat). This is the
+    # arbiter: rank each held-out cohort's truth φ* (drawn from the hyperprior
+    # we report under) inside the NPE draws — per-parameter (weighted SBC, with
+    # a pass/fail gate) and jointly (expected coverage / TARP, which catches a
+    # wrong (μ,ω) correlation structure the marginals miss). The held-out
+    # cohorts are the synthetic-truth SBC that validates this path vs a real NPE.
+    #
+    # Weights are uniform here because the hyperprior and the NPE prior are the
+    # same object (no hyper-level tempering); a hyper-proposal/reporting split
+    # would slot π/π̃ weights in at exactly this point, the way the flat path
+    # uses _reporting_weights.
+    _es = eval_samples.detach().cpu().numpy()        # (L, n_test, 2·n_infer)
+    _phi_star = phi_test.detach().cpu().numpy()      # (n_test, 2·n_infer)
+    if _es.shape[1] >= 2:
+        _pit_rows = np.stack([
+            weighted_pit(_es[:, i, :], _phi_star[i]) for i in range(_es.shape[1])
+        ])                                           # (n_test, 2·n_infer)
+        _ess = np.full(_es.shape[1], float(_es.shape[0]))
+        _sbc = weighted_sbc(
+            _pit_rows, param_names=phi_labels, ess=_ess, theta_star=_phi_star
+        )
+        _gate = _sbc.gate()
+        print("\n  " + _gate.summary().replace("\n", "\n  "))
+        _sbc.table().to_csv(save_dir / "weighted_sbc.csv", index=False)
+        _cov = expected_coverage(np.transpose(_es, (1, 0, 2)), _phi_star)
+        print("  " + _cov.summary())
+        pd.DataFrame({"alpha": _cov.alpha, "ecp": _cov.ecp}).to_csv(
+            save_dir / "expected_coverage_tarp.csv", index=False
+        )
+    else:
+        _gate = _cov = None
+        print(f"  (calibration gate skipped: only {_es.shape[1]} held-out "
+              f"cohort(s); need ≥2)")
+
     # ---- 7. posterior at observed data -------------------------------------
     obs_t = transform_to_normal_from_array(obs_vector[None, :], quantiles)[0]
     obs_tensor = torch.tensor(obs_t, dtype=torch.float32).unsqueeze(0)
@@ -1063,6 +1103,17 @@ def run_hierarchical_inference(
         "median_contraction_mu": median_contraction_mu,
         "n_sbc_miscal_mu": n_miscal_mu,
         "n_sbc_miscal_omega": n_miscal_omega,
+        # Honest end-to-end calibration gate (§6c): the arbiter for whether this
+        # shipped hierarchical path recovers known φ*. None if too few held-out
+        # cohorts to run the gate.
+        "sbc_gate_verdict": (
+            None if _gate is None
+            else "inconclusive" if _gate.inconclusive
+            else "passed" if _gate.passed else "failed"
+        ),
+        "sbc_gate_n_failing": (None if _gate is None else len(_gate.failing)),
+        "tarp_verdict": (_cov.verdict if _cov is not None else None),
+        "tarp_atc": (float(_cov.atc) if _cov is not None else None),
         "n_obs_iqr_from_samples": int(total_from_samples),
         "n_obs_total": int(total_obs),
         "restriction_viable_frac": n_accept_frac,
