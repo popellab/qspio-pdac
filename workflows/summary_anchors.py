@@ -39,8 +39,8 @@ def observed_anchors(
     """Observed quantile anchors per observable, reading pdac maple targets.
 
     Fetches the across-patient population ``samples`` via
-    :func:`workflows.observation_bootstrap.build_bootstrap_samples` and assembles
-    the anchors through :func:`qsp_inference.targets.anchors_from_sources`.
+    :func:`qsp_inference.targets.load_population_samples` and assembles the
+    anchors through :func:`qsp_inference.targets.anchors_from_sources`.
 
     ``n`` is the real biological sample size per observable (the count the summary
     being compared against was computed at): it makes the observed anchor an
@@ -52,9 +52,9 @@ def observed_anchors(
     Returns ``(anchors, n_from_samples)`` — a list of ``ObservedAnchors`` aligned
     to ``obs_names``, and the count sourced from population samples.
     """
-    from workflows.observation_bootstrap import build_bootstrap_samples
+    from qsp_inference.targets import load_population_samples
 
-    samples = build_bootstrap_samples(obs_names, cal_dirs, verbose=False)
+    samples = load_population_samples(obs_names, cal_dirs, verbose=False)
     return anchors_from_sources(
         obs_names,
         samples,

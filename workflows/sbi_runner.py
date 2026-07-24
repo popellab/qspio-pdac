@@ -87,7 +87,7 @@ from workflows.cohort_random_effect import (
     attach_cohort_ids,
     print_cohort_table,
 )
-from workflows.observation_bootstrap import build_bootstrap_samples
+from qsp_inference.targets import load_population_samples
 
 
 class _JointBlockPrior(torch.distributions.Distribution):
@@ -817,7 +817,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
             # Empirical observation noise: per-observable observed bootstrap
             # samples (real measurement-noise shape) for add_observation_noise.
-            bootstrap_samples_scen = build_bootstrap_samples(obs_names_scen, cal_dirs)
+            bootstrap_samples_scen = load_population_samples(obs_names_scen, cal_dirs)
 
             csv_path = f'cache/{scen_name}_calibration_targets_summary.csv'
             target_df_scen.to_csv(csv_path, index=False)
