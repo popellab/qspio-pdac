@@ -515,6 +515,31 @@ class RunConfig:
     per_target_n_cap: int = 1000            # cap on the per-cohort patient pool
     per_target_n_default: int = 100         # fallback n for center_only targets
 
+    # --- population VPC backend (hierarchical spread-axis conflict check) ---
+    # Which forward model pushes the posterior virtual population to a per-patient
+    # observable cloud for the population VPC (center + spread conflict at the
+    # (median, IQR) level; hierarchical_runner §10). The IQR arm is the SPREAD
+    # axis — over/under-dispersion of ω — that the flat prediction discrepancy
+    # cannot see. Decoupled from ppc_backend so you can train on the emulator and
+    # confirm the VPC on real HPC sims.
+    #   None      auto: 'emulator' when --emulate (free, DESCRIPTIVE until the
+    #             emulator error budget inflates the null), else 'off' (no extra
+    #             sims by default).
+    #   'emulator' θ→obs surrogate cloud (needs an emulator bundle).
+    #   'local'   real C++ forward model, per-sim.
+    #   'hpc'     real C++ forward model, VPop submitted as a fused HPC array.
+    #   'off'     skip the population VPC.
+    vpc_backend: Optional[str] = None
+
+    # --- observed-distribution anchor grid ---
+    # Probability levels the hierarchical summary conditions on per observable
+    # (the cohort quantiles, the observed conditioning vector, and the VPC). The
+    # default {0.25, 0.5, 0.75} is median + IQR expressed as quantile VALUES; a
+    # richer grid (e.g. (0.1, 0.25, 0.5, 0.75, 0.9)) carries more of the reported
+    # shape when the source distribution supports it. Each target's grid is
+    # further clipped to what its biological n can resolve. None = default.
+    summary_anchor_quantiles: Optional[tuple] = None
+
     # --- target-ablation diagnostic ---
     # Drop matching observables from the training tensor after step 2 loads
     # them from the cached simulation pool. Each entry is a regex matched

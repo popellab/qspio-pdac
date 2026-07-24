@@ -56,22 +56,25 @@ from qsp_inference.inference import (
     weighted_pit,
     weighted_sbc,
     expected_coverage,
+    quantile_vpc,
 )
 from qsp_inference.inference.gaussian_copula_transform import (
     compute_quantiles_from_array,
     transform_to_normal_from_array,
 )
 
-from workflows.observation_bootstrap import build_bootstrap_samples
+from workflows.summary_anchors import observed_anchors, cohort_quantiles
 from workflows.omega_prior import (
     build_omega_center,
     load_population_n,
     write_provenance,
 )
 
-# Quartile z-multiplier: Φ⁻¹(0.75). Q1/Q3 = median · exp(∓ _Z_Q · σ_log).
-_Z_Q = 0.67448975329236258
-_Z_95 = 1.959963984540054
+# Default observed-distribution anchor grid: the {0.25, 0.5, 0.75} quartiles,
+# i.e. median + IQR expressed as quantile VALUES. Overridable per run
+# (cfg.summary_anchor_quantiles) to condition on a richer grid (deciles) when the
+# reported distribution supports it.
+_DEFAULT_ANCHOR_Q = (0.25, 0.5, 0.75)
 
 
 def _hyperprior_center_from_prior(prior_log_full, n_draws: int = 20_000, *, seed: int):
@@ -212,81 +215,49 @@ def _build_accept_fn(cfg, param_names):
     return lambda th: clf.accept_named(th, names, fills=fills, threshold=tau)
 
 
-def _observed_iqr(obs_names, cal_dirs, medians, ci95_lo, ci95_hi):
-    """Per-observable observed IQR, from the population ``samples`` when present.
+def _anchors_to_summary(scen_name, obs_names, anchors):
+    """Observed conditioning values + summary-dim names from per-observable
+    anchors, in observable-then-anchor order (matching
+    :func:`qsp_inference.targets.cohort_quantiles`).
 
-    Preference order per observable:
-      1. across-patient ``samples`` array (population_spread=across_patient) →
-         empirical Q3−Q1. This is the honest inter-patient spread.
-      2. CI95-derived IQR under a lognormal (or Gaussian fallback) assumption —
-         only for targets that declare no samples (center_only / analytic).
-
-    Returns (iqr_array, n_from_samples).
+    Returns ``(obs_values, names, p_levels)``: ``obs_values`` the concatenated
+    observed ``Q(p)``; ``names`` the ``{scen}/q{pp}_{obs}`` summary-dim labels;
+    ``p_levels`` the per-observable anchor grids (fed to the cohort reducers).
     """
-    samples = build_bootstrap_samples(obs_names, cal_dirs, verbose=False)
-    iqr = np.zeros(len(obs_names), dtype=np.float64)
-    n_from_samples = 0
-    for i in range(len(obs_names)):
-        s = samples[i]
-        if s is not None:
-            arr = np.asarray(s, dtype=np.float64)
-            arr = arr[np.isfinite(arr)]
-            if arr.size >= 4:
-                iqr[i] = np.percentile(arr, 75) - np.percentile(arr, 25)
-                n_from_samples += 1
-                continue
-        # CI95 fallback.
-        med, lo, hi = medians[i], ci95_lo[i], ci95_hi[i]
-        if med > 0 and lo > 0 and hi > 0:
-            sigma_log = (np.log(hi) - np.log(lo)) / (2 * _Z_95)
-            mu_log = np.log(med)
-            iqr[i] = np.exp(mu_log + _Z_Q * sigma_log) - np.exp(mu_log - _Z_Q * sigma_log)
-        else:
-            sigma = (hi - lo) / (2 * _Z_95)
-            iqr[i] = 2 * _Z_Q * sigma
-    return iqr, n_from_samples
+    obs_values, names, p_levels = [], [], []
+    for on, a in zip(obs_names, anchors):
+        obs_values.append(np.asarray(a.values, dtype=np.float64))
+        p_levels.append(a.p_levels)
+        names += [f"{scen_name}/q{int(round(p * 100)):02d}_{on}" for p in a.p_levels]
+    return np.concatenate(obs_values), names, p_levels
 
 
-def _cohort_summaries(x_flat, n_cohorts, n_cohort, n_obs, min_patients):
-    """[median, IQR] per cohort from a flat (cohorts·patients, obs) matrix.
-
-    NaN-robust: nanmedian / nanpercentile over each cohort's patients. Returns
-    (summary (n_cohorts, 2·n_obs), valid_mask (n_cohorts,)).
-    """
-    x = x_flat.reshape(n_cohorts, n_cohort, n_obs).astype(np.float64)
-    x[np.isinf(x)] = np.nan
-    finite_per_patient = np.isfinite(x).all(axis=2)          # (C, K)
-    valid = finite_per_patient.sum(axis=1) >= min_patients   # (C,)
-    with np.errstate(all="ignore"):
-        med = np.nanmedian(x, axis=1)                        # (C, obs)
-        q75 = np.nanpercentile(x, 75, axis=1)
-        q25 = np.nanpercentile(x, 25, axis=1)
-    summary = np.hstack([med, q75 - q25])                    # (C, 2·obs)
-    return summary, valid
-
-
-def _per_target_n_summary(cube, sample_size, min_patients, rng):
-    """[median, IQR] per cohort with a PER-TARGET subsample size.
+def _per_target_n_summary(cube, sample_size, min_patients, rng, anchor_p_levels):
+    """Per-cohort ``Q(p)`` at each observable's anchor levels, with a PER-TARGET
+    subsample size. The per-target-n generalization of
+    :func:`qsp_inference.targets.cohort_quantiles` from ``[median, IQR]`` to the
+    quantile-anchor summary.
 
     ``cube`` is (n_cohorts, n_pool, n_obs). For each observable j, draw an
     INDEPENDENT random subsample of ``sample_size[j]`` patients per cohort from
-    the shared cohort pool (capped at n_pool, floored at 4 so the IQR is
-    defined), then take that subsample's median + Q3−Q1. This is the honest
-    per-target-n treatment: a target published at n=10 gets a noisy IQR, one at
-    n=962 a tight one, exactly as the real observed IQR was measured.
+    the shared cohort pool (capped at n_pool, floored at 4 so tail quantiles are
+    defined), then take that subsample's ``Q(p)`` at ``anchor_p_levels[j]``. This
+    is the honest per-target-n treatment: a target published at n=10 gets a noisy
+    summary, one at n=962 a tight one, exactly as the real observed summary was
+    measured.
 
     Independent per-target subsamples (rather than nested prefixes) mirror the
     generative story that each published target came from a different patient
     cohort drawn from the same population. NaN-robust. Returns
-    (summary (C, 2·n_obs), valid (C,)).
+    (summary (C, sum_j len(anchor_j)), valid (C,)) in observable-then-anchor
+    order (matching ``cohort_quantiles``).
     """
     C, npool, nobs = cube.shape
     cube = cube.astype(np.float64)
     cube[np.isinf(cube)] = np.nan
     finite_per_patient = np.isfinite(cube).all(axis=2)          # (C, n_pool)
     valid = finite_per_patient.sum(axis=1) >= min_patients      # (C,)
-    med = np.full((C, nobs), np.nan)
-    iqr = np.full((C, nobs), np.nan)
+    cols = []
     for j in range(nobs):
         nj = int(min(max(int(sample_size[j]), 4), npool))
         if nj >= npool:
@@ -295,10 +266,11 @@ def _per_target_n_summary(cube, sample_size, min_patients, rng):
             # independent random nj-subsample per cohort (argpartition = O(n_pool))
             order = np.argpartition(rng.random((C, npool)), nj - 1, axis=1)[:, :nj]
             sub = np.take_along_axis(cube[:, :, j], order, axis=1)   # (C, nj)
+        ps = np.asarray(anchor_p_levels[j], dtype=np.float64)
         with np.errstate(all="ignore"):
-            med[:, j] = np.nanmedian(sub, axis=1)
-            iqr[:, j] = np.nanpercentile(sub, 75, axis=1) - np.nanpercentile(sub, 25, axis=1)
-    return np.hstack([med, iqr]), valid
+            q = np.nanpercentile(sub, ps * 100.0, axis=1)           # (len(ps), C)
+        cols.append(np.atleast_2d(q).T)                            # (C, len(ps))
+    return np.hstack(cols), valid
 
 
 # ---------------------------------------------------------------------------
@@ -432,6 +404,7 @@ def _restriction_resample_reparam(theta_flat, mu_all, sigma_u_all, V, n_cohort,
 def _emulate_training_summaries(
     cfg, emus, *, mu_all, sigma_u_all, omega_all, V, reparam, accept_fn,
     n_draw, scenario_names, SCENARIOS, param_names, min_patients, rng,
+    anchor_quantiles=_DEFAULT_ANCHOR_Q,
 ):
     """Per-target-n cohort summaries via the θ→observable emulator (no C++ sim).
 
@@ -452,6 +425,34 @@ def _emulate_training_summaries(
     n_cohorts = mu_all.shape[0]
     # ~750k patients/batch: peak ≈ batch·n_draw·P·8 bytes ×2 (θ + log θ) ≈ 3 GB.
     batch = max(1, min(n_cohorts, int(750_000 // max(n_draw, 1))))
+
+    # Observed quantile anchors per scenario FIRST — they fix the per-observable
+    # p-levels the cohort reducer must match (observed_distribution → samples →
+    # ci95). See workflows/summary_anchors.py.
+    obs_anchors, plevels_by_scen = {}, {}
+    total_from_samples, total_obs = 0, 0
+    for scen in scenario_names:
+        emu = emus[scen]
+        obs_names = list(emu.obs_names)
+        cal_dirs = SCENARIOS[scen]["calibration_targets"]
+        cal = (load_calibration_targets(list(cal_dirs))
+               .set_index("test_statistic_id").reindex(obs_names).reset_index())
+        medians = cal["median"].to_numpy(dtype=np.float64)
+        ci_lo = cal["ci95_lower"].to_numpy(dtype=np.float64)
+        ci_hi = cal["ci95_upper"].to_numpy(dtype=np.float64)
+        # Observed at each target's REAL published n — the same per-target-n the
+        # emulator summaries subsample at (_per_target_n_summary), so the
+        # conditioning vector matches the training finite-sample law and the grid
+        # is clipped to what each n resolves.
+        anchors, n_samp = observed_anchors(
+            obs_names, cal_dirs, medians, ci_lo, ci_hi,
+            n=[int(v) for v in emu.sample_size], quantiles=anchor_quantiles,
+            seed=int(cfg.seed),
+        )
+        obs_anchors[scen] = (obs_names, anchors)
+        plevels_by_scen[scen] = [a.p_levels for a in anchors]
+        total_from_samples += n_samp
+        total_obs += len(obs_names)
 
     summ_by_scen = {s: [] for s in scenario_names}
     valid_all = np.ones(n_cohorts, dtype=bool)
@@ -478,38 +479,112 @@ def _emulate_training_summaries(
             emu = emus[scen]
             raw = emu.predict(log_theta, param_names)             # (nb·n_draw, n_obs)
             cube = raw.reshape(nb, n_draw, len(emu.obs_names))
-            summ, val = _per_target_n_summary(cube, emu.sample_size, min_patients, rng)
+            summ, val = _per_target_n_summary(
+                cube, emu.sample_size, min_patients, rng, plevels_by_scen[scen]
+            )
             summ_by_scen[scen].append(summ)
             valid_b &= val
         valid_all[c0:c1] = valid_b
 
     # Assemble training summaries + observed vector in scenario order.
     summary_parts, obs_parts, summary_names = [], [], []
-    scen_obs_counts, total_from_samples, total_obs = {}, 0, 0
+    scen_obs_counts = {}
     for scen in scenario_names:
-        emu = emus[scen]
-        obs_names = list(emu.obs_names)
+        obs_names, anchors = obs_anchors[scen]
         summary_parts.append(np.vstack(summ_by_scen[scen]))
-        cal_dirs = SCENARIOS[scen]["calibration_targets"]
-        cal = (load_calibration_targets(list(cal_dirs))
-               .set_index("test_statistic_id").reindex(obs_names).reset_index())
-        medians = cal["median"].to_numpy(dtype=np.float64)
-        ci_lo = cal["ci95_lower"].to_numpy(dtype=np.float64)
-        ci_hi = cal["ci95_upper"].to_numpy(dtype=np.float64)
-        iqr, n_samp = _observed_iqr(obs_names, cal_dirs, medians, ci_lo, ci_hi)
-        obs_parts.append(np.hstack([medians, iqr]))
-        summary_names += [f"{scen}/med_{n}" for n in obs_names]
-        summary_names += [f"{scen}/iqr_{n}" for n in obs_names]
+        obs_vals, names, _ = _anchors_to_summary(scen, obs_names, anchors)
+        obs_parts.append(obs_vals)
+        summary_names += names
         scen_obs_counts[scen] = len(obs_names)
-        total_from_samples += n_samp
-        total_obs += len(obs_names)
-        print(f"    {scen}: {len(obs_names)} obs (emulated), observed IQR from "
-              f"samples {n_samp}/{len(obs_names)} (rest CI95 fallback)")
+        n_samp = sum(1 for a in anchors if a.source == "samples")
+        print(f"    {scen}: {len(obs_names)} obs (emulated), observed anchors from "
+              f"samples {n_samp}/{len(obs_names)} (rest ci95 fallback)")
 
     x_summary = np.hstack(summary_parts)
     obs_vector = np.hstack(obs_parts)
     return (x_summary, obs_vector, summary_names, valid_all,
             scen_obs_counts, total_from_samples, total_obs)
+
+
+def _vpop_observable_cloud(
+    vp_theta, *, backend, scenario_names, SCENARIOS, param_names,
+    msr, emus, default_cohort_n, anchor_quantiles=_DEFAULT_ANCHOR_Q,
+    seed=0, aux_by_sample_index=None, aux_units=None,
+):
+    """Push the posterior virtual population through the forward model to a
+    per-individual observable cloud, with the observed quantile anchors and
+    per-target n needed by :func:`qsp_inference.inference.quantile_vpc`.
+
+    This is the hierarchical VPC's *spread* axis: resampling cohorts from this
+    cloud and locating the observed tail anchors tells over- vs under-dispersion
+    of ω, which the fixed-effects prediction discrepancy cannot see.
+
+    backend:
+      ``'emulator'`` — θ→obs GBM surrogate (free; needs ``emus``). Its verdict is
+        DESCRIPTIVE ONLY until the emulator error budget inflates the VPC null
+        (redesign step 3c); otherwise deterministic surrogate error is scored as
+        a spread miss and produces a false ``structural-spread`` label.
+      ``'local'`` / ``'hpc'`` — the real C++ forward model via
+        ``msr.simulate_with_parameters_all`` (``'hpc'`` submits the VPop as a
+        fused array). Surrogate-free, so its verdict is a full one.
+
+    Returns ``(cloud, anchors, obs_names, cohort_sizes, descriptive)`` where
+    ``anchors`` is per-observable ``[(p, observed_value), ...]``; columns are
+    concatenated across scenarios in ``scenario_names`` order.
+    """
+    from maple.core.calibration import load_calibration_targets
+
+    if backend == "emulator":
+        log_vp = np.log(np.clip(vp_theta, 1e-300, None))
+        per_scen_obs = {
+            scen: (list(emus[scen].obs_names),
+                   emus[scen].predict(log_vp, param_names),
+                   np.asarray(emus[scen].sample_size, dtype=int))
+            for scen in scenario_names
+        }
+    else:
+        per_scen = msr.simulate_with_parameters_all(
+            vp_theta, backend=backend, pool_suffix="vpop_ppc",
+            aux_by_sample_index=aux_by_sample_index, auxiliary_units=aux_units,
+        )
+        per_scen_obs = {}
+        for scen in scenario_names:
+            _, table = per_scen[scen]
+            df = table.to_pandas() if hasattr(table, "to_pandas") else pd.DataFrame(table)
+            ts_cols = [c for c in df.columns if c.startswith("ts:") and "::" not in c]
+            onames = [c[len("ts:"):] for c in ts_cols]
+            per_scen_obs[scen] = (onames, df[ts_cols].to_numpy(dtype=np.float64), None)
+
+    cloud_parts, anchor_parts, name_parts, n_parts = [], [], [], []
+    for scen in scenario_names:
+        onames, X, emu_n = per_scen_obs[scen]
+        cal_dirs = SCENARIOS.get(scen, {}).get("calibration_targets", [])
+        cal = (load_calibration_targets(list(cal_dirs))
+               .set_index("test_statistic_id").reindex(onames).reset_index())
+        medians = cal["median"].to_numpy(dtype=np.float64)
+        ci_lo = cal["ci95_lower"].to_numpy(dtype=np.float64)
+        ci_hi = cal["ci95_upper"].to_numpy(dtype=np.float64)
+        # Per-target n first (the VPC null's cohort size), then observe at that n
+        # so the observed anchors and the null share a finite-sample law.
+        if emu_n is not None:                       # emulator carries per-target n
+            ncoh = np.asarray(emu_n, dtype=np.float64)
+        elif "sample_size" in cal:                  # real sim: per-target published n
+            raw = cal["sample_size"].to_numpy(dtype=np.float64)
+            ncoh = np.where(np.isfinite(raw) & (raw >= 2), raw, default_cohort_n)
+        else:
+            ncoh = np.full(len(onames), default_cohort_n, dtype=np.float64)
+        ncoh = np.clip(np.asarray(ncoh, dtype=int), 2, None)
+        anchors, _ = observed_anchors(
+            onames, cal_dirs, medians, ci_lo, ci_hi,
+            n=[int(v) for v in ncoh], quantiles=anchor_quantiles, seed=seed,
+        )
+        cloud_parts.append(X)
+        anchor_parts += [a.as_pairs() for a in anchors]
+        name_parts += [f"{scen}/{n}" for n in onames]
+        n_parts.append(ncoh)
+
+    return (np.hstack(cloud_parts), anchor_parts,
+            name_parts, np.hstack(n_parts), backend == "emulator")
 
 
 def run_hierarchical_inference(
@@ -543,6 +618,10 @@ def run_hierarchical_inference(
     NPE_SEED = int(cfg.npe_seed)
     N_POSTERIOR_SIMS = int(cfg.n_posterior_sims)
     PPC_BACKEND = cfg.ppc_backend
+    # Observed-distribution anchor grid the cohort summary / conditioning vector /
+    # VPC all condition on. Default {0.25, 0.5, 0.75} = median + IQR as quantile
+    # values; a richer grid (deciles) carries more of the reported shape.
+    ANCHOR_Q = tuple(getattr(cfg, "summary_anchor_quantiles", None) or _DEFAULT_ANCHOR_Q)
 
     save_dir = Path(save_dir)
     save_dir.mkdir(parents=True, exist_ok=True)
@@ -683,6 +762,7 @@ def run_hierarchical_inference(
     n_accept_frac = None   # set by the fused-sim path; None under --emulate
 
     # ---- 2b. training summaries: emulator (per-target-n) OR fused sim -------
+    emus = None   # bound here so the population-VPC section (§10) can reuse it
     EMULATE = bool(getattr(cfg, "emulate", False)) and getattr(cfg, "emulator_path", None)
     if EMULATE:
         from workflows.emulator import load_emulators
@@ -718,6 +798,7 @@ def run_hierarchical_inference(
             V=(V if REPARAM else None), reparam=REPARAM, accept_fn=accept_fn,
             n_draw=n_draw, scenario_names=scenario_names, SCENARIOS=SCENARIOS,
             param_names=param_names, min_patients=MIN_PATIENTS, rng=rng,
+            anchor_quantiles=ANCHOR_Q,
         )
         print(f"  Emulated {N_TRAINING_COHORTS} cohorts × {n_draw} patients in "
               f"{time.time() - t0:.0f}s (per-target-n subsampled)")
@@ -788,31 +869,39 @@ def run_hierarchical_inference(
             x_flat = df[ts_cols].to_numpy(dtype=np.float64)
             n_obs = len(obs_names)
 
-            summary, valid = _cohort_summaries(
-                x_flat, N_TRAINING_COHORTS, N_COHORT, n_obs, MIN_PATIENTS
-            )
-            summary_parts.append(summary)
-            valid_all &= valid
-
-            # Observed conditioning vector for this scenario.
+            # Observed quantile anchors first (fix the per-observable p-levels),
+            # then the matching cohort quantiles.
             target_df = pd.read_csv(sim.test_stats_csv)
             target_df = target_df.set_index("test_statistic_id").reindex(obs_names).reset_index()
             medians = target_df["median"].to_numpy(dtype=np.float64)
             ci_lo = target_df["ci95_lower"].to_numpy(dtype=np.float64)
             ci_hi = target_df["ci95_upper"].to_numpy(dtype=np.float64)
             cal_dirs = SCENARIOS.get(scen_name, {}).get("calibration_targets", [])
-            iqr, n_samp = _observed_iqr(obs_names, cal_dirs, medians, ci_lo, ci_hi)
-            obs_parts.append(np.hstack([medians, iqr]))
+            # Observed at the training cohort size (fused path summarizes every
+            # target over N_COHORT patients), so the conditioning vector shares
+            # the training summaries' finite-sample law.
+            anchors, n_samp = observed_anchors(
+                obs_names, cal_dirs, medians, ci_lo, ci_hi,
+                n=N_COHORT, quantiles=ANCHOR_Q, seed=SEED,
+            )
+            p_levels = [a.p_levels for a in anchors]
 
-            summary_names += [f"{scen_name}/med_{n}" for n in obs_names]
-            summary_names += [f"{scen_name}/iqr_{n}" for n in obs_names]
+            summary, valid = cohort_quantiles(
+                x_flat, N_TRAINING_COHORTS, N_COHORT, p_levels, MIN_PATIENTS
+            )
+            summary_parts.append(summary)
+            valid_all &= valid
+
+            obs_vals, names, _ = _anchors_to_summary(scen_name, obs_names, anchors)
+            obs_parts.append(obs_vals)
+            summary_names += names
             scen_obs_counts[scen_name] = n_obs
             total_from_samples += n_samp
             total_obs += n_obs
-            print(f"    {scen_name}: {n_obs} obs, observed IQR from samples "
-                  f"{n_samp}/{n_obs} (rest CI95 fallback)")
+            print(f"    {scen_name}: {n_obs} obs, observed anchors from samples "
+                  f"{n_samp}/{n_obs} (rest ci95 fallback)")
 
-        x_summary = np.hstack(summary_parts)      # (C, Σ 2·obs)
+        x_summary = np.hstack(summary_parts)      # (C, Σ anchors)
         obs_vector = np.hstack(obs_parts)         # (Σ 2·obs,)
     if REPARAM:
         # φ = (μ_infer, log σ_u_topK). σ_u_all[:, :K] holds the inferred spreads.
@@ -1053,6 +1142,72 @@ def run_hierarchical_inference(
         save_dir / "observed_conditioning_vector.csv", index=False
     )
 
+    # ---- 10. population VPC — center + spread conflict at (median, IQR) -----
+    # Push the posterior virtual population through the forward model to a
+    # per-individual observable cloud, resample cohorts, and locate the observed
+    # (median, IQR). The IQR arm is the SPREAD axis — over/under-dispersion of ω
+    # — that the flat prediction discrepancy is structurally blind to. Backend
+    # is a dedicated knob decoupled from --ppc-backend: default emulator when
+    # --emulate (free, DESCRIPTIVE until 3c inflates the null by the emulator
+    # error budget), else off (no extra sims unless asked); 'local'/'hpc' run
+    # the real forward model for a full verdict.
+    VPC_BACKEND = getattr(cfg, "vpc_backend", None)
+    if VPC_BACKEND is None:
+        VPC_BACKEND = "emulator" if EMULATE else "off"
+    if VPC_BACKEND == "emulator" and emus is None:
+        if getattr(cfg, "emulator_path", None):
+            from workflows.emulator import load_emulators
+            emus = load_emulators(cfg.emulator_path)["emulators"]
+        else:
+            print("  (population VPC: vpc_backend='emulator' needs an emulator "
+                  "bundle (--emulator-path); skipping)")
+            VPC_BACKEND = "off"
+
+    vpc_backend_used = VPC_BACKEND
+    n_vpc_over_disp = n_vpc_under_disp = None
+    vpc_descriptive = None
+    if VPC_BACKEND != "off":
+        print(f"\n  Population VPC: {vp_theta.shape[0]} virtual patients → "
+              f"observables via the {VPC_BACKEND} forward model…")
+        try:
+            # Real-sim path draws per-patient auxiliary nuisances like training,
+            # so aux-dependent observables don't NaN out; the emulator ignores aux.
+            vpc_aux = None
+            if VPC_BACKEND != "emulator" and aux_prior is not None:
+                _recs = aux_prior.sample_as_records(
+                    vp_theta.shape[0], seed=CACHE_SAMPLING_SEED + 1
+                )
+                vpc_aux = {i: rec for i, rec in enumerate(_recs)}
+            (cloud, vpc_anchors, vpc_names,
+             vpc_n, vpc_descriptive) = _vpop_observable_cloud(
+                vp_theta, backend=VPC_BACKEND, scenario_names=scenario_names,
+                SCENARIOS=SCENARIOS, param_names=param_names, msr=msr, emus=emus,
+                default_cohort_n=N_COHORT, anchor_quantiles=ANCHOR_Q,
+                seed=SEED + 300, aux_by_sample_index=vpc_aux,
+                aux_units=aux_units_by_name,
+            )
+            vpc = quantile_vpc(
+                cloud, vpc_anchors, cohort_size=vpc_n,
+                observable_names=vpc_names, seed=SEED + 200,
+            )
+            vpc.to_csv(save_dir / "population_vpc.csv", index=False)
+            # spread_verdict is per observable (repeated across its anchor rows);
+            # dedup to count observables. 'under' = observed tail spread below the
+            # predictive ⇒ model OVER-dispersed (ω too wide); 'over' ⇒ under-
+            # dispersed (ω too narrow).
+            _sv = vpc.drop_duplicates("observable").set_index("observable")["spread_verdict"]
+            n_vpc_over_disp = int((_sv == "under").sum())
+            n_vpc_under_disp = int((_sv == "over").sum())
+            n_ok = int((_sv == "ok").sum())
+            _tag = ("  [DESCRIPTIVE — emulator null not error-budget-inflated "
+                    "(3c)]" if vpc_descriptive else "")
+            print(f"  Population VPC → {save_dir / 'population_vpc.csv'}{_tag}")
+            print(f"    spread: {n_vpc_over_disp} over-dispersed (ω too wide), "
+                  f"{n_vpc_under_disp} under-dispersed (ω too narrow), {n_ok} ok")
+        except Exception as _e:   # diagnostic addendum; never blocks the VPop save
+            print(f"  (population VPC skipped: {_e})")
+            vpc_backend_used = f"{VPC_BACKEND}:failed"
+
     r2_combined = {f"mu_{n}": float(r2_mu[n]) for n in infer_names}
     _r2_omega_prefix = "sigma_u_" if REPARAM else "omega_"
     for n in omega_names:
@@ -1114,6 +1269,13 @@ def run_hierarchical_inference(
         "sbc_gate_n_failing": (None if _gate is None else len(_gate.failing)),
         "tarp_verdict": (_cov.verdict if _cov is not None else None),
         "tarp_atc": (float(_cov.atc) if _cov is not None else None),
+        # Population VPC spread axis (§10): how many observables the VPop is
+        # over-/under-dispersed on. descriptive=True means an emulator cloud
+        # whose null is not yet error-budget-inflated (3c), so read as indicative.
+        "vpc_backend": vpc_backend_used,
+        "vpc_descriptive": vpc_descriptive,
+        "n_vpc_over_dispersed": n_vpc_over_disp,
+        "n_vpc_under_dispersed": n_vpc_under_disp,
         "n_obs_iqr_from_samples": int(total_from_samples),
         "n_obs_total": int(total_obs),
         "restriction_viable_frac": n_accept_frac,

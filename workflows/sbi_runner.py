@@ -3179,6 +3179,20 @@ def _build_cli_parser():
     p.add_argument('--per-target-n-cap', type=int, default=None,
                    help='Hierarchical+emulate: cap on the per-cohort patient pool '
                         '(default 1000).')
+    p.add_argument('--vpc-backend', choices=('emulator', 'local', 'hpc', 'off'),
+                   default=None,
+                   help='Hierarchical: forward model for the population VPC '
+                        'cloud (spread-axis conflict check, §10). Default: '
+                        'emulator when --emulate (descriptive until the error '
+                        'budget lands), else off. hpc submits the VPop as a '
+                        'fused HPC array; decoupled from --ppc-backend.')
+    p.add_argument('--summary-anchor-quantiles', type=str, default=None,
+                   help='Hierarchical: comma-separated probability levels the '
+                        'summary conditions on per observable (default '
+                        '"0.25,0.5,0.75" = median + IQR as quantile values). A '
+                        'richer grid (e.g. "0.1,0.25,0.5,0.75,0.9") carries more '
+                        'of the reported shape; each target is clipped to what '
+                        'its biological n resolves.')
     return p
 
 
@@ -3342,6 +3356,12 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['emulator_path'] = args.emulator_path
     if args.per_target_n_cap is not None:
         kwargs['per_target_n_cap'] = args.per_target_n_cap
+    if args.vpc_backend is not None:
+        kwargs['vpc_backend'] = args.vpc_backend
+    if args.summary_anchor_quantiles is not None:
+        kwargs['summary_anchor_quantiles'] = tuple(
+            float(p) for p in args.summary_anchor_quantiles.split(',') if p.strip()
+        )
     if args.scenarios:
         wanted = [s.strip() for s in args.scenarios.split(',') if s.strip()]
         unknown = [s for s in wanted if s not in DEFAULT_SCENARIOS]
