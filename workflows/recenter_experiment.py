@@ -71,13 +71,13 @@ print(f"Band       : obs/median ∈ [{BAND[0]}, {BAND[1]}]")
 
 # %%
 stack = build_fused_stack(cfg)
-prior = stack.prior.prior_log
+prior = stack.prior.prior
 param_names = list(stack.prior.param_names)
 sim = stack.sims[SCENARIO]
 msr = stack.msr
 P = len(param_names)
 print(f"Prior params: {P}")
-print(f"Composed prior effective submodel yaml: {stack.prior.submodel_priors_yaml}")
+print(f"Composed prior effective submodel yaml: {stack.prior.spec.submodel_priors_yaml}")
 
 # Observed medians for the joint observables, straight from the sim's derived
 # test-stats CSV (guaranteed consistent with the live ts:<id> columns).

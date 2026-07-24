@@ -296,7 +296,7 @@ from workflows.simulator_factory import build_prior
 
 # The prior in log-theta: MVN(m0, D0 R D0), D0 = diag(omega0). `R` is fixed and
 # owns the parameter dependence; we move only (mu, omega).
-_prior = build_prior(RunConfig()).prior_log
+_prior = build_prior(RunConfig()).prior
 assert list(_prior._param_names) == param_names, "cloud/prior param order mismatch"
 
 m0 = np.array([mg.mean() for mg in _prior._marginals])   # prior marginal centers (log)

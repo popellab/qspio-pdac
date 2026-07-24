@@ -204,6 +204,29 @@ class RunConfig:
     # k_CD8_T_pro). None → no derived params. CLI: --derived-yaml.
     derived_yaml: Optional[str] = None
 
+    # --- training proposal (decoupled from the reporting prior) ---
+    # Temperature T of the training proposal π̃ = π^(1/T). Every log-space
+    # marginal of the composite prior is normal, so this is exactly σ → √T·σ
+    # with the copula correlation untouched: one knob, derived FROM π rather
+    # than hand-set beside it.
+    #
+    # The proposal's job is computational (cover the region the posterior might
+    # occupy, keep the flow trained there); the prior's job is scientific (what
+    # the literature says, what a virtual population is drawn from). Conflating
+    # them is what forces a modeller to widen a prior for coverage and then find
+    # the population over-dispersed. Training draws θ from π̃; reported
+    # posteriors are carried back to π by importance weights π/π̃
+    # (qsp_inference.inference.importance).
+    #
+    # T = 1.0 makes π̃ the *same object* as π: no reweighting, no change to the
+    # pool hash or the simulator config hash, byte-identical runs. Leave it at 1
+    # until the weighted-SBC gate has passed on the path.
+    #
+    # Applies only to the composite prior. skip_submodel_sync builds uniform and
+    # beta marginals in places, where σ·√T has no meaning, so that combination
+    # is refused rather than silently approximated. CLI: --proposal-temperature.
+    proposal_temperature: float = 1.0
+
     # --- scenarios ---
     scenarios: dict = field(default_factory=lambda: dict(DEFAULT_SCENARIOS))
     # Where per-scenario YAMLs live (used to auto-derive the scenario_yaml
