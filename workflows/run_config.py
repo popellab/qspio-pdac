@@ -71,8 +71,6 @@ DEFAULT_SCENARIOS = {
 # --config-json. The legacy --SPQSP_PDAC sibling-checkout layout is gone.
 _PDAC_BUILD_ROOT = Path(__file__).resolve().parent.parent
 
-DEFAULT_TIER_CUTOFFS = {1: 30, 2: 70, 3: 117}
-
 
 @dataclass
 class RunConfig:
@@ -82,12 +80,11 @@ class RunConfig:
     `run_inference(RunConfig())` reproduces the original script's behavior.
 
     Sweep axes (most common overrides):
-        seed, prcc_tier, npe_hidden_features, npe_num_transforms,
+        seed, npe_hidden_features, npe_num_transforms,
         num_total_simulations, n_train_subsample.
     """
     # --- sweep axes ---
     seed: int = 2025
-    prcc_tier: Optional[int] = None
     # Density estimator. 'maf' (default) won the 2026-06-07 estimator grid: on the
     # information-limited PDAC map (~8 of 235 params identifiable) a small MAF beats
     # the old NSF-192/9 and a linear-Gaussian control on the held-out log-density
@@ -396,10 +393,6 @@ class RunConfig:
         # likewise fully retired from the model. Drop on the next classifier regen.
         "k_CD8_seed": 1.0,
     })
-
-    # --- PRCC tiers ---
-    prcc_ranking_csv: str = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
-    tier_cutoffs: dict = field(default_factory=lambda: dict(DEFAULT_TIER_CUTOFFS))
 
     # --- HPC disk hygiene (qsp-hpc-tools #disk-hygiene) ---
     # discard_trajectories: each SLURM array task unlinks its raw trajectory

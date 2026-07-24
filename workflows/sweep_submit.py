@@ -10,7 +10,6 @@ Spec format:
     sweep_name: seed_flow_nsims_27cell
     output_dir: sweep_runs                    # parent dir (relative to project root)
     fixed:                                    # applied to every cell
-      prcc_tier: null
       run_posterior_predictive: false
     axes:                                     # Cartesian product
       - name: seed

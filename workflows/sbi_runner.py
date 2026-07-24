@@ -332,9 +332,9 @@ def _processed_cache_path(cfg) -> Path:
     """Path of the processed-tensors cache bundle for the given config.
 
     Keyed by the fields that determine the step-2 output: model version,
-    scenarios, PRCC tier, train-subsample, both seeds that affect theta draws
-    and the train/test split, AND the restriction classifier fingerprint when
-    set (so restricted + unrestricted bundles don't collide at the same
+    scenarios, train-subsample, both seeds that affect theta draws and the
+    train/test split, AND the restriction classifier fingerprint when set (so
+    restricted + unrestricted bundles don't collide at the same
     n_train_subsample).
 
     The distribution θ_train is drawn from is folded in as
@@ -351,7 +351,6 @@ def _processed_cache_path(cfg) -> Path:
     from workflows.simulator_factory import spec_from_cfg
 
     scen_key = '-'.join(sorted(cfg.scenarios.keys()))
-    tier_key = str(cfg.prcc_tier) if cfg.prcc_tier is not None else 'none'
     prior_key = f"__pf{spec_from_cfg(cfg).fingerprint(8)}"
     sub_key = str(cfg.n_train_subsample) if cfg.n_train_subsample else 'all'
     if cfg.restriction_classifier_dir is not None:
@@ -367,7 +366,7 @@ def _processed_cache_path(cfg) -> Path:
     else:
         restrict_key = ""
     tag = (
-        f"{cfg.model_version}__{scen_key}__tier{tier_key}__sub{sub_key}"
+        f"{cfg.model_version}__{scen_key}__sub{sub_key}"
         f"__split{cfg.split_seed}__s{cfg.cache_sampling_seed}{restrict_key}{prior_key}"
     )
     return Path('cache/sbi_processed') / f"{tag}.pkl"
@@ -458,12 +457,11 @@ from dataclasses import dataclass, field, asdict
 from typing import Optional
 
 
-# RunConfig + scenario/tier defaults moved to workflows/run_config.py
+# RunConfig + scenario defaults moved to workflows/run_config.py
 # so the dataclass can be imported without paying for torch / sbi /
 # matplotlib / etc. Re-exported here for backward compatibility.
 from workflows.run_config import (
     DEFAULT_SCENARIOS,
-    DEFAULT_TIER_CUTOFFS,
     RunConfig,
     _PDAC_BUILD_ROOT,
 )
@@ -531,7 +529,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
     Returns a metrics dict with training + diagnostic summary statistics.
     All intermediate artifacts (diagnostics CSVs, figures, posterior samples)
-    are written to cfg.save_dir (auto-derived from scenarios + prcc_tier if None).
+    are written to cfg.save_dir (auto-derived from scenarios if None).
     """
     # --- unpack config into local aliases matching the original script ---
     MODEL_VERSION = cfg.model_version
@@ -540,9 +538,6 @@ def run_inference(cfg: RunConfig) -> dict:
     SCENARIOS = cfg.scenarios
     PRIORS_CSV = cfg.priors_csv
     MODEL_STRUCTURE_FILE = cfg.model_structure_file
-    PRCC_RANKING_CSV = cfg.prcc_ranking_csv
-    PRCC_TIER = cfg.prcc_tier
-    TIER_CUTOFFS = cfg.tier_cutoffs
     NUM_TOTAL_SIMULATIONS = cfg.num_total_simulations
     MAX_TASKS = cfg.max_tasks
     SEED = cfg.seed
@@ -625,20 +620,18 @@ def run_inference(cfg: RunConfig) -> dict:
     n_scenarios = len(scenario_names)
     is_multi = n_scenarios > 1
 
-    tier_suffix = f'_tier{PRCC_TIER}' if PRCC_TIER is not None else ''
     null_suffix = '_null' if cfg.null_shuffle else ''
     if cfg.save_dir is not None:
         SAVE_DIR = Path(cfg.save_dir)
     elif is_multi:
-        SAVE_DIR = Path(f'figures/sbi_multi{tier_suffix}{null_suffix}')
+        SAVE_DIR = Path(f'figures/sbi_multi{null_suffix}')
     else:
-        SAVE_DIR = Path(f'figures/sbi_{scenario_names[0]}{tier_suffix}{null_suffix}')
+        SAVE_DIR = Path(f'figures/sbi_{scenario_names[0]}{null_suffix}')
     SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
-    tier_label = f"PRCC TIER {PRCC_TIER} ({TIER_CUTOFFS[PRCC_TIER]} PARAMS)" if PRCC_TIER is not None else "ALL PARAMETERS"
     scenario_label = ' + '.join(scenario_names)
     timer = _PhaseTimer()
-    timer.section(f"SBI WORKFLOW: {scenario_label} — {tier_label}")
+    timer.section(f"SBI WORKFLOW: {scenario_label}")
 
     # ============================================================================
     # 1b. LOAD PRIOR (composite from submodel YAML + CSV, OR CSV-only)
@@ -773,7 +766,6 @@ def run_inference(cfg: RunConfig) -> dict:
             param_names_full = _bundle['param_names_full']
             num_params = _bundle['num_params']
             num_params_full = _bundle['num_params_full']
-            param_indices = _bundle['param_indices']
             scenario_meta = _bundle['scenario_meta']
             obs_diag_transformed = _bundle['obs_diag_transformed']
             obs_diag_raw = _bundle['obs_diag_raw']
@@ -1083,31 +1075,16 @@ def run_inference(cfg: RunConfig) -> dict:
         for scen_name in scenario_names:
             scenario_meta[scen_name]['x_clean'] = scenario_meta[scen_name]['x_raw'][valid_mask_all]
 
-        # --- 2c. Parameter setup + PRCC tier filtering ---
+        # --- 2c. Parameter setup ---
+        # The NPE infers every QSP parameter; param_names_full mirrors
+        # param_names (they diverged only under the retired PRCC-tier subset).
         priors_df = pd.read_csv(PRIORS_CSV)
         param_names = priors_df['name'].tolist()
         num_params_full = len(param_names)
+        param_names_full = param_names
+        num_params = num_params_full
 
-        if PRCC_TIER is not None:
-            ranking_df = pd.read_csv(PRCC_RANKING_CSV)
-            n_keep = TIER_CUTOFFS[PRCC_TIER]
-            selected_params = set(ranking_df[ranking_df['rank_prcc'] <= n_keep]['parameter'].tolist())
-            param_indices = [i for i, n in enumerate(param_names) if n in selected_params]
-            param_names_full = param_names
-            param_names = [param_names[i] for i in param_indices]
-            num_params = len(param_names)
-            theta_clean = theta_clean[:, param_indices]
-            print(f"  PRCC tier {PRCC_TIER}: {num_params}/{num_params_full} parameters (rank <= {n_keep})")
-            print(f"  Top 5: {', '.join(param_names[:5])}")
-        else:
-            param_indices = None
-            param_names_full = param_names
-            num_params = num_params_full
-
-        # Phase B: append aux block to θ. Aux dimensions are always kept
-        # (no PRCC tier filtering of aux — measurement bridges have no
-        # PRCC ranking in the QSP-trained ranker, and dropping them would
-        # un-do the joint inference). theta_clean rows are aligned to
+        # Phase B: append aux block to θ. theta_clean rows are aligned to
         # scenario_meta[*]['sample_index'] = shared_arr after the
         # cross-scenario alignment block; aux_array rows are indexed
         # 0..N-1 by sample_index, so slice by shared_arr first then
@@ -1118,15 +1095,6 @@ def run_inference(cfg: RunConfig) -> dict:
             theta_clean = np.concatenate([theta_clean, aux_clean], axis=1)
             param_names = list(param_names) + list(aux_member_names)
             param_names_full = list(param_names_full) + list(aux_member_names)
-            if param_indices is not None:
-                # Aux dims occupy positions [num_params_full_qsp ..
-                # num_params_full_qsp + n_aux) of the full vector. The
-                # subset operation below only filters the QSP block, so
-                # extend param_indices to keep aux positions.
-                _n_qsp_full = num_params_full
-                param_indices = list(param_indices) + list(
-                    range(_n_qsp_full, _n_qsp_full + len(aux_member_names))
-                )
             num_params = len(param_names)
             num_params_full = len(param_names_full)
             print(
@@ -1329,7 +1297,6 @@ def run_inference(cfg: RunConfig) -> dict:
                 'param_names_full': param_names_full,
                 'num_params': num_params,
                 'num_params_full': num_params_full,
-                'param_indices': param_indices,
                 'obs_diag_transformed': obs_diag_transformed,
                 'obs_diag_raw': obs_diag_raw,
                 'obs_diag_original': obs_diag_original,
@@ -1512,16 +1479,7 @@ def run_inference(cfg: RunConfig) -> dict:
     # ============================================================================
     timer.section("4. TRAIN NPE")
 
-    if param_indices is not None:
-        # When aux dims were appended, param_indices includes positions
-        # past the QSP block — drop those before subsetting the QSP-only
-        # prior_log_full, then re-attach the aux block as a separate
-        # prior block via _JointBlockPrior below.
-        n_qsp_full = prior_log_full.event_shape[0]
-        qsp_indices = [i for i in param_indices if i < n_qsp_full]
-        prior_qsp = prior_log_full.subset(qsp_indices)
-    else:
-        prior_qsp = prior_log_full
+    prior_qsp = prior_log_full
 
     if aux_member_names:
         # Aux samples in log space (block-diagonal MVN). Compose with QSP
@@ -1679,27 +1637,13 @@ def run_inference(cfg: RunConfig) -> dict:
             if scenario_meta[s].get('simulator') is not None
             and len(scenario_meta[s]['observable_names']) > 0
         ]
-        _n_qsp_full = prior_log_full.event_shape[0]
         _n_aux = len(aux_member_names)
 
         def _embed_to_orig(theta_npe_np):
-            """NPE-space log θ (qsp-subset + aux) → (qsp_orig (n, n_qsp_full),
+            """NPE-space log θ (qsp + aux) → (qsp_orig (n, n_qsp_full),
             aux_by_sample_index). Mirrors the section-7 PPC embedding."""
-            if param_indices is not None:
-                n = theta_npe_np.shape[0]
-                torch.manual_seed(NPE_SEED + 1)
-                fill = prior_log_full.sample((n,)).numpy()  # qsp-only full
-                full = fill.copy()
-                # param_indices maps NPE θ columns → full-vector positions; the
-                # QSP-only fill has n_qsp_full columns, so only QSP positions are
-                # written here (aux positions, if any, are handled below).
-                for j_sub, j_full in enumerate(param_indices):
-                    if j_full < _n_qsp_full:
-                        full[:, j_full] = theta_npe_np[:, j_sub]
-                qsp_orig = np.exp(full)
-            else:
-                theta_orig = np.exp(theta_npe_np)
-                qsp_orig = theta_orig[:, :theta_orig.shape[1] - _n_aux] if _n_aux else theta_orig
+            theta_orig = np.exp(theta_npe_np)
+            qsp_orig = theta_orig[:, :theta_orig.shape[1] - _n_aux] if _n_aux else theta_orig
             aux_by_idx = None
             aux_units = None
             if _n_aux:
@@ -2157,19 +2101,8 @@ def run_inference(cfg: RunConfig) -> dict:
         idx = rng.choice(post_samples.shape[0], size=N_POSTERIOR_SIMS, replace=False)
         theta_posterior = post_samples[idx].numpy() if torch.is_tensor(post_samples) else post_samples[idx]
 
-        # Convert from log-space to original parameter space for simulation
-        # If using tier subset, embed posterior draws back into full param space
-        if param_indices is not None:
-            n_post = theta_posterior.shape[0]
-            torch.manual_seed(NPE_SEED + 1)
-            prior_fill = prior_log_full.sample((n_post,)).numpy()
-            theta_posterior_full = prior_fill.copy()
-            for j_sub, j_full in enumerate(param_indices):
-                theta_posterior_full[:, j_full] = theta_posterior[:, j_sub]
-            theta_posterior_orig = np.exp(theta_posterior_full)
-            print(f"  Embedded {num_params} posterior params into {num_params_full}-dim space (rest from prior)")
-        else:
-            theta_posterior_orig = np.exp(theta_posterior)
+        # Convert from log-space to original parameter space for simulation.
+        theta_posterior_orig = np.exp(theta_posterior)
 
         # Split joint theta into QSP and aux blocks. Joint theta layout is
         # [θ_qsp_full, θ_aux] (aux always appended after the QSP block —
@@ -2912,8 +2845,6 @@ def run_inference(cfg: RunConfig) -> dict:
             'n_nn_params': n_nn_params,
             'n_epochs': n_epochs,
             'best_val_loss': float(best_val_loss),
-            'prcc_tier': PRCC_TIER,
-            'prcc_tier_cutoff': TIER_CUTOFFS.get(PRCC_TIER) if PRCC_TIER is not None else None,
         },
     )
 
@@ -2955,7 +2886,6 @@ def run_inference(cfg: RunConfig) -> dict:
         'n_miscal_global': int(n_miscal_global),
         'n_miscal_local': int(n_miscal_local),
         'seed': SEED,
-        'prcc_tier': PRCC_TIER,
         'npe_hidden_features': NPE_HIDDEN_FEATURES,
         'npe_num_transforms': NPE_NUM_TRANSFORMS,
         'n_train_subsample': N_TRAIN_SUBSAMPLE,
@@ -2996,9 +2926,6 @@ def _build_cli_parser():
                    help='Run step 5+5b (test-set posterior, R², SBC, local cal). '
                         'Default False — skipped for fast misspec iteration. '
                         'Use --eval-npe-theta-space to enable.')
-    p.add_argument('--prcc-tier', type=int, default=None)
-    p.add_argument('--no-prcc-tier', action='store_true',
-                   help='Force prcc_tier=None (use all params)')
     p.add_argument('--npe-model', default=None,
                    help="density estimator: maf (default) | nsf | mdn")
     p.add_argument('--hidden-features', type=int, default=None)
@@ -3277,10 +3204,6 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['cohort_seed'] = args.cohort_seed
     if args.eval_npe_theta_space is not None:
         kwargs['eval_npe_theta_space'] = args.eval_npe_theta_space
-    if args.no_prcc_tier:
-        kwargs['prcc_tier'] = None
-    elif args.prcc_tier is not None:
-        kwargs['prcc_tier'] = args.prcc_tier
     if args.npe_model is not None:
         kwargs['npe_model'] = args.npe_model
     if args.hidden_features is not None:
