@@ -67,6 +67,12 @@ from qsp_inference.inference.data_processing import (
     joint_finite_mask,
     train_test_split_indices,
 )
+from qsp_inference.inference.predictive_checks import (
+    label_marginal_conflict,
+    loo_pit,
+    prediction_discrepancy,
+)
+from qsp_inference.inference.importance import weighted_quantile
 from qsp_inference.inference.gaussian_copula_transform import transform_to_normal_from_array
 from qsp_inference.priors.copula_prior import load_composite_prior_log
 from qsp_inference.auxiliary import (
@@ -162,128 +168,6 @@ def _aux_log_block_mvn(aux_prior):
         )
         offset += k
     return torch.distributions.MultivariateNormal(loc=mu, covariance_matrix=cov)
-
-
-def _joint_reachability_check(sim, target_df, observable_names, save_dir, label):
-    """Joint reachability: per-sample fraction of targets where the simulated
-    observable falls inside the target's empirical 95% CI.
-
-    Per-target reachability is misleading for joint inference: a wide prior can
-    cover any single target in its tail while no single draw simultaneously
-    satisfies a meaningful subset of targets. This check reports the per-sample
-    fraction of targets reached, the maximum joint reach across draws (a hard
-    ceiling on what the posterior can achieve), and the least-jointly-reachable
-    targets — the cleanest signal for structural misspec.
-
-    sim: (n_samples, n_obs) raw simulator outputs aligned with target_df rows.
-    target_df: must have columns ci95_lower, ci95_upper aligned with observable_names.
-    label: 'prior' or 'posterior' — used for output filename + console header.
-    """
-    num_obs = len(observable_names)
-    if len(target_df) != num_obs:
-        print(f"  [joint reach] target_df rows ({len(target_df)}) != n_obs ({num_obs}); skip")
-        return None
-    ci_low = pd.to_numeric(target_df['ci95_lower'], errors='coerce').values.astype(float)
-    ci_high = pd.to_numeric(target_df['ci95_upper'], errors='coerce').values.astype(float)
-    sim = np.asarray(sim, dtype=float)
-    target_valid = np.isfinite(ci_low) & np.isfinite(ci_high)
-    sim_valid = np.isfinite(sim)
-    valid = sim_valid & target_valid[None, :]
-    lo_b = np.broadcast_to(ci_low[None, :], sim.shape)
-    hi_b = np.broadcast_to(ci_high[None, :], sim.shape)
-    reachable = np.zeros_like(sim, dtype=bool)
-    reachable[valid] = (sim[valid] >= lo_b[valid]) & (sim[valid] <= hi_b[valid])
-    per_sample_n = reachable.sum(axis=1)
-    per_sample_d = valid.sum(axis=1)
-    per_target_n = reachable.sum(axis=0)
-    per_target_d = valid.sum(axis=0)
-    per_target_rate = np.divide(
-        per_target_n, np.maximum(per_target_d, 1), dtype=float
-    )
-    n_eval = int(target_valid.sum())
-
-    print(f"\n  Joint reachability ({label}, sim within target empirical CI95):")
-    print(f"    Targets evaluated: {n_eval}/{num_obs} (others have NaN CI)")
-    if per_sample_n.size > 0 and n_eval > 0:
-        ps_frac = per_sample_n / np.maximum(per_sample_d, 1)
-        print(f"    Per-sample count: median={int(np.median(per_sample_n))}/{n_eval}, "
-              f"max={int(per_sample_n.max())}, "
-              f"p95={int(np.percentile(per_sample_n,95))}, "
-              f"p99={int(np.percentile(per_sample_n,99))}")
-        print(f"    Per-sample fraction: median={np.median(ps_frac):.1%}, max={ps_frac.max():.1%}")
-        order = np.argsort(per_target_rate)
-        order = [i for i in order if target_valid[i]]
-        print(f"    Least-jointly-reachable targets (bottom 10):")
-        for i in order[:10]:
-            print(f"      {per_target_rate[i]:6.2%} "
-                  f"({per_target_n[i]:4d}/{per_target_d[i]:4d})  {observable_names[i]}")
-
-    diag_dir = save_dir / 'diagnostics'
-    diag_dir.mkdir(parents=True, exist_ok=True)
-    out = pd.DataFrame({
-        'observable': observable_names,
-        'ci95_lower': ci_low,
-        'ci95_upper': ci_high,
-        'reach_n': per_target_n,
-        'reach_d': per_target_d,
-        'reach_rate': per_target_rate,
-    })
-    out.to_csv(diag_dir / f'{label}_joint_reachability.csv', index=False)
-
-    # ---- pairwise tension (phi coefficient on per-sample reach matrix) ----
-    # Targets that are jointly reachable individually but rarely co-reachable
-    # (negative phi) reveal structural conflicts: parameter regions that
-    # satisfy one target systematically miss the other. Restrict to rows
-    # where every target is finite (the joint training set) so phi is not
-    # confounded by NaN survival.
-    joint_mask = np.all(sim_valid & target_valid[None, :], axis=1)
-    if joint_mask.sum() < 100 or n_eval < 2:
-        return out
-    R = reachable[joint_mask].astype(np.float64)  # (N_joint, n_obs)
-    Rsel = R[:, target_valid]                     # drop NaN-CI targets
-    sel_names = [observable_names[i] for i in range(num_obs) if target_valid[i]]
-    N = Rsel.shape[0]
-    P1 = Rsel.mean(axis=0)
-    P11 = (Rsel.T @ Rsel) / N
-    P00 = ((1 - Rsel).T @ (1 - Rsel)) / N
-    P10 = (Rsel.T @ (1 - Rsel)) / N
-    P01 = ((1 - Rsel).T @ Rsel) / N
-    denom = np.sqrt(P1[:, None] * P1[None, :] * (1 - P1)[:, None] * (1 - P1)[None, :])
-    denom = np.where(denom == 0, np.nan, denom)
-    phi = (P11 * P00 - P10 * P01) / denom
-    np.fill_diagonal(phi, np.nan)
-
-    rows = []
-    n_sel = len(sel_names)
-    for i in range(n_sel):
-        for j in range(i + 1, n_sel):
-            if not np.isfinite(phi[i, j]):
-                continue
-            rows.append({
-                'target_i': sel_names[i],
-                'target_j': sel_names[j],
-                'phi': phi[i, j],
-                'P_i': P1[i],
-                'P_j': P1[j],
-                'P_ij': P11[i, j],
-                'expected_indep': P1[i] * P1[j],
-                'co_reach_deficit': (
-                    (P1[i] * P1[j] - P11[i, j]) / max(P1[i] * P1[j], 1e-12)
-                ),
-            })
-    tension_df = pd.DataFrame(rows)
-    tension_df.to_csv(diag_dir / f'{label}_pairwise_tension.csv', index=False)
-
-    qual = tension_df[(tension_df['P_i'] >= 0.05) & (tension_df['P_j'] >= 0.05)]
-    qual = qual.sort_values('phi').head(15)
-    if not qual.empty:
-        print(f"\n  Pairwise tension ({label}, top 15 by negative phi, both marginals ≥ 5%):")
-        print(f"      phi    P_i    P_j   P_ij  target_i / target_j")
-        for _, r in qual.iterrows():
-            print(f"    {r['phi']:+6.3f} {r['P_i']:6.1%} {r['P_j']:6.1%} {r['P_ij']:6.1%}  "
-                  f"{r['target_i']}")
-            print(f"    {'':>6} {'':>6} {'':>6} {'':>6}     {r['target_j']}")
-    return out
 
 
 def load_llm_elicited_targets(csv_path, observable_names):
@@ -387,6 +271,25 @@ def _load_processed_bundle(path: Path) -> dict:
     import pickle
     with open(path, 'rb') as f:
         return pickle.load(f)
+
+
+def _reporting_weights(pair, theta_log_qsp):
+    """Importance weights carrying pi-tilde-trained draws back to the reporting
+    prior pi, or None when they are uniform.
+
+    The NPE trains on theta drawn from the proposal pi-tilde; a summary reported
+    under the anchored prior pi weights each draw by w = pi/pi-tilde. When the
+    proposal IS the prior (temperature 1) or there is no density to evaluate (the
+    CSV-only path), the weights are uniform and this returns None, so callers fall
+    back to the unweighted summary and the result is byte-identical to the
+    behaviour before the proposal/prior decoupling existed.
+
+    theta_log_qsp must be the log-space QSP block only (the pair is defined over
+    the QSP parameters; any appended aux columns are dropped by the caller).
+    """
+    if not (getattr(pair, "is_tempered", False) and pair.has_density):
+        return None
+    return pair.reweight(np.asarray(theta_log_qsp, dtype=np.float64)).weights
 
 
 def _analyze_on_delta(inputs: dict, stage_dir: Path, tag: str) -> Path:
@@ -1463,16 +1366,25 @@ def run_inference(cfg: RunConfig) -> dict:
     # 3. PRIOR JOINT REACHABILITY
     # ============================================================================
     # The slower prior-predictive diagnostics (LOO Mahalanobis D², per-observable
-    # coverage histograms, self-reference null) moved to scripts/misspec_audit.py
-    # — it recomputes them from the artifacts/ bundle, and the prior-vs-posterior
-    # D² comparison belongs next to the misspec verdicts. Only the fast
-    # joint-reachability check stays inline: it is sub-second and writes
-    # diagnostics/prior_joint_reachability.csv, which misspec_audit consumes.
-    timer.section("3. PRIOR JOINT REACHABILITY")
+    # coverage histograms, self-reference null) moved to scripts/misspec_audit.py.
+    # Inline we run step 2 of the principled labeler: the per-observable prediction
+    # discrepancy of x_obs in the prior predictive (copula space, so noise-aware),
+    # the successor to the retired _joint_reachability_check support-coverage
+    # eyeball. The reachability half (step 3) needs the posterior resim and runs in
+    # section 7e.
+    timer.section("3. PRIOR-DATA CONFLICT (labeler step 2)")
     (SAVE_DIR / 'diagnostics').mkdir(parents=True, exist_ok=True)
-    _joint_reachability_check(
-        x_train_raw, target_df, observable_names, SAVE_DIR, 'prior'
+    _prior_dd = prediction_discrepancy(
+        x_train.detach().cpu().numpy() if hasattr(x_train, "detach") else np.asarray(x_train),
+        np.asarray(obs_diag_transformed, dtype=float),
+        observable_names=observable_names,
     )
+    _prior_dd.to_csv(SAVE_DIR / 'diagnostics' / 'prior_prediction_discrepancy.csv', index=False)
+    _n_conflict = int((_prior_dd['p_value'] < 0.05).sum())
+    print(f"  Prior-data conflict: {_n_conflict}/{len(_prior_dd)} observables in the "
+          f"prior-predictive tail (p<0.05)")
+    for _, _row in _prior_dd[_prior_dd['p_value'] < 0.05].head(5).iterrows():
+        print(f"    {_row['observable']}: p={_row['p_value']:.3f} ({_row['tail']} tail)")
 
     # ============================================================================
     # 4. TRAIN NPE
@@ -2073,6 +1985,28 @@ def run_inference(cfg: RunConfig) -> dict:
             plt.close(fig_vs_prior)
             print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
 
+    # --- Report-side reweight to the anchored prior pi ---
+    # The NPE was trained on theta ~ pi-tilde (the proposal); a summary reported
+    # under the anchored prior pi weights each posterior draw by w = pi/pi-tilde.
+    # Uniform (None) at temperature 1 and on the CSV-only path, so this is inert
+    # until a tempered proposal is used; when tempered it writes the reweighted
+    # posterior quantiles the headline summary should be read from.
+    _n_qsp_report = len(param_names) - len(aux_member_names)
+    _theta_post_qsp = (
+        post_samples.detach().cpu().numpy() if hasattr(post_samples, "detach")
+        else np.asarray(post_samples)
+    )[:, :_n_qsp_report]
+    _w_post = _reporting_weights(_pair, _theta_post_qsp)
+    if _w_post is not None:
+        _ess = float(1.0 / np.sum(_w_post ** 2))
+        _rows = []
+        for _j, _name in enumerate(param_names[:_n_qsp_report]):
+            _q = weighted_quantile(np.exp(_theta_post_qsp[:, _j]), _w_post, [0.05, 0.5, 0.95])
+            _rows.append({"parameter": _name, "q05": _q[0], "median": _q[1], "q95": _q[2]})
+        pd.DataFrame(_rows).to_csv(SAVE_DIR / 'posterior_summary_reweighted.csv', index=False)
+        print(f"  Reported under pi via importance weights "
+              f"(ESS {_ess:.0f}/{len(_w_post)}); wrote posterior_summary_reweighted.csv")
+
     # ============================================================================
     # 7. POSTERIOR PREDICTIVE CHECK (actual simulations)
     # ============================================================================
@@ -2345,10 +2279,7 @@ def run_inference(cfg: RunConfig) -> dict:
             print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
                   f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
 
-        _joint_reachability_check(
-            x_posterior_pred_clean, target_df, observable_names, SAVE_DIR, 'posterior'
-        )
-        _lap7("7b. coverage + reachability")
+        _lap7("7b. coverage")
 
         # --- 7b'. Prior vs posterior predictive histograms ---
         print("\n  Plotting prior vs posterior predictive histograms...")
@@ -2606,6 +2537,55 @@ def run_inference(cfg: RunConfig) -> dict:
             SAVE_DIR / 'diagnostics' / 'self_reference_null_posterior.csv', index=False
         )
         _lap7("7c+7d. LOO + self-ref-null + table")
+
+        # --- 7e. Marginal misfit labeler (principled steps 2 -> 3) ---
+        # Works in the copula-transformed space the joint diagnostics above use:
+        # each observable's transform was fit on the NOISE-injected training cloud,
+        # so a rank in it is the measurement-aware prediction discrepancy with no
+        # re-run of the noise model. This is the principled successor to the
+        # retired _joint_reachability_check (a support-coverage eyeball with no
+        # null): step 2 asks whether the anchored prior predicts x_obs, step 3
+        # whether the posterior-at-x_obs resim reaches it, and the label is
+        # consistent / prior_limited / structural per observable.
+        print("\n  Marginal misfit labeler (prior-data conflict -> reachability):")
+        _prior_cloud_z = (
+            x_train.detach().cpu().numpy() if hasattr(x_train, "detach") else np.asarray(x_train)
+        )
+        _obs_z = np.asarray(obs_diag_transformed, dtype=float)
+        # Cloud reweight to the reporting prior pi (uniform / None at T=1). Skipped
+        # under null-shuffle, where x rows are deliberately decoupled from theta so
+        # per-row weights would misalign.
+        _n_qsp = len(param_names) - len(aux_member_names)
+        _w_cloud = None if cfg.null_shuffle else _reporting_weights(
+            _pair, theta_train.detach().cpu().numpy()[:, :_n_qsp]
+        )
+        _labels = label_marginal_conflict(
+            _prior_cloud_z, _obs_z,
+            posterior_resim=x_pp_copula,
+            weights_prior=_w_cloud,
+            observable_names=observable_names,
+        )
+        _labels.to_csv(SAVE_DIR / 'diagnostics' / 'marginal_conflict_labels.csv', index=False)
+        print(f"    labels: {_labels['label'].value_counts().to_dict()}")
+        for _, _row in _labels[
+            _labels['label'].isin(['structural', 'conflict_unresolved'])
+        ].head(8).iterrows():
+            print(f"      {_row['observable']}: {_row['label']} "
+                  f"(prior p={_row['prior_p']:.3f}, resim p={_row['resim_p']:.3f})")
+
+        # Per-observable posterior-predictive PIT calibration. In-sample (each
+        # observable helped fit the posterior it is scored against); true LOO-PIT
+        # awaits the masked embedding (see loo_pit docstring). Uniform PITs are a
+        # calibrated fit; the dispersion reading names an over/under-dispersed
+        # predictive.
+        _pit_df, _pit_cal = loo_pit(x_pp_copula, _obs_z, observable_names=observable_names)
+        _pit_df.to_csv(SAVE_DIR / 'diagnostics' / 'posterior_pit.csv', index=False)
+        print(
+            f"    posterior PIT: KS p={_pit_cal['ks_p']:.3f}, "
+            f"dispersion={_pit_cal['dispersion']} "
+            f"(mean={_pit_cal['mean']:.3f}, var={_pit_cal['var']:.4f} vs 1/12={1/12:.4f})"
+        )
+        _lap7("7e. marginal labeler + PIT")
 
 
         # --- 7f. CAL-TARGET POSTERIOR TRAJECTORY PLOT ---
