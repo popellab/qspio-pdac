@@ -548,17 +548,11 @@ def run_hierarchical_inference(
     param_names = list(prior_param_names)
     num_params = len(param_names)
 
-    # Optional PRCC-tier restriction of the INFERRED hyperparameters. The cohort
-    # sims still vary all params (so the cached pool is reused byte-for-byte);
-    # we only subset which φ = (μ, log ω) the NPE infers, holding the rest at
-    # their hyperprior. Mirrors the flat path's `--prcc-tier`. infer_idx indexes
-    # into the full param list.
+    # The NPE infers φ = (μ, log ω) for every parameter. infer_idx / infer_names
+    # are the full param list; they carry the non-reparameterized ω-block
+    # bookkeeping (recovery/SBC) below. (They once indexed a PRCC-tier subset of
+    # the inferred hyperparameters; that subset is retired.)
     infer_idx = list(range(num_params))
-    if getattr(cfg, "prcc_tier", None) is not None:
-        ranking_df = pd.read_csv(cfg.prcc_ranking_csv)
-        n_keep = cfg.tier_cutoffs[cfg.prcc_tier]
-        selected = set(ranking_df[ranking_df["rank_prcc"] <= n_keep]["parameter"].tolist())
-        infer_idx = [i for i, n in enumerate(param_names) if n in selected]
     n_infer = len(infer_idx)
     infer_names = [param_names[i] for i in infer_idx]
 
@@ -626,9 +620,6 @@ def run_hierarchical_inference(
         print(f"  Reparameterize: eigenbasis {cfg.eigenbasis_path}")
     else:
         print(f"  Params: {num_params}  → φ-space: {2 * num_params}D (μ + log ω)")
-    if n_infer < num_params:
-        print(f"  PRCC tier {cfg.prcc_tier}: inferring (μ,ω) for {n_infer}/{num_params} "
-              f"params; rest held at hyperprior (cohorts still vary all)")
     print(f"  Cohorts: {N_TRAINING_COHORTS} × {N_COHORT} patients "
           f"= {N_TRAINING_COHORTS * N_COHORT} sims/scenario")
 
@@ -1057,7 +1048,6 @@ def run_hierarchical_inference(
         "scenarios": list(scenario_names),
         "n_params": num_params,
         "n_infer": n_infer,
-        "prcc_tier": getattr(cfg, "prcc_tier", None),
         "reparameterize": REPARAM,
         "n_eigen_directions": K if REPARAM else None,
         "n_hyperparams": n_infer + n_omega,
