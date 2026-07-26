@@ -18,33 +18,24 @@
 #
 # 271 params total | 20 intrinsic constants force-excluded from eligibility
 # (division counts N_*, Hill exponents n_* [except clone counts], reference
-# volumes/_ref, MW, physical constants) | top 50 by sensitivity, minus
-# k_CD8_T_vac_pro (pinned, see below) = 49 vary.
+# volumes/_ref, MW, physical constants) | top 50 by sensitivity = 50 vary.
 #
-# NB on the two known placeholder drivers, after the #257 anchor recon:
-#   - k_CD8_T_vac_pro (vaccine in-situ CD8 proliferation increment, was max|corr|
-#     #1 = 0.707): NO population-σ anchor exists — Lutz 2014 Ki-67 is only a
-#     qualitative image, Heumann 2023 uses CD137 not Ki-67. PINNED here (removed
-#     from `vary`): its own across-patient spread is unmeasured, and the real
-#     in-situ-proliferation heterogeneity is now carried by the Blessin-anchored
-#     k_CD8_T_pro (observed_distribution, CV~115%) that feeds the SAME CD8 pool —
-#     so pinning the vaccine increment avoids double-counting the variance. The
-#     clean long-term form is reparameterizing vac = f_vac * k_CD8_T_pro
-#     (correlated, inherits Blessin spread); deferred as a model change.
-#   - rho_Thexh_max (exhausted-Th carrying-capacity ceiling, was max|corr| #16
-#     = 0.481): NO clean exhausted-specific density anchor — Mi 2022 Fig 2B is
-#     TOTAL CD4, not PD-1+CD4 (the recon over-read a spatial-distance phenotype
-#     as a density panel). PINNED here (removed from `vary`): a max-density
-#     ceiling should not vary ~20x across patients (σ=1.5 is a placeholder
-#     artifact), and no data supplies its population σ. Its CENTER was re-centered
-#     5e6 → 1e7 cell/mL in pdac_priors.csv from the Mi total-CD4 upper bound
-#     (~180 cells/mm² @ 5µm → 3.6e7 total CD4, ×~30% PD-1+ → ~1e7); order-of-mag,
-#     to be refined with the exact PD-1+CD4 density from the Mi per-cell database.
+# STATUS: the rationale above is now only half true, and this file is on its way
+# out. It conflates two separate statements — "does not vary across patients"
+# (omega) and "we know its value" (the epistemic prior) — because when it was
+# written there was no separate source for omega, so a pool pin was the only way
+# to say the first. There is one now: the layered omega prior
+# (workflows/omega_prior.py + parameters/omega_priors.csv), which is where every
+# population-spread claim belongs. The two hand-pins have already been migrated
+# there and restored to `vary` below. The remaining ~220 implicit pins are what
+# stops the emulator from ever seeing those directions move, which also means mu
+# cannot be inferred along them; retiring the file entirely is gated on a
+# viability pilot for the wider proposal.
 metadata:
   source: live-cloud sensitivity  max|corr(log theta, log obs)|
   seeded_by: draft_vary_list_v2
   n_params_total: 271
-  n_vary: 48  # top-50 minus k_CD8_T_vac_pro + rho_Thexh_max (both pinned, #257)
+  n_vary: 50  # top-50; the two #257 hand-pins are now omega claims, not pool pins
   weakest_included: k_Treg_pro_tumor  # max|corr|=0.265
 vary:
   - k_IL6_sec_C                 # max|corr|=0.681
@@ -95,3 +86,5 @@ vary:
   - k_IL2_cons                  # max|corr|=0.275
   - k_M2_pol                    # max|corr|=0.271
   - k_Treg_pro_tumor            # max|corr|=0.265
+  - k_CD8_T_vac_pro             # max|corr|=0.707  (#257 hand-pin -> omega claim)
+  - rho_Thexh_max               # max|corr|=0.481  (#257 hand-pin -> omega claim)

@@ -546,14 +546,12 @@ def run_inference(cfg: RunConfig) -> dict:
     # ============================================================================
     # Construction extracted to workflows/simulator_factory.build_prior so the
     # notebook / re-centering experiment loads the identical composed prior.
-    # population_prior_log/population_param_names carry the Option-A ω block
-    # (present only when the YAML was built with the population pass; consumed by
-    # the hierarchical runner to widen ω off the SEM-scale center).
+    # The ω block of the YAML is NOT read here: it is level-4 data for the omega
+    # layering, and workflows/omega_prior.layered_omega sources it directly so the
+    # emulator and the hierarchical fit cannot end up on different ω.
     _pair = build_prior(cfg)
     prior_log_full = _pair.prior
     prior_param_names = _pair.param_names
-    population_prior_log = _pair.population_prior
-    population_param_names = _pair.population_param_names
     # The *effective* submodel YAML (None under skip_submodel_sync) lives on the
     # spec, and it is the same PriorSpec the theta pool is built from — so the
     # value passed to build_simulators here and the value CppSimulator hashes
@@ -762,8 +760,6 @@ def run_inference(cfg: RunConfig) -> dict:
                 save_dir=SAVE_DIR,
                 aux_prior=aux_prior,
                 aux_units_by_name=aux_units_by_name,
-                population_prior_log=population_prior_log,
-                population_param_names=population_param_names,
             )
 
         msr_results = msr.run_all(NUM_TOTAL_SIMULATIONS)
