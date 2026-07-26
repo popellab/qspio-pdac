@@ -254,17 +254,23 @@ def collect_data(ppc_files: dict[str, Path], repo_root: Path,
         df = pd.read_parquet(ppc_path)
         obs_cols = [c for c in df.columns if c.startswith("ts:")]
         obs_names = [c[3:] for c in obs_cols]
-        # Prior pool (optional): positional ts:0..N columns (sorted by stat name),
-        # name-mapped to the posterior parquet's column order via base_position_map.
+        # Prior pool (optional). Post-targets-contract pools name their columns
+        # ts:<stat> exactly as the posterior pool does, so match by name — no
+        # alignment to get wrong. Legacy pools carry positional ts:0..N (sorted
+        # by stat name) and still need base_position_map.
         prior_df = None
         base_pos = None
+        prior_by_name = False
         if prior_files and scen in prior_files:
             try:
                 prior_df = pd.read_parquet(prior_files[scen])
                 prior_ts = [c for c in prior_df.columns if c.startswith("ts:")]
-                base_pos = base_position_map(obs_names, len(prior_ts), extra_obs_names)
-                if base_pos is None:
-                    prior_df = None  # column sets can't be aligned; skip prior here
+                if set(obs_names) <= {c[3:] for c in prior_ts}:
+                    prior_by_name = True
+                else:
+                    base_pos = base_position_map(obs_names, len(prior_ts), extra_obs_names)
+                    if base_pos is None:
+                        prior_df = None  # column sets can't be aligned; skip prior here
             except Exception:
                 prior_df = None
         for idx, col in enumerate(obs_cols):
@@ -281,7 +287,8 @@ def collect_data(ppc_files: dict[str, Path], repo_root: Path,
             vals = pd.to_numeric(df[col], errors="coerce").dropna()
             prior_vals = None
             if prior_df is not None:
-                prior_vals = pd.to_numeric(prior_df[f"ts:{base_pos[idx]}"], errors="coerce").dropna().values
+                pcol = f"ts:{obs_name}" if prior_by_name else f"ts:{base_pos[idx]}"
+                prior_vals = pd.to_numeric(prior_df[pcol], errors="coerce").dropna().values
             rows.append({
                 "scenario": scen,
                 "target": obs_name,
