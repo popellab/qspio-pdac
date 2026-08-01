@@ -17,15 +17,13 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
-        numerator = species_dict['CD8_total_T'] - species_dict['V_T.CD8']
+        numerator = species_dict['CD8_exh_total_T']
         return numerator / species_dict['nucleated_total_T']
-
   units: dimensionless
   readout_time: 21.0
   readout_time_unit: day
   species:
-  - CD8_total_T
-  - V_T.CD8
+  - CD8_exh_total_T
   - nucleated_total_T
   constants: []
   support: unit_interval
@@ -35,30 +33,9 @@ observable:
     quantity_kind: fraction
     assay_modality: mihc
     numerator_species:
-    - V_T.CD8_exh
-    - V_T.CD8_pex
-    - V_T.CD8_vic
+    - CD8_exh_total_T
     denominator_species:
-    - V_T.C1
-    - V_T.C_x
-    - V_T.CD8
-    - V_T.CD8_exh
-    - V_T.CD8_pex
-    - V_T.CD8_vic
-    - V_T.Th
-    - V_T.Th_exh
-    - V_T.Treg
-    - V_T.Mac_M1
-    - V_T.Mac_M2
-    - V_T.MDSC
-    - V_T.cDC1
-    - V_T.cDC2
-    - V_T.mcDC1
-    - V_T.mcDC2
-    - V_T.qPSC
-    - V_T.apCAF
-    - V_T.iCAF
-    - V_T.myCAF
+    - nucleated_total_T
     experimental_denominator: 'All nucleated cells in non-LA tumor ROI (mIHC)'
     reference: null
   unmodeled_denominator_components: |

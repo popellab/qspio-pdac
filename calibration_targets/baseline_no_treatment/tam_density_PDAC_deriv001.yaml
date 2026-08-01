@@ -15,20 +15,17 @@ observable:
 
         Matches the submodel target convention: (cells / V_T) * section_thickness.
         """
-        m1 = species_dict['V_T.Mac_M1']
-        m2 = species_dict['V_T.Mac_M2']
+        tam = species_dict['Mac_total_T']
         V_T = species_dict['V_T']
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
-        density = (m1 + m2) / V_T * (thickness + cell_diameter)
+        density = tam / V_T * (thickness + cell_diameter)
         return (density) * 1e-06
-
   units: cell / millimeter**2
   readout_time: 0.0
   readout_time_unit: day
   species:
-  - V_T.Mac_M1
-  - V_T.Mac_M2
+  - Mac_total_T
   - V_T
   constants:
   - name: section_thickness_um
@@ -60,8 +57,7 @@ observable:
     quantity_kind: density
     assay_modality: mihc
     numerator_species:
-    - V_T.Mac_M1
-    - V_T.Mac_M2
+    - Mac_total_T
     denominator_species:
     - V_T
     experimental_denominator: 'mm^2 of tumor tissue section'

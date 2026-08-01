@@ -36,21 +36,17 @@ observable:
     def compute_observable(time, species_dict, constants):
         import numpy as np
         treg = species_dict['V_T.Treg']
-        th = species_dict['V_T.Th']
-        th_exh = species_dict['V_T.Th_exh']
-        total_cd4 = treg + th + th_exh
+        total_cd4 = species_dict['CD4_total_T']
         frac_array = np.where(total_cd4 > 0.0,
                               (treg / total_cd4),
                               0.0)
         return frac_array
-
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day
   species:
   - V_T.Treg
-  - V_T.Th
-  - V_T.Th_exh
+  - CD4_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
@@ -64,9 +60,7 @@ observable:
     numerator_species:
     - V_T.Treg
     denominator_species:
-    - V_T.Th
-    - V_T.Th_exh
-    - V_T.Treg
+    - CD4_total_T
     experimental_denominator: 'CD4+ tumor-infiltrating T lymphocytes in the stroma of resected PDAC,
 identified by CD4 immunohistochemistry on adjacent sections (n=198).'
     reference: null

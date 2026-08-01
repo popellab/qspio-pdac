@@ -22,21 +22,19 @@ observable:
   code: |
     def compute_observable(time, species_dict, constants):
         import numpy as np
-        th = species_dict['V_T.Th']
         th_exh = species_dict['V_T.Th_exh']
-        total_th = th + th_exh
+        total_th = species_dict['Th_total_T']
         # Avoid division by zero at time points with no conventional Th cells
         frac_vals = np.where(total_th > 0.0,
                              (th_exh / total_th),
                              0.0)
         return frac_vals
-
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day
   species:
-  - V_T.Th
   - V_T.Th_exh
+  - Th_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
@@ -47,8 +45,7 @@ observable:
     numerator_species:
     - V_T.Th_exh
     denominator_species:
-    - V_T.Th
-    - V_T.Th_exh
+    - Th_total_T
     experimental_denominator: 'CD4+ T cells in the tumor (including both FOXP3- conventional Th and FOXP3+ Tregs; all PD-1- and PD-1+ subsets).'
     reference: null
   unmodeled_denominator_components: |

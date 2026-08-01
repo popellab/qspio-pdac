@@ -95,10 +95,7 @@ observable:
     quantity_kind: density
     assay_modality: mihc
     numerator_species:
-    - V_T.CD8
-    - V_T.CD8_exh
-    - V_T.CD8_pex
-    - V_T.CD8_vic
+    - CD8_total_T
     denominator_species:
     - V_T
     experimental_denominator: 'mm^2 of tumor clusters within 1.5-mm TMA cores'

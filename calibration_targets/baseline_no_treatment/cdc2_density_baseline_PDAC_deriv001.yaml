@@ -27,21 +27,18 @@ observable:
         whole tumor area, matching Plesca2022's CD1c+CLEC10A+ cDC2 reporting and
         the submodel target forward model convention.
         """
-        cdc2_imm = species_dict['V_T.cDC2']
-        cdc2_mat = species_dict['V_T.mcDC2']
+        cdc2 = species_dict['cDC2_lineage_T']
         V_T = species_dict['V_T']
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
-        density = (cdc2_imm + cdc2_mat) / V_T * (thickness + cell_diameter)
+        density = cdc2 / V_T * (thickness + cell_diameter)
         # cells/mL * um -> cells/mm^2: (1 mL = 1000 mm^3, 1 um = 1e-3 mm) -> 1e-6
         return (density) * 1e-06
-
   units: cell / millimeter**2
   readout_time: 0.0
   readout_time_unit: day
   species:
-  - V_T.cDC2
-  - V_T.mcDC2
+  - cDC2_lineage_T
   - V_T
   constants:
   - name: section_thickness_um
@@ -75,8 +72,7 @@ observable:
     quantity_kind: density
     assay_modality: mihc
     numerator_species:
-    - V_T.cDC2
-    - V_T.mcDC2
+    - cDC2_lineage_T
     denominator_species:
     - V_T
     experimental_denominator: 'mm^2 of whole tumor tissue cross-section (intraepithelial tumor area plus tumor stroma) on resected PDAC specimens.'

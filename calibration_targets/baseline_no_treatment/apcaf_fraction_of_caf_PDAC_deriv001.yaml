@@ -28,11 +28,8 @@ observable:
   code: |
     def compute_observable(time, species_dict, constants):
         import numpy as np
-        apcaf = species_dict['V_T.apCAF']  # cells
-        icaf = species_dict['V_T.iCAF']    # cells
-        mycaf = species_dict['V_T.myCAF']  # cells
-
-        total_caf = apcaf + icaf + mycaf
+        apcaf = species_dict['V_T.apCAF']
+        total_caf = species_dict['CAF_total_T']
         # Avoid division by zero: if total CAF count is zero, define fraction as zero
         zero_mask = total_caf == 0
         frac = apcaf / total_caf
@@ -42,14 +39,12 @@ observable:
             frac = frac
 
         return frac
-
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day
   species:
   - V_T.apCAF
-  - V_T.iCAF
-  - V_T.myCAF
+  - CAF_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
@@ -60,9 +55,7 @@ observable:
     numerator_species:
     - V_T.apCAF
     denominator_species:
-    - V_T.apCAF
-    - V_T.iCAF
-    - V_T.myCAF
+    - CAF_total_T
     experimental_denominator: 'All COL1A1+ CAFs in human PDAC single-cell dataset (including myCAFs, iCAFs and apCAF-like cells).'
     reference: null
   unmodeled_denominator_components: |

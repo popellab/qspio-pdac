@@ -12,23 +12,16 @@ key_study_limitations:
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
-        mcdc1 = species_dict['V_T.mcDC1']
-        mcdc2 = species_dict['V_T.mcDC2']
-        cdc1 = species_dict['V_T.cDC1']
-        cdc2 = species_dict['V_T.cDC2']
-        mature = mcdc1 + mcdc2
-        total = cdc1 + cdc2 + mcdc1 + mcdc2
+        mature = species_dict['mDC_total_T']
+        total = species_dict['DC_total_T']
         ratio = (mature / total)
         return ratio
-
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day
   species:
-  - V_T.mcDC1
-  - V_T.mcDC2
-  - V_T.cDC1
-  - V_T.cDC2
+  - mDC_total_T
+  - DC_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
@@ -37,13 +30,9 @@ observable:
     quantity_kind: fraction
     assay_modality: mihc
     numerator_species:
-    - V_T.mcDC1
-    - V_T.mcDC2
+    - mDC_total_T
     denominator_species:
-    - V_T.cDC1
-    - V_T.cDC2
-    - V_T.mcDC1
-    - V_T.mcDC2
+    - DC_total_T
     experimental_denominator: 'Total DC-LAMP+ and DC-LAMP- DC density'
     reference: null
   unmodeled_denominator_components: null

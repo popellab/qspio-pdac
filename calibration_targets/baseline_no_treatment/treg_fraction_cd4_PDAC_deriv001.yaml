@@ -20,18 +20,14 @@ observable:
   code: |
     def compute_observable(time, species_dict, constants):
         treg = species_dict['V_T.Treg']
-        th = species_dict['V_T.Th']
-        th_exh = species_dict['V_T.Th_exh']
-        fraction = (treg / (treg + th + th_exh))
+        fraction = (treg / species_dict['CD4_total_T'])
         return fraction
-
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day
   species:
   - V_T.Treg
-  - V_T.Th
-  - V_T.Th_exh
+  - CD4_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
@@ -43,9 +39,7 @@ observable:
     numerator_species:
     - V_T.Treg
     denominator_species:
-    - V_T.Th
-    - V_T.Th_exh
-    - V_T.Treg
+    - CD4_total_T
     experimental_denominator: 'Functional/differentiated CD4+ T cell density (Treg + Th1 + Th2 + Th17), excluding Th0 bystanders'
     reference: null
   unmodeled_denominator_components: null

@@ -106,10 +106,7 @@ observable:
     quantity_kind: density
     assay_modality: ihc
     numerator_species:
-    - V_T.CD8
-    - V_T.CD8_exh
-    - V_T.CD8_pex
-    - V_T.CD8_vic
+    - CD8_total_T
     denominator_species:
     - V_T
     experimental_denominator: 'mm^2 of intratumoral whole-section area (after HPF->mm^2 conversion)'

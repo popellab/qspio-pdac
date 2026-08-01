@@ -20,16 +20,14 @@ observable:
   code: |
     def compute_observable(time, species_dict, constants):
         mycaf = species_dict['V_T.myCAF']
-        total_caf = species_dict['V_T.iCAF'] + species_dict['V_T.myCAF'] + species_dict['V_T.apCAF']
+        total_caf = species_dict['CAF_total_T']
         return (mycaf / total_caf)
-
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day
   species:
-  - V_T.iCAF
   - V_T.myCAF
-  - V_T.apCAF
+  - CAF_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
@@ -40,9 +38,7 @@ observable:
     numerator_species:
     - V_T.myCAF
     denominator_species:
-    - V_T.apCAF
-    - V_T.iCAF
-    - V_T.myCAF
+    - CAF_total_T
     experimental_denominator: 'ACTA2-dominant + FAP-dominant fibroblast area (pixel-classified desmoplastic compartment, excluding collagen)'
     reference: null
   unmodeled_denominator_components: |

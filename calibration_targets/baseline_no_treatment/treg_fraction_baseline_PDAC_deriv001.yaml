@@ -28,22 +28,15 @@ observable:
         # Fraction of Foxp3+ regulatory T cells among all T cells
         # in the primary tumor compartment (analogous to Foxp3+/CD3+ from IHC).
         treg = species_dict['V_T.Treg']
-        cd8 = species_dict['CD8_total_T']
-        th = species_dict['V_T.Th']
-        th_exh = species_dict['V_T.Th_exh']
-
-        total_t = treg + cd8 + th + th_exh
+        total_t = species_dict['Tcell_total_T']
         frac = (treg / total_t)
         return frac
-
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day
   species:
   - V_T.Treg
-  - CD8_total_T
-  - V_T.Th
-  - V_T.Th_exh
+  - Tcell_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
@@ -54,13 +47,7 @@ observable:
     numerator_species:
     - V_T.Treg
     denominator_species:
-    - V_T.CD8
-    - V_T.CD8_exh
-    - V_T.CD8_pex
-    - V_T.CD8_vic
-    - V_T.Th
-    - V_T.Th_exh
-    - V_T.Treg
+    - Tcell_total_T
     experimental_denominator: 'CD3+ T cells (pan-T-cell marker, 942.5 cells/mm^2 from same cohort/sections)'
     reference: null
   aggregation: null

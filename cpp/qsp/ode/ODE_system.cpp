@@ -28,7 +28,7 @@ void ODE_system::initSolver(realtype t){
     check_flag(&flag, "CVodeRootInit", 1);
 }
 
-state_type ODE_system::_class_parameter = state_type(536, 0);
+state_type ODE_system::_class_parameter = state_type(548, 0);
 
 void ODE_system::setup_class_parameters(QSPParam& param){
     //k_cell_clear, index: 0, units: MWDERIVEDUNIT_1__day
@@ -1083,25 +1083,49 @@ void ODE_system::setup_class_parameters(QSPParam& param){
     _class_parameter[P_CD8_total_T] = PFILE(QSP_CD8_total_T) * 1.66053872801495e-24;
     //nucleated_total_T, index: 525, units: MWUSERUNIT_cell
     _class_parameter[P_nucleated_total_T] = PFILE(QSP_nucleated_total_T) * 1.66053872801495e-24;
-    //V_C (compartment), index: 526, units: MWBUILTINUNIT_liter
+    //CD8_exh_total_T, index: 526, units: MWUSERUNIT_cell
+    _class_parameter[P_CD8_exh_total_T] = PFILE(QSP_CD8_exh_total_T) * 1.66053872801495e-24;
+    //Th_total_T, index: 527, units: MWUSERUNIT_cell
+    _class_parameter[P_Th_total_T] = PFILE(QSP_Th_total_T) * 1.66053872801495e-24;
+    //CD4_total_T, index: 528, units: MWUSERUNIT_cell
+    _class_parameter[P_CD4_total_T] = PFILE(QSP_CD4_total_T) * 1.66053872801495e-24;
+    //Tcell_total_T, index: 529, units: MWUSERUNIT_cell
+    _class_parameter[P_Tcell_total_T] = PFILE(QSP_Tcell_total_T) * 1.66053872801495e-24;
+    //lymphocyte_total_T, index: 530, units: MWUSERUNIT_cell
+    _class_parameter[P_lymphocyte_total_T] = PFILE(QSP_lymphocyte_total_T) * 1.66053872801495e-24;
+    //Mac_total_T, index: 531, units: MWUSERUNIT_cell
+    _class_parameter[P_Mac_total_T] = PFILE(QSP_Mac_total_T) * 1.66053872801495e-24;
+    //DC_total_T, index: 532, units: MWUSERUNIT_cell
+    _class_parameter[P_DC_total_T] = PFILE(QSP_DC_total_T) * 1.66053872801495e-24;
+    //mDC_total_T, index: 533, units: MWUSERUNIT_cell
+    _class_parameter[P_mDC_total_T] = PFILE(QSP_mDC_total_T) * 1.66053872801495e-24;
+    //cDC1_lineage_T, index: 534, units: MWUSERUNIT_cell
+    _class_parameter[P_cDC1_lineage_T] = PFILE(QSP_cDC1_lineage_T) * 1.66053872801495e-24;
+    //cDC2_lineage_T, index: 535, units: MWUSERUNIT_cell
+    _class_parameter[P_cDC2_lineage_T] = PFILE(QSP_cDC2_lineage_T) * 1.66053872801495e-24;
+    //immune_total_T, index: 536, units: MWUSERUNIT_cell
+    _class_parameter[P_immune_total_T] = PFILE(QSP_immune_total_T) * 1.66053872801495e-24;
+    //CAF_total_T, index: 537, units: MWUSERUNIT_cell
+    _class_parameter[P_CAF_total_T] = PFILE(QSP_CAF_total_T) * 1.66053872801495e-24;
+    //V_C (compartment), index: 538, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_C] = PFILE(QSP_V_C) * 0.001;
-    //V_P (compartment), index: 527, units: MWBUILTINUNIT_liter
+    //V_P (compartment), index: 539, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_P] = PFILE(QSP_V_P) * 0.001;
-    //V_LN (compartment), index: 528, units: MWDERIVEDUNIT_millimeter___3
+    //V_LN (compartment), index: 540, units: MWDERIVEDUNIT_millimeter___3
     _class_parameter[P_V_LN] = PFILE(QSP_V_LN) * 1e-09;
-    //V_e (compartment), index: 529, units: litre
+    //V_e (compartment), index: 541, units: litre
     _class_parameter[P_V_e] = PFILE(QSP_V_e) * 0.001;
-    //A_e (compartment), index: 530, units: MWDERIVEDUNIT_micrometer___2
+    //A_e (compartment), index: 542, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_e] = PFILE(QSP_A_e) * 1e-12;
-    //A_s (compartment), index: 531, units: MWDERIVEDUNIT_micrometer___2
+    //A_s (compartment), index: 543, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_s] = PFILE(QSP_A_s) * 1e-12;
-    //syn_CD8_C1 (compartment), index: 532, units: MWDERIVEDUNIT_micrometer___2
+    //syn_CD8_C1 (compartment), index: 544, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_CD8_C1] = PFILE(QSP_syn_CD8_C1) * 1e-12;
-    //syn_CD8_APC (compartment), index: 533, units: MWDERIVEDUNIT_micrometer___2
+    //syn_CD8_APC (compartment), index: 545, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_CD8_APC] = PFILE(QSP_syn_CD8_APC) * 1e-12;
-    //syn_M_C (compartment), index: 534, units: MWDERIVEDUNIT_micrometer___2
+    //syn_M_C (compartment), index: 546, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_M_C] = PFILE(QSP_syn_M_C) * 1e-12;
-    //V_ID (compartment), index: 535, units: MWBUILTINUNIT_liter
+    //V_ID (compartment), index: 547, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_ID] = PFILE(QSP_V_ID) * 0.001;
 }
 
@@ -2268,6 +2292,68 @@ realtype ODE_system::get_assignment_rule_value(const std::string& name) const {
         realtype AUX_VAR_nucleated_total_T = _species_var[SP_V_T_C1] + _species_var[SP_V_T_C_x] + AUX_VAR_CD8_total_T + _species_var[SP_V_T_Th] + _species_var[SP_V_T_Th_exh] + _species_var[SP_V_T_Treg] + _species_var[SP_V_T_Mac_M1] + _species_var[SP_V_T_Mac_M2] + _species_var[SP_V_T_MDSC] + _species_var[SP_V_T_cDC1] + _species_var[SP_V_T_cDC2] + _species_var[SP_V_T_mcDC1] + _species_var[SP_V_T_mcDC2] + _species_var[SP_V_T_qPSC] + _species_var[SP_V_T_iCAF] + _species_var[SP_V_T_myCAF] + _species_var[SP_V_T_apCAF];
         return AUX_VAR_nucleated_total_T / 1.66053872801495e-24;
     }
+    if (name == "CD8_exh_total_T") {
+        realtype AUX_VAR_CD8_exh_total_T = _species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_CD8_pex] + _species_var[SP_V_T_CD8_vic];
+        return AUX_VAR_CD8_exh_total_T / 1.66053872801495e-24;
+    }
+    if (name == "Th_total_T") {
+        realtype AUX_VAR_Th_total_T = _species_var[SP_V_T_Th] + _species_var[SP_V_T_Th_exh];
+        return AUX_VAR_Th_total_T / 1.66053872801495e-24;
+    }
+    if (name == "CD4_total_T") {
+        realtype AUX_VAR_Th_total_T = _species_var[SP_V_T_Th] + _species_var[SP_V_T_Th_exh];
+        realtype AUX_VAR_CD4_total_T = AUX_VAR_Th_total_T + _species_var[SP_V_T_Treg];
+        return AUX_VAR_CD4_total_T / 1.66053872801495e-24;
+    }
+    if (name == "Tcell_total_T") {
+        realtype AUX_VAR_CD8_total_T = _species_var[SP_V_T_CD8] + _species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_CD8_pex] + _species_var[SP_V_T_CD8_vic];
+        realtype AUX_VAR_Th_total_T = _species_var[SP_V_T_Th] + _species_var[SP_V_T_Th_exh];
+        realtype AUX_VAR_CD4_total_T = AUX_VAR_Th_total_T + _species_var[SP_V_T_Treg];
+        realtype AUX_VAR_Tcell_total_T = AUX_VAR_CD8_total_T + AUX_VAR_CD4_total_T;
+        return AUX_VAR_Tcell_total_T / 1.66053872801495e-24;
+    }
+    if (name == "lymphocyte_total_T") {
+        realtype AUX_VAR_CD8_total_T = _species_var[SP_V_T_CD8] + _species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_CD8_pex] + _species_var[SP_V_T_CD8_vic];
+        realtype AUX_VAR_Th_total_T = _species_var[SP_V_T_Th] + _species_var[SP_V_T_Th_exh];
+        realtype AUX_VAR_CD4_total_T = AUX_VAR_Th_total_T + _species_var[SP_V_T_Treg];
+        realtype AUX_VAR_Tcell_total_T = AUX_VAR_CD8_total_T + AUX_VAR_CD4_total_T;
+        realtype AUX_VAR_lymphocyte_total_T = AUX_VAR_Tcell_total_T + _species_var[SP_V_T_NK];
+        return AUX_VAR_lymphocyte_total_T / 1.66053872801495e-24;
+    }
+    if (name == "Mac_total_T") {
+        realtype AUX_VAR_Mac_total_T = _species_var[SP_V_T_Mac_M1] + _species_var[SP_V_T_Mac_M2];
+        return AUX_VAR_Mac_total_T / 1.66053872801495e-24;
+    }
+    if (name == "DC_total_T") {
+        realtype AUX_VAR_DC_total_T = _species_var[SP_V_T_cDC1] + _species_var[SP_V_T_cDC2] + _species_var[SP_V_T_mcDC1] + _species_var[SP_V_T_mcDC2];
+        return AUX_VAR_DC_total_T / 1.66053872801495e-24;
+    }
+    if (name == "mDC_total_T") {
+        realtype AUX_VAR_mDC_total_T = _species_var[SP_V_T_mcDC1] + _species_var[SP_V_T_mcDC2];
+        return AUX_VAR_mDC_total_T / 1.66053872801495e-24;
+    }
+    if (name == "cDC1_lineage_T") {
+        realtype AUX_VAR_cDC1_lineage_T = _species_var[SP_V_T_cDC1] + _species_var[SP_V_T_mcDC1];
+        return AUX_VAR_cDC1_lineage_T / 1.66053872801495e-24;
+    }
+    if (name == "cDC2_lineage_T") {
+        realtype AUX_VAR_cDC2_lineage_T = _species_var[SP_V_T_cDC2] + _species_var[SP_V_T_mcDC2];
+        return AUX_VAR_cDC2_lineage_T / 1.66053872801495e-24;
+    }
+    if (name == "immune_total_T") {
+        realtype AUX_VAR_CD8_total_T = _species_var[SP_V_T_CD8] + _species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_CD8_pex] + _species_var[SP_V_T_CD8_vic];
+        realtype AUX_VAR_DC_total_T = _species_var[SP_V_T_cDC1] + _species_var[SP_V_T_cDC2] + _species_var[SP_V_T_mcDC1] + _species_var[SP_V_T_mcDC2];
+        realtype AUX_VAR_Mac_total_T = _species_var[SP_V_T_Mac_M1] + _species_var[SP_V_T_Mac_M2];
+        realtype AUX_VAR_Th_total_T = _species_var[SP_V_T_Th] + _species_var[SP_V_T_Th_exh];
+        realtype AUX_VAR_CD4_total_T = AUX_VAR_Th_total_T + _species_var[SP_V_T_Treg];
+        realtype AUX_VAR_Tcell_total_T = AUX_VAR_CD8_total_T + AUX_VAR_CD4_total_T;
+        realtype AUX_VAR_immune_total_T = AUX_VAR_Tcell_total_T + AUX_VAR_Mac_total_T + _species_var[SP_V_T_MDSC] + AUX_VAR_DC_total_T;
+        return AUX_VAR_immune_total_T / 1.66053872801495e-24;
+    }
+    if (name == "CAF_total_T") {
+        realtype AUX_VAR_CAF_total_T = _species_var[SP_V_T_iCAF] + _species_var[SP_V_T_myCAF] + _species_var[SP_V_T_apCAF];
+        return AUX_VAR_CAF_total_T / 1.66053872801495e-24;
+    }
     throw std::out_of_range("unknown assignment rule: " + name);
 }
 
@@ -2378,6 +2464,18 @@ std::vector<std::string> ODE_system::getAssignmentRuleNames() {
         "k_C_vic_eff",
         "CD8_total_T",
         "nucleated_total_T",
+        "CD8_exh_total_T",
+        "Th_total_T",
+        "CD4_total_T",
+        "Tcell_total_T",
+        "lymphocyte_total_T",
+        "Mac_total_T",
+        "DC_total_T",
+        "mDC_total_T",
+        "cDC1_lineage_T",
+        "cDC2_lineage_T",
+        "immune_total_T",
+        "CAF_total_T",
     };
 }
 
@@ -2845,11 +2943,17 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
 
     realtype AUX_VAR_APC_total_T = SPVAR(SP_V_T_cDC1) + SPVAR(SP_V_T_cDC2);
 
+    realtype AUX_VAR_CAF_total_T = SPVAR(SP_V_T_iCAF) + SPVAR(SP_V_T_myCAF) + SPVAR(SP_V_T_apCAF);
+
     realtype AUX_VAR_CD8_T_tot = SPVAR(SP_V_T_CD8) + SPVAR(SP_V_T_CD8_TLA) + SPVAR(SP_V_T_CD8_TLA_act) + SPVAR(SP_V_T_CD8_vic);
+
+    realtype AUX_VAR_CD8_exh_total_T = SPVAR(SP_V_T_CD8_exh) + SPVAR(SP_V_T_CD8_pex) + SPVAR(SP_V_T_CD8_vic);
 
     realtype AUX_VAR_CD8_total_T = SPVAR(SP_V_T_CD8) + SPVAR(SP_V_T_CD8_exh) + SPVAR(SP_V_T_CD8_pex) + SPVAR(SP_V_T_CD8_vic);
 
     realtype AUX_VAR_C_total = 0.0 * PARAM(P_cell) + SPVAR(SP_V_T_C1);
+
+    realtype AUX_VAR_DC_total_T = SPVAR(SP_V_T_cDC1) + SPVAR(SP_V_T_cDC2) + SPVAR(SP_V_T_mcDC1) + SPVAR(SP_V_T_mcDC2);
 
     realtype AUX_VAR_H_APC_Treg = PARAM(P_n_sites_APC) * SPVAR(SP_V_LN_mcDC2) / (PARAM(P_n_sites_APC) * SPVAR(SP_V_LN_mcDC2) + SPVAR(SP_V_LN_nCD4) * PARAM(P_n_CD4_clones) + PARAM(P_cell));
 
@@ -2891,6 +2995,8 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
 
     realtype AUX_VAR_M_total = SPVAR(SP_V_T_Mac_M1) + SPVAR(SP_V_T_Mac_M2);
 
+    realtype AUX_VAR_Mac_total_T = SPVAR(SP_V_T_Mac_M1) + SPVAR(SP_V_T_Mac_M2);
+
     realtype AUX_VAR_N_aT = PARAM(P_N_div_base) + (PARAM(P_N_div_costim) * AUX_VAR_H_CD28_APC * ((1.0 - PARAM(P_alpha_PD1_costim) * AUX_VAR_H_PD1_APC)) * AUX_VAR_H_div_help) + (PARAM(P_N_IL2_CD8) * AUX_VAR_IL2_niche / (PARAM(P_IL2_50) + AUX_VAR_IL2_niche));
 
     realtype AUX_VAR_N_aTh = PARAM(P_N_div_base) + (PARAM(P_N_div_costim) * AUX_VAR_H_CD28_APC * ((1.0 - PARAM(P_alpha_PD1_costim) * AUX_VAR_H_PD1_APC))) + (PARAM(P_N_IL2_CD4) * AUX_VAR_IL2_niche / (PARAM(P_IL2_50) + AUX_VAR_IL2_niche));
@@ -2898,6 +3004,12 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
     realtype AUX_VAR_T_total = 0.0 * PARAM(P_cell) + SPVAR(SP_V_T_Treg) + SPVAR(SP_V_T_CD8) + SPVAR(SP_V_T_Th);
 
     realtype AUX_VAR_T_total_LN = 0.0 * PARAM(P_cell) + SPVAR(SP_V_LN_Treg) + SPVAR(SP_V_LN_CD8) + SPVAR(SP_V_LN_Th);
+
+    realtype AUX_VAR_Th_total_T = SPVAR(SP_V_T_Th) + SPVAR(SP_V_T_Th_exh);
+
+    realtype AUX_VAR_CD4_total_T = AUX_VAR_Th_total_T + SPVAR(SP_V_T_Treg);
+
+    realtype AUX_VAR_Tcell_total_T = AUX_VAR_CD8_total_T + AUX_VAR_CD4_total_T;
 
     realtype AUX_VAR_Tregs_ = SPVAR(SP_V_T_Treg);
 
@@ -2965,13 +3077,23 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
 
     realtype AUX_VAR_aPSC_total = SPVAR(SP_V_T_iCAF) + SPVAR(SP_V_T_myCAF) + SPVAR(SP_V_T_apCAF);
 
+    realtype AUX_VAR_cDC1_lineage_T = SPVAR(SP_V_T_cDC1) + SPVAR(SP_V_T_mcDC1);
+
+    realtype AUX_VAR_cDC2_lineage_T = SPVAR(SP_V_T_cDC2) + SPVAR(SP_V_T_mcDC2);
+
+    realtype AUX_VAR_immune_total_T = AUX_VAR_Tcell_total_T + AUX_VAR_Mac_total_T + SPVAR(SP_V_T_MDSC) + AUX_VAR_DC_total_T;
+
     realtype AUX_VAR_k_C1_therapy = 0.0 / PARAM(P_day);
 
     realtype AUX_VAR_k_C_vic_eff = PARAM(P_p_T_kill_per_contact) * PARAM(P_v_T_search_volume) * PARAM(P_phi_vic_kill) * SPVAR(SP_V_T_CD8_vic) / AUX_VAR_V_T / PARAM(P_cell) * ((1.0 - AUX_VAR_H_PD1_C1)) * ((1.0 - PARAM(P_Emax_TGFb_Teff) * AUX_VAR_H_TGFb_Teff));
 
+    realtype AUX_VAR_lymphocyte_total_T = AUX_VAR_Tcell_total_T + SPVAR(SP_V_T_NK);
+
     realtype AUX_VAR_mAPC_total_LN = SPVAR(SP_V_LN_mcDC1) + SPVAR(SP_V_LN_mcDC2);
 
     realtype AUX_VAR_mAPC_total_T = SPVAR(SP_V_T_mcDC1) + SPVAR(SP_V_T_mcDC2);
+
+    realtype AUX_VAR_mDC_total_T = SPVAR(SP_V_T_mcDC1) + SPVAR(SP_V_T_mcDC2);
 
     realtype AUX_VAR_nucleated_total_T = SPVAR(SP_V_T_C1) + SPVAR(SP_V_T_C_x) + AUX_VAR_CD8_total_T + SPVAR(SP_V_T_Th) + SPVAR(SP_V_T_Th_exh) + SPVAR(SP_V_T_Treg) + SPVAR(SP_V_T_Mac_M1) + SPVAR(SP_V_T_Mac_M2) + SPVAR(SP_V_T_MDSC) + SPVAR(SP_V_T_cDC1) + SPVAR(SP_V_T_cDC2) + SPVAR(SP_V_T_mcDC1) + SPVAR(SP_V_T_mcDC2) + SPVAR(SP_V_T_qPSC) + SPVAR(SP_V_T_iCAF) + SPVAR(SP_V_T_myCAF) + SPVAR(SP_V_T_apCAF);
 

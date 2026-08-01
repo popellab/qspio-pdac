@@ -60,10 +60,7 @@ observable:
     quantity_kind: ratio
     assay_modality: mihc
     numerator_species:
-    - V_T.CD8
-    - V_T.CD8_exh
-    - V_T.CD8_pex
-    - V_T.CD8_vic
+    - CD8_total_T
     denominator_species:
     - V_T.Treg
     experimental_denominator: 'FOXP3+ Treg count per TMA core'

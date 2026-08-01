@@ -27,38 +27,15 @@ observable:
         # B cells (major LA component, 50-70%) are not modeled, so the
         # denominator is smaller than reality — see key_assumptions.
         treg = species_dict['V_T.Treg']
-        cd8 = species_dict['CD8_total_T']
-        th = species_dict['V_T.Th']
-        th_exh = species_dict['V_T.Th_exh']
-        mac_m1 = species_dict['V_T.Mac_M1']
-        mac_m2 = species_dict['V_T.Mac_M2']
-        cdc1 = species_dict['V_T.cDC1']
-        cdc2 = species_dict['V_T.cDC2']
-        mcdc1 = species_dict['V_T.mcDC1']
-        mcdc2 = species_dict['V_T.mcDC2']
-        mdsc = species_dict['V_T.MDSC']
-
-        total_immune = (treg + cd8 + th + th_exh
-                        + mac_m1 + mac_m2
-                        + cdc1 + cdc2 + mcdc1 + mcdc2 + mdsc)
+        total_immune = species_dict['immune_total_T']
         frac = (treg / total_immune)
         return frac
-
   units: dimensionless
   readout_time: 21.0
   readout_time_unit: day
   species:
   - V_T.Treg
-  - CD8_total_T
-  - V_T.Th
-  - V_T.Th_exh
-  - V_T.Mac_M1
-  - V_T.Mac_M2
-  - V_T.cDC1
-  - V_T.cDC2
-  - V_T.mcDC1
-  - V_T.mcDC2
-  - V_T.MDSC
+  - immune_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
@@ -69,20 +46,7 @@ observable:
     numerator_species:
     - V_T.Treg
     denominator_species:
-    - V_T.CD8
-    - V_T.CD8_exh
-    - V_T.CD8_pex
-    - V_T.CD8_vic
-    - V_T.Th
-    - V_T.Th_exh
-    - V_T.Treg
-    - V_T.Mac_M1
-    - V_T.Mac_M2
-    - V_T.MDSC
-    - V_T.cDC1
-    - V_T.cDC2
-    - V_T.mcDC1
-    - V_T.mcDC2
+    - immune_total_T
     experimental_denominator: 'all cells in ROI within intratumoral lymphoid aggregates (all nucleated cells including T cells, B cells, macrophages, DCs, myeloid cells, stromal cells)'
     reference: null
   unmodeled_denominator_components: |

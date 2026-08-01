@@ -27,24 +27,15 @@ observable:
         # (T + NK), matching Lim 2019's flow lymphocyte gate (the model has
         # no B-cell species, ~3.6% of that gate).
         nk = species_dict['V_T.NK']
-        cd8 = species_dict['CD8_total_T']
-        th = species_dict['V_T.Th']
-        th_exh = species_dict['V_T.Th_exh']
-        treg = species_dict['V_T.Treg']
-
-        lymphocytes = nk + cd8 + th + th_exh + treg
+        lymphocytes = species_dict['lymphocyte_total_T']
         frac = (nk / lymphocytes)
         return frac
-
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day
   species:
   - V_T.NK
-  - CD8_total_T
-  - V_T.Th
-  - V_T.Th_exh
-  - V_T.Treg
+  - lymphocyte_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
@@ -55,14 +46,7 @@ observable:
     numerator_species:
     - V_T.NK
     denominator_species:
-    - V_T.CD8
-    - V_T.CD8_exh
-    - V_T.CD8_pex
-    - V_T.CD8_vic
-    - V_T.NK
-    - V_T.Th
-    - V_T.Th_exh
-    - V_T.Treg
+    - lymphocyte_total_T
     experimental_denominator: 'Tumor lymphocyte gate (NK + B + CD4 T + CD8 T + Treg) by flow cytometry'
     reference: null
   aggregation: null

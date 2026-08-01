@@ -70,10 +70,7 @@ observable:
     quantity_kind: density
     assay_modality: digital_histopathology
     numerator_species:
-    - V_T.CD8
-    - V_T.CD8_exh
-    - V_T.CD8_pex
-    - V_T.CD8_vic
+    - CD8_total_T
     denominator_species:
     - V_T
     experimental_denominator: 'mm^2 of tumor tissue section (cancer cells + stroma, from 0.6-mm TMA cores)'
