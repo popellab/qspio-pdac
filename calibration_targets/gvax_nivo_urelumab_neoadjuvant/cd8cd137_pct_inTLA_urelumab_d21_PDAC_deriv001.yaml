@@ -55,10 +55,16 @@ observable:
     (resting CD8_TLA + activated CD8_TLA_act). Direct readout of the urelumab-driven
     activation-state conversion; at saturating agonist this fraction approaches the
     k_CD137_act/(k_CD137_act + k_CD137_deact + k_TLA_egress) asymptote.
-  experimental_denominator: CD8+ T cells within intratumoral TLA (mIHC)
-  model_denominator_species:
-  - V_T.CD8_TLA
-  - V_T.CD8_TLA_act
+  readout:
+    quantity_kind: fraction
+    assay_modality: mihc
+    numerator_species:
+    - V_T.CD8_TLA_act
+    denominator_species:
+    - V_T.CD8_TLA
+    - V_T.CD8_TLA_act
+    experimental_denominator: 'CD8+ T cells within intratumoral TLA (mIHC)'
+    reference: null
   unmodeled_denominator_components: |
     None — the denominator is CD8+ cells only, which the model represents explicitly as
     the within-TLA CD8 sub-pools. No B-cell or other unmodeled census enters this ratio.
@@ -104,11 +110,12 @@ empirical_data:
   - - 0.62804
     - 0.91834
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 8
-  sample_size_rationale: |
-    n=8 patients with evaluable TLA ROIs in Arm C (Cy/GVAX+nivo+urelumab), Fig 5b
-    Source Data.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 0.62804}
+    - {stat: quantile, p: 0.5, value: 0.82718}
+    - {stat: quantile, p: 0.975, value: 0.91834}
+    spread_source: across_patient
   inputs:
   - name: val_01
     value: 0.8308216
@@ -254,6 +261,7 @@ empirical_data:
             'ci95_upper': ci95_upper,
             'samples': pop.empirical_population(vals, rng=rng, n=10000),
         }
+cohort_id: heumann2023_arm_c
 primary_data_source:
   source_tag: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
   title: |

@@ -5,9 +5,12 @@ empirical_data:
   - - 100.3868
     - 1770.5611
   units: cell/microliter
-  sample_size: 54
-  sample_size_rationale: The prospective resectable-PDAC cohort contained 54 patients. The mutually exclusive
-    NLR strata in Table 3 comprise 39 patients with NLR <5 and 15 with NLR >=5, totaling 54.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 100.3868}
+    - {stat: quantile, p: 0.5, value: 357.2977}
+    - {stat: quantile, p: 0.975, value: 1770.5611}
+    spread_source: across_patient
   inputs:
   - name: median_cd8_nlr_low
     value: 421.0
@@ -161,7 +164,6 @@ empirical_data:
     \ inputs['median_cd8_nlr_low'].units\n    return {\n        'median_obs': np.median(samples),\n  \
     \      'ci95_lower': np.percentile(samples, 2.5),\n        'ci95_upper': np.percentile(samples, 97.5),\n\
     \        'samples': samples,\n    }\n"
-  population_spread: across_patient
 observable:
   code: "def compute_observable(time, species_dict, constants):\n    # V_C.nCD8 is a PER-CLONE species:\
     \ Teff_module.m initializes it as\n    # params.nCD8_C.Value / params.nCD8_div.Value, and thymic output\
@@ -198,10 +200,16 @@ observable:
   mapping_rationale: The assay reports total conventional CD3+CD8+ concentration and does not separate
     naive from antigen-experienced cells; therefore the model match is V_C.nCD8 plus V_C.CD8 divided by
     V_C volume.
-  experimental_denominator: microliter of peripheral whole blood
-  model_denominator_species:
-  - V_C.CD8
-  - V_C.nCD8
+  readout:
+    quantity_kind: density
+    assay_modality: flow_cytometry
+    numerator_species:
+    - V_C.CD8
+    - V_C.nCD8
+    denominator_species:
+    - V_C
+    experimental_denominator: 'microliter of peripheral whole blood'
+    reference: null
 experimental_context:
   species: human
   system: clinical.liquid_biopsy
@@ -237,6 +245,7 @@ key_study_limitations:
 - The single-center resectable cohort may not generalize to advanced PDAC.
 - A cross-sectional count cannot independently identify production, death, and trafficking rates.
 epistemic_basis: literature
+cohort_id: sierzega2016
 primary_data_source:
   source_tag: Sierzega2016
   title: Preoperative Neutrophil-Lymphocyte and Lymphocyte-Monocyte Ratios Reflect Immune Cell Population

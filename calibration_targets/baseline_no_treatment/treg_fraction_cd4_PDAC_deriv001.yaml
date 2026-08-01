@@ -37,11 +37,17 @@ observable:
   mapping_rationale: |
     Treg / functional CD4+ maps to V_T.Treg / (V_T.Treg + V_T.Th + V_T.Th_exh).
     Th0 excluded from experimental denominator because the model has no bystander CD4+ species.
-  experimental_denominator: Functional/differentiated CD4+ T cell density (Treg + Th1 + Th2 + Th17), excluding Th0 bystanders
-  model_denominator_species:
-  - V_T.Treg
-  - V_T.Th
-  - V_T.Th_exh
+  readout:
+    quantity_kind: fraction
+    assay_modality: mihc
+    numerator_species:
+    - V_T.Treg
+    denominator_species:
+    - V_T.Th
+    - V_T.Th_exh
+    - V_T.Treg
+    experimental_denominator: 'Functional/differentiated CD4+ T cell density (Treg + Th1 + Th2 + Th17), excluding Th0 bystanders'
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -74,9 +80,12 @@ empirical_data:
   - - 0.0714
     - 0.9046
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 113
-  sample_size_rationale: n=113 from Sivagnanam et al. 2021, Table S5.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 0.0714}
+    - {stat: quantile, p: 0.5, value: 0.5044}
+    - {stat: quantile, p: 0.975, value: 0.9046}
+    spread_source: across_patient
   inputs:
   - name: treg_density_median
     value: 14.0
@@ -350,6 +359,7 @@ empirical_data:
         th17 = pop.LogNormal.from_median_iqr(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'])
         samples = pop.copula_combine([treg, th1, th2, th17], 'fraction', pop.Rho.beta(a, b), rng=rng, n=n)
         return pop.summarize(samples)
+cohort_id: liudahl2021
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
   title: |

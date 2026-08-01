@@ -34,12 +34,17 @@ observable:
   support: unit_interval
   mapping_rationale: |
     ACTA2-dominant fibroblast fraction of total fibroblasts maps to V_T.myCAF / (V_T.iCAF + V_T.myCAF + V_T.apCAF). alphaSMA is the canonical myCAF marker (Ohlund 2017, Elyada 2019). Paper confirms ACTA2-dominant fibroblasts are juxtacrine to well-differentiated glands and ECM-producing, consistent with myCAF biology. Area cancels in the fraction.
-  experimental_denominator: ACTA2-dominant + FAP-dominant fibroblast area (pixel-classified desmoplastic compartment, excluding
-    collagen)
-  model_denominator_species:
-  - V_T.iCAF
-  - V_T.myCAF
-  - V_T.apCAF
+  readout:
+    quantity_kind: fraction
+    assay_modality: mif
+    numerator_species:
+    - V_T.myCAF
+    denominator_species:
+    - V_T.apCAF
+    - V_T.iCAF
+    - V_T.myCAF
+    experimental_denominator: 'ACTA2-dominant + FAP-dominant fibroblast area (pixel-classified desmoplastic compartment, excluding collagen)'
+    reference: null
   unmodeled_denominator_components: |
     apCAF (CD74+) fibroblasts not quantified in this paper but described as "extremely limited." Smooth muscle cells excluded by h-caldesmon gating. ACTA2/FAP overlap population (median 0.1%) excluded.
   aggregation: null
@@ -74,10 +79,12 @@ empirical_data:
   - - 0.362
     - 0.917
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 215
-  sample_size_rationale: |
-    n=215 treatment-naive PDACs from Ogawa et al. 2021, after exclusion of 47 preoperative therapy, 17 PDAC variants, 14 poor staining.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 0.362}
+    - {stat: quantile, p: 0.5, value: 0.716}
+    - {stat: quantile, p: 0.975, value: 0.917}
+    spread_source: across_patient
   inputs:
   - name: acta2_fib_proportion_median
     value: 30.6
@@ -207,6 +214,7 @@ empirical_data:
         fap = pop.LogNormal.from_median_iqr(inputs['fap_fib_proportion_median'], inputs['fap_fib_proportion_q1'], inputs['fap_fib_proportion_q3'])
         samples = pop.copula_combine([acta2, fap], 'fraction', pop.Rho.fixed(rho), rng=rng, n=n)
         return pop.summarize(samples)
+cohort_id: ogawa2021_stroma
 primary_data_source:
   source_tag: Ogawa2021_CCR_StromaTypes
   title: |

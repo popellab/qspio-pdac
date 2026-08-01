@@ -88,8 +88,14 @@ observable:
   support: positive_unbounded
   mapping_rationale: |
     The observable computes the ratio of modeled ECM concentration (ECM_level = V_T.ECM/V_T, mg/mL) to the collagen concentration in normal pancreas. This matches the Xu et al. measurement, which is a ratio of collagen pixel densities (area fractions) — a concentration fold-change, not a total mass fold-change. The previous version incorrectly (1) treated Imamura 1995 dry-weight collagen as wet-weight (5x denominator inflation) and (2) compared total ECM mass to a fixed 10 mL reference volume instead of using concentration.
-  experimental_denominator: null
-  model_denominator_species: null
+  readout:
+    quantity_kind: ratio
+    assay_modality: multiphoton_microscopy
+    numerator_species:
+    - phi_collagen
+    denominator_species: []
+    experimental_denominator: null
+    reference: null
   unmodeled_denominator_components: |
     The experimental measurement is based on collagen area fraction (pixel density) in 2D optical sections, whereas the model tracks total ECM mass (collagen plus other ECM components) in a 3D tumor volume. We assume collagen fraction is proportional to total ECM fraction and that section thickness and cellularity are comparable between tumor and normal pancreas, but residual geometric differences are not explicitly modeled.
   aggregation: null
@@ -124,10 +130,12 @@ empirical_data:
   - - 6.787
     - 14.247
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 8
-  sample_size_rationale: |
-    The study reports n = 8 pancreatic neck margin specimens from 8 patients undergoing pancreaticoduodenectomy; pixel density of collagen (D_collagen) was quantified for both normal pancreatic tissue and ductal adenocarcinoma within these specimens ("pixel density of collagen in normal pancreatic tissue and pancreatic ductal adenocarcinoma (n = 8, p < 0.001)").
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 6.787}
+    - {stat: quantile, p: 0.5, value: 9.8318}
+    - {stat: quantile, p: 0.975, value: 14.247}
+    spread_source: across_patient
   inputs:
   - name: d_collagen_normal_mean
     value: 2.09
@@ -253,6 +261,7 @@ empirical_data:
         # ratio = tumor / normal is the across-patient population draw (omega signal)
         samples = pop.copula_combine([tum, norm], 'ratio', pop.Rho.beta(a, b), rng=rng, n=n)
         return pop.summarize(samples)
+cohort_id: xu2017_mpm
 primary_data_source:
   source_tag: Xu2017_MPM_PDAC
   title: |

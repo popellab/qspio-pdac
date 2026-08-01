@@ -41,11 +41,16 @@ observable:
   support: unit_interval
   mapping_rationale: |
     Shibuya et al. measured the fraction of CD4+ T cells expressing PD-1 in single-cell suspensions of resected primary PDAC tumors using multiparameter flow cytometry. In the QSP model, exhausted/dysfunctional conventional CD4+ helper T cells are represented by V_T.Th_exh, and all conventional CD4+FOXP3- helper T cells are V_T.Th + V_T.Th_exh. The observable therefore computes the fraction of exhausted Th cells among all conventional Th cells, which is used as a proxy for the experimentally measured PD-1+ fraction among bulk CD4+ T cells (which includes both FOXP3- Th and FOXP3+ Tregs).
-  experimental_denominator: |
-    CD4+ T cells in the tumor (including both FOXP3- conventional Th and FOXP3+ Tregs; all PD-1- and PD-1+ subsets).
-  model_denominator_species:
-  - V_T.Th
-  - V_T.Th_exh
+  readout:
+    quantity_kind: fraction
+    assay_modality: flow_cytometry
+    numerator_species:
+    - V_T.Th_exh
+    denominator_species:
+    - V_T.Th
+    - V_T.Th_exh
+    experimental_denominator: 'CD4+ T cells in the tumor (including both FOXP3- conventional Th and FOXP3+ Tregs; all PD-1- and PD-1+ subsets).'
+    reference: null
   unmodeled_denominator_components: |
     The experimental PD-1 measurement gated on total CD4+ T cells and did not explicitly exclude FOXP3+ regulatory T cells; thus the experimental denominator includes PD-1+ Tregs, whereas the model denominator includes only conventional CD4+FOXP3- helper T cells (V_T.Th + V_T.Th_exh), excluding Tregs. This may cause a slight mismatch: the experimental PD-1+ fraction is computed over all CD4+ T cells, while the model fraction is computed only over conventional Th cells.
   aggregation: null
@@ -85,10 +90,12 @@ empirical_data:
   - - 0.36783151096214367
     - 0.9788846598876485
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 11
-  sample_size_rationale: |
-    Sample size for PD-1 expression analysis was estimated by visually counting individual data points in Figure 5C (tumor CD4+ group); the flow cytometry subset appears to include 11 tumors, but n is not explicitly tabulated in the manuscript.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 0.36783151096214367}
+    - {stat: quantile, p: 0.5, value: 0.7799650369683406}
+    - {stat: quantile, p: 0.975, value: 0.9788846598876485}
+    spread_source: across_patient
   inputs:
   - name: mean_frac_pd1_cd4_tumor
     value: 0.75
@@ -168,6 +175,7 @@ empirical_data:
         samples = marginal.sample(rng, 100000)
 
         return pop.summarize(samples)
+cohort_id: shibuya2014
 primary_data_source:
   source_tag: Shibuya2014_PDA_TcellInfilrate
   title: |

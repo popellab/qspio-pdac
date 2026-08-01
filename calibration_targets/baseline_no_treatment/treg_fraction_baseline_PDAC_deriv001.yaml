@@ -48,13 +48,21 @@ observable:
   support: unit_interval
   mapping_rationale: |
     The paper reports median IHC densities (cells/mm^2) for Foxp3+ and CD3+ T cells on serial 4-um FFPE sections from the same PDAC cohort. Taking the ratio Foxp3+/CD3+ = 48.5/942.5 yields the fraction of Foxp3+ T cells among all T cells, independent of tissue area and stromal fraction. In the QSP model, CD3+ maps to the sum of all T cell species in V_T (CD8, Th, Treg, and exhausted counterparts), so the observable is V_T.Treg / (V_T.Treg + V_T.CD8 + V_T.Th + V_T.CD8_exh + V_T.Th_exh).
-  experimental_denominator: CD3+ T cells (pan-T-cell marker, 942.5 cells/mm^2 from same cohort/sections)
-  model_denominator_species:
-  - V_T.Treg
-  - V_T.CD8
-  - V_T.Th
-  - V_T.CD8_exh
-  - V_T.Th_exh
+  readout:
+    quantity_kind: fraction
+    assay_modality: ihc
+    numerator_species:
+    - V_T.Treg
+    denominator_species:
+    - V_T.CD8
+    - V_T.CD8_exh
+    - V_T.CD8_pex
+    - V_T.CD8_vic
+    - V_T.Th
+    - V_T.Th_exh
+    - V_T.Treg
+    experimental_denominator: 'CD3+ T cells (pan-T-cell marker, 942.5 cells/mm^2 from same cohort/sections)'
+    reference: null
   aggregation: null
 experimental_context:
   species: human
@@ -89,10 +97,12 @@ empirical_data:
   # ci95 width is an ASSUMED CV=1.0 (the paper reports only median densities, no
   # dispersion), not a measured across-patient spread. Excluded from omega
   # conditioning; still constrains the Treg-fraction center via `median`.
-  population_spread: center_only
-  sample_size: 85
-  sample_size_rationale: |
-    n=85 consecutive PDAC patients who underwent R0 resection between January 2005 and March 2019 and had both Foxp3+ and CD3+ T cell densities assessed on resected tumor tissue.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.5, value: 0.0515}
+    - {stat: ci95_lo, value: 0.01008}
+    - {stat: ci95_hi, value: 0.263}
+    spread_source: center_only
   inputs:
   - name: foxp3_density_median
     value: 48.5
@@ -123,24 +133,6 @@ empirical_data:
     value_snippet: |
       The average of CD3+ T cell numbers from 10 random tumor areas was 942.5 /mm^{2}.
     input_type: direct_parameter
-    conversion_formula: null
-    source_type: text
-    figure_id: null
-    extraction_method: null
-    extraction_notes: null
-    dispersion_type: null
-    dispersion_type_rationale: null
-  - name: assumed_cv_fraction
-    value: 1.0
-    units: dimensionless
-    description: |
-      Assumed coefficient of variation (CV = 1.0) for the Foxp3+/CD3+ ratio, used to construct a lognormal uncertainty distribution when no dispersion data is available.
-    source_ref: Kiryu2021_Foxp3_Treg_PDAC
-    value_location: |
-      No dispersion data reported; CV assumed based on typical immune cell density variability.
-    value_snippet: |
-      Neither standard deviation nor interquartile range was reported for any immune cell density measurement; CV assumed at 1.0 as a conservative estimate.
-    input_type: inferred_estimate
     conversion_formula: null
     source_type: text
     figure_id: null
@@ -183,6 +175,7 @@ empirical_data:
             'ci95_lower': np.percentile(samples, 2.5) * ureg.dimensionless,
             'ci95_upper': np.percentile(samples, 97.5) * ureg.dimensionless,
         }
+cohort_id: kiryu2021_foxp3
 primary_data_source:
   source_tag: Kiryu2021_Foxp3_Treg_PDAC
   title: |

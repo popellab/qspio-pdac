@@ -66,10 +66,27 @@ observable:
     The observable sums (V_T.CD8 + V_T.CD8_exh) and uses V_T-based projection
     (cells / V_T * thickness) to match the cells/mm^2 of section convention used
     in Jansen 2021 and the submodel target forward models.
-  experimental_denominator: mm^2 of tumor tissue section (cancer cells + stroma, from 0.6-mm TMA cores)
-  model_denominator_species:
-  - V_T
+  readout:
+    quantity_kind: density
+    assay_modality: digital_histopathology
+    numerator_species:
+    - V_T.CD8
+    - V_T.CD8_exh
+    - V_T.CD8_pex
+    - V_T.CD8_vic
+    denominator_species:
+    - V_T
+    experimental_denominator: 'mm^2 of tumor tissue section (cancer cells + stroma, from 0.6-mm TMA cores)'
+    reference: null
   aggregation: null
+  duplicate_mapping_justification: |
+    REPLICATE: golesworthy2022_hrd (n=166), liu2015_til (n=92) and jansen2021_dog1
+    (n=444) each measure intratumoral CD8 density in their own patients, so all three
+    reduce to total CD8 over V_T. They replace a single target that averaged the three
+    into one row. Their values must be mutually compatible; the reported medians span
+    25-139 cells/mm^2, and the denominators differ (Golesworthy scores tumour clusters
+    within TMA cores, the other two whole intratumoral section area), which is a
+    denominator difference to adjudicate rather than average.
 experimental_context:
   species: human
   system: clinical.resection
@@ -103,9 +120,12 @@ empirical_data:
   - - 20.312187
     - 965.178398
   units: cell / millimeter**2
-  sample_size: 444
-  sample_size_rationale: |
-    n=444 ductal adenocarcinomas with interpretable CD8+ T-cell density on the tissue microarray, corresponding to 368 DOG1-negative and 76 DOG1-positive stromal cases as reported in Table 4 of Jansen et al. 2021 (PeerJ).
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 20.312187}
+    - {stat: quantile, p: 0.5, value: 138.776814}
+    - {stat: quantile, p: 0.975, value: 965.178398}
+    spread_source: across_patient
   inputs:
   - name: mean_cd8_stroma_neg
     value: 227.7
@@ -280,6 +300,7 @@ empirical_data:
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
         }
+cohort_id: jansen2021_dog1
 primary_data_source:
   source_tag: Jansen2021_DOG1_PDAC
   title: |
@@ -317,7 +338,7 @@ secondary_data_sources:
     tme_compatibility: high
     tme_compatibility_notes: PDAC-specific reference values curated from primary literature.
     validation_warnings: []
-calibration_target_id: cd8_density_baseline
+calibration_target_id: cd8_density_baseline_jansen2021
 cancer_type: PDAC
 tags:
 - ai-generated

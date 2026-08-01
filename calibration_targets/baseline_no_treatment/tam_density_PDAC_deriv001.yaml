@@ -56,9 +56,16 @@ observable:
     3D volumetric density into a 2D mIHC section. Matches Sivagnanam's reporting of
     cells/mm^2 of whole tumor area and is consistent with the submodel target
     forward model convention. CD163+ maps to M2, CD163- to M1.
-  experimental_denominator: mm^2 of tumor tissue section
-  model_denominator_species:
-  - V_T
+  readout:
+    quantity_kind: density
+    assay_modality: mihc
+    numerator_species:
+    - V_T.Mac_M1
+    - V_T.Mac_M2
+    denominator_species:
+    - V_T
+    experimental_denominator: 'mm^2 of tumor tissue section'
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -91,9 +98,12 @@ empirical_data:
   - - 18.64
     - 698.94
   units: cell / millimeter**2
-  population_spread: across_patient
-  sample_size: 113
-  sample_size_rationale: n=113 treatment-naive PDAC specimens from Sivagnanam et al. 2021, Table S5.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 18.64}
+    - {stat: quantile, p: 0.5, value: 110.44}
+    - {stat: quantile, p: 0.975, value: 698.94}
+    spread_source: across_patient
   inputs:
   - name: cd163pos_density_median
     value: 61.0
@@ -230,6 +240,7 @@ empirical_data:
         m1 = pop.LogNormal.from_median_iqr(inputs['cd163neg_density_median'], inputs['cd163neg_density_q1'], inputs['cd163neg_density_q3'])
         samples = pop.copula_combine([m2, m1], 'sum', pop.Rho.beta(a, b), rng=rng, n=n)
         return pop.summarize(samples)
+cohort_id: liudahl2021
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
   title: |

@@ -53,9 +53,15 @@ observable:
   support: positive
   mapping_rationale: |
     Delitto et al. measure VEGF-A in freshly resected PDAC tumor homogenates as picograms per milligram of total protein using a Luminex multiplex immunoassay normalized to total protein. The model species V_T.VEGF represents VEGF-A concentration in the tumor compartment in pg/mL. Assuming approximately 100 micrograms protein per mg wet tissue and soft-tissue density near 1 g/mL, we convert pg/mL to pg/mg protein via a single proportionality constant (ml_per_mg_protein_tissue), so the observable directly matches the experimental normalization.
-  experimental_denominator: milligram of total protein in tumor tissue homogenate
-  model_denominator_species:
-  - V_T.VEGF
+  readout:
+    quantity_kind: concentration
+    assay_modality: multiplex_immunoassay
+    numerator_species:
+    - V_T.VEGF
+    denominator_species:
+    - V_T
+    experimental_denominator: 'milligram of total protein in tumor tissue homogenate'
+    reference: null
   unmodeled_denominator_components: |
     Total protein includes structural, stromal, and immune-cell proteins not modeled explicitly; V_T.VEGF tracks only soluble VEGF-A in the tumor compartment, so the mapping assumes that VEGF-A per mg total protein scales with VEGF-A per unit tumor volume.
   aggregation: null
@@ -93,10 +99,12 @@ empirical_data:
   - - 18.73
     - 1142.05
   units: picogram/milligram
-  population_spread: across_patient
-  sample_size: 36
-  sample_size_rationale: |
-    Pancreatic adenocarcinoma group size n = 36 reported in the patient cohorts and Table 1 of Delitto et al. 2015.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 18.73}
+    - {stat: quantile, p: 0.5, value: 144.78}
+    - {stat: quantile, p: 0.975, value: 1142.05}
+    spread_source: across_patient
   inputs:
   - name: vegf_mean_pg_per_mg
     value: 252.0
@@ -183,6 +191,7 @@ empirical_data:
         marginal = pop.LogNormal.from_mean_sd(mean, sd)
         samples = marginal.sample(rng, n_mc)
         return pop.summarize(samples)
+cohort_id: delitto2015_milieu
 primary_data_source:
   source_tag: Delitto2015_PDACInflammatoryMilieu
   title: |

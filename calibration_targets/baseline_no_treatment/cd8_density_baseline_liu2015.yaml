@@ -102,10 +102,27 @@ observable:
     cells/mm^2 of section convention used in Jansen 2021 and Golesworthy 2022; Liu 2015's
     cells/HPF measurements are converted to cells/mm^2 in distribution_code via the standard
     400x HPF area.
-  experimental_denominator: mm^2 of intratumoral whole-section area (after HPF->mm^2 conversion)
-  model_denominator_species:
-  - V_T
+  readout:
+    quantity_kind: density
+    assay_modality: ihc
+    numerator_species:
+    - V_T.CD8
+    - V_T.CD8_exh
+    - V_T.CD8_pex
+    - V_T.CD8_vic
+    denominator_species:
+    - V_T
+    experimental_denominator: 'mm^2 of intratumoral whole-section area (after HPF->mm^2 conversion)'
+    reference: null
   aggregation: null
+  duplicate_mapping_justification: |
+    REPLICATE: golesworthy2022_hrd (n=166), liu2015_til (n=92) and jansen2021_dog1
+    (n=444) each measure intratumoral CD8 density in their own patients, so all three
+    reduce to total CD8 over V_T. They replace a single target that averaged the three
+    into one row. Their values must be mutually compatible; the reported medians span
+    25-139 cells/mm^2, and the denominators differ (Golesworthy scores tumour clusters
+    within TMA cores, the other two whole intratumoral section area), which is a
+    denominator difference to adjudicate rather than average.
 experimental_context:
   species: human
   system: clinical.resection
@@ -144,12 +161,12 @@ empirical_data:
   - - 30.261
     - 131.875
   units: cell / millimeter**2
-  sample_size: 92
-  sample_size_rationale: |
-    n=92 PDAC patients with intratumoral CD8 quantification as reported in Liu et al. 2015.
-    Median and CI95 derived via lognormal Monte Carlo bootstrap from the reported mean
-    (16.07 cells/HPF) and SD (6.25 cells/HPF), then converted to cells/mm^2 via the
-    standard 400x HPF area (0.2375 mm^2); see distribution_code.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 30.261}
+    - {stat: quantile, p: 0.5, value: 62.914}
+    - {stat: quantile, p: 0.975, value: 131.875}
+    spread_source: across_patient
   inputs:
   - name: mean_cd8_per_hpf
     value: 16.07
@@ -295,6 +312,7 @@ empirical_data:
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
         }
+cohort_id: liu2015_til
 primary_data_source:
   source_tag: Liu2015_PDAC_TIL
   title: |

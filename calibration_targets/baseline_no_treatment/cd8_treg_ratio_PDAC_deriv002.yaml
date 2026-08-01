@@ -56,9 +56,18 @@ observable:
     effector (V_T.CD8) and exhausted (V_T.CD8_exh) populations, both of which express
     CD8 and would be counted by IHC. The observable maps to
     (V_T.CD8 + V_T.CD8_exh) / V_T.Treg.
-  experimental_denominator: FOXP3+ Treg count per TMA core
-  model_denominator_species:
-  - V_T.Treg
+  readout:
+    quantity_kind: ratio
+    assay_modality: mihc
+    numerator_species:
+    - V_T.CD8
+    - V_T.CD8_exh
+    - V_T.CD8_pex
+    - V_T.CD8_vic
+    denominator_species:
+    - V_T.Treg
+    experimental_denominator: 'FOXP3+ Treg count per TMA core'
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -100,11 +109,12 @@ empirical_data:
   - - 0.2422
     - 57.6188
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 166
-  sample_size_rationale: |
-    n=166 HR/MMR-intact resected PDAC patients from Golesworthy et al. 2022,
-    with per-patient CD8+:FOXP3+ ratios directly reported as group mean ± SD.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 0.2422}
+    - {stat: quantile, p: 0.5, value: 3.685}
+    - {stat: quantile, p: 0.975, value: 57.6188}
+    spread_source: across_patient
   inputs:
   - name: cd8_foxp3_ratio_mean
     value: 9.8
@@ -164,6 +174,7 @@ empirical_data:
         n = int(inputs['n_mc_samples'].magnitude)
         samples = marginal.sample(rng, n)
         return pop.summarize(samples)
+cohort_id: golesworthy2022_hrd
 primary_data_source:
   source_tag: Golesworthy2022_HRD_PDAC
   title: |

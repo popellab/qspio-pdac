@@ -47,6 +47,15 @@ observable:
   - V_T.Mac_M2
   constants: []
   support: positive_unbounded
+  readout:
+    quantity_kind: ratio
+    assay_modality: mif
+    numerator_species:
+    - V_T.Mac_M1
+    denominator_species:
+    - V_T.Mac_M2
+    experimental_denominator: null
+    reference: null
   mapping_rationale: |
     Costa et al. quantified M1- and M2-polarized macrophage densities (cells/mm^2) in stromal regions of primary resected, previously untreated PDAC using multiplex immunofluorescence. Because both M1 and M2 densities are measured per unit stromal area in the same tumor regions, their ratio approximates the ratio of total intratumoral M1 to M2 macrophage numbers. We therefore map the experimental M1/M2 density ratio to the model state ratio V_T.Mac_M1 / V_T.Mac_M2, assuming that stromal macrophages dominate total tumor-associated macrophage populations in PDAC.
   aggregation: null
@@ -83,10 +92,12 @@ empirical_data:
   - - 0.0712913078823203
     - 3.7219099188091604
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 30
-  sample_size_rationale: |
-    Sample size n=30 corresponds to the up-front surgery group in Table 2 (stromal regions) of Costa et al. 2022, which reports immune cell densities for patients who underwent up-front resection without neoadjuvant therapy.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 0.0712913078823203}
+    - {stat: quantile, p: 0.5, value: 0.5180452656305963}
+    - {stat: quantile, p: 0.975, value: 3.7219099188091604}
+    spread_source: across_patient
   inputs:
   - name: M1_stromal_median
     value: 120.0
@@ -207,6 +218,7 @@ empirical_data:
         # ratio = M1 / M2 is the across-patient population draw (omega signal)
         samples = pop.copula_combine([M1, M2], 'ratio', pop.Rho.independent(), rng=rng, n=n)
         return pop.summarize(samples)
+cohort_id: costa2022_neoadjuvant
 primary_data_source:
   source_tag: Costa2022_Neoadjuvant_PDAC_Immune
   title: |

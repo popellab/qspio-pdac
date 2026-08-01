@@ -54,12 +54,17 @@ observable:
   support: unit_interval
   mapping_rationale: |
     The observable is defined as the fraction of antigen-presenting CAFs (apCAFs) among all CAFs in the primary PDAC tumor. In the model, V_T.apCAF represents apCAFs, whereas V_T.iCAF and V_T.myCAF represent inflammatory CAFs and myofibroblastic CAFs, respectively. The experimental measurement is the proportion of CAFs co-expressing HLA-DRA and CD74 (apCAF marker genes) among all COL1A1+ CAFs in single-cell RNA-seq data from resected human PDAC tumors. Therefore, the model observable computes V_T.apCAF / (V_T.apCAF + V_T.iCAF + V_T.myCAF), which directly mirrors the experimentally measured proportion of apCAFs among all CAFs.
-  experimental_denominator: |
-    All COL1A1+ CAFs in human PDAC single-cell dataset (including myCAFs, iCAFs and apCAF-like cells).
-  model_denominator_species:
-  - V_T.apCAF
-  - V_T.iCAF
-  - V_T.myCAF
+  readout:
+    quantity_kind: fraction
+    assay_modality: scrnaseq
+    numerator_species:
+    - V_T.apCAF
+    denominator_species:
+    - V_T.apCAF
+    - V_T.iCAF
+    - V_T.myCAF
+    experimental_denominator: 'All COL1A1+ CAFs in human PDAC single-cell dataset (including myCAFs, iCAFs and apCAF-like cells).'
+    reference: null
   unmodeled_denominator_components: |
     Other rare fibroblast-like stromal populations (e.g., lipofibroblasts) are not explicitly represented in the model and are assumed to contribute negligibly to the total CAF count for this observable.
   aggregation: null
@@ -96,10 +101,12 @@ empirical_data:
   # ci95 is a transcript-vs-protein METHOD-uncertainty bound (Ogawa ~2% to Elyada
   # ~21%), not an across-patient population spread. Excluded from omega conditioning;
   # still constrains the apCAF-fraction center via `median`.
-  population_spread: center_only
-  sample_size: 962
-  sample_size_rationale: |
-    A total of 962 fibroblasts (CAFs) from six untreated human PDAC resections were analyzed in the human CAF single-cell dataset used to compute the apCAF fraction. However, the CI here is NOT derived from this sample size alone; it is widened to span from the protein-level estimate (~2%, Ogawa 2021 n=215) to the transcriptomic estimate (~21%, Elyada 2019 n=6), reflecting the transcript-vs-protein uncertainty.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.5, value: 0.0643}
+    - {stat: ci95_lo, value: 0.02}
+    - {stat: ci95_hi, value: 0.21}
+    spread_source: center_only
   inputs:
   - name: apcaf_fraction_point
     value: 0.209
@@ -176,6 +183,7 @@ empirical_data:
             'ci95_lower': ci95_lower,
             'ci95_upper': ci95_upper,
         }
+cohort_id: elyada2019_apcaf
 primary_data_source:
   source_tag: Elyada2019_apCAF
   title: |

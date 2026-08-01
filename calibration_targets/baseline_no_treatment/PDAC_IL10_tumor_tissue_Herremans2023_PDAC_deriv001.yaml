@@ -8,6 +8,7 @@ tags:
 - treatment_naive
 - multiplex_assay
 epistemic_basis: literature
+cohort_id: herremans2023
 study_interpretation: Herremans et al. measured IL-10 protein in freshly resected, treatment-naive human PDAC tumor specimens using a 41-plex Millipore/Luminex immunology multiplex assay on tumor homogenates,
   with concentrations normalized to total protein as pg/mg protein. The figure-reported IL-10 distributions for the two machine-learning inflammatory phenotypes were digitized and combined using their reported
   group sizes (immunomodulating N=32, immunostimulating N=27) to represent baseline resectable PDAC tumor IL-10. Because the QSP model state V_T.IL10 is a tumor-compartment concentration in nanomolar, the
@@ -61,8 +62,14 @@ observable:
   support: positive
   mapping_rationale: The model contains V_T.IL10 as the IL-10 concentration in the tumor compartment. The experimental bulk tumor homogenate IL-10 protein concentration is converted to nanomolar and compared
     directly to this tumor-compartment cytokine concentration.
-  experimental_denominator: null
-  model_denominator_species: null
+  readout:
+    quantity_kind: concentration
+    assay_modality: multiplex_immunoassay
+    numerator_species:
+    - V_T.IL10
+    denominator_species: []
+    experimental_denominator: null
+    reference: null
   unmodeled_denominator_components: The experimental normalization is per mg total extracted protein from bulk tumor homogenate; the model state has no explicit total-protein denominator. Conversion therefore
     uses an assumed effective protein concentration rather than a modeled denominator.
   aggregation: null
@@ -94,9 +101,12 @@ empirical_data:
   - - 0.0397
     - 5.2022
   units: nanomolar
-  population_spread: across_patient
-  sample_size: 59
-  sample_size_rationale: The paper states that 59 treatment-naive PDAC tumor samples were analyzed; t-SNE groups were immunomodulating N=32 and immunostimulating N=27.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 0.0397}
+    - {stat: quantile, p: 0.5, value: 0.4491}
+    - {stat: quantile, p: 0.975, value: 5.2022}
+    spread_source: across_patient
   inputs:
   - name: mod_min_il10
     value: 5.263157894736878

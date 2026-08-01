@@ -58,13 +58,18 @@ observable:
     In the QSP model, Tregs are V_T.Treg and total CD4+ T cells are
     V_T.Treg + V_T.Th + V_T.Th_exh. The observable maps to
     V_T.Treg / (V_T.Treg + V_T.Th + V_T.Th_exh).
-  experimental_denominator: |
-    CD4+ tumor-infiltrating T lymphocytes in the stroma of resected PDAC,
-    identified by CD4 immunohistochemistry on adjacent sections (n=198).
-  model_denominator_species:
-  - V_T.Treg
-  - V_T.Th
-  - V_T.Th_exh
+  readout:
+    quantity_kind: fraction
+    assay_modality: ihc
+    numerator_species:
+    - V_T.Treg
+    denominator_species:
+    - V_T.Th
+    - V_T.Th_exh
+    - V_T.Treg
+    experimental_denominator: 'CD4+ tumor-infiltrating T lymphocytes in the stroma of resected PDAC,
+identified by CD4 immunohistochemistry on adjacent sections (n=198).'
+    reference: null
   unmodeled_denominator_components: |
     Experimental CD4+ denominator includes undifferentiated/bystander CD4+ T cells
     (Th0-like) that have no model equivalent. Sivagnanam data suggests Th0 comprises
@@ -110,11 +115,12 @@ empirical_data:
   - - 0.1507
     - 0.5729
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 198
-  sample_size_rationale: |
-    n=198 resected PDAC patients with FOXP3 IHC, as stated in the paper
-    (84 PanIN, 51 IPMN, and 15 nonneoplastic also studied but not included here).
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 0.1507}
+    - {stat: quantile, p: 0.5, value: 0.34}
+    - {stat: quantile, p: 0.975, value: 0.5729}
+    spread_source: across_patient
   inputs:
   - name: mean_treg_fraction
     value: 0.346
@@ -174,6 +180,7 @@ empirical_data:
         samples = marginal.sample(rng, 10000)
 
         return pop.summarize(samples)
+cohort_id: hiraoka2006
 primary_data_source:
   source_tag: Hiraoka2006
   title: |

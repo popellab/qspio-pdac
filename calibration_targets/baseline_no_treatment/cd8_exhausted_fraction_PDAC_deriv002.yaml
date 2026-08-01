@@ -58,12 +58,21 @@ observable:
     Shen et al. measured PD-1+ fraction of CD8+ TILs by double immunofluorescence.
     In the QSP model, exhausted CD8 T cells are V_T.CD8_exh and functional CD8 T
     cells are V_T.CD8. The observable maps to V_T.CD8_exh / (V_T.CD8 + V_T.CD8_exh).
-  experimental_denominator: |
-    CD8+ tumor-infiltrating T lymphocytes identified by double immunofluorescence
-    on FFPE tumor sections (n=94 resected PDAC).
-  model_denominator_species:
-  - V_T.CD8
-  - V_T.CD8_exh
+  readout:
+    quantity_kind: fraction
+    assay_modality: mif
+    numerator_species:
+    - V_T.CD8_exh
+    - V_T.CD8_pex
+    - V_T.CD8_vic
+    denominator_species:
+    - V_T.CD8
+    - V_T.CD8_exh
+    - V_T.CD8_pex
+    - V_T.CD8_vic
+    experimental_denominator: 'CD8+ tumor-infiltrating T lymphocytes identified by double immunofluorescence
+on FFPE tumor sections (n=94 resected PDAC).'
+    reference: null
   unmodeled_denominator_components: |
     None; experimental denominator is all CD8+ T cells in tumor, represented by
     V_T.CD8 + V_T.CD8_exh.
@@ -105,11 +114,12 @@ empirical_data:
   - - 0.0466
     - 0.6677
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 94
-  sample_size_rationale: |
-    n=94 resected PDAC patients with double immunofluorescence analysis for PD-1
-    on CD8+ TILs, as stated in the paper methods and results.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 0.0466}
+    - {stat: quantile, p: 0.5, value: 0.2856}
+    - {stat: quantile, p: 0.975, value: 0.6677}
+    spread_source: across_patient
   inputs:
   - name: mean_pd1_fraction
     value: 0.3062
@@ -168,6 +178,7 @@ empirical_data:
         samples = marginal.sample(rng, 10000)
 
         return pop.summarize(samples)
+cohort_id: shen2017_pd1
 primary_data_source:
   source_tag: Shen2017_PD1_CD8
   title: |

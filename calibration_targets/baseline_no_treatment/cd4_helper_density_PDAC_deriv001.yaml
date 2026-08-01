@@ -59,9 +59,16 @@ observable:
     Sum of functional Th subtypes (Th1+Th2+Th17, excluding Th0 bystanders) projected
     from 3D V_T density to 2D mIHC section via section_thickness scaling.
     Maps experimental Th1+Th2+Th17 sum to (V_T.Th + V_T.Th_exh) / V_T * thickness.
-  experimental_denominator: mm^2 of tumor tissue section
-  model_denominator_species:
-  - V_T
+  readout:
+    quantity_kind: density
+    assay_modality: mihc
+    numerator_species:
+    - V_T.Th
+    - V_T.Th_exh
+    denominator_species:
+    - V_T
+    experimental_denominator: 'mm^2 of tumor tissue section'
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -94,9 +101,12 @@ empirical_data:
   - - 1.07
     - 211.54
   units: cell / millimeter**2
-  population_spread: across_patient
-  sample_size: 113
-  sample_size_rationale: n=113 from Sivagnanam et al. 2021, Table S5.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 1.07}
+    - {stat: quantile, p: 0.5, value: 14.04}
+    - {stat: quantile, p: 0.975, value: 211.54}
+    spread_source: across_patient
   inputs:
   - name: th0_density_median
     value: 77.0
@@ -326,6 +336,7 @@ empirical_data:
         th17 = pop.LogNormal.from_median_iqr(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'])
         samples = pop.copula_combine([th1, th2, th17], 'sum', pop.Rho.beta(a, b), rng=rng, n=n)
         return pop.summarize(samples)
+cohort_id: liudahl2021
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
   title: |

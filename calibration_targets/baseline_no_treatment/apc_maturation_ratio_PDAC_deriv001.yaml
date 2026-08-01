@@ -33,12 +33,19 @@ observable:
   support: unit_interval
   mapping_rationale: |
     DC-LAMP+ / total DC maps to (mcDC1 + mcDC2) / (cDC1 + cDC2 + mcDC1 + mcDC2). Tumor area cancels.
-  experimental_denominator: Total DC-LAMP+ and DC-LAMP- DC density
-  model_denominator_species:
-  - V_T.cDC1
-  - V_T.cDC2
-  - V_T.mcDC1
-  - V_T.mcDC2
+  readout:
+    quantity_kind: fraction
+    assay_modality: mihc
+    numerator_species:
+    - V_T.mcDC1
+    - V_T.mcDC2
+    denominator_species:
+    - V_T.cDC1
+    - V_T.cDC2
+    - V_T.mcDC1
+    - V_T.mcDC2
+    experimental_denominator: 'Total DC-LAMP+ and DC-LAMP- DC density'
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -71,9 +78,12 @@ empirical_data:
   - - 0.00099
     - 0.1749
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 113
-  sample_size_rationale: n=113 from Sivagnanam et al. 2021, Table S5.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 0.00099}
+    - {stat: quantile, p: 0.5, value: 0.01422}
+    - {stat: quantile, p: 0.975, value: 0.1749}
+    spread_source: across_patient
   inputs:
   - name: dclamp_pos_density_median
     value: 1.0
@@ -208,6 +218,7 @@ empirical_data:
         immature = pop.LogNormal.from_median_iqr(inputs['dclamp_neg_density_median'], inputs['dclamp_neg_density_q1'], inputs['dclamp_neg_density_q3'])
         samples = pop.copula_combine([mature, immature], 'fraction', pop.Rho.beta(a, b), rng=rng, n=n)
         return pop.summarize(samples)
+cohort_id: liudahl2021
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
   title: |

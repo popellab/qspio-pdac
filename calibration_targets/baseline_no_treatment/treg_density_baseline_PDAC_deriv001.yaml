@@ -52,9 +52,15 @@ observable:
     Foxp3+ Treg density from mIHC maps to V_T.Treg / V_T * thickness, projecting
     3D volumetric density into a 2D mIHC section. Matches Sivagnanam2021's
     cells/mm^2 of tumor area reporting.
-  experimental_denominator: mm^2 of tumor tissue section
-  model_denominator_species:
-  - V_T
+  readout:
+    quantity_kind: density
+    assay_modality: mihc
+    numerator_species:
+    - V_T.Treg
+    denominator_species:
+    - V_T
+    experimental_denominator: 'mm^2 of tumor tissue section'
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -87,9 +93,12 @@ empirical_data:
   - - 1.26
     - 155.43
   units: cell / millimeter**2
-  population_spread: across_patient
-  sample_size: 113
-  sample_size_rationale: n=113 treatment-naive PDAC specimens from Sivagnanam et al. 2021, Table S5.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.025, value: 1.26}
+    - {stat: quantile, p: 0.5, value: 13.85}
+    - {stat: quantile, p: 0.975, value: 155.43}
+    spread_source: across_patient
   inputs:
   - name: treg_density_median
     value: 14.0
@@ -154,6 +163,7 @@ empirical_data:
         )
         samples = marginal.sample(rng, 100000)
         return pop.summarize(samples)
+cohort_id: liudahl2021
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
   title: |
