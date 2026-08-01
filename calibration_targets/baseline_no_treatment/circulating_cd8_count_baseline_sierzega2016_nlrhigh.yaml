@@ -1,0 +1,218 @@
+empirical_data:
+  median:
+  - 242.589
+  ci95:
+  - - 158.331
+    - 311.942
+  units: cell/microliter
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.25, value: 158.0}
+    - {stat: quantile, p: 0.5, value: 244.0}
+    - {stat: quantile, p: 0.75, value: 319.0}
+    spread_source: across_patient
+  inputs:
+  - name: median_cd8_nlr_high
+    value: 244.0
+    units: cell/microliter
+    description: Median absolute peripheral-blood CD3+CD8+ cytotoxic T-cell concentration in treatment-naive
+      resectable PDAC patients with NLR >=5.
+    source_ref: Sierzega2016
+    value_location: Table 3
+    table_excerpt:
+      table_id: Table 3
+      column: NLR >=5
+      row: CD3+CD8+ cytotoxic T cells (cells/microliter)
+      value: 244 (158-319)
+      context: Table 3 reports absolute lymphocyte-subset counts as median and interquartile range in
+        preoperative peripheral blood, stratified by neutrophil-to-lymphocyte ratio.
+    input_type: direct_parameter
+    source_type: table
+  - name: q25_cd8_nlr_high
+    value: 158.0
+    units: cell/microliter
+    description: Lower quartile for the NLR >=5 stratum.
+    source_ref: Sierzega2016
+    value_location: Table 3
+    table_excerpt:
+      table_id: Table 3
+      column: NLR >=5
+      row: CD3+CD8+ cytotoxic T cells (cells/microliter)
+      value: 244 (158-319)
+      context: The first parenthetical value is the lower edge of the reported interquartile range.
+    input_type: direct_parameter
+    source_type: table
+    dispersion_type: iqr
+    dispersion_type_rationale: Table 3 presents values as median with interquartile range; 158 is the
+      reported 25th percentile.
+  - name: q75_cd8_nlr_high
+    value: 319.0
+    units: cell/microliter
+    description: Upper quartile for the NLR >=5 stratum.
+    source_ref: Sierzega2016
+    value_location: Table 3
+    table_excerpt:
+      table_id: Table 3
+      column: NLR >=5
+      row: CD3+CD8+ cytotoxic T cells (cells/microliter)
+      value: 244 (158-319)
+      context: The second parenthetical value is the upper edge of the reported interquartile range.
+    input_type: direct_parameter
+    source_type: table
+    dispersion_type: iqr
+    dispersion_type_rationale: Table 3 presents values as median with interquartile range; 319 is the
+      reported 75th percentile.
+  - name: n_nlr_high
+    value: 15.0
+    units: dimensionless
+    description: Number of patients in the NLR >=5 stratum.
+    source_ref: Sierzega2016
+    value_location: Table 3 and cohort stratification
+    table_excerpt:
+      table_id: Table 3
+      column: NLR >=5
+      row: Number of patients
+      value: '15'
+      context: The two NLR strata partition the 54-patient cohort.
+    input_type: direct_parameter
+    source_type: table
+  assumptions:
+  - name: n_mc_samples
+    value: 1000000.0
+    units: dimensionless
+    description: Number of Monte Carlo patient-equivalent draws.
+    rationale: One million draws stabilize the pooled-mixture median and tail percentiles.
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        from maple.core.calibration import population as pop
+
+        # Two-piece (split) lognormal in log space, reproducing the reported median,
+        # 25th and 75th percentiles EXACTLY. A single median-pinned lognormal cannot
+        # honour both quartiles when sqrt(q25*q75) != median, so the lower and upper
+        # halves get separate log-scale spreads.
+        z_iqr = 0.6744897501960817
+        med = inputs['median_cd8_nlr_high'].magnitude
+        q25 = inputs['q25_cd8_nlr_high'].magnitude
+        q75 = inputs['q75_cd8_nlr_high'].magnitude
+        n = int(inputs['n_nlr_high'].magnitude)
+        n_mc = int(inputs['n_mc_samples'].magnitude)
+
+        rng = np.random.default_rng(42)
+        u = rng.standard_normal(n_mc)
+        sig = np.where(u < 0.0, np.log(med / q25) / z_iqr, np.log(q75 / med) / z_iqr)
+        samples = np.exp(np.log(med) + sig * u) * inputs['median_cd8_nlr_high'].units
+
+        return pop.summarize(samples, n=n)
+observable:
+  code: |
+    def compute_observable(time, species_dict, constants):
+        # CD8_total_C already scales the per-clone naive pool back up by the TCR
+        # repertoire diversity (aggregate_observables_module). V_C is in litres, so
+        # 1e-06 converts a per-litre count to a per-microlitre concentration.
+        return species_dict['CD8_total_C'] / species_dict['V_C'] * 1.0e-06
+  units: cell/microliter
+  readout_time: 0.0
+  readout_time_unit: day
+  species:
+  - CD8_total_C
+  - V_C
+  constants: []
+  auxiliary_parameters: []
+  support: positive
+  mapping_rationale: The assay reports total conventional CD3+CD8+ concentration and does not separate
+    naive from antigen-experienced cells; therefore the model match is V_C.nCD8 plus V_C.CD8 divided by
+    V_C volume.
+  readout:
+    quantity_kind: density
+    assay_modality: flow_cytometry
+    numerator_species:
+    - CD8_total_C
+    denominator_species:
+    - V_C
+    experimental_denominator: 'microliter of peripheral whole blood'
+    reference: null
+  duplicate_mapping_justification: |
+    REPLICATE: sierzega2016_nlr_low (n=39) and sierzega2016_nlr_high (n=15) are the
+    neutrophil-lymphocyte-ratio strata of Table 3, each in its own patients. Both
+    reduce to circulating CD8 count per microlitre, which the model has one of. They
+    replace a single target at n=54 whose center was an n-weighted mixture of the
+    two, a number the paper never printed. The medians differ by 1.7x (421 vs 244
+    cells/uL), so the strata are not interchangeable and the pooled row understated
+    the spread it stood for.
+experimental_context:
+  species: human
+  system: clinical.liquid_biopsy
+  indication: PDAC
+  treatment:
+    history:
+    - treatment_naive
+    status: off_treatment
+  stage:
+    extent: resectable
+    burden: moderate
+  tissue_source: Peripheral venous whole blood collected within 10 days before pancreatic resection
+  assay_type: BD Trucount bead-based flow cytometry with CD45, CD3, CD4, and CD8 antibodies
+scenario:
+  description: Baseline preoperative peripheral-blood measurement in treatment-naive resectable PDAC.
+  interventions: []
+study_interpretation: Absolute conventional CD3+CD8+ T-cell concentration was measured in peripheral whole
+  blood from 54 treatment-naive patients with resectable PDAC within 10 days before surgery using bead-based
+  BD Trucount flow cytometry. Table 3 reports two mutually exclusive NLR strata; these are combined as
+  a sample-size-weighted mixture to represent the full cohort. Because naive and antigen-experienced CD8
+  cells were not separated, the measurement maps to V_C.nCD8 + V_C.CD8 divided by the model central blood
+  volume.
+key_assumptions:
+- Measured CD3+CD8+ cells correspond to the sum of model V_C.nCD8 and V_C.CD8.
+- Each NLR stratum follows a two-piece (split) lognormal whose lower and upper log-scale spreads reproduce
+  the reported median and both quartiles.
+- The NLR strata are mutually exclusive and exhaustive for the 54-patient cohort.
+- The reconstructed 2.5th-97.5th percentile interval represents across-patient variability rather than
+  uncertainty on the median.
+key_study_limitations:
+- Only subgroup summaries are available, requiring parametric mixture reconstruction.
+- Total CD3+CD8+ counts cannot separately constrain naive and antigen-experienced model pools.
+- The single-center resectable cohort may not generalize to advanced PDAC.
+- A cross-sectional count cannot independently identify production, death, and trafficking rates.
+epistemic_basis: literature
+cohort_id: sierzega2016_nlr_high
+primary_data_source:
+  source_tag: Sierzega2016
+  title: Preoperative Neutrophil-Lymphocyte and Lymphocyte-Monocyte Ratios Reflect Immune Cell Population
+    Rearrangement in Resectable Pancreatic Cancer
+  first_author: Sierzega
+  year: 2016
+  doi: 10.1245/s10434-016-5634-0
+  source_relevance:
+    indication_match: exact
+    indication_match_justification: The cohort consists of patients with resectable pancreatic ductal
+      adenocarcinoma.
+    species_source: human
+    species_target: human
+    source_quality: primary_human_clinical
+    perturbation_type: pathological_state
+    perturbation_relevance: Blood was collected before surgery and before systemic anticancer therapy.
+    tme_compatibility: high
+    tme_compatibility_notes: Direct human PDAC peripheral-blood measurement requires no cross-indication
+      or cross-species translation.
+    validation_warnings:
+    - Table 3 gives NLR-stratified medians and IQRs rather than patient-level data; the full cohort is
+      reconstructed as a sample-size-weighted (39/54, 15/54) mixture.
+    - Each stratum is reconstructed with a two-piece (split) lognormal that reproduces the reported median
+      and both quartiles exactly (a symmetric lognormal cannot).
+    - The 5 L V_C volume is a model-geometry constant (reference_values.yaml 'blood_volume'), not a value
+      reported by Sierzega2016.
+    - Yang2026 (iScience) was evaluated as the planned patient-level source but reports cryopreserved-PBMC
+      subset FREQUENCIES, which cannot yield absolute cells/uL (PBMC isolation discards the volumetric
+      whole-blood reference). Sierzega2016's BD Trucount bead-based whole-blood assay is the correct absolute-count
+      source.
+secondary_data_sources: []
+calibration_target_id: pdac_peripheral_blood_total_cd8_preoperative_sierzega2016_nlrhigh
+cancer_type: PDAC
+tags:
+- peripheral_blood
+- CD8_T_cell
+- treatment_naive
+- baseline
+- absolute_count
+- resectable

@@ -1,4 +1,4 @@
-calibration_target_id: PDAC_IL10_tumor_tissue_Herremans2023
+calibration_target_id: PDAC_IL10_tumor_tissue_Herremans2023_stim
 cancer_type: PDAC
 tags:
 - PDAC
@@ -8,7 +8,7 @@ tags:
 - treatment_naive
 - multiplex_assay
 epistemic_basis: literature
-cohort_id: herremans2023
+cohort_id: herremans2023_stim
 study_interpretation: Herremans et al. measured IL-10 protein in freshly resected, treatment-naive human PDAC tumor specimens using a 41-plex Millipore/Luminex immunology multiplex assay on tumor homogenates,
   with concentrations normalized to total protein as pg/mg protein. The figure-reported IL-10 distributions for the two machine-learning inflammatory phenotypes were digitized and combined using their reported
   group sizes (immunomodulating N=32, immunostimulating N=27) to represent baseline resectable PDAC tumor IL-10. Because the QSP model state V_T.IL10 is a tumor-compartment concentration in nanomolar, the
@@ -73,6 +73,14 @@ observable:
   unmodeled_denominator_components: The experimental normalization is per mg total extracted protein from bulk tumor homogenate; the model state has no explicit total-protein denominator. Conversion therefore
     uses an assumed effective protein concentration rather than a modeled denominator.
   aggregation: null
+  duplicate_mapping_justification: |
+    REPLICATE: herremans2023_mod (n=32) and herremans2023_stim (n=27) are the
+    immunomodulating and immunostimulating subgroups Herremans reports apart, each
+    in its own patients. Both reduce to tumour IL-10 concentration, which the model
+    has one of. They replace a single target whose center was an n-weighted average
+    of the two medians, a number the paper never printed. The subgroup medians
+    differ by 1.5x (93.4 vs 139.5 pg/mg), which is a phenotype difference to
+    adjudicate rather than average.
 experimental_context:
   species: human
   system: clinical.resection
@@ -96,113 +104,20 @@ scenario:
   - intervention_description: No neoadjuvant chemotherapy, radiation, or immunotherapy before tumor resection; tissue sampled directly from the operating room at surgical resection.
 empirical_data:
   median:
-  - 0.4491
+  - 0.561881
   ci95:
-  - - 0.0397
-    - 5.2022
+  - - 0.5358
+    - 0.651328
   units: nanomolar
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.0397}
-    - {stat: quantile, p: 0.5, value: 0.4491}
-    - {stat: quantile, p: 0.975, value: 5.2022}
+    - {stat: min, value: 0.0371392}
+    - {stat: quantile, p: 0.25, value: 0.525255}
+    - {stat: quantile, p: 0.5, value: 0.562394}
+    - {stat: quantile, p: 0.75, value: 0.695034}
+    - {stat: max, value: 1.23621}
     spread_source: across_patient
   inputs:
-  - name: mod_min_il10
-    value: 5.263157894736878
-    units: pg / mg
-    description: Digitized minimum of IL-10 concentration in the immunomodulating PDAC subgroup.
-    source_ref: Herremans2023
-    value_location: Figure 2, IL-10 panel
-    value_snippet: 'Fig. 2: Comparison of inflammatory proteins between immunomodulating (Mod) and immunostimulating (Stim) groups. Concentrations are expressed in units of pg/mg protein.'
-    figure_excerpt:
-      figure_id: Figure 2
-      value: 5.263157894736878 pg/mg protein
-      description: Digitized lower whisker/minimum for the Mod group in the IL-10 panel.
-      context: IL-10 box-and-whisker panel; y-axis concentration in pg/mg protein.
-    input_type: direct_parameter
-    source_type: figure
-    figure_id: Figure 2
-    extraction_method: webplotdigitizer
-    extraction_notes: Digitized from the IL-10 box-and-whisker panel.
-    dispersion_type: range
-    dispersion_type_rationale: Lower whisker/minimum digitized from the box-and-whisker plot.
-  - name: mod_q25_il10
-    value: 36.84210526315786
-    units: pg / mg
-    description: Digitized first quartile of IL-10 concentration in the immunomodulating PDAC subgroup.
-    source_ref: Herremans2023
-    value_location: Figure 2, IL-10 panel
-    value_snippet: 'Fig. 2: Comparison of inflammatory proteins between immunomodulating (Mod) and immunostimulating (Stim) groups. Concentrations are expressed in units of pg/mg protein.'
-    figure_excerpt:
-      figure_id: Figure 2
-      value: 36.84210526315786 pg/mg protein
-      description: Digitized first quartile for the Mod group in the IL-10 panel.
-      context: IL-10 box-and-whisker panel; y-axis concentration in pg/mg protein.
-    input_type: direct_parameter
-    source_type: figure
-    figure_id: Figure 2
-    extraction_method: webplotdigitizer
-    extraction_notes: Digitized from the IL-10 box-and-whisker panel.
-    dispersion_type: iqr
-    dispersion_type_rationale: Lower edge of the box digitized as the 25th percentile.
-  - name: mod_median_il10
-    value: 93.421052631579
-    units: pg / mg
-    description: Digitized median of IL-10 concentration in the immunomodulating PDAC subgroup.
-    source_ref: Herremans2023
-    value_location: Figure 2, IL-10 panel
-    value_snippet: 'Fig. 2: Comparison of inflammatory proteins between immunomodulating (Mod) and immunostimulating (Stim) groups. Concentrations are expressed in units of pg/mg protein.'
-    figure_excerpt:
-      figure_id: Figure 2
-      value: 93.421052631579 pg/mg protein
-      description: Digitized median for the Mod group in the IL-10 panel.
-      context: IL-10 box-and-whisker panel; y-axis concentration in pg/mg protein.
-    input_type: direct_parameter
-    source_type: figure
-    figure_id: Figure 2
-    extraction_method: webplotdigitizer
-    extraction_notes: Digitized from the IL-10 box-and-whisker panel.
-    dispersion_type: null
-    dispersion_type_rationale: null
-  - name: mod_q75_il10
-    value: 118.42105263157893
-    units: pg / mg
-    description: Digitized third quartile of IL-10 concentration in the immunomodulating PDAC subgroup.
-    source_ref: Herremans2023
-    value_location: Figure 2, IL-10 panel
-    value_snippet: 'Fig. 2: Comparison of inflammatory proteins between immunomodulating (Mod) and immunostimulating (Stim) groups. Concentrations are expressed in units of pg/mg protein.'
-    figure_excerpt:
-      figure_id: Figure 2
-      value: 118.42105263157893 pg/mg protein
-      description: Digitized third quartile for the Mod group in the IL-10 panel.
-      context: IL-10 box-and-whisker panel; y-axis concentration in pg/mg protein.
-    input_type: direct_parameter
-    source_type: figure
-    figure_id: Figure 2
-    extraction_method: webplotdigitizer
-    extraction_notes: Digitized from the IL-10 box-and-whisker panel.
-    dispersion_type: iqr
-    dispersion_type_rationale: Upper edge of the box digitized as the 75th percentile.
-  - name: mod_max_il10
-    value: 634.2105263157895
-    units: pg / mg
-    description: Digitized maximum of IL-10 concentration in the immunomodulating PDAC subgroup.
-    source_ref: Herremans2023
-    value_location: Figure 2, IL-10 panel
-    value_snippet: 'Fig. 2: Comparison of inflammatory proteins between immunomodulating (Mod) and immunostimulating (Stim) groups. Concentrations are expressed in units of pg/mg protein.'
-    figure_excerpt:
-      figure_id: Figure 2
-      value: 634.2105263157895 pg/mg protein
-      description: Digitized upper whisker/maximum for the Mod group in the IL-10 panel.
-      context: IL-10 box-and-whisker panel; y-axis concentration in pg/mg protein.
-    input_type: direct_parameter
-    source_type: figure
-    figure_id: Figure 2
-    extraction_method: webplotdigitizer
-    extraction_notes: Digitized from the IL-10 box-and-whisker panel.
-    dispersion_type: range
-    dispersion_type_rationale: Upper whisker/maximum digitized from the box-and-whisker plot.
   - name: stim_min_il10
     value: 9.210526315789451
     units: pg / mg
@@ -298,17 +213,6 @@ empirical_data:
     extraction_notes: Digitized from the IL-10 box-and-whisker panel.
     dispersion_type: range
     dispersion_type_rationale: Upper whisker/maximum digitized from the box-and-whisker plot.
-  - name: n_mod
-    value: 32
-    units: dimensionless
-    description: Number of patients in the immunomodulating inflammatory phenotype group.
-    source_ref: Herremans2023
-    value_location: Results, page 3
-    value_snippet: Between the immunomodulating group (N = 32) and immunostimulating group (N = 27), 10 out of 32 inflammatory proteins were significantly different (p-value <0.0015, Supp Table 1)
-    input_type: direct_parameter
-    source_type: text
-    dispersion_type: null
-    dispersion_type_rationale: null
   - name: n_stim
     value: 27
     units: dimensionless
@@ -369,35 +273,34 @@ empirical_data:
     def derive_distribution(inputs, ureg):
         import numpy as np
         from maple.core.calibration import population as pop
+
+        # Two-piece lognormal in log space, reproducing the printed median and
+        # quartiles exactly: a single median-pinned lognormal cannot honour both
+        # quartiles when sqrt(q25*q75) != median, so each half gets its own scale.
+        z_iqr = 0.6744897501960817
+        med = inputs['stim_median_il10'].magnitude
+        q25 = inputs['stim_q25_il10'].magnitude
+        q75 = inputs['stim_q75_il10'].magnitude
+        n = int(inputs['n_stim'].magnitude)
+        n_mc = int(inputs['n_mc_samples'].magnitude)
+
         rng = np.random.default_rng(42)
-        n = int(inputs['n_mc_samples'].magnitude)
-        # Biological across-patient marginal: IL-10 per mg protein. Center is the n-weighted
-        # median of the immunomodulating (Mod) and immunostimulating (Stim) subgroups; the
-        # log-spread is recovered from the pooled min/max as an approximate 95% span.
-        n_mod = inputs['n_mod'].magnitude
-        n_stim = inputs['n_stim'].magnitude
-        median_pgmg = ((inputs['mod_median_il10'] * n_mod) + (inputs['stim_median_il10'] * n_stim)) / (n_mod + n_stim)
-        lower_pgmg = min(inputs['mod_min_il10'], inputs['stim_min_il10'])
-        upper_pgmg = max(inputs['mod_max_il10'], inputs['stim_max_il10'])
-        pg_per_mg = pop.LogNormal.from_median_ci95(median_pgmg, lower_pgmg, upper_pgmg).sample(rng, n)
-        protein_low = inputs['protein_density_low'].to('milligram / milliliter')
-        protein_high = inputs['protein_density_high'].to('milligram / milliliter')
+        u = rng.standard_normal(n_mc)
+        sig = np.where(u < 0.0, np.log(med / q25) / z_iqr, np.log(q75 / med) / z_iqr)
+        pg_per_mg = np.exp(np.log(med) + sig * u) * inputs['stim_median_il10'].units
+
+        # pg/mg protein -> nM. Protein density is frozen at the midpoint of its
+        # stated range: it is a whole-cohort conversion constant, not patient
+        # variability, so letting it vary would widen the population with a nuisance.
+        density = pop.midpoint(
+            inputs['protein_density_low'].to('milligram / milliliter'),
+            inputs['protein_density_high'].to('milligram / milliliter'),
+        )
         mw = inputs['il10_molecular_weight'].to('gram / mole')
-        def to_nM(density):
-            mass_conc = (pg_per_mg * density).to('picogram / milliliter')
-            return (mass_conc.to('gram / liter') / mw).to('nanomolar')
-        # median_obs/ci95: FULL observation uncertainty (biological spread + protein-density
-        # conversion draw); the center + its measurement noise for non-hierarchical inference.
-        protein_density = rng.uniform(protein_low.magnitude, protein_high.magnitude, n) * protein_low.units
-        molar = to_nM(protein_density)
-        # samples (omega): conversion-OFF -- protein density frozen at its midpoint.
-        molar_pop = to_nM(pop.midpoint(protein_low, protein_high))
-        return {
-            'median_obs': np.median(molar),
-            'ci95_lower': np.percentile(molar, 2.5),
-            'ci95_upper': np.percentile(molar, 97.5),
-            'samples': molar_pop,
-        }
+        mass_conc = (pg_per_mg * density).to('picogram / milliliter')
+        samples = (mass_conc.to('gram / liter') / mw).to('nanomolar')
+
+        return pop.summarize(samples, n=n)
 primary_data_source:
   source_tag: Herremans2023
   title: A protein-based machine learning approach to the identification of inflammatory subtypes in pancreatic ductal adenocarcinoma

@@ -113,13 +113,19 @@ observable:
     reference: null
   aggregation: null
   duplicate_mapping_justification: |
-    REPLICATE: golesworthy2022_hrd (n=166), liu2015_til (n=92) and jansen2021_dog1
-    (n=444) each measure intratumoral CD8 density in their own patients, so all three
-    reduce to total CD8 over V_T. They replace a single target that averaged the three
-    into one row. Their values must be mutually compatible; the reported medians span
-    25-139 cells/mm^2, and the denominators differ (Golesworthy scores tumour clusters
-    within TMA cores, the other two whole intratumoral section area), which is a
-    denominator difference to adjudicate rather than average.
+    REPLICATE: four cohorts measure intratumoral CD8 density in their own patients,
+    so all four reduce to total CD8 over V_T: golesworthy2022_hrd (n=166),
+    liu2015_til (n=92), and the two DOG1 strata of Jansen Table 4,
+    jansen2021_dog1_neg (n=368) and jansen2021_dog1_pos (n=76). They replace a
+    single pooled target that averaged three studies into one row, and a Jansen
+    target that pooled its own two strata at n=444; neither pooled number was
+    printed. The model has no DOG1 and cannot tell the strata apart, whose means
+    agree closely (227.7 vs 220.1 cells/mm^2), so that pooling was benign in the
+    center and wrong only in n. Across studies the values must still be mutually
+    compatible: the reported centers span 25-228 cells/mm^2 and the denominators
+    differ (Golesworthy scores tumour clusters within TMA cores, the others whole
+    intratumoral section area), which is a denominator difference to adjudicate
+    rather than average.
 experimental_context:
   species: human
   system: clinical.resection

@@ -62,11 +62,20 @@ cohorts:
     n_c: 166
     source_tag: Golesworthy2022_HRD_PDAC
 
-  - cohort_id: herremans2023
+  - cohort_id: herremans2023_mod
     description: >
-      PDAC tumour tissue assayed on a 41-plex Luminex immunology panel.
+      PDAC tumour tissue assayed on a 41-plex Luminex immunology panel;
+      the immunomodulating subgroup of Figure 2.
     scenarios: [baseline_no_treatment]
-    n_c: 59
+    n_c: 32
+    source_tag: Herremans2023
+
+  - cohort_id: herremans2023_stim
+    description: >
+      PDAC tumour tissue assayed on a 41-plex Luminex immunology panel;
+      the immunostimulating subgroup of Figure 2.
+    scenarios: [baseline_no_treatment]
+    n_c: 27
     source_tag: Herremans2023
 
   - cohort_id: hiraoka2006
@@ -76,12 +85,20 @@ cohorts:
     n_c: 198
     source_tag: Hiraoka2006
 
-  - cohort_id: jansen2021_dog1
+  - cohort_id: jansen2021_dog1_neg
     description: >
       PDAC resections scored for intratumoral CD8 density by
-      immunohistochemistry.
+      immunohistochemistry; the DOG1-negative stroma stratum of Table 4.
     scenarios: [baseline_no_treatment]
-    n_c: 444
+    n_c: 368
+    source_tag: Jansen2021_DOG1_PDAC
+
+  - cohort_id: jansen2021_dog1_pos
+    description: >
+      PDAC resections scored for intratumoral CD8 density by
+      immunohistochemistry; the DOG1-positive stroma stratum of Table 4.
+    scenarios: [baseline_no_treatment]
+    n_c: 76
     source_tag: Jansen2021_DOG1_PDAC
 
   - cohort_id: kiryu2021_foxp3
@@ -162,12 +179,20 @@ cohorts:
     n_c: 11
     source_tag: Shibuya2014_PDA_TcellInfilrate
 
-  - cohort_id: sierzega2016
+  - cohort_id: sierzega2016_nlr_low
     description: >
       Pre-operative peripheral blood from PDAC patients, counted by bead-based
-      flow cytometry.
+      flow cytometry; the low neutrophil-lymphocyte-ratio stratum of Table 3.
     scenarios: [baseline_no_treatment]
-    n_c: 54
+    n_c: 39
+    source_tag: Sierzega2016
+
+  - cohort_id: sierzega2016_nlr_high
+    description: >
+      Pre-operative peripheral blood from PDAC patients, counted by bead-based
+      flow cytometry; the high neutrophil-lymphocyte-ratio stratum of Table 3.
+    scenarios: [baseline_no_treatment]
+    n_c: 15
     source_tag: Sierzega2016
 
   - cohort_id: xu2017_mpm

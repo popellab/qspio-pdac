@@ -1,15 +1,15 @@
 empirical_data:
   median:
-  - 357.2977
+  - 419.081
   ci95:
-  - - 100.3868
-    - 1770.5611
+  - - 344.152
+    - 571.877
   units: cell/microliter
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 100.3868}
-    - {stat: quantile, p: 0.5, value: 357.2977}
-    - {stat: quantile, p: 0.975, value: 1770.5611}
+    - {stat: quantile, p: 0.25, value: 299.0}
+    - {stat: quantile, p: 0.5, value: 421.0}
+    - {stat: quantile, p: 0.75, value: 717.0}
     spread_source: across_patient
   inputs:
   - name: median_cd8_nlr_low
@@ -76,94 +76,34 @@ empirical_data:
       context: The two NLR strata partition the 54-patient cohort.
     input_type: direct_parameter
     source_type: table
-  - name: median_cd8_nlr_high
-    value: 244.0
-    units: cell/microliter
-    description: Median absolute peripheral-blood CD3+CD8+ cytotoxic T-cell concentration in treatment-naive
-      resectable PDAC patients with NLR >=5.
-    source_ref: Sierzega2016
-    value_location: Table 3
-    table_excerpt:
-      table_id: Table 3
-      column: NLR >=5
-      row: CD3+CD8+ cytotoxic T cells (cells/microliter)
-      value: 244 (158-319)
-      context: Table 3 reports absolute lymphocyte-subset counts as median and interquartile range in
-        preoperative peripheral blood, stratified by neutrophil-to-lymphocyte ratio.
-    input_type: direct_parameter
-    source_type: table
-  - name: q25_cd8_nlr_high
-    value: 158.0
-    units: cell/microliter
-    description: Lower quartile for the NLR >=5 stratum.
-    source_ref: Sierzega2016
-    value_location: Table 3
-    table_excerpt:
-      table_id: Table 3
-      column: NLR >=5
-      row: CD3+CD8+ cytotoxic T cells (cells/microliter)
-      value: 244 (158-319)
-      context: The first parenthetical value is the lower edge of the reported interquartile range.
-    input_type: direct_parameter
-    source_type: table
-    dispersion_type: iqr
-    dispersion_type_rationale: Table 3 presents values as median with interquartile range; 158 is the
-      reported 25th percentile.
-  - name: q75_cd8_nlr_high
-    value: 319.0
-    units: cell/microliter
-    description: Upper quartile for the NLR >=5 stratum.
-    source_ref: Sierzega2016
-    value_location: Table 3
-    table_excerpt:
-      table_id: Table 3
-      column: NLR >=5
-      row: CD3+CD8+ cytotoxic T cells (cells/microliter)
-      value: 244 (158-319)
-      context: The second parenthetical value is the upper edge of the reported interquartile range.
-    input_type: direct_parameter
-    source_type: table
-    dispersion_type: iqr
-    dispersion_type_rationale: Table 3 presents values as median with interquartile range; 319 is the
-      reported 75th percentile.
-  - name: n_nlr_high
-    value: 15.0
-    units: dimensionless
-    description: Number of patients in the NLR >=5 stratum.
-    source_ref: Sierzega2016
-    value_location: Table 3 and cohort stratification
-    table_excerpt:
-      table_id: Table 3
-      column: NLR >=5
-      row: Number of patients
-      value: '15'
-      context: The two NLR strata partition the 54-patient cohort.
-    input_type: direct_parameter
-    source_type: table
   assumptions:
   - name: n_mc_samples
     value: 1000000.0
     units: dimensionless
     description: Number of Monte Carlo patient-equivalent draws.
     rationale: One million draws stabilize the pooled-mixture median and tail percentiles.
-  distribution_code: "def derive_distribution(inputs, ureg):\n    import numpy as np\n    rng = np.random.default_rng(42)\n\
-    \    z_iqr = 0.6744897501960817\n\n    def split_lognormal(med, q25, q75, n):\n        # Two-piece\
-    \ (split) lognormal in log-space reproducing the reported\n        # median, 25th and 75th percentiles\
-    \ EXACTLY. A single median-pinned\n        # lognormal cannot honor both quartiles when sqrt(q25*q75)\
-    \ != median\n        # (here median 421 vs sqrt(299*717)=463), so the lower and upper halves\n   \
-    \     # get separate log-scale spreads.\n        mu = np.log(med)\n        sig_lo = np.log(med / q25)\
-    \ / z_iqr\n        sig_hi = np.log(q75 / med) / z_iqr\n        u = rng.standard_normal(n)\n      \
-    \  sig = np.where(u < 0.0, sig_lo, sig_hi)\n        return np.exp(mu + sig * u)\n\n    ml = inputs['median_cd8_nlr_low'].magnitude\n\
-    \    q1l = inputs['q25_cd8_nlr_low'].magnitude\n    q3l = inputs['q75_cd8_nlr_low'].magnitude\n  \
-    \  mh = inputs['median_cd8_nlr_high'].magnitude\n    q1h = inputs['q25_cd8_nlr_high'].magnitude\n\
-    \    q3h = inputs['q75_cd8_nlr_high'].magnitude\n    n_low = int(inputs['n_nlr_low'].magnitude)\n\
-    \    n_high = int(inputs['n_nlr_high'].magnitude)\n    n_mc = int(inputs['n_mc_samples'].magnitude)\n\
-    \n    w_low = n_low / float(n_low + n_high)\n    choose_low = rng.random(n_mc) < w_low\n    mag =\
-    \ np.empty(n_mc)\n    mag[choose_low] = split_lognormal(ml, q1l, q3l, int(choose_low.sum()))\n   \
-    \ mag[~choose_low] = split_lognormal(mh, q1h, q3h, int((~choose_low).sum()))\n    samples = mag *\
-    \ inputs['median_cd8_nlr_low'].units\n    return {\n        'median_obs': np.median(samples),\n  \
-    \      'ci95_lower': np.percentile(samples, 2.5),\n        'ci95_upper': np.percentile(samples, 97.5),\n\
-    \        'samples': samples,\n    }\n"
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        from maple.core.calibration import population as pop
+
+        # Two-piece (split) lognormal in log space, reproducing the reported median,
+        # 25th and 75th percentiles EXACTLY. A single median-pinned lognormal cannot
+        # honour both quartiles when sqrt(q25*q75) != median, so the lower and upper
+        # halves get separate log-scale spreads.
+        z_iqr = 0.6744897501960817
+        med = inputs['median_cd8_nlr_low'].magnitude
+        q25 = inputs['q25_cd8_nlr_low'].magnitude
+        q75 = inputs['q75_cd8_nlr_low'].magnitude
+        n = int(inputs['n_nlr_low'].magnitude)
+        n_mc = int(inputs['n_mc_samples'].magnitude)
+
+        rng = np.random.default_rng(42)
+        u = rng.standard_normal(n_mc)
+        sig = np.where(u < 0.0, np.log(med / q25) / z_iqr, np.log(q75 / med) / z_iqr)
+        samples = np.exp(np.log(med) + sig * u) * inputs['median_cd8_nlr_low'].units
+
+        return pop.summarize(samples, n=n)
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
@@ -192,6 +132,14 @@ observable:
     - V_C
     experimental_denominator: 'microliter of peripheral whole blood'
     reference: null
+  duplicate_mapping_justification: |
+    REPLICATE: sierzega2016_nlr_low (n=39) and sierzega2016_nlr_high (n=15) are the
+    neutrophil-lymphocyte-ratio strata of Table 3, each in its own patients. Both
+    reduce to circulating CD8 count per microlitre, which the model has one of. They
+    replace a single target at n=54 whose center was an n-weighted mixture of the
+    two, a number the paper never printed. The medians differ by 1.7x (421 vs 244
+    cells/uL), so the strata are not interchangeable and the pooled row understated
+    the spread it stood for.
 experimental_context:
   species: human
   system: clinical.liquid_biopsy
@@ -227,7 +175,7 @@ key_study_limitations:
 - The single-center resectable cohort may not generalize to advanced PDAC.
 - A cross-sectional count cannot independently identify production, death, and trafficking rates.
 epistemic_basis: literature
-cohort_id: sierzega2016
+cohort_id: sierzega2016_nlr_low
 primary_data_source:
   source_tag: Sierzega2016
   title: Preoperative Neutrophil-Lymphocyte and Lymphocyte-Monocyte Ratios Reflect Immune Cell Population
@@ -259,7 +207,7 @@ primary_data_source:
       whole-blood reference). Sierzega2016's BD Trucount bead-based whole-blood assay is the correct absolute-count
       source.
 secondary_data_sources: []
-calibration_target_id: pdac_peripheral_blood_total_cd8_preoperative_sierzega2016
+calibration_target_id: pdac_peripheral_blood_total_cd8_preoperative_sierzega2016_nlrlow
 cancer_type: PDAC
 tags:
 - peripheral_blood
