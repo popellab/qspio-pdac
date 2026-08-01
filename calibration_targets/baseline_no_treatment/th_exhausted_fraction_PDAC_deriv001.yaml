@@ -91,7 +91,7 @@ empirical_data:
     statistics:
     - {stat: mean, value: 0.75}
     - {stat: se, value: 0.05}
-    spread_source: center_only
+    spread_source: across_patient
   inputs:
   - name: mean_frac_pd1_cd4_tumor
     value: 0.75

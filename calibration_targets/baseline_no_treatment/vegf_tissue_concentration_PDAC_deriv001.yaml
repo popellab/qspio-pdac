@@ -103,7 +103,7 @@ empirical_data:
     statistics:
     - {stat: mean, value: 252.0}
     - {stat: se, value: 59.0}
-    spread_source: center_only
+    spread_source: across_patient
   inputs:
   - name: vegf_mean_pg_per_mg
     value: 252.0

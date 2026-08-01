@@ -114,7 +114,7 @@ empirical_data:
     statistics:
     - {stat: mean, value: 9.84}
     - {stat: se, value: 1.16}
-    spread_source: center_only
+    spread_source: across_patient
   inputs:
   - name: mean_cdc1_density_wta
     value: 9.84
