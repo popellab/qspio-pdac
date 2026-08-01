@@ -28,7 +28,7 @@ void ODE_system::initSolver(realtype t){
     check_flag(&flag, "CVodeRootInit", 1);
 }
 
-state_type ODE_system::_class_parameter = state_type(548, 0);
+state_type ODE_system::_class_parameter = state_type(549, 0);
 
 void ODE_system::setup_class_parameters(QSPParam& param){
     //k_cell_clear, index: 0, units: MWDERIVEDUNIT_1__day
@@ -1105,27 +1105,29 @@ void ODE_system::setup_class_parameters(QSPParam& param){
     _class_parameter[P_cDC2_lineage_T] = PFILE(QSP_cDC2_lineage_T) * 1.66053872801495e-24;
     //immune_total_T, index: 536, units: MWUSERUNIT_cell
     _class_parameter[P_immune_total_T] = PFILE(QSP_immune_total_T) * 1.66053872801495e-24;
-    //CAF_total_T, index: 537, units: MWUSERUNIT_cell
+    //CD8_total_C, index: 537, units: MWUSERUNIT_cell
+    _class_parameter[P_CD8_total_C] = PFILE(QSP_CD8_total_C) * 1.66053872801495e-24;
+    //CAF_total_T, index: 538, units: MWUSERUNIT_cell
     _class_parameter[P_CAF_total_T] = PFILE(QSP_CAF_total_T) * 1.66053872801495e-24;
-    //V_C (compartment), index: 538, units: MWBUILTINUNIT_liter
+    //V_C (compartment), index: 539, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_C] = PFILE(QSP_V_C) * 0.001;
-    //V_P (compartment), index: 539, units: MWBUILTINUNIT_liter
+    //V_P (compartment), index: 540, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_P] = PFILE(QSP_V_P) * 0.001;
-    //V_LN (compartment), index: 540, units: MWDERIVEDUNIT_millimeter___3
+    //V_LN (compartment), index: 541, units: MWDERIVEDUNIT_millimeter___3
     _class_parameter[P_V_LN] = PFILE(QSP_V_LN) * 1e-09;
-    //V_e (compartment), index: 541, units: litre
+    //V_e (compartment), index: 542, units: litre
     _class_parameter[P_V_e] = PFILE(QSP_V_e) * 0.001;
-    //A_e (compartment), index: 542, units: MWDERIVEDUNIT_micrometer___2
+    //A_e (compartment), index: 543, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_e] = PFILE(QSP_A_e) * 1e-12;
-    //A_s (compartment), index: 543, units: MWDERIVEDUNIT_micrometer___2
+    //A_s (compartment), index: 544, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_A_s] = PFILE(QSP_A_s) * 1e-12;
-    //syn_CD8_C1 (compartment), index: 544, units: MWDERIVEDUNIT_micrometer___2
+    //syn_CD8_C1 (compartment), index: 545, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_CD8_C1] = PFILE(QSP_syn_CD8_C1) * 1e-12;
-    //syn_CD8_APC (compartment), index: 545, units: MWDERIVEDUNIT_micrometer___2
+    //syn_CD8_APC (compartment), index: 546, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_CD8_APC] = PFILE(QSP_syn_CD8_APC) * 1e-12;
-    //syn_M_C (compartment), index: 546, units: MWDERIVEDUNIT_micrometer___2
+    //syn_M_C (compartment), index: 547, units: MWDERIVEDUNIT_micrometer___2
     _class_parameter[P_syn_M_C] = PFILE(QSP_syn_M_C) * 1e-12;
-    //V_ID (compartment), index: 547, units: MWBUILTINUNIT_liter
+    //V_ID (compartment), index: 548, units: MWBUILTINUNIT_liter
     _class_parameter[P_V_ID] = PFILE(QSP_V_ID) * 0.001;
 }
 
@@ -2293,7 +2295,7 @@ realtype ODE_system::get_assignment_rule_value(const std::string& name) const {
         return AUX_VAR_nucleated_total_T / 1.66053872801495e-24;
     }
     if (name == "CD8_exh_total_T") {
-        realtype AUX_VAR_CD8_exh_total_T = _species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_CD8_pex] + _species_var[SP_V_T_CD8_vic];
+        realtype AUX_VAR_CD8_exh_total_T = _species_var[SP_V_T_CD8_exh] + _species_var[SP_V_T_CD8_pex];
         return AUX_VAR_CD8_exh_total_T / 1.66053872801495e-24;
     }
     if (name == "Th_total_T") {
@@ -2349,6 +2351,10 @@ realtype ODE_system::get_assignment_rule_value(const std::string& name) const {
         realtype AUX_VAR_Tcell_total_T = AUX_VAR_CD8_total_T + AUX_VAR_CD4_total_T;
         realtype AUX_VAR_immune_total_T = AUX_VAR_Tcell_total_T + AUX_VAR_Mac_total_T + _species_var[SP_V_T_MDSC] + AUX_VAR_DC_total_T;
         return AUX_VAR_immune_total_T / 1.66053872801495e-24;
+    }
+    if (name == "CD8_total_C") {
+        realtype AUX_VAR_CD8_total_C = _species_var[SP_V_C_nCD8] * PARAM(P_div_CD8) + _species_var[SP_V_C_CD8];
+        return AUX_VAR_CD8_total_C / 1.66053872801495e-24;
     }
     if (name == "CAF_total_T") {
         realtype AUX_VAR_CAF_total_T = _species_var[SP_V_T_iCAF] + _species_var[SP_V_T_myCAF] + _species_var[SP_V_T_apCAF];
@@ -2475,6 +2481,7 @@ std::vector<std::string> ODE_system::getAssignmentRuleNames() {
         "cDC1_lineage_T",
         "cDC2_lineage_T",
         "immune_total_T",
+        "CD8_total_C",
         "CAF_total_T",
     };
 }
@@ -2947,7 +2954,9 @@ int ODE_system::f(realtype t, N_Vector y, N_Vector ydot, void *user_data){
 
     realtype AUX_VAR_CD8_T_tot = SPVAR(SP_V_T_CD8) + SPVAR(SP_V_T_CD8_TLA) + SPVAR(SP_V_T_CD8_TLA_act) + SPVAR(SP_V_T_CD8_vic);
 
-    realtype AUX_VAR_CD8_exh_total_T = SPVAR(SP_V_T_CD8_exh) + SPVAR(SP_V_T_CD8_pex) + SPVAR(SP_V_T_CD8_vic);
+    realtype AUX_VAR_CD8_exh_total_T = SPVAR(SP_V_T_CD8_exh) + SPVAR(SP_V_T_CD8_pex);
+
+    realtype AUX_VAR_CD8_total_C = SPVAR(SP_V_C_nCD8) * PARAM(P_div_CD8) + SPVAR(SP_V_C_CD8);
 
     realtype AUX_VAR_CD8_total_T = SPVAR(SP_V_T_CD8) + SPVAR(SP_V_T_CD8_exh) + SPVAR(SP_V_T_CD8_pex) + SPVAR(SP_V_T_CD8_vic);
 

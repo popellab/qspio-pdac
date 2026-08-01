@@ -165,36 +165,19 @@ empirical_data:
     \      'ci95_lower': np.percentile(samples, 2.5),\n        'ci95_upper': np.percentile(samples, 97.5),\n\
     \        'samples': samples,\n    }\n"
 observable:
-  code: "def compute_observable(time, species_dict, constants):\n    # V_C.nCD8 is a PER-CLONE species:\
-    \ Teff_module.m initializes it as\n    # params.nCD8_C.Value / params.nCD8_div.Value, and thymic output\
-    \ enters at\n    # Q_nCD8_thym / div_CD8. To compare against a TOTAL peripheral-blood CD8 count\n\
-    \    # it must be multiplied back up by the TCR repertoire diversity.\n    # V_C.CD8 is the single\
-    \ expanded tumor-antigen-specific effector clone and is\n    # NOT divided by diversity, so it is\
-    \ added unscaled (it contributes <0.1%).\n    naive_total = species_dict['V_C.nCD8'] * constants['nCD8_div']\n\
-    \    total_cd8 = naive_total + species_dict['V_C.CD8']\n    blood_volume_liter = constants['central_blood_volume']\n\
-    \    return total_cd8 / (blood_volume_liter * 1.0e6)\n"
+  code: |
+    def compute_observable(time, species_dict, constants):
+        # CD8_total_C already scales the per-clone naive pool back up by the TCR
+        # repertoire diversity (aggregate_observables_module). V_C is in litres, so
+        # 1e-06 converts a per-litre count to a per-microlitre concentration.
+        return species_dict['CD8_total_C'] / species_dict['V_C'] * 1.0e-06
   units: cell/microliter
   readout_time: 0.0
   readout_time_unit: day
   species:
-  - V_C.CD8
-  - V_C.nCD8
-  constants:
-  - name: central_blood_volume
-    value: 5.0
-    units: liter
-    biological_basis: V_C central blood-compartment volume = 5 L in the QSPIO-PDAC model (model_structure.json
-      compartment V_C); matches reference_values.yaml 'blood_volume' (standard adult blood volume). Converts
-      central cell amount (V_C.CD8 + V_C.nCD8) to a per-microliter concentration.
-    source_type: reference_db
-    reference_db_name: blood_volume
-  - name: nCD8_div
-    value: 1110000.0
-    units: dimensionless
-    biological_basis: Naive CD8 TCR repertoire diversity (number of distinct clones), Robins 2009 PMID
-      19706884 -- the same value the QSP model uses as params.nCD8_div / div_CD8. The model's naive T-cell
-      species are per-clone (initialized as pool/diversity), so recovering a total-repertoire blood count
-      requires multiplying the naive pool by it.
+  - CD8_total_C
+  - V_C
+  constants: []
   auxiliary_parameters: []
   support: positive
   mapping_rationale: The assay reports total conventional CD3+CD8+ concentration and does not separate
@@ -204,8 +187,7 @@ observable:
     quantity_kind: density
     assay_modality: flow_cytometry
     numerator_species:
-    - V_C.CD8
-    - V_C.nCD8
+    - CD8_total_C
     denominator_species:
     - V_C
     experimental_denominator: 'microliter of peripheral whole blood'

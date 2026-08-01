@@ -143,25 +143,38 @@ empirical_data:
     description: Number of Monte Carlo samples for log-normal sampling of the apCAF fraction.
     rationale: |
       Standard sample size for stable percentile estimates of median and 95% CI while keeping computation lightweight.
-  - name: transcript_protein_gap
-    value: 1.0
+  - name: functional_apcaf_lower_bound
+    value: 0.02
     units: dimensionless
-    description: |
-      Flag indicating that the CI spans transcript-level (Elyada 2019, ~21%) to protein-level (Ogawa 2021, ~2%) estimates. The log-normal is parametrized so that the 2.5th percentile ≈ 0.02 and the 97.5th percentile ≈ 0.21.
+    description: Lower anchor of the 95% interval, the assumed functional apCAF fraction.
     rationale: |
-      MHC-II transcript co-expression (HLA-DRA + CD74) in scRNA-seq does not guarantee functional protein-level antigen presentation. Ogawa 2021 (n=215 PDAC, multiplex IHC) found protein-level apCAFs "extremely limited in number," consistent with the literature consensus of ~2-5% functional apCAFs. The wide CI reflects this genuine transcript-vs-protein uncertainty.
+      Not a reported value. Ogawa 2021 (n=215, multiplex IHC) finds protein-level
+      apCAFs "extremely limited in number" but prints no percentage, and neither
+      declared source gives one. The 2% floor is the literature consensus of ~2-5%
+      functional apCAFs cited in study_interpretation, so it is an assumption about
+      how far functional protein falls below transcript, not a measurement.
+  - name: transcriptomic_upper_bound
+    value: 0.21
+    units: dimensionless
+    description: Upper anchor of the 95% interval, the transcriptomic apCAF fraction.
+    rationale: |
+      Elyada 2019's 20.9% of CAFs co-expressing HLA-DRA and CD74, the input
+      apcaf_fraction_point, rounded. MHC-II transcript does not guarantee functional
+      surface presentation, so it bounds the functional fraction from above. Spanning
+      it to the assumed floor at the 2.5th and 97.5th percentiles is a choice about
+      combining the two, not a measured spread.
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
 
-        # Log-normal parametrized so that:
-        #   2.5th percentile ≈ 0.02 (protein-level lower bound, Ogawa 2021)
-        #   97.5th percentile ≈ 0.21 (transcriptomic upper bound, Elyada 2019)
-        # => mu = (ln(0.02) + ln(0.21)) / 2 = -2.736
-        # => sigma = (ln(0.21) - ln(0.02)) / (2 * 1.96) = 0.600
-        # => median = exp(-2.736) ≈ 0.065
-        mu = (np.log(0.02) + np.log(0.21)) / 2.0
-        sigma = (np.log(0.21) - np.log(0.02)) / (2.0 * 1.96)
+        # Log-normal spanning the assumed functional floor and the transcriptomic
+        # ceiling, placed at the 2.5th and 97.5th percentiles, giving a median of
+        # exp(mu) ~ 0.065. The width is transcript-vs-protein method uncertainty,
+        # not across-patient spread, hence spread_source: center_only.
+        lo = inputs['functional_apcaf_lower_bound'].to('dimensionless').magnitude
+        hi = inputs['transcriptomic_upper_bound'].to('dimensionless').magnitude
+        mu = (np.log(lo) + np.log(hi)) / 2.0
+        sigma = (np.log(hi) - np.log(lo)) / (2.0 * 1.96)
 
         n_mc = int(inputs['n_mc_samples'].magnitude)
         rng = np.random.default_rng(42)

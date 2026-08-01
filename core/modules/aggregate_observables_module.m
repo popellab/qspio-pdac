@@ -63,19 +63,20 @@ addrule(model, ['nucleated_total_T = ' ...
 % One aggregate per denominator or numerator a target names. Ordering is by
 % dependency for readability only; SimBiology sorts repeated assignments itself.
 
-% CD8_exh_total_T: the CD8 pools a pan-CD8 assay counts that are NOT the bulk
-% effector pool, i.e. what a PD-1+ / exhausted-fraction readout reports.
-% NOTE: V_T.CD8_vic is an egressed ACTIVATED effector, not an exhausted cell. It
-% is included because the observables this serves were written as
-% CD8_total_T - V_T.CD8, and dropping it here would silently change them. Whether
-% an egressed effector reads PD-1+ is an open question for the exhaustion
-% readouts; CD8_vic is ~0 outside the urelumab arm, so the two definitions agree
-% numerically today.
+% CD8_exh_total_T: the PD-1+ exhausted CD8 pools -- terminal (CD8_exh) and
+% progenitor (CD8_pex, the PD-1+TCF1+ Tpex reservoir). What an exhausted-fraction
+% readout reports.
+% Excludes V_T.CD8_vic, which is an egressed ACTIVATED effector rather than an
+% exhausted cell. The observables this serves were written as
+% CD8_total_T - V_T.CD8, which did include it; CD8_vic is fed only by TLA egress
+% (tla_module reaction 10) and that pathway is urelumab-gated, so on the three
+% arms with an exhaustion readout -- baseline, GVAX, GVAX+nivo -- the two
+% definitions agree numerically.
 addparameter(model, 'CD8_exh_total_T', 0, ...
     'ValueUnits', 'cell', 'ConstantValue', false, ...
-    'Notes', ['CD8 T cells in V_T outside the bulk effector pool ' ...
-              '(terminal-exhausted + progenitor-exhausted + egressed vicinity effector).']);
-addrule(model, 'CD8_exh_total_T = V_T.CD8_exh + V_T.CD8_pex + V_T.CD8_vic', ...
+    'Notes', ['Exhausted CD8 T cells in V_T (terminal + progenitor-exhausted). ' ...
+              'Excludes the egressed vicinity effector CD8_vic.']);
+addrule(model, 'CD8_exh_total_T = V_T.CD8_exh + V_T.CD8_pex', ...
     'repeatedAssignment');
 
 % Th_total_T: conventional CD4 helper cells, excluding Treg.
@@ -143,6 +144,18 @@ addparameter(model, 'immune_total_T', 0, ...
               'Excludes cancer cells and CAFs, unlike nucleated_total_T.']);
 addrule(model, ['immune_total_T = Tcell_total_T' ...
     ' + Mac_total_T + V_T.MDSC + DC_total_T'], 'repeatedAssignment');
+
+% CD8_total_C: whole-repertoire CD8 count in blood, what a flow panel counts.
+% V_C.nCD8 is a PER-CLONE species -- Teff_module initializes it as nCD8_C /
+% div_CD8 and thymic output enters at Q_nCD8_thym / div_CD8 -- so it is
+% multiplied back up by the repertoire diversity here rather than in each
+% observable. V_C.CD8 is the single expanded tumour-antigen-specific clone and is
+% added unscaled (it contributes <0.1%).
+addparameter(model, 'CD8_total_C', 0, ...
+    'ValueUnits', 'cell', 'ConstantValue', false, ...
+    'Notes', ['Whole-repertoire CD8 T cells in V_C (per-clone naive pool scaled ' ...
+              'by div_CD8, plus the expanded antigen-specific clone).']);
+addrule(model, 'CD8_total_C = V_C.nCD8 * div_CD8 + V_C.CD8', 'repeatedAssignment');
 
 % CAF_total_T: activated fibroblasts. Excludes the quiescent V_T.qPSC, which a
 % CAF-subtype stain does not count.

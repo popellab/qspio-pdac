@@ -2821,7 +2821,7 @@
   },
   "CD8_exh_total_T": {
     "units": "cell",
-    "description": "CD8 T cells in V_T outside the bulk effector pool (terminal-exhausted + progenitor-exhausted + egressed vicinity effector)."
+    "description": "Exhausted CD8 T cells in V_T (terminal + progenitor-exhausted). Excludes the egressed vicinity effector CD8_vic."
   },
   "Th_total_T": {
     "units": "cell",
@@ -2862,6 +2862,10 @@
   "immune_total_T": {
     "units": "cell",
     "description": "All leukocytes in V_T (T cells + macrophages + MDSC + DC). Excludes cancer cells and CAFs, unlike nucleated_total_T."
+  },
+  "CD8_total_C": {
+    "units": "cell",
+    "description": "Whole-repertoire CD8 T cells in V_C (per-clone naive pool scaled by div_CD8, plus the expanded antigen-specific clone)."
   },
   "CAF_total_T": {
     "units": "cell",

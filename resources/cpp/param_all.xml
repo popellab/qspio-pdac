@@ -746,6 +746,7 @@
       <cDC1_lineage_T>0.0</cDC1_lineage_T>
       <cDC2_lineage_T>0.0</cDC2_lineage_T>
       <immune_total_T>0.0</immune_total_T>
+      <CD8_total_C>0.0</CD8_total_C>
       <CAF_total_T>0.0</CAF_total_T>
     </Parameter>
   </init_value>
