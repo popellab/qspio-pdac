@@ -92,9 +92,9 @@ empirical_data:
   units: dimensionless
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.0148}
-    - {stat: quantile, p: 0.5, value: 0.2959}
-    - {stat: quantile, p: 0.975, value: 6.105}
+    - {stat: quantile, p: 0.25, value: 0.2}
+    - {stat: quantile, p: 0.5, value: 0.3}
+    - {stat: quantile, p: 0.75, value: 1.575}
     spread_source: across_patient
   inputs:
   - name: m1_m2_ratio_median

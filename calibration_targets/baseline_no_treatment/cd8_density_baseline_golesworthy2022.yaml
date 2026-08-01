@@ -151,9 +151,8 @@ empirical_data:
   units: cell / millimeter**2
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 3.77}
-    - {stat: quantile, p: 0.5, value: 25.231}
-    - {stat: quantile, p: 0.975, value: 167.889}
+    - {stat: mean, value: 40.5}
+    - {stat: sd, value: 50.9}
     spread_source: across_patient
   inputs:
   - name: mean_cd8_intratumoral

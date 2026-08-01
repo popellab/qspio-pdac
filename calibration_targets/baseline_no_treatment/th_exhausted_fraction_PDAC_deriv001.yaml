@@ -82,17 +82,16 @@ scenario:
       Upfront-surgery cohort: no neoadjuvant systemic therapy; primary PDAC tumor resected surgically, with blood and tumor collected at the time of resection for immune profiling.
 empirical_data:
   median:
-  - 0.7799650369683406
+  - 0.75
   ci95:
-  - - 0.36783151096214367
-    - 0.9788846598876485
+  - - 0.652
+    - 0.848
   units: dimensionless
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.36783151096214367}
-    - {stat: quantile, p: 0.5, value: 0.7799650369683406}
-    - {stat: quantile, p: 0.975, value: 0.9788846598876485}
-    spread_source: across_patient
+    - {stat: mean, value: 0.75}
+    - {stat: se, value: 0.05}
+    spread_source: center_only
   inputs:
   - name: mean_frac_pd1_cd4_tumor
     value: 0.75
@@ -158,20 +157,18 @@ empirical_data:
       100,000 samples provide stable estimates of median and quantiles for the beta distribution while remaining computationally inexpensive.
   distribution_code: |
     def derive_distribution(inputs, ureg):
-        import numpy as np
-        from maple.core.calibration import population as pop
+        # The source printed a mean and its standard error. An SE is the spread of
+        # the estimator, not of the patients, so it sets the center's interval here
+        # and nothing else; the population width it does not measure is absent
+        # rather than reconstructed as sem * sqrt(n).
+        mean = inputs['mean_frac_pd1_cd4_tumor']
+        se = inputs['sem_frac_pd1_cd4_tumor']
 
-        mean_frac = inputs['mean_frac_pd1_cd4_tumor']
-        sem_frac = inputs['sem_frac_pd1_cd4_tumor']
-        n_patients = inputs['n_patients_pd1_flow']
-        # Convert SEM to SD using n, then fit a Beta on [0, 1] by moments.
-        sd_frac = sem_frac * np.sqrt(n_patients.magnitude)
-        marginal = pop.Beta.from_mean_sd(mean_frac, sd_frac)
-
-        rng = np.random.default_rng(42)
-        samples = marginal.sample(rng, 100000)
-
-        return pop.summarize(samples)
+        return {
+            'median_obs': mean,
+            'ci95_lower': mean - 1.96 * se,
+            'ci95_upper': mean + 1.96 * se,
+        }
 cohort_id: shibuya2014
 primary_data_source:
   source_tag: Shibuya2014_PDA_TcellInfilrate

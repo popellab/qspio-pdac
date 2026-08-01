@@ -102,9 +102,9 @@ empirical_data:
   units: dimensionless
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.00918}
+    - {stat: quantile, p: 0.25, value: 0.008935}
     - {stat: quantile, p: 0.5, value: 0.017095}
-    - {stat: quantile, p: 0.975, value: 0.02806}
+    - {stat: quantile, p: 0.75, value: 0.028945}
     spread_source: across_patient
   inputs:
   - name: val_01

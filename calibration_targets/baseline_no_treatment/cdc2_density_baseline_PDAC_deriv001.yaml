@@ -107,17 +107,16 @@ scenario:
       Standard clinical management for localized PDAC culminating in surgical resection. cDC2 densities were measured on resected tumor tissue.
 empirical_data:
   median:
-  - 1.8226
+  - 2.98
   ci95:
-  - - 0.2679
-    - 12.6818
+  - - 1.8098800000000002
+    - 4.150119999999999
   units: cell / millimeter**2
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.2679}
-    - {stat: quantile, p: 0.5, value: 1.8226}
-    - {stat: quantile, p: 0.975, value: 12.6818}
-    spread_source: across_patient
+    - {stat: mean, value: 2.98}
+    - {stat: se, value: 0.597}
+    spread_source: center_only
   inputs:
   - name: mean_cdc2_density_wta
     value: 2.98
@@ -180,22 +179,18 @@ empirical_data:
       10,000 samples provide a stable estimate of the median and 95% CI for the observable.
   distribution_code: |
     def derive_distribution(inputs, ureg):
-        import numpy as np
-        from maple.core.calibration import population as pop
+        # The source printed a mean and its standard error. An SE is the spread of
+        # the estimator, not of the patients, so it sets the center's interval here
+        # and nothing else; the population width it does not measure is absent
+        # rather than reconstructed as sem * sqrt(n).
+        mean = inputs['mean_cdc2_density_wta']
+        se = inputs['sem_cdc2_density_wta']
 
-        # Literature-derived inputs (Pint Quantities)
-        mean = inputs['mean_cdc2_density_wta']          # cell/mm^2
-        sem = inputs['sem_cdc2_density_wta']           # cell/mm^2 (SEM)
-        n_patients = inputs['sample_size_cdc2']        # dimensionless
-        n_samples = int(inputs['n_mc_samples'].magnitude)
-
-        # Convert SEM to SD: SD = SEM * sqrt(n)
-        sd = sem * np.sqrt(n_patients.magnitude)
-
-        rng = np.random.default_rng(42)
-        marginal = pop.LogNormal.from_mean_sd(mean, sd)
-        samples = marginal.sample(rng, n_samples)
-        return pop.summarize(samples)
+        return {
+            'median_obs': mean,
+            'ci95_lower': mean - 1.96 * se,
+            'ci95_upper': mean + 1.96 * se,
+        }
 cohort_id: plesca2022_dc
 primary_data_source:
   source_tag: Plesca2022_PDAC_DC

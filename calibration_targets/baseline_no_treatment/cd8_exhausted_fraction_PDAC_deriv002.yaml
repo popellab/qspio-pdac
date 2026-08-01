@@ -109,9 +109,8 @@ empirical_data:
   units: dimensionless
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.0466}
-    - {stat: quantile, p: 0.5, value: 0.2856}
-    - {stat: quantile, p: 0.975, value: 0.6677}
+    - {stat: mean, value: 0.3062}
+    - {stat: sd, value: 0.168}
     spread_source: across_patient
   inputs:
   - name: mean_pd1_fraction

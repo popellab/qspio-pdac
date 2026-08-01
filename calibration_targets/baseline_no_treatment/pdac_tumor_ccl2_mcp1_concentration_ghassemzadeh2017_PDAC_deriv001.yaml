@@ -75,9 +75,8 @@ empirical_data:
   units: nanomolar
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.0858}
-    - {stat: quantile, p: 0.5, value: 1.1905}
-    - {stat: quantile, p: 0.975, value: 17.0138}
+    - {stat: quantile, p: 0.5, value: 1.22485}
+    - {stat: iqr, value: 2.50151}
     spread_source: across_patient
   inputs:
   - name: mcp1_median_pg_per_mg_protein

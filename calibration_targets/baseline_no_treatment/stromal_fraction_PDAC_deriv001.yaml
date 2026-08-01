@@ -138,9 +138,9 @@ empirical_data:
   units: dimensionless
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.424}
-    - {stat: quantile, p: 0.5, value: 0.668}
-    - {stat: quantile, p: 0.975, value: 0.863}
+    - {stat: quantile, p: 0.5, value: 0.661}
+    - {stat: min, value: 0.278}
+    - {stat: max, value: 0.999}
     spread_source: across_patient
   inputs:
   - name: tsp_median_percent

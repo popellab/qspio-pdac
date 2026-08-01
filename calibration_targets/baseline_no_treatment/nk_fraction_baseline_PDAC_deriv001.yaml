@@ -82,9 +82,8 @@ empirical_data:
   units: dimensionless
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.000233}
-    - {stat: quantile, p: 0.5, value: 0.00191}
-    - {stat: quantile, p: 0.975, value: 0.0157}
+    - {stat: mean, value: 0.0034}
+    - {stat: sd, value: 0.005}
     spread_source: across_patient
   inputs:
   - name: nk_fraction_til_mean
