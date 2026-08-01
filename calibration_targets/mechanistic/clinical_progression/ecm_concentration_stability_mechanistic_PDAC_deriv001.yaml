@@ -70,8 +70,6 @@ observable:
     conc(t) / conc(0) where conc = V_T.collagen / V_T volume. Mechanistic
     prior asserts the observable stays in [0.5, 1.5] across the
     untreated 90-day window — neither collapse nor runaway accumulation.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

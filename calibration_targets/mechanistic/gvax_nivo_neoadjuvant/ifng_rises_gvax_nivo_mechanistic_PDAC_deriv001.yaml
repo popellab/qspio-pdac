@@ -83,8 +83,6 @@ observable:
     the tumor IFNγ pool rises over the neoadjuvant window — the expected
     sign of effector engagement. Below 1.0 indicates IFNγ falls, which the
     mechanistic prior treats as inconsistent with active immune engagement.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

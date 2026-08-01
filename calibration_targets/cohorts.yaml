@@ -1,0 +1,238 @@
+# Cohorts: one study's patients, measured once.
+#
+# Every literature calibration target names one of these. Targets sharing a
+# cohort form one covariance block in population inference, so the grouping
+# decides which reported statistics are treated as correlated.
+#
+# Schema: maple.core.calibration.cohort.CohortRegistry
+
+cohorts:
+  # -------------------------------------------------------------------------
+  # baseline_no_treatment
+  # -------------------------------------------------------------------------
+  - cohort_id: bengtsson2026_tsp
+    description: >
+      Resected PDAC patients scored for tumour-stroma proportion on
+      CA19-9-immunolabelled tissue microarray cores.
+    scenarios: [baseline_no_treatment]
+    n_c: 142
+    source_tag: Bengtsson2026_TSP
+
+  - cohort_id: costa2022_neoadjuvant
+    description: >
+      Treatment-naive PDAC resections scored for macrophage polarisation by
+      multiplex immunofluorescence.
+    scenarios: [baseline_no_treatment]
+    n_c: 30
+    source_tag: Costa2022_Neoadjuvant_PDAC_Immune
+
+  - cohort_id: delitto2015_milieu
+    description: >
+      PDAC tumour homogenates assayed for cytokine content by multiplex
+      bead-based immunoassay.
+    scenarios: [baseline_no_treatment]
+    n_c: 36
+    source_tag: Delitto2015_PDACInflammatoryMilieu
+
+  - cohort_id: elyada2019_apcaf
+    description: >
+      COL1A1+ CAFs from human PDAC single-cell RNA sequencing.
+    scenarios: [baseline_no_treatment]
+    n_c: 962
+    source_tag: Elyada2019_apCAF
+    notes: >
+      n_c counts CELLS, not patients. The reported fraction is a cell-level
+      composition pooled over an unstated number of donors, so its spread is not
+      across-patient variability and its resampling n is not a patient count.
+      Needs a decision before this cohort is used for population spread.
+
+  - cohort_id: ghassemzadeh2017
+    description: >
+      PDAC tumour tissue assayed for cytokine concentrations by multiplex
+      cytokine analysis at diagnosis.
+    scenarios: [baseline_no_treatment]
+    n_c: 12
+    source_tag: GhassemZadeh2017
+
+  - cohort_id: golesworthy2022_hrd
+    description: >
+      PDAC tissue microarray cores scored for CD8 and FOXP3 by multiplex
+      immunohistochemistry.
+    scenarios: [baseline_no_treatment]
+    n_c: 166
+    source_tag: Golesworthy2022_HRD_PDAC
+
+  - cohort_id: herremans2023
+    description: >
+      PDAC tumour tissue assayed on a 41-plex Luminex immunology panel.
+    scenarios: [baseline_no_treatment]
+    n_c: 59
+    source_tag: Herremans2023
+
+  - cohort_id: hiraoka2006
+    description: >
+      Resected PDAC stained for FOXP3 and CD4 by immunohistochemistry.
+    scenarios: [baseline_no_treatment]
+    n_c: 198
+    source_tag: Hiraoka2006
+
+  - cohort_id: jansen2021_dog1
+    description: >
+      PDAC resections scored for intratumoral CD8 density by
+      immunohistochemistry.
+    scenarios: [baseline_no_treatment]
+    n_c: 444
+    source_tag: Jansen2021_DOG1_PDAC
+
+  - cohort_id: kiryu2021_foxp3
+    description: >
+      Resected PDAC stained on serial sections for FOXP3 and CD3.
+    scenarios: [baseline_no_treatment]
+    n_c: 85
+    source_tag: Kiryu2021_Foxp3_Treg_PDAC
+
+  - cohort_id: li2022_baseline
+    description: >
+      Pre-treatment EUS-FNB biopsies from NCT02451982, both arms pooled. The
+      biopsy precedes any study intervention, so arm A and arm B patients are
+      exchangeable at this timepoint.
+    scenarios: [baseline_no_treatment]
+    n_c: 16
+    source_tag: Li2022_CancerCell_PDAC_AntiPD1
+    shares_patients_with: [li2022_arm_a, li2022_arm_b]
+    notes: >
+      These are the same people who supply the day-21 arm cohorts, so the
+      baseline block is not independent of them. Values are stored as order
+      statistics, not patient vectors, so no joint is recoverable from the data.
+
+  - cohort_id: lim2019
+    description: >
+      Collagenase-digested PDAC tumours profiled by flow cytometry.
+    scenarios: [baseline_no_treatment]
+    n_c: 21
+    source_tag: Lim2019
+
+  - cohort_id: liu2015_til
+    description: >
+      PDAC resections scored for tumour-infiltrating CD8 density.
+    scenarios: [baseline_no_treatment]
+    n_c: 92
+    source_tag: Liu2015_PDAC_TIL
+
+  - cohort_id: liudahl2021
+    description: >
+      Treatment-naive PDAC resections profiled by multiplex immunohistochemistry
+      with digital image analysis.
+    scenarios: [baseline_no_treatment]
+    n_c: 113
+    source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
+
+  - cohort_id: ogawa2021_stroma
+    description: >
+      Treatment-naive PDAC resections classified by stromal subtype using
+      whole-tissue multiplex fluorescence immunohistochemistry.
+    scenarios: [baseline_no_treatment]
+    n_c: 215
+    source_tag: Ogawa2021_CCR_StromaTypes
+    notes: >
+      Reports iCAF and myCAF fractions whose medians sum to exactly 1.000, so as
+      data they are one number reported twice and this block is near-singular.
+      Resolve before both are used.
+
+  - cohort_id: plesca2022_dc
+    description: >
+      PDAC tissue sections stained for conventional dendritic cell subsets by
+      multiplex immunohistochemistry.
+    scenarios: [baseline_no_treatment]
+    n_c: 40
+    source_tag: Plesca2022_PDAC_DC
+
+  - cohort_id: shen2017_pd1
+    description: >
+      FFPE PDAC sections double-stained for CD8 and PD-1 by immunofluorescence.
+    scenarios: [baseline_no_treatment]
+    n_c: 94
+    source_tag: Shen2017_PD1_CD8
+
+  - cohort_id: shibuya2014
+    description: >
+      Enzymatically digested PDAC specimens profiled by multiparameter flow
+      cytometry.
+    scenarios: [baseline_no_treatment]
+    n_c: 11
+    source_tag: Shibuya2014_PDA_TcellInfilrate
+
+  - cohort_id: sierzega2016
+    description: >
+      Pre-operative peripheral blood from PDAC patients, counted by bead-based
+      flow cytometry.
+    scenarios: [baseline_no_treatment]
+    n_c: 54
+    source_tag: Sierzega2016
+
+  - cohort_id: xu2017_mpm
+    description: >
+      PDAC tissue imaged by label-free multiphoton microscopy for collagen
+      signal.
+    scenarios: [baseline_no_treatment]
+    n_c: 8
+    source_tag: Xu2017_MPM_PDAC
+
+  # -------------------------------------------------------------------------
+  # clinical_progression
+  # -------------------------------------------------------------------------
+  - cohort_id: ahn2017_tvdt
+    description: >
+      PDAC patients with serial contrast-enhanced CT, giving volume doubling
+      times.
+    scenarios: [clinical_progression]
+    n_c: 100
+    source_tag: Ahn2017_TVDT
+
+  # -------------------------------------------------------------------------
+  # Neoadjuvant trial arms
+  # -------------------------------------------------------------------------
+  - cohort_id: li2022_arm_a
+    description: >
+      Arm A of NCT02451982 (GVAX monotherapy), day-21 resection specimens
+      profiled by multiplex immunohistochemistry.
+    scenarios: [gvax_neoadjuvant]
+    n_c: 9
+    source_tag: Li2022_CancerCell_PDAC_AntiPD1
+    shares_patients_with: [li2022_baseline]
+    notes: >
+      The paired pre/post fold-change readouts have only 6 evaluable patients,
+      declared per target as n_evaluable.
+
+  - cohort_id: li2022_arm_b
+    description: >
+      Arm B of NCT02451982 (GVAX + nivolumab), day-21 resection specimens
+      profiled by multiplex immunohistochemistry.
+    scenarios: [gvax_nivo_neoadjuvant]
+    n_c: 10
+    source_tag: Li2022_CancerCell_PDAC_AntiPD1
+    shares_patients_with: [li2022_baseline]
+
+  - cohort_id: heumann2023_arm_a
+    description: >
+      Arm A of the Heumann trial (Cy/GVAX), day-21 resection specimens with
+      evaluable intratumoral lymphoid aggregates.
+    scenarios: [gvax_neoadjuvant]
+    n_c: 7
+    source_tag: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+
+  - cohort_id: heumann2023_arm_b
+    description: >
+      Arm B of the Heumann trial (Cy/GVAX + nivolumab), day-21 resection
+      specimens with evaluable intratumoral lymphoid aggregates.
+    scenarios: [gvax_nivo_neoadjuvant]
+    n_c: 8
+    source_tag: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+
+  - cohort_id: heumann2023_arm_c
+    description: >
+      Arm C of the Heumann trial (Cy/GVAX + nivolumab + urelumab), day-21
+      resection specimens with evaluable intratumoral lymphoid aggregates.
+    scenarios: [gvax_nivo_urelumab_neoadjuvant]
+    n_c: 8
+    source_tag: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab

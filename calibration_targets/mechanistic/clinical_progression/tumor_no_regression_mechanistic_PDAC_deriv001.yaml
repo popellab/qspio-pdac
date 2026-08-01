@@ -71,8 +71,6 @@ observable:
     prior asserts the observable stays in [1, 5] over 90 days
     (no regression, up to ~5x expansion consistent with PDAC
     volume doubling times of 60-200 days; see Ahn 2017).
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

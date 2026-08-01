@@ -82,8 +82,6 @@ observable:
     At or below 1.0 indicates the cross-priming cDC1 arm matches or
     leads cDC2, which the mechanistic prior treats as inconsistent
     with GM-CSF-based vaccination.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

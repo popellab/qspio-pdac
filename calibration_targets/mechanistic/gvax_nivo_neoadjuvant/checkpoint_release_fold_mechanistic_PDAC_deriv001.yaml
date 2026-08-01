@@ -77,8 +77,6 @@ observable:
     k_C_Tcell_eff(t) / k_C_Tcell_eff(0) — fold-change of the model's
     effective killing rate vs treatment baseline. Mechanistic prior
     asserts this rises >=2× by d14 under GVAX+nivo.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

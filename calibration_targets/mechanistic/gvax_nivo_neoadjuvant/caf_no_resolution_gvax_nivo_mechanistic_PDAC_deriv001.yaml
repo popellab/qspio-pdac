@@ -80,8 +80,6 @@ observable:
     PDAC's treatment-refractory desmoplasia. Below 1.0 indicates acute
     stromal resolution, which the mechanistic prior treats as
     inconsistent with neoadjuvant PDAC.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

@@ -69,8 +69,6 @@ observable:
     r(t) / r(0) where r = V_T.Treg / (V_T.CD8 + V_T.CD8_exh). Greater
     than 1.0 indicates the Treg:CD8 ratio rises over the untreated
     window — the expected sign of progressive immunosuppression.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

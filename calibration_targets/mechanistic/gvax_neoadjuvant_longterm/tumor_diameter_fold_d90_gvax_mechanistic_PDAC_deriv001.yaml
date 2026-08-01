@@ -138,8 +138,6 @@ observable:
   mapping_rationale: 'Same observable code as tumor_diameter_fold_d90_untreated; only
     the empirical_data block (mechanistic prior) and scenario differ. Continuous fold-change
     replaces the deferred treated-RECIST one-hot indicator targets.'
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -179,14 +177,35 @@ empirical_data:
     soft-prior assertion. The CI95 [0.80, 1.35] dimensionless carries directional
     uncertainty about the GVAX-monotherapy d90 outcome distribution.
   inputs: []
-  assumptions: []
-  distribution_code: "def derive_distribution(inputs, ureg):\n    import numpy as\
-    \ np\n    rng = np.random.default_rng(42)\n    lo, hi = 0.80, 1.35\n    mu = 0.5\
-    \ * (np.log(lo) + np.log(hi))\n    sigma = (np.log(hi) - np.log(lo)) / (2.0 *\
-    \ 1.96)\n    samples = rng.lognormal(mu, sigma, 100000) * ureg('dimensionless')\n\
-    \    return {\n        'median_obs': np.median(samples),\n        'ci95_lower':\
-    \ np.percentile(samples, 2.5),\n        'ci95_upper': np.percentile(samples, 97.5),\n\
-    \    }\n"
+  assumptions:
+  - name: prior_ci95_lo
+    value: 0.80
+    units: dimensionless
+    description: Lower endpoint of the 95% credible interval on the d90/d0 GVAX diameter fold.
+    rationale: |
+      This target is a mechanistic prior, so its interval is asserted rather than
+      measured. key_assumptions states what each endpoint encodes.
+  - name: prior_ci95_hi
+    value: 1.35
+    units: dimensionless
+    description: Upper endpoint of the 95% credible interval on the d90/d0 GVAX diameter fold.
+    rationale: |
+      This target is a mechanistic prior, so its interval is asserted rather than
+      measured. key_assumptions states what each endpoint encodes.
+  distribution_code: |
+    def derive_distribution(inputs, ureg):
+        import numpy as np
+        rng = np.random.default_rng(42)
+        lo = inputs['prior_ci95_lo'].to('dimensionless').magnitude
+        hi = inputs['prior_ci95_hi'].to('dimensionless').magnitude
+        mu = 0.5 * (np.log(lo) + np.log(hi))
+        sigma = (np.log(hi) - np.log(lo)) / (2.0 * 1.96)
+        samples = rng.lognormal(mu, sigma, 100000) * ureg('dimensionless')
+        return {
+            'median_obs': np.median(samples),
+            'ci95_lower': np.percentile(samples, 2.5),
+            'ci95_upper': np.percentile(samples, 97.5),
+        }
 epistemic_basis: mechanistic
 primary_data_source: null
 secondary_data_sources: []
