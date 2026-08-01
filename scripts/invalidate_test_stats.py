@@ -16,7 +16,7 @@ from pathlib import Path
 
 from qsp_hpc.constants import HASH_PREFIX_LENGTH
 from qsp_hpc.simulation.qsp_simulator import QSPSimulator
-from maple.core.calibration import load_calibration_targets
+from calibration_loading import load_targets
 
 SCENARIOS = [
     ("baseline_no_treatment", "calibration_targets/baseline_no_treatment"),
@@ -38,7 +38,7 @@ COMMON = dict(
 
 
 def invalidate(scenario: str, cal_dir: str, dry_run: bool) -> None:
-    sim = QSPSimulator(scenario=scenario, test_stats_df=load_calibration_targets(cal_dir), **COMMON)
+    sim = QSPSimulator(scenario=scenario, test_stats_df=load_targets(cal_dir), **COMMON)
     test_stats_hash = sim._compute_test_stats_hash()
     priors_hash = sim._compute_priors_hash()
     hpc_pool_id = f"{sim.model_version}_{priors_hash[:HASH_PREFIX_LENGTH]}_{scenario}"
