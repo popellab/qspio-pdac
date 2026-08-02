@@ -36,15 +36,21 @@ cohorts:
 
   - cohort_id: elyada2019_apcaf
     description: >
-      COL1A1+ CAFs from human PDAC single-cell RNA sequencing.
+      COL1A1+ CAFs from six human PDAC resections profiled by single-cell RNA
+      sequencing.
     scenarios: [baseline_no_treatment]
-    n_c: 962
+    n_c: 6
     source_tag: Elyada2019_apCAF
     notes: >
-      n_c counts CELLS, not patients. The reported fraction is a cell-level
-      composition pooled over an unstated number of donors, so its spread is not
-      across-patient variability and its resampling n is not a patient count.
-      Needs a decision before this cohort is used for population spread.
+      Six patients, stated in the opening paragraph. The 962 figure that appears
+      throughout this study counts CAFs, not donors, and is not the resampling n:
+      the reported fraction is one cell-level composition over the pooled cells,
+      so it carries no across-patient spread at all.
+
+      Six is an upper bound on the effective count. Only sample hT137 was FACS
+      enriched for fibroblasts; the other five contributed whatever fibroblasts
+      survived in an unenriched viable-cell fraction, so hT137 supplies a large
+      share of the 962. The per-sample split is in Supplementary Table S11.
 
   - cohort_id: ghassemzadeh2017
     description: >
