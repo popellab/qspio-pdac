@@ -1,10 +1,23 @@
 study_interpretation: |
-  Sivagnanam et al. Table S5 reports DC-LAMP+ DC density (1 cells/mm^2, mature DCs) and DC-LAMP- DC density (69 cells/mm^2, immature DCs) in the Tumor region. The maturation ratio DC-LAMP+ / total DC ≈ 1.4% indicates that the vast majority of intratumoral DCs are immature, consistent with the immunosuppressive PDAC TME.
+  Table S5 reports DC-LAMP+ DC density at 1 (1-4) and DC-LAMP- at 69 (21-161)
+  cells/mm^2 in the Tumor region. The maturation ratio DC-LAMP+ / total DC is
+  1/(1+69) = 1.4%, so the great majority of intratumoral DCs are immature.
+
+  The centre is printed arithmetic; the spread is not. A ratio's quantiles do not
+  follow from its components', and here they do not even order consistently:
+  pairing quartile with quartile gives 4.5% at Q1 and 2.4% at Q3, because the
+  denominator grows faster than the numerator. The target is therefore centre-only.
 key_assumptions:
+- DC-LAMP+ DCs correspond to mature DCs (V_T.mcDC1 + V_T.mcDC2) and DC-LAMP- to immature DCs (V_T.cDC1 + V_T.cDC2).
+- DC-LAMP (CD208/LAMP3) is a specific maturation marker that does not overlap with other cell types in the mIHC panel.
 - |
-  DC-LAMP+ DCs correspond to mature DCs (V_T.mcDC1 + V_T.mcDC2) and DC-LAMP- to immature DCs (V_T.cDC1 + V_T.cDC2).
+  No population width is claimed. The interval on the centre is the widest pairing
+  of the printed quartiles, a low numerator against a high denominator and the
+  reverse, so it bounds the ratio rather than describing how patients vary.
 - |
-  DC-LAMP (CD208/LAMP3) is a specific maturation marker that does not overlap with other cell types in the mIHC panel.
+  DC-LAMP+ density is printed as 1 (1-4), so its median and first quartile are the
+  same integer. At densities this low the table's rounding is coarse relative to
+  the quantity, which the centre inherits.
 key_study_limitations:
 - |
   DC-LAMP+ median and Q1 are both 1 cell/mm^2, making lognormal parameterization imprecise at the lower bound.
@@ -62,17 +75,15 @@ scenario:
   - intervention_description: No neoadjuvant therapy. Standard pancreatic resection.
 empirical_data:
   median:
-  - 0.01422
+  - 0.0142857
   ci95:
-  - - 0.00099
-    - 0.1749
+  - - 0.0061728
+    - 0.16
   units: dimensionless
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.00099}
-    - {stat: quantile, p: 0.5, value: 0.01422}
-    - {stat: quantile, p: 0.975, value: 0.1749}
-    spread_source: across_patient
+    - {stat: quantile, p: 0.5, value: 0.0142857}
+    spread_source: center_only
   inputs:
   - name: dclamp_pos_density_median
     value: 1.0
@@ -164,49 +175,25 @@ empirical_data:
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
-  assumptions:
-  - name: n_mc_samples
-    value: 100000.0
-    units: dimensionless
-    description: Number of Monte Carlo samples for uncertainty propagation.
-    rationale: 100,000 samples provide stable median and 95% CI estimates.
-  - name: rho_prior_a
-    value: 2.0
-    units: dimensionless
-    description: |
-      Alpha shape parameter of the Beta(a,b) hyperprior on the within-patient
-      correlation rho between the mature and immature DC densities.
-    rationale: |
-      This target's spread is reconstructed by combining two per-subtype literature
-      summaries whose joint per-patient distribution was not published, so the
-      within-patient correlation rho cannot be measured. rho is an unidentified
-      observation-model nuisance, so instead of fixing a value we place a Beta(2,2)
-      hyperprior on rho in [0,1] and marginalize it out. Beta(2,2) centers at rho=0.5
-      (moderate positive co-regulation) with vanishing density at the endpoints.
-  - name: rho_prior_b
-    value: 2.0
-    units: dimensionless
-    description: |
-      Beta shape parameter of the Beta(a,b) hyperprior on rho. See rho_prior_a;
-      Beta(2,2) is symmetric about rho=0.5.
-    rationale: |
-      Symmetric moderate-correlation prior; see rho_prior_a.
+  assumptions: []
   distribution_code: |
     def derive_distribution(inputs, ureg):
-        import numpy as np
-        from maple.core.calibration import population as pop
-        rng = np.random.default_rng(42)
-        n = 100000
-        # Marginalize the within-patient component correlation rho ~ Beta(a,b) on [0,1]:
-        # rho is an unidentified observation-model nuisance (no joint per-patient data),
-        # so a Beta(2,2) hyperprior is drawn per sample and integrated out via a one-factor
-        # Gaussian copula. Ratio = mature / (mature + immature) DCs.
-        a = inputs['rho_prior_a'].to('dimensionless').magnitude
-        b = inputs['rho_prior_b'].to('dimensionless').magnitude
-        mature = pop.LogNormal.from_median_iqr(inputs['dclamp_pos_density_median'], inputs['dclamp_pos_density_q1'], inputs['dclamp_pos_density_q3'])
-        immature = pop.LogNormal.from_median_iqr(inputs['dclamp_neg_density_median'], inputs['dclamp_neg_density_q1'], inputs['dclamp_neg_density_q3'])
-        samples = pop.copula_combine([mature, immature], 'fraction', pop.Rho.beta(a, b), rng=rng, n=n)
-        return pop.summarize(samples)
+        # Mature over total DC, from the two printed medians. The area cancels, so
+        # this is arithmetic on printed numbers.
+        #
+        # The interval is the widest pairing of the printed quartiles and is a bound
+        # on the ratio, not a population spread: recovering that would need the
+        # within-patient pairing, which Table S5 does not give. Hence center_only.
+        pos_med = inputs['dclamp_pos_density_median']
+        neg_med = inputs['dclamp_neg_density_median']
+        pos_lo, pos_hi = inputs['dclamp_pos_density_q1'], inputs['dclamp_pos_density_q3']
+        neg_lo, neg_hi = inputs['dclamp_neg_density_q1'], inputs['dclamp_neg_density_q3']
+
+        return {
+            'median_obs': (pos_med / (pos_med + neg_med)).to('dimensionless'),
+            'ci95_lower': (pos_lo / (pos_lo + neg_hi)).to('dimensionless'),
+            'ci95_upper': (pos_hi / (pos_hi + neg_lo)).to('dimensionless'),
+        }
 cohort_id: liudahl2021
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC

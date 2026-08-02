@@ -1,11 +1,21 @@
 study_interpretation: |
-  From Sivagnanam et al. Table S5, total TIL density is computed as CD8+ (76) + Th0 (77) + Th1 (3) + Th2 (7) + Th17 (1) + Treg (14) = ~178 cells/mm^2 in the Tumor region. This excludes B cells and NK cells since the model TIL formula uses CD3+ T cell populations only.
+  Total TIL density from Table S5, Tumor region, as the sum of the CD3+ rows:
+  CD8+ 76 (31-142), Th0 77 (34-134), Th1 3 (1-6), Th2 7 (2-18), Th17 1 (0-4) and
+  Treg 14 (5-26) cells/mm^2. That is 178, quartiles 73 and 330. B cells (21) and
+  NK cells are excluded, since Tcell_total_T is the CD3+ populations only.
 key_assumptions:
 - |
-  Total TILs = CD8+ + all Th subtypes + Treg, corresponding to V_T.CD8 + V_T.CD8_exh + V_T.Th + V_T.Th_exh + V_T.Treg.
+  Total TILs = CD8+ + all four Th subtypes + Treg, corresponding to
+  V_T.CD8 + V_T.CD8_exh + V_T.Th + V_T.Th_exh + V_T.Treg.
+- B cells (CD20+, 21 cells/mm^2) and NK cells are excluded from this TIL count per the model formula.
 - |
-  B cells (CD20+, 21 cells/mm^2) and NK cells are excluded from this TIL count per the model formula.
-- All component densities sampled independently from lognormal distributions.
+  The sum's quantiles are taken as the sums of the printed per-subset quantiles.
+  Table S5 gives no joint, so the sum's own are not recoverable. Adding quantiles
+  is exact when patients rank together and overstates the width otherwise, so
+  73-330 is the widest reading. The paper states that CD8+ T cell, Th0 and Treg
+  densities were the subsets most strongly associated with total leukocyte
+  density, which is the co-variation this assumes and covers the two co-dominant
+  terms, CD8 at 76 and Th0 at 77 of the 178.
 key_study_limitations:
 - Excluding B cells underestimates total lymphocyte infiltration by ~10-15%.
 - NK cells are not reported in Table S5 and are not included.
@@ -85,16 +95,16 @@ scenario:
   - intervention_description: No neoadjuvant therapy. Standard pancreatic resection.
 empirical_data:
   median:
-  - 217.52
+  - 178.0
   ci95:
-  - - 34.19
-    - 1372.6
+  - - 13.3529
+    - 1070.1877
   units: cell / millimeter**2
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 34.19}
-    - {stat: quantile, p: 0.5, value: 217.52}
-    - {stat: quantile, p: 0.975, value: 1372.6}
+    - {stat: quantile, p: 0.25, value: 73.0}
+    - {stat: quantile, p: 0.5, value: 178.0}
+    - {stat: quantile, p: 0.75, value: 330.0}
     spread_source: across_patient
   inputs:
   - name: cd8_density_median
@@ -338,7 +348,7 @@ empirical_data:
     dispersion_type: null
     dispersion_type_rationale: null
   - name: th17_density_q1
-    value: 0.5
+    value: 0.0
     units: cell / millimeter**2
     description: Q1 (floored from 0)
     source_ref: Liudahl2021_LeukocyteHeterogeneityPDAC
@@ -367,56 +377,33 @@ empirical_data:
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
-  assumptions:
-  - name: n_mc_samples
-    value: 100000.0
-    units: dimensionless
-    description: Number of Monte Carlo samples for uncertainty propagation.
-    rationale: 100,000 samples provide stable median and 95% CI estimates.
-  - name: rho_prior_a
-    value: 2.0
-    units: dimensionless
-    description: |
-      Alpha shape parameter of the Beta(a,b) hyperprior on the within-patient
-      correlation rho among the T-cell subtype densities being summed.
-    rationale: |
-      This target's spread is reconstructed by summing six per-subtype literature
-      summaries whose joint per-patient distribution was not published, so the
-      within-patient correlation rho cannot be measured. rho is an unidentified
-      observation-model nuisance, so instead of fixing a value we place a Beta(2,2)
-      hyperprior on rho in [0,1] and marginalize it out. Beta(2,2) centers at rho=0.5
-      (all subtypes track overall T-cell infiltration) with vanishing density at
-      rho=1, so the degenerate comonotone corner -- which collapses the sum's median
-      and explodes its tail -- gets ~no weight.
-  - name: rho_prior_b
-    value: 2.0
-    units: dimensionless
-    description: |
-      Beta shape parameter of the Beta(a,b) hyperprior on rho. See rho_prior_a;
-      Beta(2,2) is symmetric about rho=0.5.
-    rationale: |
-      Symmetric moderate-correlation prior; see rho_prior_a.
+  assumptions: []
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
-        from maple.core.calibration import population as pop
-        rng = np.random.default_rng(42)
-        n = 100000
-        a = inputs['rho_prior_a'].to('dimensionless').magnitude
-        b = inputs['rho_prior_b'].to('dimensionless').magnitude
-        # Marginalize the within-patient component correlation rho ~ Beta(a,b) on [0,1]:
-        # rho is an unidentified observation-model nuisance (no joint per-patient data),
-        # so a fresh rho is drawn per sample and integrated out via a one-factor Gaussian
-        # copula. Beta(2,2) puts ~no weight on rho=1, so the sum does not suffer the
-        # comonotone median-collapse / tail-explosion.
-        cd8 = pop.LogNormal.from_median_iqr(inputs['cd8_density_median'], inputs['cd8_density_q1'], inputs['cd8_density_q3'])
-        treg = pop.LogNormal.from_median_iqr(inputs['treg_density_median'], inputs['treg_density_q1'], inputs['treg_density_q3'])
-        th0 = pop.LogNormal.from_median_iqr(inputs['th0_density_median'], inputs['th0_density_q1'], inputs['th0_density_q3'])
-        th1 = pop.LogNormal.from_median_iqr(inputs['th1_density_median'], inputs['th1_density_q1'], inputs['th1_density_q3'])
-        th2 = pop.LogNormal.from_median_iqr(inputs['th2_density_median'], inputs['th2_density_q1'], inputs['th2_density_q3'])
-        th17 = pop.LogNormal.from_median_iqr(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'])
-        samples = pop.copula_combine([cd8, treg, th0, th1, th2, th17], 'sum', pop.Rho.beta(a, b), rng=rng, n=n)
-        return pop.summarize(samples)
+
+        # The CD3+ rows of Table S5, summed to Tcell_total_T. Their joint is not
+        # printed, so the sum's quantiles are taken as the sums of the printed ones.
+        parts = ('cd8', 'treg', 'th0', 'th1', 'th2', 'th17')
+
+        def total(suffix):
+            return sum(inputs[f'{c}_density_{suffix}'] for c in parts)
+
+        med, q1, q3 = total('median'), total('q1'), total('q3')
+
+        # The legacy centre channel wants a 95% interval where the source printed
+        # quartiles. Two-piece lognormal pinned at the median, since the quartiles
+        # are not symmetric about it in log space.
+        z_iqr, z_95 = 0.6744897501960817, 1.959963984540054
+        m = med.magnitude
+        sig_lo = np.log(m / q1.magnitude) / z_iqr
+        sig_hi = np.log(q3.magnitude / m) / z_iqr
+
+        return {
+            'median_obs': med,
+            'ci95_lower': m * np.exp(-z_95 * sig_lo) * med.units,
+            'ci95_upper': m * np.exp(z_95 * sig_hi) * med.units,
+        }
 cohort_id: liudahl2021
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
