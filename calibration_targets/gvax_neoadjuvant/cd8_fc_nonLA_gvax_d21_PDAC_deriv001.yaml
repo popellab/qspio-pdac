@@ -149,6 +149,7 @@ empirical_data:
   - - 1.6017
     - 26.8781
   units: dimensionless
+  n_evaluable: 6
   observed_distribution:
     statistics:
     - {stat: quantile, p: 0.25, value: 2.87908}
