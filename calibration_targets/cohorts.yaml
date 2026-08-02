@@ -122,11 +122,10 @@ cohorts:
     scenarios: [baseline_no_treatment]
     n_c: 16
     source_tag: Li2022_CancerCell_PDAC_AntiPD1
-    shares_patients_with: [li2022_arm_a, li2022_arm_b]
     notes: >
-      These are the same people who supply the day-21 arm cohorts, so the
-      baseline block is not independent of them. Values are stored as order
-      statistics, not patient vectors, so no joint is recoverable from the data.
+      These are the same people who supply the day-21 arm cohorts; block
+      li2022 counts the overlap. Values are stored as order statistics, not
+      patient vectors, so no joint is recoverable from the data.
 
   - cohort_id: lim2019
     description: >
@@ -230,10 +229,11 @@ cohorts:
     scenarios: [gvax_neoadjuvant]
     n_c: 9
     source_tag: Li2022_CancerCell_PDAC_AntiPD1
-    shares_patients_with: [li2022_baseline]
     notes: >
-      The paired pre/post fold-change readouts have only 6 evaluable patients,
-      declared per target as n_evaluable.
+      Only 6 of these 9 have a research baseline biopsy, the other 3 having had
+      their EUS-FNB prioritised for diagnosis. So the paired pre/post
+      fold-change readouts run on 6 patients, declared per target as
+      n_evaluable, and block li2022 places the same 6.
 
   - cohort_id: li2022_arm_b
     description: >
@@ -242,7 +242,9 @@ cohorts:
     scenarios: [gvax_nivo_neoadjuvant]
     n_c: 10
     source_tag: Li2022_CancerCell_PDAC_AntiPD1
-    shares_patients_with: [li2022_baseline]
+    notes: >
+      All 10 have a research baseline biopsy, so this arm sits entirely inside
+      li2022_baseline.
 
   - cohort_id: heumann2023_arm_a
     description: >
@@ -267,3 +269,40 @@ cohorts:
     scenarios: [gvax_nivo_urelumab_neoadjuvant]
     n_c: 8
     source_tag: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
+
+blocks:
+
+  - block_id: li2022
+    description: >
+      The 19 patients Li 2022 reports on, and how its three cohorts divide them.
+    cohorts: [li2022_baseline, li2022_arm_a, li2022_arm_b]
+    strata:
+      - {cohorts: [li2022_baseline, li2022_arm_a], n: 6}
+      - {cohorts: [li2022_arm_a], n: 3}
+      - {cohorts: [li2022_baseline, li2022_arm_b], n: 10}
+    notes: >
+      Counted from the Methods: "Pre-treatment tumor specimens for research
+      purposes were obtained from 6 patients in Arm A and 10 patients in Arm B
+      after the EUS-FNB specimens had been prioritized for diagnostic purposes."
+      Figure 2F reports the paired analysis at n=6 and n=10, which agrees. The
+      arms are randomised and so share nobody.
+
+  - block_id: nct02451982
+    description: >
+      Li 2022 and Heumann 2023 report the same trial, so their cohorts are drawn
+      from one set of patients.
+    cohorts:
+      - li2022_baseline
+      - li2022_arm_a
+      - li2022_arm_b
+      - heumann2023_arm_a
+      - heumann2023_arm_b
+      - heumann2023_arm_c
+    notes: >
+      Uncounted: neither paper lists which patients it included, so the overlap
+      cannot be counted out. The trial randomised 46 (17 arm A, 18 arm B, 11 arm
+      C). Li took 9 and 10 from arms A and B, selected on survival; Heumann took
+      7, 8 and 8, selected on evaluable lymphoid aggregates. Disjoint is barely
+      possible and unlikely; the margins put the shared count near 4 per arm.
+      Until it is counted, a consumer draws these cohorts apart and reports that
+      it did. Whether it matters is checkable by refitting without Heumann.
