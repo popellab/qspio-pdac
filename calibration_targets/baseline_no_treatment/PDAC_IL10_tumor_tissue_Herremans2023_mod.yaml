@@ -111,11 +111,9 @@ empirical_data:
   units: nanomolar
   observed_distribution:
     statistics:
-    - {stat: min, value: 0.0212224}
     - {stat: quantile, p: 0.25, value: 0.148557}
     - {stat: quantile, p: 0.5, value: 0.376698}
     - {stat: quantile, p: 0.75, value: 0.477504}
-    - {stat: max, value: 2.5573}
     spread_source: across_patient
   inputs:
   - name: mod_min_il10

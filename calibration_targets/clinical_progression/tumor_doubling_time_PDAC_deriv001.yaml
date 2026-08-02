@@ -94,8 +94,6 @@ empirical_data:
     statistics:
     - {stat: mean, value: 132.3}
     - {stat: sd, value: 132.1}
-    - {stat: min, value: 20.0}
-    - {stat: max, value: 976.8}
     spread_source: across_patient
   inputs:
   - name: mean_vdt
