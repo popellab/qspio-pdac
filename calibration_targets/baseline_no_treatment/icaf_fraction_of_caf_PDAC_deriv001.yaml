@@ -1,14 +1,28 @@
 study_interpretation: |
-  Ogawa et al. (CCR 2021) performed whole-tissue multiplex fluorescence IHC (ACTA2 + FAP + h-caldesmon) on 215 treatment-naive PDACs from Keio University Hospital. Pixel-by-pixel Naive Bayes classification quantified desmoplastic element proportions. FAP-dominant fibroblast proportion was median 12.1% (IQR 8.2-17.4%) and ACTA2-dominant fibroblast proportion was median 30.6% (IQR 24.2-41.1%) of desmoplastic area. The iCAF fraction is derived as FAP-fib / (ACTA2-fib + FAP-fib), ignoring the negligible ACTA2/FAP overlap (median 0.1%).
+  Ogawa et al. (CCR 2021) classified desmoplastic elements pixel-by-pixel on
+  whole-tissue multiplex fluorescence IHC in 215 treatment-naive PDACs.
+  FAP-dominant fibroblast proportion was median 12.1% (IQR 8.2-17.4) and
+  ACTA2-dominant 30.6% (24.2-41.1) of desmoplastic area, with a negligible
+  ACTA2/FAP overlap at 0.1%.
+
+  Both are proportions of the same desmoplastic area, so that area cancels and
+  the iCAF fraction FAP/(FAP+ACTA2) = 12.1/(12.1+30.6) = 0.283 is arithmetic on
+  printed numbers. Its width is not: a ratio's quantiles do not follow from its
+  components', and Ogawa reports the two as negatively rank-correlated (Spearman
+  -0.25), which widens the ratio relative to components that move together.
+  Pairing quartile with quartile would give 0.253 to 0.297, the narrowest reading
+  and the wrong direction; the widest is 0.166 to 0.418. The target is centre-only.
 key_assumptions:
+- FAP-dominant fibroblasts correspond to model iCAFs (inflammatory, paracrine phenotype), consistent with the paper's association with poorly differentiated areas and restricted CD8 infiltration.
+- ACTA2-dominant fibroblasts (alphaSMA-high, h-caldesmon-negative) correspond to model myCAFs.
+- The small ACTA2/FAP overlap population (median 0.1% of desmoplastic area) is negligible and excluded from the denominator.
+- apCAF (CD74+) is described as "extremely limited in number" and is not included in the denominator, consistent with apCAF being a small fraction of total CAFs in the model.
 - |
-  FAP-dominant fibroblasts correspond to model iCAFs (inflammatory, paracrine phenotype). Paper confirms these fibroblasts are associated with poorly differentiated areas and restricted CD8 infiltration, consistent with iCAF biology.
-- |
-  ACTA2-dominant fibroblasts (alphaSMA-high, h-caldesmon-negative) correspond to model myCAFs.
-- |
-  The small ACTA2/FAP overlap population (median 0.1% of desmoplastic area) is negligible and excluded from the denominator.
-- |
-  apCAF (CD74+) is described as "extremely limited in number" and is not included in the denominator. This is consistent with the model where apCAF is a very small fraction of total CAFs.
+  No population width is claimed. The interval on the centre is the widest pairing
+  of the printed quartiles, a low numerator against a high denominator and the
+  reverse, so it bounds the ratio rather than describing how patients vary. Ogawa's
+  Spearman -0.25 is enough to reconstruct a width under a copula assumption, but
+  that width would be a property of the assumption rather than of the table.
 key_study_limitations:
 - |
   FAP is expressed by both iCAFs and some myCAFs in scRNA-seq data, but this paper's pixel-level dominant-marker classification separates them by the dominant marker. Some misclassification is expected.
@@ -70,17 +84,17 @@ scenario:
   - intervention_description: No neoadjuvant therapy. Standard pancreatic resection.
 empirical_data:
   median:
-  - 0.284
+  - 0.283372
   ci95:
-  - - 0.083
-    - 0.638
+  - - 0.166329
+    - 0.418269
   units: dimensionless
+  # ci95 bounds the ratio by the widest pairing of the printed quartiles. It is
+  # not an across-patient spread, hence spread_source: center_only.
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 0.083}
-    - {stat: quantile, p: 0.5, value: 0.284}
-    - {stat: quantile, p: 0.975, value: 0.638}
-    spread_source: across_patient
+    - {stat: quantile, p: 0.5, value: 0.283372}
+    spread_source: center_only
   inputs:
   - name: acta2_fib_proportion_median
     value: 30.6
@@ -172,41 +186,26 @@ empirical_data:
     extraction_notes: null
     dispersion_type: iqr
     dispersion_type_rationale: Paper explicitly reports IQR in parentheses after the median.
-  assumptions:
-  - name: n_mc_samples
-    value: 100000.0
-    units: dimensionless
-    description: Number of Monte Carlo samples for uncertainty propagation.
-    rationale: 100,000 samples provide stable median and 95% CI estimates.
-  - name: component_correlation
-    value: -0.25
-    units: dimensionless
-    description: |
-      Within-patient correlation between the ACTA2-dominant and FAP-dominant
-      fibroblast proportions, used to couple their per-patient draws via a Gaussian
-      copula instead of sampling them independently.
-    rationale: |
-      Measured directly by Ogawa et al.: FAP-dominant fibroblast occupancy "correlated
-      inversely with that of ACTA2-dominant fibroblasts (Spearman r = 0.25; P < 0.001)",
-      i.e. rho = -0.25. Mild inverse coupling of the two reciprocal CAF programs, which
-      slightly widens the derived FAP/(ACTA2+FAP) fraction relative to independent
-      sampling. Spearman rank corr used directly as the Gaussian copula rho; for a value
-      this weak the rank-vs-linear distinction is negligible. Shared with the sibling
-      myCAF target, which reconstructs the complementary ACTA2/(ACTA2+FAP) fraction.
+  assumptions: []
   distribution_code: |
     def derive_distribution(inputs, ureg):
-        import numpy as np
-        from maple.core.calibration import population as pop
-        rng = np.random.default_rng(42)
-        n = 100000
-        # Couple the two fibroblast-proportion draws at the Ogawa-measured within-patient
-        # correlation (FAP vs ACTA2 Spearman r = -0.25). iCAF fraction = FAP / (ACTA2 + FAP),
-        # so FAP is the numerator component (listed first).
-        rho = inputs['component_correlation'].to('dimensionless').magnitude
-        fap = pop.LogNormal.from_median_iqr(inputs['fap_fib_proportion_median'], inputs['fap_fib_proportion_q1'], inputs['fap_fib_proportion_q3'])
-        acta2 = pop.LogNormal.from_median_iqr(inputs['acta2_fib_proportion_median'], inputs['acta2_fib_proportion_q1'], inputs['acta2_fib_proportion_q3'])
-        samples = pop.copula_combine([fap, acta2], 'fraction', pop.Rho.fixed(rho), rng=rng, n=n)
-        return pop.summarize(samples)
+        # FAP and ACTA2 are both proportions of desmoplastic area, so the area
+        # cancels and the centre is printed arithmetic. The interval pairs the
+        # quartiles the widest way round, which bounds the ratio; the width itself
+        # needs the within-patient pairing, which the paper gives only as a Spearman
+        # coefficient of -0.25.
+        fap = inputs['fap_fib_proportion_median'].to('dimensionless')
+        acta2 = inputs['acta2_fib_proportion_median'].to('dimensionless')
+        fap_lo = inputs['fap_fib_proportion_q1'].to('dimensionless')
+        fap_hi = inputs['fap_fib_proportion_q3'].to('dimensionless')
+        acta2_lo = inputs['acta2_fib_proportion_q1'].to('dimensionless')
+        acta2_hi = inputs['acta2_fib_proportion_q3'].to('dimensionless')
+
+        return {
+            'median_obs': fap / (fap + acta2),
+            'ci95_lower': fap_lo / (fap_lo + acta2_hi),
+            'ci95_upper': fap_hi / (fap_hi + acta2_lo),
+        }
 cohort_id: ogawa2021_stroma
 primary_data_source:
   source_tag: Ogawa2021_CCR_StromaTypes

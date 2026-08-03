@@ -1,22 +1,28 @@
 study_interpretation: |
-  Xu et al. (2017) used label-free multiphoton microscopy on fresh frozen pancreatic neck margin specimens from 8 patients undergoing pancreaticoduodenectomy for ductal adenocarcinoma in the pancreatic head. Second harmonic generation (SHG) and two-photon excited fluorescence (TPEF) signals were used to visualize collagen fibers and tissue architecture. They quantified the pixel density of collagen (D_collagen = A_collagen / A_total) in regions classified as normal pancreatic tissue versus ductal adenocarcinoma. The mean pixel density was 2.09 ± 0.26 in normal pancreas and 20.85 ± 4.50 in PDAC (n = 8 for each), indicating a roughly 10-fold increase in collagen content in tumor relative to normal tissue. We interpret D_collagen as proportional to collagen (and thus ECM) volume and mass fraction, and use the tumor-to-normal ratio as a calibration target for ECM accumulation in human PDAC. The observable maps model ECM concentration (ECM_level = V_T.ECM/V_T, mg/mL) to an ECM fold-change relative to normal pancreas collagen concentration, using curated reference values for normal collagen content (dry weight, converted to wet-tissue concentration) and pancreatic tissue density.
+  Xu et al. (2017) imaged fresh-frozen pancreatic neck margin specimens from 8
+  patients by label-free multiphoton microscopy, and quantified collagen pixel
+  density (A_collagen / A_total) in regions classified as normal pancreas against
+  ductal adenocarcinoma. Methods state results as mean +/- SD: normal 2.09 +/-
+  0.26, tumour 20.85 +/- 4.50, paired within the same 8 specimens.
+
+  The model has no normal pancreas. Its readout is ECM concentration over a
+  curated normal-pancreas reference, so the normal arm is the constant the ratio
+  is taken against rather than a second random quantity. Dividing the printed
+  tumour pair by the printed normal mean is then an exact change of scale, and
+  both the mean and the SD stay printed quantities: 9.976 +/- 2.153.
 key_assumptions:
+- Collagen pixel density measured by SHG/TPEF is proportional to the 3D collagen volume fraction and, via approximately constant tissue density, to collagen mass fraction in tissue.
+- Because collagen I dominates the PDAC desmoplastic stroma, the tumour-to-normal collagen fraction is used as a proxy for total ECM protein fold-change, consistent with V_T.ECM representing total ECM mass.
 - |
-  Collagen pixel density measured by SHG/TPEF (area fraction of collagen in optical sections) is proportional to the 3D collagen volume fraction and, via approximately constant tissue density, to collagen mass fraction in tissue.
-- |
-  Because collagen I dominates the PDAC desmoplastic stroma, the tumor-to-normal collagen fraction is used as a proxy for total ECM protein fold-change, consistent with the model variable V_T.ECM representing total ECM mass.
-- |
-  The same 8 resected pancreatic neck margin specimens provide both normal and tumor measurements, so the reported group means (2.09 ± 0.26 vs 20.85 ± 4.50) are treated as paired within-patient summaries, but the Monte Carlo derivation assumes independent normal and tumor distributions due to lack of reported correlation; this slightly overestimates uncertainty in the ratio.
-- |
-  Reported values are interpreted as mean ± SD based on the Methods statement that all quantitative results are presented as "mean ± SD"; no SEM values are used.
-- |
-  Both normal and tumor collagen pixel densities are modeled as lognormally distributed positive quantities, which is appropriate for positive, right-skewed structural measurements; using a normal distribution would permit non-physical negative values, even if rare.
-- |
-  Pancreas tissue density (1.04 g/cm^3) from ICRU soft-tissue data is assumed to apply to normal pancreas when converting collagen mass fraction to volumetric concentration; differences between normal and tumor tissue density are neglected.
-- |
-  Pancreas dry weight fraction (0.22) is used to convert Imamura 1995 dry-weight collagen content (5 µg/mg dry) to wet-tissue basis (~1.1 µg/mg wet) for comparison with model ECM concentration. This assumes typical pancreas water content of ~78%.
-- |
-  We assume that neoadjuvant therapy was not systematically applied in this small cohort or that any such treatment did not dramatically alter collagen content at the pancreatic neck margin; the paper does not provide detailed neoadjuvant treatment information, so potential heterogeneity is acknowledged as a limitation.
+  The normal arm enters as a fixed reference, not as a paired random variable.
+  Xu's own normal-tissue variability (SD 0.26) therefore leaves the recorded
+  width, which is the tumour spread alone rescaled. This is what the observable
+  does too, since it divides model ECM by a curated constant; a per-patient
+  ratio would need the pairing, which the paper does not report.
+- Reported values are read as mean +/- SD per the Methods statement; no SEM values are used.
+- Pancreas tissue density (1.04 g/cm^3) is assumed to apply to normal pancreas when converting collagen mass fraction to volumetric concentration; normal-versus-tumour density differences are neglected.
+- Pancreas dry weight fraction (0.22) converts Imamura 1995 dry-weight collagen content to a wet-tissue basis for comparison with model ECM concentration.
+- Neoadjuvant therapy is assumed not to have systematically altered collagen content at the pancreatic neck margin; the paper does not report treatment detail.
 key_study_limitations:
 - |
   Small, single-center cohort (n = 8 patients), limiting generalizability and precision of the ECM fold-change estimate.
@@ -125,16 +131,17 @@ scenario:
       No pharmacologic or radiotherapeutic intervention is modeled explicitly; tumor evolves under natural disease progression until surgical resection (pancreaticoduodenectomy) at a resectable stage, when pancreatic neck margin tissue is excised and analyzed ex vivo.
 empirical_data:
   median:
-  - 9.8318
+  - 9.75154
   ci95:
-  - - 6.787
-    - 14.247
+  - - 6.41871
+    - 14.8149
   units: dimensionless
+  # ci95 is the lognormal implied by the recorded mean and SD, for the legacy
+  # centre channel. The mean and sd rows below are what the fit sees.
   observed_distribution:
     statistics:
-    - {stat: quantile, p: 0.025, value: 6.787}
-    - {stat: quantile, p: 0.5, value: 9.8318}
-    - {stat: quantile, p: 0.975, value: 14.247}
+    - {stat: mean, value: 9.97608}
+    - {stat: sd, value: 2.15311}
     spread_source: across_patient
   inputs:
   - name: d_collagen_normal_mean
@@ -210,57 +217,27 @@ empirical_data:
     dispersion_type: sd
     dispersion_type_rationale: |
       The Methods section specifies that all quantitative data are reported as mean ± SD ("mean ± SD"), so the ±4.50 around the tumor mean is interpreted as standard deviation.
-  assumptions:
-  - name: n_mc_samples
-    value: 100000.0
-    units: dimensionless
-    description: |
-      Number of Monte Carlo samples used to propagate uncertainty from normal and tumor collagen pixel densities into the fold-change distribution.
-    rationale: |
-      100,000 samples provide stable estimates of the median and 95% confidence interval for the tumor-to-normal collagen ratio while keeping computation tractable.
-  - name: rho_prior_a
-    value: 2.0
-    units: dimensionless
-    description: |
-      Alpha shape parameter of the Beta(a,b) hyperprior on the within-patient
-      correlation rho between the normal and tumor collagen densities.
-    rationale: |
-      Xu et al. measured normal and tumor collagen density in the SAME 8 neck-margin
-      specimens, so the two are paired within-patient, but the paper reports only the
-      marginal group means (no joint correlation) -- and the study interpretation notes
-      that independent sampling "slightly overestimates uncertainty in the ratio". rho
-      is thus an unidentified but genuinely-positive observation-model nuisance, so we
-      place a Beta(2,2) hyperprior on rho in [0,1] and marginalize it out (positive
-      because a patient with denser normal collagen tends to have denser tumor
-      collagen). This tightens the fold-change CI relative to independent sampling,
-      consistent with the paper's own note.
-  - name: rho_prior_b
-    value: 2.0
-    units: dimensionless
-    description: |
-      Beta shape parameter of the Beta(a,b) hyperprior on rho. See rho_prior_a;
-      Beta(2,2) is symmetric about rho=0.5.
-    rationale: |
-      Symmetric moderate-correlation prior; see rho_prior_a.
+  assumptions: []
   distribution_code: |
     def derive_distribution(inputs, ureg):
-        import numpy as np
         from maple.core.calibration import population as pop
 
-        rng = np.random.default_rng(42)
-        n = 100000
+        # The normal arm is the reference the fold change is taken against, and the
+        # model divides by a curated constant in the same way, so this is an exact
+        # rescaling of the printed tumour mean and SD rather than a ratio of two
+        # random quantities.
+        ref = inputs['d_collagen_normal_mean']
+        mean = (inputs['d_collagen_tumor_mean'] / ref).to('dimensionless')
+        sd = (inputs['d_collagen_tumor_sd'] / ref).to('dimensionless')
 
-        a = inputs['rho_prior_a'].to('dimensionless').magnitude
-        b = inputs['rho_prior_b'].to('dimensionless').magnitude
-        # Marginalize the within-patient correlation rho ~ Beta(a,b) on [0,1] between
-        # the paired tumor and normal collagen densities (unidentified but positive;
-        # see rho_prior_a). One-factor Gaussian copula couples the two draws through a
-        # shared per-patient latent at the per-sample rho.
-        tum = pop.LogNormal.from_mean_sd(inputs['d_collagen_tumor_mean'], inputs['d_collagen_tumor_sd'])
-        norm = pop.LogNormal.from_mean_sd(inputs['d_collagen_normal_mean'], inputs['d_collagen_normal_sd'])
-        # ratio = tumor / normal is the across-patient population draw (omega signal)
-        samples = pop.copula_combine([tum, norm], 'ratio', pop.Rho.beta(a, b), rng=rng, n=n)
-        return pop.summarize(samples)
+        # Lognormal moment-matched to that mean and SD, quantiles in closed form.
+        ln = pop.LogNormal.from_mean_sd(mean, sd)
+        z = 1.959963984540054
+        return {
+            'median_obs': ln.z_sample(0.0),
+            'ci95_lower': ln.z_sample(-z),
+            'ci95_upper': ln.z_sample(z),
+        }
 cohort_id: xu2017_mpm
 primary_data_source:
   source_tag: Xu2017_MPM_PDAC
