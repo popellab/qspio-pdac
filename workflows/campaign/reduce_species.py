@@ -43,14 +43,31 @@ TIME_TOL_DAYS = 0.51  # the saved grid is 12 h, so the nearest point is within h
 
 
 def _resolve(columns) -> dict[str, str]:
-    """Map ``V_T.CD8`` onto whichever spelling the parquet uses."""
+    """Map ``V_T.CD8`` onto whichever spelling the parquet uses.
+
+    The chunks write compartment-qualified dotted names, so the first candidate
+    hits. The fallbacks stay because the bare name is ambiguous across
+    compartments (``CD8`` exists in V_C, V_T, V_P and V_LN) and silently
+    resolving to the wrong one is the failure this has to not have.
+    """
     have = set(columns)
     out = {}
     for s in SPECIES:
-        for cand in (s, s.replace(".", "_"), s.split(".")[-1]):
+        for cand in (s, s.replace(".", "_")):
             if cand in have:
                 out[s] = cand
                 break
+        else:
+            bare = s.split(".")[-1]
+            hits = [c for c in have if c.split(".")[-1] == bare or c == bare]
+            if len(hits) == 1:
+                out[s] = hits[0]
+            elif len(hits) > 1:
+                raise KeyError(
+                    f"{s} is not present under its qualified name and {bare!r} is "
+                    f"ambiguous across {sorted(hits)}. Guessing here would sum the "
+                    f"wrong compartment and return a plausible number."
+                )
     return out
 
 
@@ -64,8 +81,12 @@ def reduce_arm(chunks: list[str], times: list[float]) -> pd.DataFrame:
             raise KeyError(f"{path}: species absent from the parquet: {missing}")
 
         params = [c for c in df.columns if c.startswith("param:")]
-        out = {"sample_index": df["simulation_id"].to_numpy()
-               if "simulation_id" in df else np.arange(len(df)),
+        # sample_index, not simulation_id: both are present and they agree today,
+        # but only sample_index is the row's position in the shared theta pool,
+        # which is what a later join has to key on.
+        if "sample_index" not in df:
+            raise KeyError(f"{path}: no sample_index column; cannot join back to the pool")
+        out = {"sample_index": df["sample_index"].to_numpy(),
                "status": df["status"].to_numpy() if "status" in df else np.zeros(len(df), int)}
         for p in params:
             out[p] = df[p].to_numpy()

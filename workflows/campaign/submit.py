@@ -1,12 +1,19 @@
 #!/usr/bin/env python
-"""Submit the campaign's five arms. Runs locally, but carries control traffic only.
+"""Submit the campaign as ONE fused array. Runs locally, control traffic only.
 
-``samples_csv_remote`` points at the pool ``make_pool.py`` already wrote on the
-cluster, and ``derive_test_stats=False`` leaves the species parquet as the
-output: no test statistics, no NPE, nothing that needs the calibration targets.
+``submit_cpp_fused_jobs`` evolves each theta once and runs every arm from that
+state, instead of one array per arm each redoing the burn-in. The smoke run says
+what that is worth here: failure is a property of theta, not of the arm (248 of
+251 failures were identical across all five arms), so the burn-in is where both
+the time and the failures live.
 
-One trajectory per arm serves every readout time that arm carries, so the
-campaign is five simulations per draw rather than one per (cohort, time).
+    per draw, in units of one unfused solve
+      one array per arm   5.00
+      fused               1.25   at the measured 51.4% survival
+
+``t_end_days`` is one value for the whole fused set, so every arm runs to the
+longest horizon. That is free: in the smoke run a t_end=1 arm and a t_end=30 arm
+took the same wall clock to within noise, because the burn-in dominates.
 """
 from __future__ import annotations
 
@@ -16,15 +23,16 @@ from pathlib import Path
 
 from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 
-# The five simulated arms and the horizon each needs. stop_time lives in the
-# scenario YAML; t_end_days here is the fallback when it does not.
-ARMS = {
-    "baseline_no_treatment": 1.0,
-    "clinical_progression": 1.0,
-    "gvax_neoadjuvant_zheng2022": 30.0,
-    "gvax_nivo_neoadjuvant_zheng2022": 30.0,
-    "gvax_nivo_urelumab_neoadjuvant_heumann2023": 30.0,
-}
+# The five simulated arms. One trajectory per arm serves every readout time that
+# arm carries, so the campaign is five arms per draw, not one per (cohort, time).
+ARMS = [
+    "baseline_no_treatment",
+    "clinical_progression",
+    "gvax_neoadjuvant_zheng2022",
+    "gvax_nivo_neoadjuvant_zheng2022",
+    "gvax_nivo_urelumab_neoadjuvant_heumann2023",
+]
+T_END_DAYS = 30.0  # the longest arm; the short ones ride along for free
 CADENCE_HOURS = 12.0
 
 
@@ -32,7 +40,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--pool-dir", required=True,
                     help="remote dir holding theta.csv and pool_meta.json")
-    ap.add_argument("--tag", default="vpop_emul_v1")
+    ap.add_argument("--tag", default="vpop_emul_v2")
     ap.add_argument("--cpp-branch", default=None,
                     help="pdac-build branch to build qsp_sim from; must be PUSHED")
     ap.add_argument("--scenarios-dir", default="scenarios")
@@ -41,11 +49,25 @@ def main() -> None:
     ap.add_argument("--resources-dir", default="resources/cpp")
     ap.add_argument("--model-structure", default="model_structure.json")
     ap.add_argument("--jobs-per-chunk", type=int, default=100)
-    ap.add_argument("--arms", default=None, help="comma-separated subset, for a smoke run")
+    ap.add_argument("--arms", default=None, help="comma-separated subset")
     ap.add_argument("--n", type=int, default=None,
                     help="simulate only the first n draws (smoke run)")
+    ap.add_argument("--start-offset", type=int, default=0,
+                    help="skip the first n draws, e.g. to extend an existing pool")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
+
+    res = Path(args.resources_dir)
+    drug_yaml, healthy_yaml = res / "drug_metadata.yaml", res / "healthy_state.yaml"
+    model_structure = Path(args.model_structure)
+    arms = args.arms.split(",") if args.arms else list(ARMS)
+    for a in arms:
+        if a not in ARMS:
+            raise SystemExit(f"unknown arm {a!r}; known: {ARMS}")
+    scen_yamls = {a: Path(args.scenarios_dir) / f"{a}.yaml" for a in arms}
+    for p in [drug_yaml, healthy_yaml, model_structure, *scen_yamls.values()]:
+        if not p.exists():
+            raise SystemExit(f"missing {p}; run from the pdac-build repo root")
 
     jm = HPCJobManager(verbose=True)
     if args.cpp_branch:
@@ -53,57 +75,56 @@ def main() -> None:
     if args.jobs_per_chunk:
         jm.config.jobs_per_chunk = args.jobs_per_chunk
 
-    meta_path = Path(args.pool_dir) / "pool_meta.json"
     n_total = args.n
     if n_total is None:
-        # Read through the transport: the pool lives on the cluster, not here.
-        status, out = jm.transport.exec(f'cat "{meta_path}"')
+        status, out = jm.transport.exec(f'cat "{args.pool_dir}/pool_meta.json"')
         if status != 0:
-            raise SystemExit(f"cannot read {meta_path} on the cluster: {out}")
+            raise SystemExit(f"cannot read pool_meta.json on the cluster: {out}")
         n_total = int(json.loads(out)["n_total"])
+    n_sims = n_total - args.start_offset
 
-    arms = args.arms.split(",") if args.arms else list(ARMS)
-    res = Path(args.resources_dir)
-    drug_yaml, healthy_yaml = res / "drug_metadata.yaml", res / "healthy_state.yaml"
-    for p in (drug_yaml, healthy_yaml, Path(args.model_structure)):
-        if not p.exists():
-            raise SystemExit(f"missing {p}; run from the pdac-build repo root")
-    print(f"submitting {len(arms)} arms x {n_total} draws = {len(arms) * n_total} solves")
+    print(f"fused: {len(arms)} arms x {n_sims} draws, one evolve per draw")
+    if args.dry_run:
+        for a in arms:
+            print(f"  {a:44s} -> {args.tag}_{a}")
+        return
 
-    submitted = {}
-    for i, arm in enumerate(arms):
-        if arm not in ARMS:
-            raise SystemExit(f"unknown arm {arm!r}; known: {sorted(ARMS)}")
-        pool_id = f"{args.tag}_{arm}"
-        print(f"\n=== {arm} (t_end {ARMS[arm]}d) -> {pool_id}")
-        if args.dry_run:
-            submitted[arm] = None
-            continue
-        # Build once, on the first arm, then pin. Not for the 17-30s per arm:
-        # pulling five times is five chances to land on a different commit, and
-        # arms running different binaries is a difference nothing downstream
-        # would report.
-        first = i == 0
-        submitted[arm] = jm.submit_cpp_jobs(
-            samples_csv=None,
-            samples_csv_remote=f"{args.pool_dir}/theta.csv",
-            num_simulations=n_total,
-            simulation_pool_id=pool_id,
-            scenario=arm,
-            scenario_yaml=f"{args.scenarios_dir}/{arm}.yaml",
-            drug_metadata_yaml=str(drug_yaml),
-            healthy_state_yaml=str(healthy_yaml),
-            model_structure_file=args.model_structure,
-            skip_git_pull=not first,
-            skip_build=not first,
-            t_end_days=ARMS[arm],
-            min_cadence_hours=CADENCE_HOURS,
-            # Species only. Test-stat derivation needs the calibration targets and
-            # produces the summary the emulator is meant to replace.
-            derive_test_stats=False,
-            seed=2025,
-        )
-    print("\nsubmitted:", json.dumps({k: str(v) for k, v in submitted.items()}, indent=2))
+    # Fusion reads every shared input from HPC paths, so they are uploaded once
+    # here rather than per scenario by submit_cpp_jobs.
+    jm.begin_deferred_shared_uploads()
+    healthy_remote = jm.upload_shared_healthy_state(str(healthy_yaml))
+    struct_remote = jm.upload_shared_model_structure(str(model_structure))
+    drug_remote = jm.upload_shared_drug_metadata_yaml(str(drug_yaml))
+    scen_remote = {a: jm.upload_shared_scenario_yaml(str(p)) for a, p in scen_yamls.items()}
+    jm.flush_shared_uploads()
+
+    scenarios = [
+        {
+            "name": a,
+            "simulation_pool_id": f"{args.tag}_{a}",
+            # Species only: no test-stat derivation, so no targets CSV and no
+            # hash keying a derive subdir. h_r composes on our side.
+            "test_stats_hash": "",
+            "samples_start_offset": args.start_offset,
+            "scenario_yaml_remote": scen_remote[a],
+            "drug_metadata_yaml_remote": drug_remote,
+        }
+        for a in arms
+    ]
+
+    info = jm.submit_cpp_fused_jobs(
+        scenarios=scenarios,
+        samples_csv_remote=f"{args.pool_dir}/theta.csv",
+        num_simulations=n_sims,
+        samples_start_offset=args.start_offset,
+        t_end_days=T_END_DAYS,
+        min_cadence_hours=CADENCE_HOURS,
+        healthy_state_yaml_remote=healthy_remote,
+        model_structure_remote=struct_remote,
+        evolve_cache=True,
+        seed=2025,
+    )
+    print(f"\nfused array submitted: {info}")
 
 
 if __name__ == "__main__":
