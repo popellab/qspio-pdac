@@ -123,7 +123,18 @@ def main() -> None:
     ap.add_argument("--tag", default="vpop_emul_v1")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--arms", default=None)
+    ap.add_argument("--pool-meta", default=None,
+                    help="pool_meta.json; rows are checked against its n_total")
+    ap.add_argument("--allow-incomplete", action="store_true",
+                    help="proceed despite missing draws, having been told which")
     args = ap.parse_args()
+
+    # A held or failed array task leaves its chunk absent, and the reduce that
+    # follows looks entirely normal: fewer rows, no error, no gap anywhere a
+    # reader would see. So the expected count is checked rather than inferred.
+    expected = None
+    if args.pool_meta:
+        expected = int(json.loads(Path(args.pool_meta).read_text())["n_total"])
 
     args.out.mkdir(parents=True, exist_ok=True)
     arms = args.arms.split(",") if args.arms else list(READOUT_TIMES)
@@ -134,6 +145,19 @@ def main() -> None:
         if not chunks:
             raise SystemExit(f"no chunks under {pool}")
         df = reduce_arm(chunks, READOUT_TIMES[arm])
+
+        if expected is not None and len(df) != expected:
+            have = set(df["sample_index"].tolist())
+            gaps = sorted(set(range(expected)) - have)
+            head = ", ".join(map(str, gaps[:8])) + ("..." if len(gaps) > 8 else "")
+            msg = (f"{arm}: {len(df)} rows, expected {expected}. "
+                   f"{len(gaps)} draws absent ({head}). A held or failed array "
+                   f"task leaves no other trace than this.")
+            if not args.allow_incomplete:
+                raise SystemExit(msg + "\n  Re-run those tasks, or pass "
+                                       "--allow-incomplete to accept the gap.")
+            print("  WARNING " + msg)
+
         path = args.out / f"train_{arm}.parquet"
         df.to_parquet(path, index=False)
 
