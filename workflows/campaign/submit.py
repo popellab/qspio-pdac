@@ -36,6 +36,10 @@ def main() -> None:
     ap.add_argument("--cpp-branch", default=None,
                     help="pdac-build branch to build qsp_sim from; must be PUSHED")
     ap.add_argument("--scenarios-dir", default="scenarios")
+    # Relative to the repo root, not absolute: these get uploaded, and a path
+    # baked to one machine's checkout is not a default anyone else can use.
+    ap.add_argument("--resources-dir", default="resources/cpp")
+    ap.add_argument("--model-structure", default="model_structure.json")
     ap.add_argument("--jobs-per-chunk", type=int, default=100)
     ap.add_argument("--arms", default=None, help="comma-separated subset, for a smoke run")
     ap.add_argument("--n", type=int, default=None,
@@ -59,6 +63,11 @@ def main() -> None:
         n_total = int(json.loads(out)["n_total"])
 
     arms = args.arms.split(",") if args.arms else list(ARMS)
+    res = Path(args.resources_dir)
+    drug_yaml, healthy_yaml = res / "drug_metadata.yaml", res / "healthy_state.yaml"
+    for p in (drug_yaml, healthy_yaml, Path(args.model_structure)):
+        if not p.exists():
+            raise SystemExit(f"missing {p}; run from the pdac-build repo root")
     print(f"submitting {len(arms)} arms x {n_total} draws = {len(arms) * n_total} solves")
 
     submitted = {}
@@ -77,6 +86,9 @@ def main() -> None:
             simulation_pool_id=pool_id,
             scenario=arm,
             scenario_yaml=f"{args.scenarios_dir}/{arm}.yaml",
+            drug_metadata_yaml=str(drug_yaml),
+            healthy_state_yaml=str(healthy_yaml),
+            model_structure_file=args.model_structure,
             t_end_days=ARMS[arm],
             min_cadence_hours=CADENCE_HOURS,
             # Species only. Test-stat derivation needs the calibration targets and
