@@ -29,7 +29,7 @@ CCACHE_FLAGS  := $(if $(CCACHE),-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_C
         model-structure audit test-fast test-slow \
         check-priors-sync check-cpp-sync check-submodel-sync \
         refresh-submodel-priors validate-cal-targets \
-        export-sbml refresh-cpp refresh-observables parity hpc-status \
+        export-sbml refresh-cpp refresh-observables check-observables-sync parity hpc-status \
         sim-cache-sentinel schematic
 
 help:
@@ -55,6 +55,7 @@ help:
 	@echo "    make export-sbml              -- regenerate PDAC_model.sbml (MATLAB) in this repo"
 	@echo "    make refresh-cpp              -- SBML+codegen+param XML+build (in-repo cpp/)"
 	@echo "    make refresh-observables      -- Python h_r inputs from the same SBML (inference side)"
+	@echo "    make check-observables-sync   -- verify the generated Python matches emitter+model"
 	@echo "    make check-cpp-sync           -- verify priors CSV <-> cpp XML <-> species_units.json"
 	@echo "    make parity                   -- 365-day MATLAB <-> C++ trajectory parity (needs MATLAB)"
 	@echo "    make hpc-status               -- list repos/branches HPC points at, flag drift"
@@ -70,7 +71,7 @@ refresh-model-artifacts: check-priors-sync model-structure audit test-fast
 	@echo "== Python-side refresh complete =="
 
 refresh-all: refresh-model-artifacts check-submodel-sync validate-cal-targets \
-             refresh-cpp refresh-observables check-cpp-sync hpc-status
+             refresh-cpp refresh-observables check-observables-sync check-cpp-sync hpc-status
 	@echo
 	@echo "=============================================================="
 	@echo "== FULL REFRESH COMPLETE =="
@@ -181,6 +182,21 @@ $(OBSERVABLES): PDAC_model.sbml $(LIVE_TARGETS)
 	$(PY) scripts/emit_observables.py --root $(CURDIR)
 	@echo ">> REMINDER: commit $(OBSERVABLES) and observables_symbols.txt."
 	@echo ">> If the state list changed, the emulator campaign is stale."
+
+# $(OBSERVABLES) depends on the SBML and the targets, but not on the emitter,
+# which lives in a sibling repo. So an emitter change leaves a stale artifact in
+# place with nothing to notice: regenerate to a scratch file and diff.
+check-observables-sync:
+	@tmp=$$(mktemp -d); \
+	$(PY) scripts/emit_observables.py --root $(CURDIR) --out $$tmp/observables.py >/dev/null; \
+	if diff -q $$tmp/observables.py $(OBSERVABLES) >/dev/null; then \
+	    echo "OK  $(OBSERVABLES) matches the current emitter and model"; \
+	    rm -rf $$tmp; \
+	else \
+	    echo "STALE  $(OBSERVABLES) differs from a fresh emit:"; \
+	    diff $$tmp/observables.py $(OBSERVABLES) | head -20; \
+	    rm -rf $$tmp; exit 1; \
+	fi
 
 check-cpp-sync:
 	$(PYTEST) tests/test_cpp_xml_sync.py -q
