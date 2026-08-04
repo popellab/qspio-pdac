@@ -71,7 +71,7 @@ def main() -> None:
     print(f"submitting {len(arms)} arms x {n_total} draws = {len(arms) * n_total} solves")
 
     submitted = {}
-    for arm in arms:
+    for i, arm in enumerate(arms):
         if arm not in ARMS:
             raise SystemExit(f"unknown arm {arm!r}; known: {sorted(ARMS)}")
         pool_id = f"{args.tag}_{arm}"
@@ -79,6 +79,11 @@ def main() -> None:
         if args.dry_run:
             submitted[arm] = None
             continue
+        # Build once, on the first arm, then pin. Not for the 17-30s per arm:
+        # pulling five times is five chances to land on a different commit, and
+        # arms running different binaries is a difference nothing downstream
+        # would report.
+        first = i == 0
         submitted[arm] = jm.submit_cpp_jobs(
             samples_csv=None,
             samples_csv_remote=f"{args.pool_dir}/theta.csv",
@@ -89,6 +94,8 @@ def main() -> None:
             drug_metadata_yaml=str(drug_yaml),
             healthy_state_yaml=str(healthy_yaml),
             model_structure_file=args.model_structure,
+            skip_git_pull=not first,
+            skip_build=not first,
             t_end_days=ARMS[arm],
             min_cadence_hours=CADENCE_HOURS,
             # Species only. Test-stat derivation needs the calibration targets and
