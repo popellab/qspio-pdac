@@ -24,11 +24,13 @@ observable:
         import numpy as np
         th_exh = species_dict['V_T.Th_exh']
         total_th = species_dict['Th_total_T']
-        # Avoid division by zero at time points with no conventional Th cells
-        frac_vals = np.where(total_th > 0.0,
-                             (th_exh / total_th),
-                             0.0)
-        return frac_vals
+        # No conventional Th cells -> 0/0, reported as 0. where= skips the
+        # division rather than masking it afterwards: np.where evaluates both
+        # branches, and under a tracing backend the discarded one still poisons
+        # the gradient.
+        return np.divide(th_exh, total_th,
+                         out=np.zeros_like(th_exh),
+                         where=total_th > 0.0)
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day

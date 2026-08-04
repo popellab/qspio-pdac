@@ -37,10 +37,12 @@ observable:
         import numpy as np
         treg = species_dict['V_T.Treg']
         total_cd4 = species_dict['CD4_total_T']
-        frac_array = np.where(total_cd4 > 0.0,
-                              (treg / total_cd4),
-                              0.0)
-        return frac_array
+        # No CD4 -> 0/0, reported as 0. where= skips the division rather than
+        # masking it afterwards: np.where evaluates both branches, and under a
+        # tracing backend the discarded one still poisons the gradient.
+        return np.divide(treg, total_cd4,
+                         out=np.zeros_like(treg),
+                         where=total_cd4 > 0.0)
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day

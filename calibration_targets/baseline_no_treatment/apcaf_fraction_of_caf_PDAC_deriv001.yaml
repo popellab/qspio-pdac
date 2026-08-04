@@ -32,15 +32,14 @@ observable:
         import numpy as np
         apcaf = species_dict['V_T.apCAF']
         total_caf = species_dict['CAF_total_T']
-        # Avoid division by zero: if total CAF count is zero, define fraction as zero
-        zero_mask = total_caf == 0
-        frac = apcaf / total_caf
-        if np.any(zero_mask):
-            frac = frac
-            frac[zero_mask] = 0.0
-            frac = frac
-
-        return frac
+        # No CAF -> 0/0, reported as 0. where= skips the division rather than
+        # masking it afterwards: np.where evaluates both branches, and under a
+        # tracing backend the discarded one still poisons the gradient. The
+        # previous form assigned into frac in place, which a traced array has no
+        # way to support.
+        return np.divide(apcaf, total_caf,
+                         out=np.zeros_like(apcaf),
+                         where=total_caf > 0.0)
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day

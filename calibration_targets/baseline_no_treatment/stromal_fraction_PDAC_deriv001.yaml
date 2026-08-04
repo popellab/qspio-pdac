@@ -51,7 +51,13 @@ observable:
         vol_cancer = constants['vol_cancer_cell']
 
         cancer_epithelium_vol = C1 * vol_cancer / Ve_T
-        cellularity = np.where(V_T > 0, cancer_epithelium_vol / V_T, np.nan)
+        # Empty compartment -> undefined, reported as NaN. where= skips the
+        # division rather than masking it afterwards: np.where evaluates both
+        # branches, and under a tracing backend the discarded one still poisons
+        # the gradient.
+        cellularity = np.divide(cancer_epithelium_vol, V_T,
+                                out=np.full_like(cancer_epithelium_vol, np.nan),
+                                where=V_T > 0)
         stromal_frac = 1.0 - cellularity
 
         return stromal_frac
