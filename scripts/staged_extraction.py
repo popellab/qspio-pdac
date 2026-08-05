@@ -318,7 +318,9 @@ print("\n" + "=" * 60)
 print(f"Stage 3c: Validate {_kind_label}s")
 print("=" * 60)
 
-run_validate_all(targets, model_structure_path=MODEL_STRUCTURE, priors_csv=PRIORS_CSV, target_kind=TARGET_KIND)
+_validation = run_validate_all(
+    targets, model_structure_path=MODEL_STRUCTURE, priors_csv=PRIORS_CSV, target_kind=TARGET_KIND
+)
 
 
 # ===========================================================================
@@ -387,4 +389,73 @@ else:
                 print(
                     f"  OK — {_n_mem} auxiliary member(s) across {_n_grp} group(s) "
                     "declared consistently."
+                )
+
+
+# ===========================================================================
+# Stage 3d: Posterior predictive check on newly promoted submodel targets
+#
+# Schema and snippet validation say a target is well formed and faithful to its
+# paper. Neither says the forward model reproduces the numbers the target
+# carries. That only shows up in a fit, and until now nothing fitted a target
+# until the next full audit, months later.
+#
+# Each newly promoted target is fitted alone (plus whatever its cascade cuts
+# pull in) and its observables reported. Watch for:
+#   - a large log10 miss, a unit error or a mis-centred CSV prior
+#   - sens near zero, meaning the fitted parameters do not move that observable,
+#     so the forward model asserts its value instead of fitting it
+#   - a curve running backwards, which is how an asymptote assigned to the wrong
+#     end of a Hill shows up (direct_fit hill returns `maximum` at x=0)
+#
+# Advisory: nothing is un-promoted on a miss, since sparse data misses too.
+# Skipped when qsp-inference is too old to carry refit_check.
+# ===========================================================================
+_SUBMODEL_DIR = _CAL_TARGETS_ROOT / "submodel_targets"
+_SUBMODEL_CONFIG = _SUBMODEL_DIR / "submodel_config.yaml"
+
+_promoted = [
+    Path(r["promoted_to"]).name
+    for r in (_validation or [])
+    if r.get("promoted_to")
+]
+
+if TARGET_KIND == "submodel" and _promoted:
+    print("\n" + "=" * 60)
+    print(f"Stage 3d: Posterior predictive check ({len(_promoted)} newly promoted)")
+    print("=" * 60)
+    try:
+        from qsp_inference.submodel.ppc_audit import format_component
+        from qsp_inference.submodel.refit_check import check_targets
+    except ImportError as e:
+        print(
+            "  Skipped: qsp_inference.submodel.refit_check is not importable "
+            f"({e}). Upgrade qsp-inference to enable the fit check."
+        )
+    else:
+        try:
+            _comps = check_targets(
+                target_dir=_SUBMODEL_DIR,
+                filenames=_promoted,
+                priors_csv=PRIORS_CSV,
+                config_path=_SUBMODEL_CONFIG if _SUBMODEL_CONFIG.exists() else None,
+            )
+        except Exception as e:
+            print(f"  Skipped: fit failed ({type(e).__name__}: {str(e)[:200]})")
+        else:
+            for _c in sorted(_comps, key=lambda c: c.coverage):
+                print()
+                print(format_component(_c))
+            _miss = [c for c in _comps if c.coverage < 1.0]
+            print()
+            if _miss:
+                print(
+                    f"  {len(_miss)} of {len(_comps)} component(s) do not reproduce "
+                    "their own observables. Read the table above before trusting "
+                    "the posterior these targets will contribute."
+                )
+            else:
+                print(
+                    f"  OK — all {len(_comps)} component(s) reproduce their own "
+                    "observables."
                 )

@@ -214,38 +214,41 @@ calibration:
       points, extracting ec50 = XCL1_50_cDC1 (converted to nM). The model's monotonic
       Hill cannot represent the high-dose falloff, which is why only the ascending
       limb is used.
-    type: direct_fit
-    curve: hill
-    ec50: XCL1_50_cDC1
-    n_hill: '1.0'
-    baseline:
-      input_ref: mig_XCL1_0_pct
-    maximum:
-      input_ref: mig_XCL1_1000_pct
-    intercept: '0.0'
+    type: algebraic
+    formula: CD141+ DC migration rises with XCL1 along an activating Hill of
+      half-maximal concentration XCL1_50_cDC1 and coefficient 1, from the measured
+      zero-dose background to the measured 1000 ng/mL plateau. The coefficient is
+      pinned at 1 to match the simulator, which computes H_XCL1_cDC1 as
+      XCL1/(XCL1_50_cDC1 + XCL1) with no Hill coefficient (ODE_system.cpp). Fitting
+      a steeper curve here would return a half-max that the n=1 model consumes as
+      if it were its own, so the residual misfit at 1 nM is left standing.
+    code: |
+      def compute(params, inputs):
+          # Written out rather than declared as a direct_fit hill: that form
+          # evaluates baseline + (maximum - baseline)/(1 + (x/ec50)**n), which
+          # returns `maximum` at zero dose, so the ascending curve described
+          # above came out reflected.
+          ec50 = params['XCL1_50_cDC1']
+          n_h = 1.0
+          background = inputs['mig_XCL1_0_pct']
+          plateau = inputs['mig_XCL1_1000_pct']
+
+          result = {}
+          for label in ['0', '10', '100', '1000']:
+              dose = inputs['XCL1_dose' + label + '_nM']
+              h = 0.0 if dose <= 0.0 else 1.0 / (1.0 + (ec50 / dose) ** n_h)
+              result['mig_XCL1_' + label] = background + (plateau - background) * h
+          return result
   error_model:
-  - name: mig_XCL1_0
-    units: percent
-    uses_inputs:
-    - mig_XCL1_0_pct
-    - mig_XCL1_0_sem_pct
-    - n_experiments
-    x_input: XCL1_dose0_nM
-    sample_size_input: n_experiments
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['mig_XCL1_0_pct']\n    se = inputs['mig_XCL1_0_sem_pct']\n\
-      \    # Error bars are SEM (n=3); use directly as the per-point spread (lognormal).\n\
-      \    cv = se / mean\n    sigma_ln = np.sqrt(np.log(1.0 + cv ** 2))\n    mu_ln\
-      \ = np.log(mean) - sigma_ln ** 2 / 2.0\n    return rng.lognormal(mu_ln, sigma_ln,\
-      \ n_bootstrap)"
-    n_bootstrap: 10000
   - name: mig_XCL1_10
     units: percent
     uses_inputs:
     - mig_XCL1_10_pct
     - mig_XCL1_10_sem_pct
     - n_experiments
-    x_input: XCL1_dose10_nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['mig_XCL1_10']\n"
     sample_size_input: n_experiments
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['mig_XCL1_10_pct']\n    se = inputs['mig_XCL1_10_sem_pct']\n\
@@ -259,7 +262,9 @@ calibration:
     - mig_XCL1_100_pct
     - mig_XCL1_100_sem_pct
     - n_experiments
-    x_input: XCL1_dose100_nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['mig_XCL1_100']\n"
     sample_size_input: n_experiments
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['mig_XCL1_100_pct']\n    se = inputs['mig_XCL1_100_sem_pct']\n\
@@ -273,7 +278,9 @@ calibration:
     - mig_XCL1_1000_pct
     - mig_XCL1_1000_sem_pct
     - n_experiments
-    x_input: XCL1_dose1000_nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['mig_XCL1_1000']\n"
     sample_size_input: n_experiments
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['mig_XCL1_1000_pct']\n    se = inputs['mig_XCL1_1000_sem_pct']\n\
