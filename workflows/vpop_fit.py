@@ -8,6 +8,63 @@ qsp-inference is allowed to know any of that.
 
 Run with ``--stage mechanism`` to build and check the forward map alone, which is
 what the shapes below are for, before spending a NUTS run on it.
+
+What this run reads
+-------------------
+
+Prior, all under ``--root``::
+
+    parameters/pdac_priors.csv               271 rows, and the parameter order
+    notes/calibration/submodel_priors.yaml   178 stage-1 posteriors, 66 correlated
+    parameters/derived_priors.yaml           1 power-law child, k_CD8_T_vac_pro
+    auxiliary_config.yaml                    the group prior on log R
+
+Evidence::
+
+    calibration_targets/<arm>/**/*.yaml      the 54 live targets, 138 rows
+    calibration_targets/cohorts.yaml         n_c, the blocks, the source tags
+    core/generated/observables.py            the readout bodies h_r composes
+
+Artifacts, and neither is in the repo::
+
+    artifacts/emulator/emulator_<arm>.pt     11 MB, from the cluster campaign
+    artifacts/width_pool/                    120 MB, only for E_B
+
+Where every number in the prior comes from
+------------------------------------------
+
+``vpop/fit.py`` samples five things and nothing else: ``mu``, ``s`` and
+``u_raw``, ``a`` and ``b``, ``beta_raw``, ``log_R``. Only ``mu`` and ``log_R``
+read anything outside this file.
+
+``mu ~ N(mu_0, Sigma_1)``, eq:muprior. ``mu_0``, ``sd_1`` and ``L_R`` are the
+median, the sd and the copula Cholesky of the composite prior the three files
+above build. A row falls through to the CSV wherever the YAML does not cover it,
+so the split is 178 fitted, 92 CSV, 1 derived. 83 of the 92 sit on six round
+sigmas (1.0, 0.7, 0.5, 0.3, 1.5, 2.0), which are rubric defaults; the CSV has no
+column that says which rows those are.
+
+``log_R ~ N(log_R_0, sigma_R)``, eq:auxprior. One live member,
+``R_total_to_free_IL10`` at ``ln(10)``, sigma 1.2, declared on the two Herremans
+targets and priced on its group in ``auxiliary_config.yaml``.
+
+Everything else is a constant of the draft. They are declared below and passed
+to ``PopulationPrior`` explicitly rather than left to its defaults, so this file
+states every number the fit assumes.
+
+Four of those assumptions are not visible in the posterior, so read them here:
+
+- ``mu``'s prior is Gaussian in log space whatever stage 1 found.
+  ``build_prior`` keeps each marginal's median and sd, so a fitted posterior's
+  shape reaches the campaign pool and the flat path but not this fit.
+- ``omega_0`` is one number for all 271. ``parameters/omega_priors.csv`` assigns
+  tighter roles to 8 of them (packing limits 0.15, material constants 0.10) and
+  is not read here, so those parameters carry the global 0.35.
+- ``L_R`` does two jobs: the epistemic correlation on ``mu``, and the
+  between-patient correlation in eq:crn. Only 66 of the 271 carry one at all,
+  so for the other 205 it asserts patients vary independently.
+- ``f_apCAF_of_total`` and ``f_iCAF_of_non_apCAF`` are CSV ``Beta`` rows, refit
+  as log-space normals by the loader, so their (0, 1) bound is not enforced.
 """
 from __future__ import annotations
 
@@ -51,11 +108,22 @@ BOOT_SEED = 90210     # V is frozen, so its draw is too
 N_DESIGN = 400        # replicates in a moment row's frozen bootstrap design
 N_DIFF = 200          # clouds behind E_B, eq:Ec
 
-# The two ways the model can widen a scale row, eq:omegaassumed and eq:abprior.
-# They enter additively, so the width gate reads a shortfall against their sum.
-# PopulationPrior carries the same defaults; kept here so the gate can run first.
-TAU_S = 0.3
-SIGMA_B = 0.5
+# The draft's constants. Every one is a rubric number: none was derived from
+# data, and none is estimated. They are listed together and passed explicitly so
+# that a PopulationPrior default can never decide one of them, and so the set of
+# things this fit assumes can be read in one place.
+#
+# TAU_S and SIGMA_B are the two ways the model can widen a scale row,
+# eq:omegaassumed and eq:abprior. They enter additively, so the width gate reads
+# a shortfall against their sum, which is why they are needed before the prior.
+TAU_S = 0.3           # eq:omegaassumed, the global level of the spreads
+TAU_U = 0.3           # eq:omegaassumed, the pattern across parameters
+SIGMA_A = 0.5         # eq:abprior, additive discrepancy per Z column
+SIGMA_B = 0.5         # eq:abprior, multiplicative
+TAU_BETA = 0.15       # eq:betaprior, fixed rather than estimated
+N_BETA = 0            # |S|. eq:betaprior centres beta, so a lone free species
+                      # gives beta = 0 identically: declare the whole
+                      # shared-denominator set, or none of it.
 
 # Printed numbers that are not evidence, dropped by name rather than by widening
 # SUPPORTED_STATS until nothing raises. row_specs refuses an entry matching no
@@ -520,7 +588,12 @@ def print_residuals(rows, title):
 
 
 def build_prior(parts, mech, *, pinned: bool = False):
-    """eq:muprior through eq:auxprior for this corpus.
+    """eq:muprior through eq:auxprior for this corpus. Assembly, not specification.
+
+    Every number here comes from the files or the constants the module docstring
+    lists, and this function only reduces them: a marginal to its median and its
+    sd, the copula to its Cholesky. That reduction is the one that makes ``mu``'s
+    prior Gaussian, and it is why a fitted marginal's shape stops here.
 
     ``Sigma_1`` is the stage-1 composite covariance on the log scale, so
     ``L_sigma_1`` is the marginals' own log sds against the copula's correlation.
@@ -542,9 +615,15 @@ def build_prior(parts, mech, *, pinned: bool = False):
         mu_0=jnp.asarray(mu_0),
         L_sigma_1=jnp.asarray(sd_1[:, None] * np.asarray(L_R)),
         omega_0=jnp.full(mu_0.shape, parts["omega_0"]),
-        tau_s=TAU_S, sigma_b=SIGMA_B,
+        # Stated rather than defaulted: no width is measured, so eq:omegameas is
+        # off and tau_omega_measured decides nothing. submodel_priors.yaml has no
+        # population block for it to read even once the draft's nine are declared.
+        measured=(),
+        tau_s=TAU_S, tau_u=TAU_U,
+        sigma_a=SIGMA_A, sigma_b=SIGMA_B,
+        tau_beta=TAU_BETA,
         dim_z=int(mech.Z.shape[1]),
-        n_beta=0,
+        n_beta=N_BETA,
         log_R_0=jnp.asarray(parts["log_R_0"]),
         sigma_R=jnp.asarray(parts["sigma_R"]),
         pin_discrepancy=pinned, pin_u=pinned, pin_aux=pinned,
@@ -552,7 +631,9 @@ def build_prior(parts, mech, *, pinned: bool = False):
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__)
+    # The summary line only. The docstring's provenance sections are for a reader
+    # of the file, and argparse would reflow them into unreadable help text.
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--root", type=Path, default=Path.cwd())
     ap.add_argument("--emulator-dir", type=Path, default=None)
     ap.add_argument("--stage",
