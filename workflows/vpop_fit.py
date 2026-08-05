@@ -50,6 +50,12 @@ N_CLOUD_V = 40000
 BOOT_SEED = 90210     # V is frozen, so its draw is too
 N_DESIGN = 400        # replicates in a moment row's frozen bootstrap design
 
+# The two ways the model can widen a scale row, eq:omegaassumed and eq:abprior.
+# They enter additively, so the width gate reads a shortfall against their sum.
+# PopulationPrior carries the same defaults; kept here so the gate can run first.
+TAU_S = 0.3
+SIGMA_B = 0.5
+
 # Printed numbers that are not evidence, dropped by name rather than by widening
 # SUPPORTED_STATS until nothing raises. row_specs refuses an entry matching no
 # statistic, so a corpus edit cannot quietly re-admit one of these.
@@ -303,8 +309,11 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
     refs = reference_levels(mu_0, omega_0, mech_ref, log_R_0=log_R_0)
 
     # V is frozen at the plug-in, where eq:disc is the identity, so the resampled
-    # cloud is the readout cloud itself rather than a mapped one.
-    x = np.asarray(readout_cloud(mu_0, omega_0, jnp.zeros(0), mech_v, log_R_0))
+    # cloud is the readout cloud itself rather than a mapped one. Exponentiated
+    # for the same reason tau_block is: hard_row reproduces the source's own
+    # estimator, which ran on cells/mm^2 and not on their log.
+    x = np.exp(np.asarray(
+        readout_cloud(mu_0, omega_0, jnp.zeros(0), mech_v, log_R_0)))
     readout_of = {r: x[:, i] for i, r in enumerate(mech.readouts)}
     rows_fn = hard_rows_fn(specs_by_cohort, readout_of)
 
@@ -341,7 +350,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=Path.cwd())
     ap.add_argument("--emulator-dir", type=Path, default=None)
-    ap.add_argument("--stage", choices=("mechanism", "problem"), default="mechanism")
+    ap.add_argument("--stage", choices=("mechanism", "problem", "gate"),
+                    default="mechanism")
     ap.add_argument("--n-cloud", type=int, default=N_CLOUD)
     ap.add_argument("--n-boot", type=int, default=N_BOOT)
     args = ap.parse_args()
@@ -414,6 +424,29 @@ def main() -> None:
         sd = np.sqrt(np.diag(V))
         print(f"  {'+'.join(plan.cohort_ids)[:44]:44s} "
               f"sd med {np.median(sd):9.3g}  T-hat med {np.median(np.abs(T)):9.3g}")
+
+    if args.stage == "problem":
+        return
+
+    from qsp_inference.vpop.gates import width_gate
+
+    mu_0, omega_0, log_R_0 = plug_in(parts)
+    gate = width_gate(problem, cov, observed, mu_0, omega_0,
+                      tau_s=TAU_S, sigma_b=SIGMA_B, log_R_0=log_R_0)
+
+    print(f"\nwidth gate at phi_0 (eq:ratio), omega_0 = {parts['omega_0']}")
+    print("  V rests entirely on the predicted cloud, so this is the only check "
+          "on it")
+    print(f"  {'row':<44}{'n_c':>6}{'shortfall':>11}{'z':>8}")
+    for r in sorted(gate.rows, key=lambda r: -abs(r.z))[:10]:
+        print(f"  {r.label[:44]:<44}{r.n:>6}{r.shortfall:>11.3f}{r.z:>8.2f}")
+    print(f"  {len(gate.rows)} width rows, mean shortfall "
+          f"{gate.mean_shortfall:+.3f} log units, max |z| {gate.max_abs_z:.2f}")
+    print(f"  the model widens through s and b_1; prior sd of their sum "
+          f"{gate.budget:.2f},")
+    print(f"  so the mean shortfall is {gate.prior_sd:.2f} prior sd of the "
+          f"available widening.")
+    print(f"  VERDICT: {gate.verdict}")
 
 
 if __name__ == "__main__":
