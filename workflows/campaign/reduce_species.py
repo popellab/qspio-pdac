@@ -50,9 +50,13 @@ TIME_TOL_DAYS = 0.51  # the saved grid is 12 h, so the nearest point is within h
 # Pre-composing it does not give up what eq:disc puts between g and h_r: the
 # doubling time is a log-ratio of C1 at two times, so a per-species bias cancels
 # identically and beta could never have reached it.
-VDT_ARMS = {"clinical_progression"}
+# Emitted for every arm and every readout time, not only the arm that carries the
+# target. g_fn returns one fixed-width block per scenario, so a column present in
+# some scenarios and absent from others cannot ride in it. The value is a whole
+# trajectory scalar, so repeating it across an arm's times is redundant rather
+# than wrong, and it keeps the state vector uniform.
+VDT_NAME = "tumor_doubling_time"
 VDT_SPECIES = "V_T.C1"
-VDT_COLUMN = "sp:tumor_doubling_time@0"
 
 
 def _resolve(columns) -> dict[str, str]:
@@ -103,7 +107,7 @@ def doubling_time(grids, traj) -> np.ndarray:
     return out
 
 
-def reduce_arm(chunks: list[str], times: list[float], vdt: bool = False) -> pd.DataFrame:
+def reduce_arm(chunks: list[str], times: list[float]) -> pd.DataFrame:
     frames = []
     for path in sorted(chunks):
         df = pd.read_parquet(path)
@@ -145,8 +149,9 @@ def reduce_arm(chunks: list[str], times: list[float], vdt: bool = False) -> pd.D
                         if j < v.size:
                             vals[i] = v[j]
                 out[f"sp:{s}@{t:g}"] = vals
-        if vdt:
-            out[VDT_COLUMN] = doubling_time(grids, df[col[VDT_SPECIES]].to_numpy(dtype=object))
+        vdt_col = doubling_time(grids, df[col[VDT_SPECIES]].to_numpy(dtype=object))
+        for t in times:
+            out[f"sp:{VDT_NAME}@{t:g}"] = vdt_col
         frames.append(pd.DataFrame(out))
     return pd.concat(frames, ignore_index=True).sort_values("sample_index")
 
@@ -178,7 +183,7 @@ def main() -> None:
         chunks = glob.glob(f"{pool}/batch_*/chunk_*.parquet") + glob.glob(f"{pool}/batch_*.parquet")
         if not chunks:
             raise SystemExit(f"no chunks under {pool}")
-        df = reduce_arm(chunks, READOUT_TIMES[arm], vdt=arm in VDT_ARMS)
+        df = reduce_arm(chunks, READOUT_TIMES[arm])
 
         if expected is not None and len(df) != expected:
             have = set(df["sample_index"].tolist())
