@@ -247,3 +247,32 @@ Current contents — parameter-semantic mismatch, unblocked by C_cap0 (moved 202
   PDX/in-vivo cancer-cell-only growth target is later extracted it can be
   re-introduced as an upper-bound intrinsic-rate anchor alongside the TVDT
   targets. See notes/HANDOFF_growth_carrying_capacity_redesign.md (Q1 results).
+
+Double use against a population-inference row (moved 2026-08-05):
+- `k_C1_growth_PDAC_deriv001.yaml` — Ahn 2017 clinical tumour volume doubling
+  time, `vdtime_mean = 132.3 d`, `vdtime_sd = 132.1 d`, n=100. Not a
+  parameter-semantic problem: this is the right quantity for `k_C1_growth` and
+  it is the sibling of the Jang2015 target that stays. It is excluded because
+  the *same two numbers* are the observed statistics of
+  `clinical_progression/tumor_doubling_time_PDAC_deriv001.yaml` on cohort
+  `ahn2017_tvdt`, which the population fit scores. Feeding them to both the
+  stage-1 prior and the likelihood counts one study twice, and the draft's
+  eq:muprior is a prior on `mu` only if the stage-1 sources are disjoint from
+  the fitted cohorts. Sweeping `source_ref` across all 160 submodel targets
+  against the registry's `source_tag` found 3 overlaps in 156 distinct sources;
+  this was the only one carrying information. Ogawa2021 overlaps but stage-1
+  learned nothing from it (σ 0.700 → 0.712); Li2022 overlaps on a different
+  measurement (arm A LA versus the fitted nonLA rows).
+
+  Effect, measured rather than assumed: `k_C1_growth` median 0.007275 → 0.007178,
+  so the value the C_cap0 work anchored is preserved, and σ 0.4525 → 0.5330,
+  which is the double count coming out. The `copula` block is byte-identical, so
+  `L_R` and the emulator's parameter ordering are unaffected. The width gate is
+  unmoved: mean shortfall -0.223 → -0.226 log units, max |z| 7.74 either way.
+  `k_C1_growth` also leaves the `population` block, so it has no measured-omega
+  entry; inert today, since `vpop_fit.build_prior` declares every width assumed,
+  but it matters once eq:omegameas is wired.
+
+  Retained for provenance — re-introduce it if `tumor_doubling_time` is ever
+  dropped from the calibration corpus. The two are mutually exclusive rather
+  than independently good or bad.
