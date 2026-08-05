@@ -120,9 +120,12 @@ def test_real_priors_are_no_longer_over_dispersed():
     names = [r["name"] for r in csv.DictReader(open("parameters/pdac_priors.csv"))]
     omega, prov = build_omega_center(names, population_n=load_population_n())
     assert len(omega) == len(names)
-    # nothing rides a 150%+ CV any more
-    assert omega.max() <= 0.6, f"omega too wide: {omega.max()}"
-    assert omega.min() >= 0.05
+    # Nothing rides a 150%+ CV any more. The bound is the widest declared role
+    # rather than a fixed number: a wide omega is fine when a role asserted it and
+    # never when it leaked in from a flat-SBI marginal, and that is the difference
+    # the test is for.
+    assert omega.max() <= max(ROLE_OMEGA.values()), f"omega too wide: {omega.max()}"
+    assert omega.min() >= min(ROLE_OMEGA.values())
     assert {e.level for e in prov} <= {"global_default", "role", "explicit", "data_shrunk"}
 
 
@@ -132,12 +135,23 @@ def test_real_packing_limits_are_tight():
     assert np.all(omega < OMEGA_GLOBAL_DEFAULT)
 
 
-def test_genuine_drivers_are_not_pinned():
-    """Guards the curation call: these LOOK like constants but are real patient axes."""
-    names = ["f_stroma_max", "E_ref", "initial_tumour_diameter"]
+def test_genuine_drivers_are_wide():
+    """Guards the curation call: these LOOK like constants but are real patient axes.
+
+    They sat at the global default while the file's own prose called them the
+    largest sources of patient variation, because no role went wider than default.
+    Landing on ``high`` by role, not by fallback, is what the test now holds.
+    """
+    names = ["f_stroma_max", "E_ref", "initial_tumour_diameter", "K_stiff_niche"]
     omega, prov = build_omega_center(names)
-    assert np.all(omega == pytest.approx(OMEGA_GLOBAL_DEFAULT))
-    assert all(e.level == "global_default" for e in prov)
+    assert np.all(omega == pytest.approx(ROLE_OMEGA["high"]))
+    assert all(e.level == "role" and e.role == "high" for e in prov)
+
+
+def test_the_role_table_spans_both_directions():
+    """A table that can only tighten under-disperses the axes that separate patients."""
+    assert max(ROLE_OMEGA.values()) > OMEGA_GLOBAL_DEFAULT
+    assert min(ROLE_OMEGA.values()) < OMEGA_GLOBAL_DEFAULT
 
 
 def test_provenance_roundtrips(tmp_path):

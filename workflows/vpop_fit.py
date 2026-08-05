@@ -57,9 +57,13 @@ Four of those assumptions are not visible in the posterior, so read them here:
 - ``mu``'s prior is Gaussian in log space whatever stage 1 found.
   ``build_prior`` keeps each marginal's median and sd, so a fitted posterior's
   shape reaches the campaign pool and the flat path but not this fit.
-- ``omega_0`` is one number for all 271. ``parameters/omega_priors.csv`` assigns
-  tighter roles to 8 of them (packing limits 0.15, material constants 0.10) and
-  is not read here, so those parameters carry the global 0.35.
+- ``omega_0`` is a rubric, one number per parameter, resolved by
+  ``build_omega_center`` from the role table in ``workflows/omega_prior.py``
+  against ``parameters/omega_priors.csv``: 259 at the global 0.35, 7 packing
+  limits at 0.15, 4 high at 0.70, 1 material constant at 0.10. No entry was
+  measured. Nothing in the corpus reports between-patient spread, so a width says
+  what kind of thing a parameter is and nothing about what any source found. The
+  55 ``*_50`` parameters sit at the default as an open question, not a decision.
 - ``L_R`` does two jobs: the epistemic correlation on ``mu``, and the
   between-patient correlation in eq:crn. Only 66 of the 271 carry one at all,
   so for the other 205 it asserts patients vary independently.
@@ -94,7 +98,9 @@ ARM_OF_DIR = {
 # timepoint, so no fixed readout time expresses it and h_r cannot compose it.
 PRECOMPOSED = {"tumor_doubling_time_PDAC_deriv001": "tumor_doubling_time"}
 
-OMEGA_0 = 0.35        # eq:crn, the prior centre of the spreads. See notes below.
+# eq:crn's omega_0 is not a constant here: it is one number per parameter, read
+# from the role table in workflows/omega_prior.py and the deviations in
+# parameters/omega_priors.csv. Nothing in this file names a width.
 N_CLOUD = 2000        # patients per cloud, eq:crn
 CRN_SEED = 20260804   # z is drawn once and frozen
 N_BOOT = 2000         # resamples behind V^boot, eq:V
@@ -117,7 +123,16 @@ N_DIFF = 200          # clouds behind E_B, eq:Ec
 # eq:omegaassumed and eq:abprior. They enter additively, so the width gate reads
 # a shortfall against their sum, which is why they are needed before the prior.
 TAU_S = 0.3           # eq:omegaassumed, the global level of the spreads
-TAU_U = 0.3           # eq:omegaassumed, the pattern across parameters
+
+# eq:omegaassumed, the pattern across parameters. Derived from the omega_0 role
+# table rather than picked: u must not be able to move a parameter from one role
+# to its neighbour, since the role is the only thing the corpus claims about that
+# parameter's spread. The table's log gaps are ln(0.35/0.15) = 0.85,
+# ln(0.15/0.10) = 0.41 and ln(0.70/0.35) = 0.69, so the narrowest is 0.41 and
+# 0.10 leaves it four sd away. Most of u is unidentified at any tau_u, so read
+# the pooling factor before believing a width this moved; see the u_raw comment
+# in vpop.fit.population_model.
+TAU_U = 0.10
 SIGMA_A = 0.5         # eq:abprior, additive discrepancy per Z column
 SIGMA_B = 0.5         # eq:abprior, multiplicative
 TAU_BETA = 0.15       # eq:betaprior, fixed rather than estimated
@@ -241,8 +256,14 @@ def reorder_arm(arm: Dict[str, Any], param_names) -> Dict[str, Any]:
 
 
 def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
-                    crn_seed: int = CRN_SEED, omega_0: float = OMEGA_0):
-    """eq:crn through eq:readout, assembled. Returns the mechanism and its parts."""
+                    crn_seed: int = CRN_SEED):
+    """eq:crn through eq:readout, assembled. Returns the mechanism and its parts.
+
+    There is no ``omega_0`` argument. A width is a claim about a named parameter,
+    so it is read from the role table rather than passed: a caller who wants a
+    different one edits the CSV, where the reason has to be written down next to
+    it, and every run that reads the file gets the same answer.
+    """
     import jax.numpy as jnp
 
     from qsp_inference.priors.inference_prior import PriorSpec
@@ -254,6 +275,15 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
 
     from qsp_inference.vpop.readouts import NEEDS_TRAJECTORY
 
+    # Sibling module, and this file is run both as a script (sys.path[0] is
+    # workflows/) and imported by campaign/make_gcorr_pool.py, which puts
+    # workflows/ on the path itself. Named here so either entry point resolves it.
+    import sys
+    _here = str(Path(__file__).resolve().parent)
+    if _here not in sys.path:
+        sys.path.insert(0, _here)
+    from omega_prior import build_omega_center
+
     targets, arm_of = load_targets(root)
     # A trajectory functional needs a time vector and branches on the data, so it
     # cannot run under tracing. Dropped rather than approximated, and named, since
@@ -264,6 +294,13 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     # L_R and the parameter order come from the same PriorSpec the emulator's
     # training pool was drawn from, so the surrogate is never evaluated off the
     # correlation it learned. prior_cholesky refuses a reordering for that reason.
+    #
+    # No vary_policy, matching campaign/make_pool.py. That is not an oversight to
+    # tidy up: the policy pins by driving sigma to zero, and three of the four
+    # parameters omega_priors.csv calls `high` are outside its vary list, so
+    # adding it here would give a 0.70 between-patient width to directions the
+    # pool never moved. Adding it to one side only is worse, since the emulator
+    # and the prior would then disagree about which directions exist at all.
     prior_spec = PriorSpec(
         priors_csv=str(root / "parameters/pdac_priors.csv"),
         submodel_priors_yaml=str(root / "notes/calibration/submodel_priors.yaml"),
@@ -272,6 +309,15 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     )
     L_R, param_names = prior_cholesky(prior_spec)
     P = len(param_names)
+
+    # eq:crn's omega_0, one per parameter, in the same order as L_R. Every entry
+    # is a rubric: build_omega_center resolves the role table against
+    # parameters/omega_priors.csv and falls back to the global default, so a
+    # parameter's width says what kind of thing it is and never what any data
+    # measured. omega_prov is the resolved 271-row table, carried so the run can
+    # write out what each parameter actually got; the short CSV records only the
+    # deviations, and unaudited defaults are the failure mode there.
+    omega_0, omega_prov = build_omega_center(list(param_names))
 
     table = scenario_table(targets, arm_of, readouts)
     arms = {arm: reorder_arm(load_arm(emulator_dir / f"emulator_{arm}.pt"), param_names)
@@ -314,7 +360,8 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     return mech, dict(targets=targets, arm_of=arm_of, readouts=readouts,
                       emulator_dir=Path(emulator_dir),
                       table=table, param_names=param_names, species=species,
-                      prior_spec=prior_spec, z_design=z_design, omega_0=omega_0,
+                      prior_spec=prior_spec, z_design=z_design,
+                      omega_0=omega_0, omega_prov=omega_prov,
                       dropped=dropped, aux_order=aux_order,
                       log_R_0=log_R_0, sigma_R=sigma_R)
 
@@ -331,7 +378,7 @@ def plug_in(parts):
 
     pair = build_prior_pair(parts["prior_spec"], verbose=False)
     mu_0 = jnp.asarray(np.array([m.ppf(0.5) for m in pair.prior._marginals]))
-    omega = jnp.full(mu_0.shape, parts["omega_0"])
+    omega = jnp.asarray(parts["omega_0"])
     log_R = jnp.asarray(parts["log_R_0"]) if len(parts["aux_order"]) else None
     return mu_0, omega, log_R
 
@@ -420,8 +467,16 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
         # at prior width would understate E several-fold: the surrogate's error
         # against the sampling noise grows as the cloud tightens, from 0.55 at
         # c=1 to 19 at c=0.1, so this is not a detail of which rows to reuse.
-        x_e, x_s, n_pool = pool_readouts(pool_dir, mech, parts,
-                                         width=round(parts["omega_0"] / 0.70, 2))
+        #
+        # The pool's widths are global multipliers, one scatter for all 271, so a
+        # per-parameter omega_0 has no exact row and the median stands in. That is
+        # a real approximation and it is bounded: it is exact on every parameter
+        # at the default and wrong on the 12 the role table moved, which are drawn
+        # at 0.35 rather than at their own width. E is therefore overstated on the
+        # 8 tight ones and understated on the 4 wide ones. Closing it means
+        # redrawing the pool per parameter, which is a simulation campaign.
+        pool_width = round(float(np.median(parts["omega_0"])) / 0.70, 2)
+        x_e, x_s, n_pool = pool_readouts(pool_dir, mech, parts, width=pool_width)
         diffs = statistic_diffs(x_e, x_s, plans, specs_by_cohort, refs, mech,
                                 n_cloud=mech.z.shape[0], n_draw=n_diff, rng=rng,
                                 designs=designs, mass_table=mass_table)
@@ -433,8 +488,11 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
         r = np.concatenate([np.sqrt(np.diag(np.asarray(e)))
                             / np.maximum(np.sqrt(np.diag(np.asarray(v))), 1e-300)
                             for e, v in zip(E, v_boot)])
-        print(f"  E_B from {n_pool} pool patients at width "
-              f"{round(parts['omega_0'] / 0.70, 2)}, {n_diff} clouds")
+        n_off = int((np.asarray(parts["omega_0"])
+                     != np.median(parts["omega_0"])).sum())
+        print(f"  E_B from {n_pool} pool patients at width {pool_width} "
+              f"(global; {n_off} parameters carry a different omega_0), "
+              f"{n_diff} clouds")
         print(f"  sqrt(E)/sqrt(V^boot) per row: median {np.median(r):.2f}  "
               f"p90 {np.percentile(r, 90):.2f}  max {r.max():.2f}")
         print(f"  V inflated by a median factor of "
@@ -614,7 +672,7 @@ def build_prior(parts, mech, *, pinned: bool = False):
     return PopulationPrior(
         mu_0=jnp.asarray(mu_0),
         L_sigma_1=jnp.asarray(sd_1[:, None] * np.asarray(L_R)),
-        omega_0=jnp.full(mu_0.shape, parts["omega_0"]),
+        omega_0=jnp.asarray(parts["omega_0"]),
         # Stated rather than defaulted: no width is measured, so eq:omegameas is
         # off and tau_omega_measured decides nothing. submodel_priors.yaml has no
         # population block for it to read even once the draft's nine are declared.
@@ -626,7 +684,9 @@ def build_prior(parts, mech, *, pinned: bool = False):
         n_beta=N_BETA,
         log_R_0=jnp.asarray(parts["log_R_0"]),
         sigma_R=jnp.asarray(parts["sigma_R"]),
-        pin_discrepancy=pinned, pin_u=pinned, pin_aux=pinned,
+        # u is not pinned by the diagnostic arm: tau_u already says how far the
+        # pattern may move, and a flag would assert it a second time.
+        pin_discrepancy=pinned, pin_aux=pinned,
     ), sd_1
 
 
@@ -682,7 +742,7 @@ def main() -> None:
 
     pair = build_prior_pair(parts["prior_spec"], verbose=False)
     mu_0 = jnp.asarray(np.array([m.ppf(0.5) for m in pair.prior._marginals]))
-    omega = jnp.full(mu_0.shape, parts["omega_0"])
+    omega = jnp.asarray(parts["omega_0"])
     log_R = jnp.asarray(parts["log_R_0"]) if len(parts["aux_order"]) else None
     x = readout_cloud(mu_0, omega, jnp.zeros(0), mech, log_R=log_R)
     finite = np.isfinite(np.asarray(x))
@@ -690,6 +750,16 @@ def main() -> None:
     bad = [parts["readouts"][j] for j in np.flatnonzero(~finite.all(axis=0))]
     if bad:
         print(f"  non-finite readouts ({len(bad)}): {bad[:8]}")
+
+    # omega_priors.csv lists only the deviations, so a default is silent there and
+    # a wrong one is invisible. Print the resolved table's non-default half and the
+    # count that fell through, which is the number an audit has to accept on faith.
+    prov = parts["omega_prov"]
+    named = [e for e in prov if e.level != "global_default"]
+    print(f"\nomega_0 (eq:crn), from the role table: {len(prov) - len(named)} of "
+          f"{len(prov)} at the global default")
+    for e in sorted(named, key=lambda e: -e.omega):
+        print(f"  {e.name[:44]:<44} {e.omega:>5.2f}  {e.role} ({e.level})")
 
     if args.stage == "mechanism":
         return
@@ -744,7 +814,12 @@ def main() -> None:
     gate = width_gate(problem, cov, observed, mu_0, omega_0,
                       tau_s=TAU_S, sigma_b=SIGMA_B, log_R_0=log_R_0)
 
-    print(f"\nwidth gate at phi_0 (eq:ratio), omega_0 = {parts['omega_0']}")
+    om0 = np.asarray(parts["omega_0"])
+    roles = {}
+    for e in parts["omega_prov"]:
+        roles[e.role] = roles.get(e.role, 0) + 1
+    print(f"\nwidth gate at phi_0 (eq:ratio), omega_0 median {np.median(om0):.2f}, "
+          + ", ".join(f"{n} {r}" for r, n in sorted(roles.items(), key=lambda kv: -kv[1])))
     print("  V rests entirely on the predicted cloud, so this is the only check "
           "on it")
     print(f"  {'row':<44}{'n_c':>6}{'shortfall':>11}{'z':>8}")
@@ -808,8 +883,27 @@ def main() -> None:
     for j in np.argsort(-np.abs(b))[:3]:
         print(f"    {cols[j][:44]:<44} {b[j]:+6.2f}")
     om = np.asarray(hat["omega"])
-    print(f"\n  omega: median {np.median(om):.3f} against omega_0 "
-          f"{parts['omega_0']}  (x{np.median(om) / parts['omega_0']:.2f})")
+    om0 = np.asarray(parts["omega_0"])
+    print(f"\n  omega: median {np.median(om):.3f} against omega_0 median "
+          f"{np.median(om0):.3f}  (x{np.median(om / om0):.2f} per parameter)")
+
+    # How much of omega is the level and how much is the pattern. s is one number
+    # the scale rows can speak to; u is one per parameter and mostly cannot be
+    # identified, so a u that has not left zero is the expected reading and not a
+    # failure. The honest statistic is the pooling factor, posterior sd of u_j
+    # over tau_u, which needs samples: at the mode the displacement below is what
+    # there is. Either way a width claim needs the parameter to appear here.
+    u = np.asarray(hat["u_raw"])
+    u = u - u.mean()                       # as build_omega centres it
+    idx = list(prior.assumed)
+    print(f"  s {float(hat['s']):+.3f} (prior sd {TAU_S}), so the level moved "
+          f"x{np.exp(float(hat['s'])):.2f}")
+    print(f"  u at the mode, in units of tau_u = {TAU_U}: median "
+          f"{np.median(np.abs(u)) / TAU_U:.2f}, max {np.abs(u).max() / TAU_U:.2f}, "
+          f"past 1 {int((np.abs(u) > TAU_U).sum())} of {len(u)}")
+    for k in np.argsort(-np.abs(u))[:5]:
+        print(f"    {names[idx[k]][:44]:<44} {u[k]:+6.3f}  "
+              f"= x{np.exp(u[k]):4.2f} on its width")
 
     # Did the rows actually get better? The gate again, at the MAP.
     gate2 = width_gate(problem, cov, observed, hat["mu"], hat["omega"],

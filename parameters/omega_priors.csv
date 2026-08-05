@@ -10,17 +10,21 @@
 # for biological between-subject variability). Blank `omega` = take the role's
 # default; an explicit `omega` overrides the role.
 #
-# Deliberately NOT listed (they look like constants but are genuine omega sources):
-#   f_stroma_max           CAF-per-cancer-cell ratio -- fibrosis varies hugely across patients
-#   K_stiff_niche          a biological niche capacity, not a physical limit
-#   initial_tumour_diameter presentation size -- one of the largest real patient axes
-#   E_ref                  tissue stiffness genuinely varies (design doc 5.1 corrects an
-#                          earlier draft that wrongly called this a constant)
+# The four parameters that used to sit in a "deliberately NOT listed" note here --
+# f_stroma_max, K_stiff_niche, initial_tumour_diameter, E_ref -- are now `high`
+# rows below. The note said they vary hugely across patients and then left them at
+# the default, so the file argued one thing and asserted another. A role that only
+# ever goes tighter than default cannot express a parameter that is genuinely wide.
+#
+# Still NOT listed, and the largest open question in this file:
 #   *_50 / EC50s           many are EFFECTIVE bulk-reference values that absorb spatial
 #                          gradients, so they carry real between-patient variation despite
-#                          being nominally biochemical. Left at default rather than pinned.
+#                          being nominally biochemical. That class is 55 of the 271, so a
+#                          role for it would move a fifth of the model's widths at once.
+#                          Left at default until the class is decided, not because default
+#                          is right for them.
 #
-# role: packing_limit (0.15) | material_constant (0.10) | default (0.35)
+# role: high (0.70) | default (0.35) | packing_limit (0.15) | material_constant (0.10)
 name,role,omega,rationale
 rho_collagen,material_constant,,"Collagen material density (~1.3 g/mL) is a property of the fibril, not of the patient. Its target c_mass = phi_col_ref x rho_collagen is under-determined from one observable; the fibrosis heterogeneity lives in phi_col_ref. Pin rho tight so the identifiable product-omega routes to the varying companion (design doc 5.1 Q2, G5)."
 phi_col_max,packing_limit,,"Maximum collagen volume fraction -- a physical packing ceiling, not a patient trait."
@@ -30,3 +34,7 @@ rho_Treg_max,packing_limit,,"Max Treg density per mL -- cell-packing limit, as r
 rho_Thexh_max,packing_limit,,"Max exhausted-Th density per mL -- cell-packing limit, as rho_CD8_max."
 rho_pex_max,packing_limit,,"Max progenitor-exhausted CD8 density per mL -- cell-packing limit, as rho_CD8_max."
 rho_Mac_max,packing_limit,,"Max macrophage density per mL -- cell-packing limit set by cell size."
+initial_tumour_diameter,high,,"Presentation size. One of the largest real patient axes and the one a clinician sees first: resectable PDAC spans roughly 2-5 cm at diagnosis, which is most of a log unit before any biology varies."
+f_stroma_max,high,,"CAF per cancer cell. Desmoplasia is the defining and most variable feature of PDAC histology, running from near-absent to stroma-dominant tumours in the same stage."
+E_ref,high,,"Reference tissue stiffness. Varies with the fibrosis it accompanies rather than independently of it (design doc 5.1 corrects an earlier draft that called this a constant), so it inherits f_stroma_max's spread."
+K_stiff_niche,high,,"A biological niche capacity, not a physical limit: it scales with the stromal compartment it describes, so it belongs with the fibrosis axis and not with the packing ceilings it superficially resembles."

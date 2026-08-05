@@ -42,11 +42,20 @@ OMEGA_GLOBAL_DEFAULT = 0.35
 
 # Per-class defaults. Tight classes are measurement-dominated (their observed
 # across-specimen SD is mostly assay noise, so attributing it to omega overstates
-# real diversity).
+# real diversity). ``high`` is the other direction: a trait a clinician sees vary
+# across patients, where the default is not a neutral fallback but an understatement.
+# A table with only tight roles under-disperses the population on exactly the axes
+# that separate patients, which is the failure a VPop cannot afford.
+#
+# The gaps between these are load-bearing, not just their values: TAU_U in
+# workflows/vpop_fit.py is derived from the narrowest one so that the fitted
+# pattern cannot move a parameter out of the role it was assigned. Changing a
+# number here changes that derivation.
 ROLE_OMEGA = {
     "default": OMEGA_GLOBAL_DEFAULT,
     "packing_limit": 0.15,
     "material_constant": 0.10,
+    "high": 0.70,
 }
 
 # How much we trust the class prior, as a log-sd. tau=0.5 puts the data/prior
