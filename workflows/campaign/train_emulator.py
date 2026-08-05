@@ -7,10 +7,10 @@ species. That move is the point: eq:disc puts ``beta`` between ``g`` and ``h_r``
 so a surrogate that emits ``h_r(y)`` cannot express it, and ``h_r`` has to
 compose on our side from species the surrogate emits.
 
-Species, not log species. ``h_r`` consumes raw values (it forms ratios and sums)
-and eq:disc scales them by ``e^beta``, so the net learns ``asinh(x / scale)`` and
-inverts with ``x = scale * sinh(y)``: smooth through zero, which matters because
-``V_T.CD8_vic`` is ~0 outside the urelumab arm, and tame in the tails.
+Raw species out, not log species: ``h_r`` forms ratios and sums, and eq:disc
+scales by ``e^beta``. The net learns ``log x`` and inverts with ``exp``, which is
+positive by construction. That matters because ``h_r`` takes logs, so a surrogate
+that can emit a negative cell count produces NaN rather than a bad number.
 """
 from __future__ import annotations
 
@@ -26,6 +26,10 @@ DROPOUT = 0.05
 EPOCHS, BATCH, PATIENCE = 300, 512, 25
 LR, WEIGHT_DECAY = 2e-3, 1e-4
 TEST_FRAC, VAL_FRAC = 0.1, 0.1
+# Log needs a floor. Relative to each species' p75, so it means the same thing
+# across species that differ by orders of magnitude.
+FLOOR_FRAC = 1e-9
+TRANSFORM = "log"
 SPLIT_SEED = 0
 
 
@@ -69,9 +73,15 @@ def train(X: np.ndarray, Y: np.ndarray, seed: int = 0):
     N, P = X.shape
     K = Y.shape[1]
 
-    # asinh with a robust per-species scale: smooth through zero, tames the tail.
+    # Log, not asinh. asinh was chosen to stay smooth through zero, but no species
+    # here is zero: V_T.CD8_vic, the one it was chosen for, has a p75 of 8.7e3 in
+    # the baseline arm. What asinh costs is real: sinh is unbounded below, so the
+    # surrogate emits negative cell counts for about a quarter of patients and
+    # every readout that takes a log of them returns NaN. exp is positive by
+    # construction. It also weights relative rather than absolute error, which is
+    # what the cohort statistics are computed from.
     scale = np.maximum(np.percentile(np.abs(Y), 75, axis=0), 1e-30)
-    T = np.arcsinh(Y / scale)
+    T = np.log(np.maximum(Y, FLOOR_FRAC * scale))
 
     rng = np.random.default_rng(SPLIT_SEED)
     perm = rng.permutation(N)
@@ -115,15 +125,13 @@ def train(X: np.ndarray, Y: np.ndarray, seed: int = 0):
     # Held-out test, scored in species space so the number means what it says.
     with torch.no_grad():
         pred_t = net(to((X[test_i] - x_mu) / x_sd)).cpu().numpy() * t_sd + t_mu
-    pred = scale * np.sinh(pred_t)
+    pred = np.exp(pred_t)
     true = Y[test_i]
     resid = pred - true
     ss_res = (resid ** 2).sum(0)
     ss_tot = ((true - true.mean(0)) ** 2).sum(0)
     # A species with no variance has no R^2, and dividing anyway turns "constant"
-    # into a huge negative number that reads as catastrophic failure. This is not
-    # hypothetical: V_T.CD8_vic is fed solely by urelumab-gated TLA egress, so it
-    # is identically zero in four of the five arms.
+    # into a huge negative number that reads as catastrophic failure.
     scale_ref = np.maximum(np.abs(true).max(0), 1e-30)
     degenerate = ss_tot <= (1e-12 * len(true)) * scale_ref ** 2
     r2 = np.where(degenerate, np.nan, 1.0 - ss_res / np.where(degenerate, 1.0, ss_tot))
@@ -156,6 +164,9 @@ def main() -> None:
         torch.save(
             {"state_dict": net.state_dict(), "hidden": list(HIDDEN),
              "param_names": params, "target_names": targets,
+             # Recorded, not assumed: a checkpoint read back under the wrong
+             # inverse returns plausible numbers and nothing catches it.
+             "transform": TRANSFORM,
              **{k: m[k] for k in ("x_mu", "x_sd", "t_mu", "t_sd", "scale")}},
             args.out / f"emulator_{arm}.pt",
         )
