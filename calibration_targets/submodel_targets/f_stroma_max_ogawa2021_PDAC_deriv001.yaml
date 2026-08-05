@@ -304,7 +304,7 @@ calibration:
           fap_sd = fap_iqr / factor
           acta2_mean = inputs['caf_acta2_proportion_mean']
           fap_mean = inputs['caf_fap_proportion_mean']
-          n = int(inputs['n_pdac_tumors'])
+          n = sample_size  # n_pdac_tumors, via sample_size_input
           acta2_samples = rng.normal(acta2_mean, acta2_sd / np.sqrt(n), n_bootstrap)
           fap_samples = rng.normal(fap_mean, fap_sd / np.sqrt(n), n_bootstrap)
           return acta2_samples + fap_samples
