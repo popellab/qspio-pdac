@@ -147,12 +147,30 @@ calibration:
       mu: 7.6
       sigma: 0.5
   forward_model:
-    type: direct_fit
-    curve: hill
-    ec50: IL1_50
-    n_hill: n_IL1
-    baseline: '1.0'
-    maximum: CXCL8_fold_max
+    type: algebraic
+    formula: CXCL8 mRNA fold-change rises with IL-1beta along an activating Hill of
+      half-maximal concentration IL1_50 and coefficient n_IL1, from the control value
+      of 1 at zero dose to a gene-specific plateau CXCL8_fold_max. The simulator
+      computes H_IL1_eff as ratio^n_IL1 / (1 + ratio^n_IL1), with ratio =
+      IL1/(IL1_50 * (1 + Emax_IL1R1 * TGFb/(TGFb_50_IL1R1 + TGFb))) (ODE_system.cpp).
+      This culture carries no TGFbeta, so ratio reduces to IL1/IL1_50 and both the
+      half-max and the coefficient fitted here are the quantities the model consumes.
+    code: |
+      def compute(params, inputs):
+          # Written out rather than declared as a direct_fit hill: that form
+          # evaluates baseline + (maximum - baseline)/(1 + (x/ec50)**n), which
+          # returns `maximum` at zero dose, so the ascending curve described
+          # above came out reflected.
+          ec50 = params['IL1_50']
+          n_h = params['n_IL1']
+          fold_max = params['CXCL8_fold_max']
+
+          result = {}
+          for label in ['low', 'mid', 'high']:
+              dose = inputs['IL1b_conc_' + label + '_nM']
+              h = 1.0 / (1.0 + (ec50 / dose) ** n_h)
+              result['CXCL8_at_' + label] = 1.0 + (fold_max - 1.0) * h
+          return result
     data_rationale: 'CXCL8 mRNA fold-change in MRC-5 lung fibroblasts shows a graded dose-response to IL-1beta across 0.01-1
       ng/mL (0.57-57 pM). Unlike IL-6 which saturates by 5.7 pM, CXCL8 still increases from 854 to 1250 fold between 0.1 and
       1 ng/mL, providing dose-response information in the transition region.
@@ -166,7 +184,9 @@ calibration:
   error_model:
   - name: CXCL8_at_low
     units: dimensionless
-    x_input: IL1b_conc_low_nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['CXCL8_at_low']\n"
     uses_inputs:
     - CXCL8_fold_low_mean
     - CXCL8_fold_low_sd
@@ -178,7 +198,9 @@ calibration:
       \ / 2.0\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
   - name: CXCL8_at_mid
     units: dimensionless
-    x_input: IL1b_conc_mid_nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['CXCL8_at_mid']\n"
     uses_inputs:
     - CXCL8_fold_mid_mean
     - CXCL8_fold_mid_sd
@@ -190,7 +212,9 @@ calibration:
       \ / 2.0\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
   - name: CXCL8_at_high
     units: dimensionless
-    x_input: IL1b_conc_high_nM
+    observable:
+      type: custom
+      code: "def compute(t, y, y_start):\n    return y['CXCL8_at_high']\n"
     uses_inputs:
     - CXCL8_fold_high_mean
     - CXCL8_fold_high_sd
