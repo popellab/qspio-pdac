@@ -128,12 +128,8 @@ calibration:
       mu: 2.565
       sigma: 0.3
   forward_model:
-    type: direct_fit
-    curve: hill
-    ec50: E_50_fib
-    n_hill: n_fib
-    baseline: '0.0'
-    maximum: YAP_max
+    type: algebraic
+    formula: YAP_ratio = YAP_max * stiffness^n_fib / (E_50_fib^n_fib + stiffness^n_fib)
     data_rationale: 'YAP nuclear/cytoplasmic ratio in PDAC CAFs increases with substrate stiffness in a graded dose-response
       across 3-51 kPa (Young''s modulus). This directly constrains the half-maximal stiffness for fibroblast mechanotransduction
       (E_50_fib) and the Hill coefficient (n_fib) in the QSP model.
@@ -145,6 +141,20 @@ calibration:
       is the upstream readout of the mechanotransduction pathway that H_stiff_fib represents.
 
       '
+    code: |
+      def compute(params, inputs):
+          # Written out rather than declared as a direct_fit hill: that form
+          # evaluates baseline + (maximum - baseline)/(1 + (x/ec50)**n), which
+          # returns `maximum` at zero stiffness, so the ascending curve above
+          # came out reflected.
+          ec50 = params['E_50_fib']
+          n = params['n_fib']
+          ymax = params['YAP_max']
+          stiff = inputs['_x']  # Young's modulus (kPa) for this error_model entry
+          # H = stiffness^n / (E_50^n + stiffness^n), written as 1/(1+(E_50/stiff)^n)
+          # so a large Hill exponent can't overflow (bounded in [0, 1]).
+          H = 1.0 / (1.0 + (ec50 / stiff) ** n)
+          return ymax * H  # baseline = 0
   error_model:
   - name: YAP_at_soft
     units: dimensionless

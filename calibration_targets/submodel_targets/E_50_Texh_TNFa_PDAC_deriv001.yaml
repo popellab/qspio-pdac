@@ -137,12 +137,8 @@ calibration:
       mu: 5.86
       sigma: 0.7
   forward_model:
-    type: direct_fit
-    curve: hill
-    ec50: E_50_Texh
-    n_hill: n_Texh
-    baseline: '0.0'
-    maximum: TNFa_max
+    type: algebraic
+    formula: TNFa = TNFa_max * stiffness^n_Texh / (E_50_Texh^n_Texh + stiffness^n_Texh)
     data_rationale: 'TNFalpha production by TCR-stimulated CD4+ T cells increases with substrate stiffness in a graded dose-response
       across 0.5-100 kPa. This provides an independent observable constraining the same mechanosensing EC50 and Hill coefficient
       as the IFNgamma target.
@@ -153,6 +149,20 @@ calibration:
       on the shared EC50 and n parameters.
 
       '
+    code: |
+      def compute(params, inputs):
+          # Written out rather than declared as a direct_fit hill: that form
+          # evaluates baseline + (maximum - baseline)/(1 + (x/ec50)**n), which
+          # returns `maximum` at zero stiffness, so the ascending curve above
+          # came out reflected. Matches the IFNg sibling target.
+          ec50 = params['E_50_Texh']
+          n = params['n_Texh']
+          tmax = params['TNFa_max']
+          stiff = inputs['_x']  # substrate stiffness (kPa) for this error_model entry
+          # H = stiffness^n / (E_50^n + stiffness^n), written as 1/(1+(E_50/stiff)^n)
+          # so a large Hill exponent can't overflow (bounded in [0, 1]).
+          H = 1.0 / (1.0 + (ec50 / stiff) ** n)
+          return tmax * H  # baseline = 0
   error_model:
   - name: TNFa_at_0p5_kPa
     units: picogram/milliliter
