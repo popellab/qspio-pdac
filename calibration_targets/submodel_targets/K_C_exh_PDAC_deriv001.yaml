@@ -201,13 +201,20 @@ calibration:
       = dose/(dose + K_C_exh) to the exhaustion fraction inferred from the NP396 polyfunctionality
       data, preserving the same functional dependence on antigen load as in the full
       model.
-    type: direct_fit
-    curve: hill
-    ec50: K_C_exh
-    n_hill: '1.0'
-    baseline: '0.0'
-    maximum: '1.0'
-    intercept: '0.0'
+    type: algebraic
+    formula: f_exh(dose) = dose / (dose + K_C_exh), the form the submodel_rationale
+      states, rising from no exhaustion at zero antigen load to complete exhaustion
+      as load saturates. The coefficient is pinned at 1 to match the simulator, whose
+      exhaustion term is C_total / (C_total + K_C_exh + cell).
+    code: |
+      def compute(params, inputs):
+          # Written out rather than declared as a direct_fit hill: that form
+          # evaluates baseline + (maximum - baseline)/(1 + (x/ec50)**n), and with
+          # baseline 0.0 and maximum 1.0 it returns full exhaustion at zero
+          # antigen load decaying to none, the exact reflection of the above.
+          k = params['K_C_exh']
+          dose = inputs['_x']  # LCMV inoculum (pfu) as the antigen-load proxy
+          return dose / (dose + k)
   error_model:
   - name: np396_exhaustion_medium
     units: dimensionless
