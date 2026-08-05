@@ -50,11 +50,13 @@ TIME_TOL_DAYS = 0.51  # the saved grid is 12 h, so the nearest point is within h
 # Pre-composing it does not give up what eq:disc puts between g and h_r: the
 # doubling time is a log-ratio of C1 at two times, so a per-species bias cancels
 # identically and beta could never have reached it.
-# Emitted for every arm and every readout time, not only the arm that carries the
-# target. g_fn returns one fixed-width block per scenario, so a column present in
-# some scenarios and absent from others cannot ride in it. The value is a whole
-# trajectory scalar, so repeating it across an arm's times is redundant rather
-# than wrong, and it keeps the state vector uniform.
+# Emitted only for the arm that carries the target. Uniform emission was tried and
+# is wrong: the doubling time is NaN for a shrinking tumour, ``train_emulator``
+# drops any row with a non-finite target, and so emitting it everywhere cost the
+# urelumab arm 21% of its rows -- the responders, which is exactly the wrong fifth
+# to lose. ``build_extra_fn`` carries it in a channel beside ``g_fn``'s fixed-width
+# block, so the state vector does not have to be uniform across arms.
+VDT_ARMS = {"clinical_progression"}
 VDT_NAME = "tumor_doubling_time"
 VDT_SPECIES = "V_T.C1"
 
@@ -107,7 +109,7 @@ def doubling_time(grids, traj) -> np.ndarray:
     return out
 
 
-def reduce_arm(chunks: list[str], times: list[float]) -> pd.DataFrame:
+def reduce_arm(chunks: list[str], times: list[float], emit_vdt: bool) -> pd.DataFrame:
     frames = []
     for path in sorted(chunks):
         df = pd.read_parquet(path)
@@ -149,9 +151,10 @@ def reduce_arm(chunks: list[str], times: list[float]) -> pd.DataFrame:
                         if j < v.size:
                             vals[i] = v[j]
                 out[f"sp:{s}@{t:g}"] = vals
-        vdt_col = doubling_time(grids, df[col[VDT_SPECIES]].to_numpy(dtype=object))
-        for t in times:
-            out[f"sp:{VDT_NAME}@{t:g}"] = vdt_col
+        if emit_vdt:
+            vdt_col = doubling_time(grids, df[col[VDT_SPECIES]].to_numpy(dtype=object))
+            for t in times:
+                out[f"sp:{VDT_NAME}@{t:g}"] = vdt_col
         frames.append(pd.DataFrame(out))
     return pd.concat(frames, ignore_index=True).sort_values("sample_index")
 
@@ -183,7 +186,7 @@ def main() -> None:
         chunks = glob.glob(f"{pool}/batch_*/chunk_*.parquet") + glob.glob(f"{pool}/batch_*.parquet")
         if not chunks:
             raise SystemExit(f"no chunks under {pool}")
-        df = reduce_arm(chunks, READOUT_TIMES[arm])
+        df = reduce_arm(chunks, READOUT_TIMES[arm], arm in VDT_ARMS)
 
         if expected is not None and len(df) != expected:
             have = set(df["sample_index"].tolist())
