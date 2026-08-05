@@ -243,13 +243,24 @@ calibration:
       \ of IL-12 concentration with EC50 equal to IL12_50, allowing us to infer IL12_50\
       \ directly from the macrophage dose\u2013response while treating baseline and\
       \ maximal NO levels as experiment-specific nuisance parameters."
-    type: direct_fit
-    curve: hill
-    ec50: IL12_50
-    n_hill: '1.0'
-    baseline: NO_baseline_hMDM
-    maximum: NO_max_hMDM
-    intercept: '0.0'
+    type: algebraic
+    formula: NO fold-change = NO_baseline_hMDM + (NO_max_hMDM - NO_baseline_hMDM) *
+      IL12 / (IL12_50 + IL12), so NO_baseline_hMDM is the unstimulated level and
+      NO_max_hMDM the saturating one. The coefficient is pinned at 1 to match the
+      simulator, which gates M2->M1 polarization by IL12/(IL12 + IL12_50) with no
+      Hill coefficient.
+    code: |
+      def compute(params, inputs):
+          # Written out rather than declared as a direct_fit hill: that form
+          # evaluates baseline + (maximum - baseline)/(1 + (x/ec50)**n), which
+          # returns `maximum` at zero dose, so baseline and maximum came out
+          # swapped relative to the names.
+          ec50 = params['IL12_50']
+          lo = params['NO_baseline_hMDM']
+          hi = params['NO_max_hMDM']
+          dose = inputs['_x']  # IL-12 concentration (pM) for this error_model entry
+          H = dose / (ec50 + dose)
+          return lo + (hi - lo) * H
   error_model:
   - name: NO_hMDM_IL12_62_5
     units: dimensionless
