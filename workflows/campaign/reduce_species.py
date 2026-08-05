@@ -34,15 +34,25 @@ SPECIES = [
 # One trajectory per arm serves all of that arm's readout times.
 READOUT_TIMES = {
     "baseline_no_treatment": [0.0],
-    # Two times, because tumor_doubling_time reads the first and the last: it is
-    # a contrast between them, not a trajectory functional, and one snapshot
-    # cannot express it. T_END_DAYS in submit.py sets the second.
-    "clinical_progression": [0.0, 30.0],
+    "clinical_progression": [0.0],
     "gvax_neoadjuvant_zheng2022": [0.0, 21.0],
     "gvax_nivo_neoadjuvant_zheng2022": [0.0, 21.0],
     "gvax_nivo_urelumab_neoadjuvant_heumann2023": [21.0],
 }
 TIME_TOL_DAYS = 0.51  # the saved grid is 12 h, so the nearest point is within half a day
+
+# Volume doubling time, emitted per arm that carries the target rather than left
+# for h_r. It reads each patient's FIRST and LAST timepoint, and the last is
+# patient-dependent: 52% of solved clinical_progression runs stop before day 30,
+# so no fixed second readout time can express it. Computed here, where the whole
+# trajectory is still in hand.
+#
+# Pre-composing it does not give up what eq:disc puts between g and h_r: the
+# doubling time is a log-ratio of C1 at two times, so a per-species bias cancels
+# identically and beta could never have reached it.
+VDT_ARMS = {"clinical_progression"}
+VDT_SPECIES = "V_T.C1"
+VDT_COLUMN = "sp:tumor_doubling_time@0"
 
 
 def _resolve(columns) -> dict[str, str]:
@@ -74,7 +84,26 @@ def _resolve(columns) -> dict[str, str]:
     return out
 
 
-def reduce_arm(chunks: list[str], times: list[float]) -> pd.DataFrame:
+def doubling_time(grids, traj) -> np.ndarray:
+    """log(2) over the exponential growth rate between each row's first and last point.
+
+    NaN where the tumour did not grow, matching the target: a doubling time is
+    undefined for a shrinking tumour, and that is an eligibility fact rather than
+    a defect. NaN also where a row carries fewer than two points.
+    """
+    out = np.full(len(grids), np.nan)
+    for i, (t, c) in enumerate(zip(grids, traj)):
+        t = np.asarray(t, dtype=float)
+        c = np.asarray(c, dtype=float)
+        if t.size < 2 or c.size < 2 or t[-1] <= t[0] or c[0] <= 0 or c[-1] <= 0:
+            continue
+        rate = (np.log(c[-1]) - np.log(c[0])) / (t[-1] - t[0])
+        if rate > 0:
+            out[i] = np.log(2.0) / rate
+    return out
+
+
+def reduce_arm(chunks: list[str], times: list[float], vdt: bool = False) -> pd.DataFrame:
     frames = []
     for path in sorted(chunks):
         df = pd.read_parquet(path)
@@ -116,6 +145,8 @@ def reduce_arm(chunks: list[str], times: list[float]) -> pd.DataFrame:
                         if j < v.size:
                             vals[i] = v[j]
                 out[f"sp:{s}@{t:g}"] = vals
+        if vdt:
+            out[VDT_COLUMN] = doubling_time(grids, df[col[VDT_SPECIES]].to_numpy(dtype=object))
         frames.append(pd.DataFrame(out))
     return pd.concat(frames, ignore_index=True).sort_values("sample_index")
 
@@ -147,7 +178,7 @@ def main() -> None:
         chunks = glob.glob(f"{pool}/batch_*/chunk_*.parquet") + glob.glob(f"{pool}/batch_*.parquet")
         if not chunks:
             raise SystemExit(f"no chunks under {pool}")
-        df = reduce_arm(chunks, READOUT_TIMES[arm])
+        df = reduce_arm(chunks, READOUT_TIMES[arm], vdt=arm in VDT_ARMS)
 
         if expected is not None and len(df) != expected:
             have = set(df["sample_index"].tolist())
