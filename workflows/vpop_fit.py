@@ -459,7 +459,67 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float):
             len(idx))
 
 
-def build_prior(parts, mech):
+def residual_report(problem, cov, observed, specs, parts, mu, omega, log_R=None):
+    """Standardised residuals at one ``phi``, grouped by what could explain them.
+
+    The point of the pinned run. eq:disc is off, so nothing has absorbed anything
+    and the residual is the model's own error. If it sorts by assay or by readout
+    kind, a measurement term is earned and can be added back naming the mechanism.
+    If it sorts by biology, no measurement model reaches it.
+    """
+    import jax.numpy as jnp
+
+    from qsp_inference.vpop.predict import tau_all
+
+    zero = jnp.zeros(problem.mech.Z.shape[1])
+    tau = tau_all(mu, omega, zero, zero, jnp.zeros(0), problem.plans,
+                  problem.specs_by_cohort, problem.refs, problem.mech,
+                  log_R=log_R, designs=problem.designs,
+                  mass_table=problem.mass_table)
+
+    Zn = np.asarray(problem.mech.Z)
+    cols = list(parts["z_design"].columns)
+    col_of = {r: i for i, r in enumerate(problem.mech.readouts)}
+
+    rows = []
+    for plan, t, T, V in zip(problem.plans, tau, observed, cov.V):
+        sd = np.sqrt(np.diag(np.asarray(V)))
+        t, T = np.asarray(t), np.asarray(T)
+        at = 0
+        for cid in plan.cohort_ids:
+            for s in problem.specs_by_cohort[cid]:
+                tags = [cols[j] for j in np.flatnonzero(Zn[col_of[s.target_id]])
+                        if cols[j] != "intercept"]
+                rows.append({"label": s.label, "z": (T[at] - t[at]) / sd[at],
+                             "scale": s.is_scale, "tags": tags or ["(none)"]})
+                at += 1
+    return rows
+
+
+def print_residuals(rows, title):
+    z = np.array([r["z"] for r in rows])
+    print(f"\n{title}")
+    print(f"  {len(z)} rows: median z {np.median(z):+.2f}  mean {z.mean():+.2f}  "
+          f"|z|>3 {int((abs(z) > 3).sum())}  max|z| {np.abs(z).max():.1f}")
+
+    # A group whose residuals share a sign is a group with a common cause. Scatter
+    # within a group is not; that is the mechanism disagreeing row by row.
+    groups = {}
+    for r in rows:
+        for tag in r["tags"]:
+            groups.setdefault(tag, []).append(r["z"])
+    print(f"  {'group':<44}{'n':>4}{'median z':>10}{'mean':>8}{'sd':>8}")
+    for tag, v in sorted(groups.items(), key=lambda kv: -abs(np.median(kv[1]))):
+        v = np.array(v)
+        print(f"  {tag:<44}{len(v):>4}{np.median(v):>+10.2f}"
+              f"{v.mean():>+8.2f}{v.std():>8.2f}")
+    for nm, m in [("scale rows", True), ("location rows", False)]:
+        v = np.array([r["z"] for r in rows if r["scale"] is m])
+        print(f"  {nm:<44}{len(v):>4}{np.median(v):>+10.2f}"
+              f"{v.mean():>+8.2f}{v.std():>8.2f}")
+
+
+def build_prior(parts, mech, *, pinned: bool = False):
     """eq:muprior through eq:auxprior for this corpus.
 
     ``Sigma_1`` is the stage-1 composite covariance on the log scale, so
@@ -487,6 +547,7 @@ def build_prior(parts, mech):
         n_beta=0,
         log_R_0=jnp.asarray(parts["log_R_0"]),
         sigma_R=jnp.asarray(parts["sigma_R"]),
+        pin_discrepancy=pinned, pin_u=pinned, pin_aux=pinned,
     ), sd_1
 
 
@@ -494,7 +555,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=Path.cwd())
     ap.add_argument("--emulator-dir", type=Path, default=None)
-    ap.add_argument("--stage", choices=("mechanism", "problem", "gate", "map"),
+    ap.add_argument("--stage",
+                    choices=("mechanism", "problem", "gate", "map", "pinned"),
                     default="mechanism")
     ap.add_argument("--map-steps", type=int, default=800)
     ap.add_argument("--map-lr", type=float, default=5e-2)
@@ -623,7 +685,16 @@ def main() -> None:
     from qsp_inference.vpop.fit import population_model
     from qsp_inference.vpop.recovery import map_estimate
 
-    prior, sd_1 = build_prior(parts, mech)
+    pinned = args.stage == "pinned"
+    prior, sd_1 = build_prior(parts, mech, pinned=pinned)
+    if pinned:
+        print("\nPINNED baseline: a = b = 0, u = 0, log R fixed. Free: mu and s.")
+        print("  eq:disc is off, so a mismatch has nowhere to hide. Real assay")
+        print("  bias therefore lands on mu: this diagnoses, it does not ship.")
+        mu_p, om_p, lr_p = plug_in(parts)
+        print_residuals(residual_report(problem, cov, observed, specs, parts,
+                                        mu_p, om_p, lr_p),
+                        "residuals at the prior centre, before fitting")
     print(f"\nMAP: {args.map_steps} Adam steps at lr {args.map_lr}, "
           f"from the prior mode")
     t0 = time.time()
@@ -666,6 +737,12 @@ def main() -> None:
     print(f"\n  width rows at the MAP: mean shortfall {gate2.mean_shortfall:+.3f} "
           f"(was {gate.mean_shortfall:+.3f}), max |z| {gate2.max_abs_z:.2f} "
           f"(was {gate.max_abs_z:.2f})")
+
+    if pinned:
+        print_residuals(
+            residual_report(problem, cov, observed, specs, parts, hat["mu"],
+                            hat["omega"], hat.get("log_R")),
+            "residuals at the MAP -- what no discrepancy term has touched")
 
 
 if __name__ == "__main__":
