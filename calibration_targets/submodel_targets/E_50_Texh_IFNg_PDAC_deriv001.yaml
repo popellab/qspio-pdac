@@ -168,12 +168,12 @@ calibration:
     sample_size_input: n_donors_0p5
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    mean = inputs['IFNg_mean_0p5']\n    sd = inputs['IFNg_sd_0p5']\n    return rng.normal(mean, sd / np.sqrt(sample_size), n_bootstrap)\n"
     observed_distribution:
-      moments:
-        center: 370.5
-        center_type: mean
-        scale: 316.4
-        scale_type: sd
-        shape: lognormal
+      statistics:
+      - stat: mean
+        value: 370.5
+      - stat: sd
+        value: 316.4
+      shape: lognormal
       spread_source: biological_experimental
       n_biological: 13
       experimental_unit_type: biological
@@ -188,12 +188,12 @@ calibration:
     sample_size_input: n_donors_6p4
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    mean = inputs['IFNg_mean_6p4']\n    sd = inputs['IFNg_sd_6p4']\n    return rng.normal(mean, sd / np.sqrt(sample_size), n_bootstrap)\n"
     observed_distribution:
-      moments:
-        center: 1047.8
-        center_type: mean
-        scale: 898.8
-        scale_type: sd
-        shape: lognormal
+      statistics:
+      - stat: mean
+        value: 1047.8
+      - stat: sd
+        value: 898.8
+      shape: lognormal
       spread_source: biological_experimental
       n_biological: 13
       experimental_unit_type: biological
@@ -208,12 +208,12 @@ calibration:
     sample_size_input: n_donors_100
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    mean = inputs['IFNg_mean_100']\n    sd = inputs['IFNg_sd_100']\n    return rng.normal(mean, sd / np.sqrt(sample_size), n_bootstrap)\n"
     observed_distribution:
-      moments:
-        center: 2499.0
-        center_type: mean
-        scale: 1470.1
-        scale_type: sd
-        shape: lognormal
+      statistics:
+      - stat: mean
+        value: 2499.0
+      - stat: sd
+        value: 1470.1
+      shape: lognormal
       spread_source: biological_experimental
       n_biological: 13
       experimental_unit_type: biological

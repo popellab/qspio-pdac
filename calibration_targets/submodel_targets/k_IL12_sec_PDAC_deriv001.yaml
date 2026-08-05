@@ -105,12 +105,12 @@ calibration:
       \ / 2.0\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
     n_bootstrap: 10000
     observed_distribution:
-      moments:
-        center: 20.0
-        center_type: mean
-        scale: 0.5
-        scale_type: cv
-        shape: lognormal
+      statistics:
+      - stat: mean
+        value: 20.0
+      - stat: cv
+        value: 0.5
+      shape: lognormal
       spread_source: biological_experimental
       n_biological: 15
       experimental_unit_type: biological

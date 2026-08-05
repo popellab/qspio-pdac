@@ -201,12 +201,12 @@ calibration:
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    mean = inputs['foxp3_IL10_pct_arg0_mean']\n    sem = inputs['foxp3_IL10_pct_arg0_sem']\n    return rng.normal(mean, sem, n_bootstrap)\n"
     n_bootstrap: 10000
     observed_distribution:
-      moments:
-        center: 30.45
-        center_type: mean
-        scale: 4.77
-        scale_type: sem
-        shape: normal
+      statistics:
+      - stat: mean
+        value: 30.45
+      - stat: se
+        value: 4.77
+      shape: normal
       spread_source: biological_experimental
       n_biological: 8
       experimental_unit_type: biological
@@ -224,12 +224,12 @@ calibration:
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    mean = inputs['foxp3_IL10_pct_arg50_mean']\n    sem = inputs['foxp3_IL10_pct_arg50_sem']\n    return rng.normal(mean, sem, n_bootstrap)\n"
     n_bootstrap: 10000
     observed_distribution:
-      moments:
-        center: 50.84
-        center_type: mean
-        scale: 2.71
-        scale_type: sem
-        shape: normal
+      statistics:
+      - stat: mean
+        value: 50.84
+      - stat: se
+        value: 2.71
+      shape: normal
       spread_source: biological_experimental
       n_biological: 8
       experimental_unit_type: biological
@@ -247,12 +247,12 @@ calibration:
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    mean = inputs['foxp3_IL10_pct_arg150_mean']\n    sem = inputs['foxp3_IL10_pct_arg150_sem']\n    return rng.normal(mean, sem, n_bootstrap)\n"
     n_bootstrap: 10000
     observed_distribution:
-      moments:
-        center: 51.74
-        center_type: mean
-        scale: 2.71
-        scale_type: sem
-        shape: normal
+      statistics:
+      - stat: mean
+        value: 51.74
+      - stat: se
+        value: 2.71
+      shape: normal
       spread_source: biological_experimental
       n_biological: 8
       experimental_unit_type: biological
@@ -270,12 +270,12 @@ calibration:
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    mean = inputs['foxp3_IL10_pct_arg500_mean']\n    sem = inputs['foxp3_IL10_pct_arg500_sem']\n    return rng.normal(mean, sem, n_bootstrap)\n"
     n_bootstrap: 10000
     observed_distribution:
-      moments:
-        center: 52.65
-        center_type: mean
-        scale: 2.45
-        scale_type: sem
-        shape: normal
+      statistics:
+      - stat: mean
+        value: 52.65
+      - stat: se
+        value: 2.45
+      shape: normal
       spread_source: biological_experimental
       n_biological: 8
       experimental_unit_type: biological
@@ -293,12 +293,12 @@ calibration:
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    mean = inputs['foxp3_IL10_pct_arg1150_mean']\n    sem = inputs['foxp3_IL10_pct_arg1150_sem']\n    return rng.normal(mean, sem, n_bootstrap)\n"
     n_bootstrap: 10000
     observed_distribution:
-      moments:
-        center: 52.65
-        center_type: mean
-        scale: 3.1
-        scale_type: sem
-        shape: normal
+      statistics:
+      - stat: mean
+        value: 52.65
+      - stat: se
+        value: 3.1
+      shape: normal
       spread_source: biological_experimental
       n_biological: 8
       experimental_unit_type: biological

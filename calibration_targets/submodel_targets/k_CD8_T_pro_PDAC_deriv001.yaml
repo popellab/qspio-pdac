@@ -169,12 +169,12 @@ calibration:
       \ n_bootstrap)\n"
     n_bootstrap: 10000
     observed_distribution:
-      moments:
-        center: 0.12
-        center_type: mean
-        scale: 0.138
-        scale_type: sd
-        shape: lognormal
+      statistics:
+      - stat: mean
+        value: 0.12
+      - stat: sd
+        value: 0.138
+      shape: lognormal
       spread_source: across_patient
       n_biological: 451
       experimental_unit_type: biological

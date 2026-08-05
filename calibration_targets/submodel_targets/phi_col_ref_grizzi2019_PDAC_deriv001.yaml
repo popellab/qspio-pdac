@@ -197,12 +197,12 @@ calibration:
           mu_ln = np.log(mean) - sigma_ln**2 / 2
           return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)
     observed_distribution:
-      moments:
-        center: 2.23
-        center_type: mean
-        scale: 0.28
-        scale_type: sd
-        shape: lognormal
+      statistics:
+      - stat: mean
+        value: 2.23
+      - stat: sd
+        value: 0.28
+      shape: lognormal
       spread_source: across_patient
       n_biological: 5
       experimental_unit_type: biological

@@ -117,12 +117,12 @@ calibration:
       \ n_bootstrap)\n"
     n_bootstrap: 10000
     observed_distribution:
-      moments:
-        center: 8.347107438016529
-        center_type: mean
-        scale: 0.793388429752067
-        scale_type: sem
-        shape: lognormal
+      statistics:
+      - stat: mean
+        value: 8.347107438016529
+      - stat: se
+        value: 0.793388429752067
+      shape: lognormal
       spread_source: biological_experimental
       n_biological: 7
       experimental_unit_type: biological
@@ -142,12 +142,12 @@ calibration:
       \    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)\n"
     n_bootstrap: 10000
     observed_distribution:
-      moments:
-        center: 5.801652892561984
-        center_type: mean
-        scale: 0.545454545454545
-        scale_type: sem
-        shape: lognormal
+      statistics:
+      - stat: mean
+        value: 5.801652892561984
+      - stat: se
+        value: 0.545454545454545
+      shape: lognormal
       spread_source: biological_experimental
       n_biological: 7
       experimental_unit_type: biological
