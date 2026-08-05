@@ -103,3 +103,6 @@ presentations/*.html
 # into its out-dir, but the tracked/consumed param file is the refresh-tool
 # merge target resources/cpp/param_all.xml (built from qsp_params_xml_snippet.xml).
 cpp/qsp/ode/param_all.xml
+
+# Fetched simulator pools, not artifacts of this repo.
+artifacts/

@@ -17,7 +17,7 @@ import hashlib
 import json
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 import numpy as np
 import yaml
@@ -49,6 +49,7 @@ N_BOOT = 2000         # resamples behind V^boot, eq:V
 N_CLOUD_V = 40000
 BOOT_SEED = 90210     # V is frozen, so its draw is too
 N_DESIGN = 400        # replicates in a moment row's frozen bootstrap design
+N_DIFF = 200          # clouds behind E_B, eq:Ec
 
 # The two ways the model can widen a scale row, eq:omegaassumed and eq:abprior.
 # They enter additively, so the width gate reads a shortfall against their sum.
@@ -243,6 +244,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
         g_fn=g_fn, h_fn=h_fn, extra_fn=extra_fn, extra_at=extra_at,
     )
     return mech, dict(targets=targets, arm_of=arm_of, readouts=readouts,
+                      emulator_dir=Path(emulator_dir),
                       table=table, param_names=param_names, species=species,
                       prior_spec=prior_spec, z_design=z_design, omega_0=omega_0,
                       dropped=dropped, aux_order=aux_order,
@@ -266,13 +268,33 @@ def plug_in(parts):
     return mu_0, omega, log_R
 
 
+def designs_of(specs, seed: int):
+    """A frozen bootstrap design per moment row, keyed off the row's own label.
+
+    sha256 and not hash(): Python salts string hashes per process, which would
+    redraw every design on every run and quietly unfreeze what eq:V freezes.
+    """
+    import jax
+
+    from qsp_inference.vpop.statistics import bootstrap_design
+
+    out = {}
+    for spec in specs:
+        if spec.stat in ("sd", "se"):
+            digest = hashlib.sha256(spec.label.encode()).digest()[:4]
+            key = jax.random.PRNGKey(seed ^ int.from_bytes(digest, "big"))
+            out[spec.label] = bootstrap_design(key, spec.n, n_boot=N_DESIGN)
+    return out
+
+
 def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
-                  n_cloud_v: int = N_CLOUD_V, seed: int = BOOT_SEED):
+                  n_cloud_v: int = N_CLOUD_V, seed: int = BOOT_SEED,
+                  pool_dir: Optional[Path] = None, n_diff: int = N_DIFF):
     """eq:obs's fixed side: the rows, the blocks, ``V_B``, and ``T-hat``.
 
-    ``V_B`` is ``V^boot_B`` alone. eq:Vsplit's ``E_B`` needs simulator calls near
-    the current ``mu`` and is not wired, so ``V`` is understated by roughly the
-    factor measured at ``c = 0.5``. Stated here rather than left to be discovered.
+    ``V_B`` is ``V^boot_B`` alone unless ``pool_dir`` supplies the held-out
+    simulator evaluations eq:Vsplit's ``E_B`` needs. Without it every error bar is
+    too small, and by a factor that grows as the fit tightens the cloud.
     """
     import jax
     import jax.numpy as jnp
@@ -285,7 +307,6 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
         reference_levels
     from qsp_inference.vpop.resampling import block_draw_plan, restrict_plans
     from qsp_inference.vpop.rows import by_cohort, hard_rows_fn, row_specs
-    from qsp_inference.vpop.statistics import bootstrap_design
 
     registry = load_cohorts(root / "calibration_targets/cohorts.yaml")
     fit = {r: parts["targets"][r] for r in parts["readouts"]}
@@ -319,41 +340,172 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
 
     v_boot = [bootstrap_V(p, rows_fn, rng, n_boot=n_boot, n_cloud=x.shape[0])
               for p in plans]
-    cov = assemble_V(plans, v_boot)
 
-    # A moment row has no closed form, so it rides a frozen design. Keyed off the
-    # row's own label, so adding a row never shifts another's draw. sha256 and not
-    # hash(): Python salts string hashes per process, which would redraw every
-    # design on every run and quietly unfreeze what eq:V freezes.
-    designs = {}
-    for spec in specs:
-        if spec.stat in ("sd", "se"):
-            digest = hashlib.sha256(spec.label.encode()).digest()[:4]
-            key = jax.random.PRNGKey(seed ^ int.from_bytes(digest, "big"))
-            designs[spec.label] = bootstrap_design(key, spec.n, n_boot=N_DESIGN)
+    designs = designs_of(specs, seed)
+    mass_table = quantile_mass_table(specs_by_cohort, mech.z.shape[0])
+
+    E = E_means = None
+    if pool_dir is not None:
+        from qsp_inference.vpop.covariance import emulator_E, statistic_diffs
+
+        # The width the pool must be drawn at is the one V is frozen at. A pool
+        # at prior width would understate E several-fold: the surrogate's error
+        # against the sampling noise grows as the cloud tightens, from 0.55 at
+        # c=1 to 19 at c=0.1, so this is not a detail of which rows to reuse.
+        x_e, x_s, n_pool = pool_readouts(pool_dir, mech, parts,
+                                         width=round(parts["omega_0"] / 0.70, 2))
+        diffs = statistic_diffs(x_e, x_s, plans, specs_by_cohort, refs, mech,
+                                n_cloud=mech.z.shape[0], n_draw=n_diff, rng=rng,
+                                designs=designs, mass_table=mass_table)
+        k_of = {c: len(s) for c, s in specs_by_cohort.items()}
+        E, E_means = emulator_E(plans, diffs, k_of)
+
+        # The ratio the whole emulator question turns on: the surrogate's error
+        # against the sampling noise it is added to, per row.
+        r = np.concatenate([np.sqrt(np.diag(np.asarray(e)))
+                            / np.maximum(np.sqrt(np.diag(np.asarray(v))), 1e-300)
+                            for e, v in zip(E, v_boot)])
+        print(f"  E_B from {n_pool} pool patients at width "
+              f"{round(parts['omega_0'] / 0.70, 2)}, {n_diff} clouds")
+        print(f"  sqrt(E)/sqrt(V^boot) per row: median {np.median(r):.2f}  "
+              f"p90 {np.percentile(r, 90):.2f}  max {r.max():.2f}")
+        print(f"  V inflated by a median factor of "
+              f"{np.median(np.sqrt(1 + r ** 2)):.2f}")
+
+    cov = assemble_V(plans, v_boot, E)
 
     problem = Problem(
         mech=mech, plans=plans, specs_by_cohort=specs_by_cohort, refs=refs,
-        designs=designs,
-        # Sized on the fit's cloud, not V's: the table is what tau evaluates on.
-        mass_table=quantile_mass_table(specs_by_cohort, mech.z.shape[0]),
+        designs=designs, mass_table=mass_table,
     )
     observed = [
         jnp.asarray([np.log(s.value) if s.log else s.value
                      for c in p.cohort_ids for s in specs_by_cohort[c]])
         for p in plans
     ]
-    return problem, cov, observed, specs
+    return problem, cov, observed, specs, E_means
+
+
+def pool_readouts(pool_dir: Path, mech, parts, *, width: float):
+    """The width pool's readouts, ``(N, M)`` from the simulator and from the emulator.
+
+    The same patients through both, which is what makes the difference the
+    surrogate's error rather than two independent clouds' disagreement. A patient
+    is kept only if every arm solved it, since one readout can contrast two arms.
+
+    The pool carries no ``tumor_doubling_time``: it was reduced before that column
+    existed. Rather than drop the readout, the emulator's value is handed to BOTH
+    sides, so those rows difference to exactly zero and their ``E`` is a measured
+    zero instead of a guess. Their ``V`` is understated by however large that
+    error really is, and the caller is told.
+    """
+    import jax.numpy as jnp
+    import pandas as pd
+
+    from qsp_inference.vpop.emulator import arm_forward, load_arm
+
+    meta = json.loads((pool_dir / "pool_meta.json").read_text())
+    width_of = np.asarray(meta["width_of_row"], dtype=float)
+
+    frames, keep = {}, None
+    for arm in parts["table"].arms():
+        df = pd.read_parquet(pool_dir / f"train_{arm}.parquet").set_index("sample_index")
+        cols = [c for c in df.columns if c.startswith("sp:")]
+        ok = (df["status"].to_numpy() == 0) & np.isfinite(
+            df[cols].to_numpy(dtype=float)).all(axis=1)
+        good = set(df.index[ok])
+        keep = good if keep is None else (keep & good)
+        frames[arm] = df
+
+    idx = np.array(sorted(i for i in keep if width_of[i] == width))
+    if len(idx) < 200:
+        raise SystemExit(f"only {len(idx)} patients solved in every arm at width "
+                         f"{width}; E_B would be noise")
+
+    # The parquet sorts its param columns; the prior uses the CSV's order, and
+    # the emulator was reordered to match the prior, so the pool must be too.
+    any_df = next(iter(frames.values()))
+    p_cols = sorted(c for c in any_df.columns if c.startswith("param:"))
+    at = {c[6:]: k for k, c in enumerate(p_cols)}
+    perm = np.array([at[n] for n in parts["param_names"]])
+    log_theta = jnp.asarray(
+        np.log(any_df.loc[idx, p_cols].to_numpy(dtype=float))[:, perm])
+
+    arms = {a: reorder_arm(load_arm(parts["emulator_dir"] / f"emulator_{a}.pt"),
+                           parts["param_names"]) for a in parts["table"].arms()}
+
+    sim, emu = [], []
+    for arm, t in parts["table"].scenarios:
+        want = [f"sp:{s}@{t:g}" for s in parts["species"]]
+        missing = [c for c in want if c not in frames[arm].columns]
+        if missing:
+            raise SystemExit(f"{arm} pool lacks {missing[:3]}; re-reduce it")
+        sim.append(jnp.asarray(frames[arm].loc[idx, want].to_numpy(dtype=float)))
+        y = arm_forward(arms[arm], log_theta)
+        order = {n: i for i, n in enumerate(arms[arm]["target_names"])}
+        emu.append(y[:, jnp.asarray([order[f"{s}@{t:g}"] for s in parts["species"]])])
+
+    # One extra channel, shared, so the precomposed rows carry no difference.
+    extra = None
+    if mech.extra_at:
+        from qsp_inference.vpop.emulator import build_extra_fn
+        fn = build_extra_fn(arms, parts["table"].scenarios, mech.extra_at)
+        extra = {(s, n): fn(log_theta, s, n) for s, n in mech.extra_at}
+
+    log_R_0 = jnp.asarray(parts["log_R_0"]) if len(parts["aux_order"]) else None
+    args = (log_R_0,) if extra is None else (log_R_0, extra)
+    return (mech.h_fn(jnp.stack(emu), *args),
+            mech.h_fn(jnp.stack(sim), *args),
+            len(idx))
+
+
+def build_prior(parts, mech):
+    """eq:muprior through eq:auxprior for this corpus.
+
+    ``Sigma_1`` is the stage-1 composite covariance on the log scale, so
+    ``L_sigma_1`` is the marginals' own log sds against the copula's correlation.
+    Every width is assumed: the draft's nine measured ones are not yet declared,
+    and claiming a width is measured when it is not would narrow ``omega``.
+    """
+    import jax.numpy as jnp
+
+    from qsp_inference.priors.inference_prior import build_prior_pair
+    from qsp_inference.vpop.assemble import prior_cholesky
+    from qsp_inference.vpop.fit import PopulationPrior
+
+    pair = build_prior_pair(parts["prior_spec"], verbose=False)
+    mu_0 = np.array([m.ppf(0.5) for m in pair.prior._marginals])
+    sd_1 = np.array([m.std() for m in pair.prior._marginals])
+    L_R, _ = prior_cholesky(parts["prior_spec"])
+
+    return PopulationPrior(
+        mu_0=jnp.asarray(mu_0),
+        L_sigma_1=jnp.asarray(sd_1[:, None] * np.asarray(L_R)),
+        omega_0=jnp.full(mu_0.shape, parts["omega_0"]),
+        tau_s=TAU_S, sigma_b=SIGMA_B,
+        dim_z=int(mech.Z.shape[1]),
+        n_beta=0,
+        log_R_0=jnp.asarray(parts["log_R_0"]),
+        sigma_R=jnp.asarray(parts["sigma_R"]),
+    ), sd_1
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, default=Path.cwd())
     ap.add_argument("--emulator-dir", type=Path, default=None)
-    ap.add_argument("--stage", choices=("mechanism", "problem", "gate"),
+    ap.add_argument("--stage", choices=("mechanism", "problem", "gate", "map"),
                     default="mechanism")
+    ap.add_argument("--map-steps", type=int, default=800)
+    ap.add_argument("--map-lr", type=float, default=5e-2)
     ap.add_argument("--n-cloud", type=int, default=N_CLOUD)
     ap.add_argument("--n-boot", type=int, default=N_BOOT)
+    ap.add_argument("--n-diff", type=int, default=N_DIFF)
+    ap.add_argument("--pool-dir", type=Path, default=None,
+                    help="width pool for eq:Vsplit's E_B; defaults to "
+                         "artifacts/width_pool")
+    ap.add_argument("--no-E", action="store_true",
+                    help="V = V^boot alone. Every error bar is then too small.")
     args = ap.parse_args()
 
     # Before any array is made. The Beta kernel differences a CDF across cloud
@@ -399,8 +551,18 @@ def main() -> None:
     if args.stage == "mechanism":
         return
 
-    problem, cov, observed, specs = build_problem(args.root, mech, parts,
-                                                  n_boot=args.n_boot)
+    pool_dir = args.pool_dir or args.root / "artifacts/width_pool"
+    if args.no_E:
+        pool_dir = None
+    elif not pool_dir.exists():
+        raise SystemExit(
+            f"{pool_dir} missing, so eq:Vsplit's E_B cannot be built and every "
+            f"error bar would be too small. Fetch the width pool, or pass --no-E "
+            f"to proceed with V^boot alone and know that you have."
+        )
+    problem, cov, observed, specs, E_means = build_problem(
+        args.root, mech, parts, n_boot=args.n_boot, pool_dir=pool_dir,
+        n_diff=args.n_diff)
     scale = sum(s.is_scale for s in specs)
     assumed = sum(not s.convention_recorded for s in specs if s.stat == "quantile")
     print(f"\nrows           {len(specs)}  ({scale} scale, {len(specs) - scale} location)")
@@ -417,13 +579,18 @@ def main() -> None:
               f"those off-diagonals are zero and V understates them)")
     print(f"designs        {len(problem.designs)} moment rows on a frozen design")
 
-    # V is V^boot alone: eq:Vsplit's E_B needs simulator calls near mu and is not
-    # wired, so this understates V by roughly the factor measured at c = 0.5.
-    print("\nV = V^boot only; eq:Vsplit's E_B is NOT included")
-    for plan, V, T in zip(problem.plans, cov.V, observed):
+    if E_means is None:
+        print("\nV = V^boot only; eq:Vsplit's E_B is NOT included, so every error "
+              "bar below is too small")
+    else:
+        print("\nV = V^boot + E_B  (eq:Vsplit)")
+    for i, (plan, V, T) in enumerate(zip(problem.plans, cov.V, observed)):
         sd = np.sqrt(np.diag(V))
-        print(f"  {'+'.join(plan.cohort_ids)[:44]:44s} "
-              f"sd med {np.median(sd):9.3g}  T-hat med {np.median(np.abs(T)):9.3g}")
+        extra = ("" if E_means is None
+                 else f"  |dbar| med {np.median(np.abs(E_means[i])):9.3g}")
+        print(f"  {'+'.join(plan.cohort_ids)[:40]:40s} "
+              f"sd med {np.median(sd):9.3g}  T-hat med {np.median(np.abs(T)):9.3g}"
+              f"{extra}")
 
     if args.stage == "problem":
         return
@@ -447,6 +614,58 @@ def main() -> None:
     print(f"  so the mean shortfall is {gate.prior_sd:.2f} prior sd of the "
           f"available widening.")
     print(f"  VERDICT: {gate.verdict}")
+
+    if args.stage == "gate":
+        return
+
+    import time
+
+    from qsp_inference.vpop.fit import population_model
+    from qsp_inference.vpop.recovery import map_estimate
+
+    prior, sd_1 = build_prior(parts, mech)
+    print(f"\nMAP: {args.map_steps} Adam steps at lr {args.map_lr}, "
+          f"from the prior mode")
+    t0 = time.time()
+    hat, neg_lp = map_estimate(population_model,
+                               (prior, problem, cov.chol, observed),
+                               steps=args.map_steps, lr=args.map_lr)
+    print(f"  {time.time() - t0:.0f}s, -log p = {neg_lp:.1f}")
+
+    # How far mu had to move, per parameter, in units of its own prior sd. This
+    # is the mis-centring question in the metric that decides it: a shift the
+    # prior already allows is not mis-centring, and one it does not is.
+    shift = (np.asarray(hat["mu"]) - np.asarray(prior.mu_0)) / sd_1
+    names = list(parts["param_names"])
+    print(f"\n  mu shift, in prior sd:  median {np.median(np.abs(shift)):.2f}  "
+          f"p90 {np.percentile(np.abs(shift), 90):.2f}  max {np.abs(shift).max():.2f}")
+    print(f"  past 1 sd {int((np.abs(shift) > 1).sum())}, past 2 sd "
+          f"{int((np.abs(shift) > 2).sum())}, of {len(shift)}")
+    print("  largest movers:")
+    for j in np.argsort(-np.abs(shift))[:10]:
+        print(f"    {names[j][:44]:<44} {shift[j]:+6.2f} sd")
+
+    # What the discrepancy took. gamma competing with mu is the failure mode:
+    # a soaks up a mechanism error and the answer looks fine.
+    a, b = np.asarray(hat["a"]), np.asarray(hat["b"])
+    cols = list(parts["z_design"].columns)
+    print(f"\n  a (gamma = Z a, log units), prior sd {prior.sigma_a}:")
+    for j in np.argsort(-np.abs(a))[:5]:
+        print(f"    {cols[j][:44]:<44} {a[j]:+6.2f}  = {np.exp(a[j]):5.2f}x")
+    print(f"  b (log kappa = Z b), prior sd {prior.sigma_b}:")
+    for j in np.argsort(-np.abs(b))[:3]:
+        print(f"    {cols[j][:44]:<44} {b[j]:+6.2f}")
+    om = np.asarray(hat["omega"])
+    print(f"\n  omega: median {np.median(om):.3f} against omega_0 "
+          f"{parts['omega_0']}  (x{np.median(om) / parts['omega_0']:.2f})")
+
+    # Did the rows actually get better? The gate again, at the MAP.
+    gate2 = width_gate(problem, cov, observed, hat["mu"], hat["omega"],
+                       tau_s=TAU_S, sigma_b=SIGMA_B, log_R_0=hat.get("log_R"),
+                       beta_free=jnp.zeros(0))
+    print(f"\n  width rows at the MAP: mean shortfall {gate2.mean_shortfall:+.3f} "
+          f"(was {gate.mean_shortfall:+.3f}), max |z| {gate2.max_abs_z:.2f} "
+          f"(was {gate.max_abs_z:.2f})")
 
 
 if __name__ == "__main__":
