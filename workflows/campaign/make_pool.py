@@ -1,9 +1,17 @@
 #!/usr/bin/env python
 """Draw the emulator campaign's theta pool. Runs on the simulation cluster.
 
-The pool is a deterministic function of its inputs, so this produces the same
-rows anywhere it runs and nothing has to be transferred to get them. What moves
-is the spec and the small files it hashes.
+The pool is a deterministic function of its inputs, so this reproduces the same
+rows from the spec rather than needing them transferred. What moves is the spec
+and the small files it hashes.
+
+"The same rows" holds to about 1e-7 relative, not to the bit. GaussianCopulaPrior
+returns float32 (it ends .float(), for the torch SBI path), so the mu half carries
+seven significant digits and lands differently on different hosts. Measured at
+6e-7 in log theta between a laptop and a compute node. That is far below any
+solver tolerance and does not matter for the science, but it does mean two hosts
+drawing "the same" pool produce files that differ, so compare fingerprints and
+n_design rather than checksums.
 
 A row is a PATIENT, not a draw of ``mu``. The draft is explicit about this under
 "Where g-hat is trained": the fit calls the emulator at ``vartheta_i = mu +
