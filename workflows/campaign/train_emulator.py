@@ -185,8 +185,20 @@ def _status_scores(net, X, cls, idx, n_class, x_mu, x_sd, to, torch):
     }
 
 
-def train(arm: Arm, seed: int = 0, score_i=None):
+def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
+          stop_on: str = "joint"):
+    """Fit both heads. ``stop_on`` picks what early stopping watches.
+
+    ``joint`` is the whole objective. ``species`` watches the MSE alone, which
+    matters because cross-entropy converges long before the regression does: once
+    it flattens, the joint validation loss stops improving and PATIENCE fires
+    while the species head is still descending. The CE stays in the gradient
+    either way -- this chooses the stopping rule, not the objective.
+    """
     import torch
+
+    if stop_on not in ("joint", "species"):
+        raise ValueError(f"stop_on must be 'joint' or 'species', got {stop_on!r}")
 
     X, Y, has_y, cls = arm.X, arm.Y, arm.has_y, arm.cls
     device = ("cuda" if torch.cuda.is_available()
@@ -262,7 +274,7 @@ def train(arm: Arm, seed: int = 0, score_i=None):
         y_hat, c_hat = net(x)
         n = m.sum()
         mse = (((y_hat - t) ** 2).mean(1) * m).sum() / torch.clamp(n, min=1.0)
-        return mse + CLS_WEIGHT * ce(c_hat, c), mse
+        return mse + cls_weight * ce(c_hat, c), mse
 
     best, best_state, bad, epochs_run = np.inf, None, 0, 0
     for ep in range(EPOCHS):
@@ -276,9 +288,8 @@ def train(arm: Arm, seed: int = 0, score_i=None):
             opt.step()
         net.eval()
         with torch.no_grad():
-            # Early stopping on the joint loss, so the status head is part of
-            # what "best" means rather than a passenger on the species head.
-            v = float(loss(Xva, Tva, Mva, Cva)[0])
+            v_joint, v_mse = (float(x) for x in loss(Xva, Tva, Mva, Cva))
+            v = v_joint if stop_on == "joint" else v_mse
         if v < best - 1e-6:
             best, bad = v, 0
             best_state = {k: t.detach().cpu().clone() for k, t in net.state_dict().items()}
@@ -308,6 +319,7 @@ def train(arm: Arm, seed: int = 0, score_i=None):
     return net, {
         "device": device, "epochs": epochs_run, "n_train": len(tr_i),
         "n_train_species": len(tr_y),
+        "cls_weight": cls_weight, "stop_on": stop_on,
         "n_val": len(val_i), "n_test": len(test_i),
         "n_score": 0 if score_i is None else len(score_i),
         "n_score_species": (0 if score_i is None
@@ -332,6 +344,11 @@ def main() -> None:
                          "<train-dir>/pool_meta.json. Carries n_design, which is "
                          "what marks the scoring block.")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--cls-weight", type=float, default=CLS_WEIGHT,
+                    help="weight on the status head's cross-entropy; 0 trains "
+                         "the species head alone")
+    ap.add_argument("--stop-on", choices=("joint", "species"), default="joint",
+                    help="what early stopping watches")
     args = ap.parse_args()
 
     import torch
@@ -369,7 +386,8 @@ def main() -> None:
                 f"{path}: pool_meta says n_design={n_design} but no row past it is "
                 f"present. The scoring block never ran, or the parquet is from an "
                 f"older pool.")
-        net, m = train(arm_data, seed=args.seed, score_i=score_i)
+        net, m = train(arm_data, seed=args.seed, score_i=score_i,
+                       cls_weight=args.cls_weight, stop_on=args.stop_on)
         torch.save(
             {"state_dict": net.state_dict(), "hidden": list(HIDDEN),
              "param_names": params, "target_names": targets,
@@ -392,6 +410,7 @@ def main() -> None:
             "constant_targets": [targets[i] for i in np.flatnonzero(m["degenerate"])],
             "scored_on": m["scored_on"], "n_score": m["n_score"],
             "n_score_species": m["n_score_species"],
+            "cls_weight": m["cls_weight"], "stop_on": m["stop_on"],
             "status_labels": arm_data.class_labels,
             "status": m["status"], "status_split": m["status_split"],
             "r2_split_median": (float(np.nanmedian(m["r2_split"][np.isfinite(m["r2_split"])]))
