@@ -38,6 +38,26 @@ inputs:
     cells
   value_snippet: VEGF protein concentration in the supernatant of the moderately differentiated
     HPAF-2 cells was 8120 \\u00b1 300 pg/10^6 cells.
+- name: vegf_between_line_log_sd
+  value: 0.466157
+  units: dimensionless
+  input_type: derived_arithmetic
+  rationale: 'The forward model returns one secretion rate for both lines, so a line
+    is one draw from a population of lines and the observation noise has to carry
+    that spread. On the within-line SEM alone the two means sit 11 sigma apart under
+    a model that forces them equal, and the posterior lands between them and misses
+    both: PPC coverage 0.5, median 4.8 prior sd from its own prior. Estimated as the
+    sd of two points in the log domain, |ln(hpaf2) - ln(aspc1)| / sqrt(2). That carries
+    one degree of freedom and is correspondingly uncertain; two lines cannot do better,
+    a third would.'
+  source_ref: Hotz2005
+  source_location: Results, In vitro secretion of VEGF protein by pancreatic cancer
+    cells
+  source_inputs:
+  - aspc1_vegf_72h_mean_pg_per_1e6
+  - hpaf2_vegf_72h_mean_pg_per_1e6
+  formula: abs(log(hpaf2_vegf_72h_mean_pg_per_1e6) - log(aspc1_vegf_72h_mean_pg_per_1e6))
+    / sqrt(2)
 - name: vegf_invitro_incubation_time_h
   value: 72.0
   units: hour
@@ -113,14 +133,30 @@ calibration:
     - aspc1_vegf_72h_mean_pg_per_1e6
     - aspc1_vegf_72h_sem_pg_per_1e6
     - vegf_invitro_n_replicates
+    - vegf_between_line_log_sd
     sample_size_input: vegf_invitro_n_replicates
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['aspc1_vegf_72h_mean_pg_per_1e6']\n\
-      \    sem = inputs['aspc1_vegf_72h_sem_pg_per_1e6']\n    # Paper reports mean\
-      \ +/- SEM; convert SEM to SD using sample size\n    sd = sem * np.sqrt(sample_size)\n\
-      \    cv = sd / mean\n    # Lognormal bootstrap for positive secreted mass\n\
-      \    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2\
-      \ / 2\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size), n_bootstrap)"
+    observation_code: |
+      def derive_observation(inputs, sample_size, rng, n_bootstrap):
+          import numpy as np
+          mean = inputs['aspc1_vegf_72h_mean_pg_per_1e6']
+          sem = inputs['aspc1_vegf_72h_sem_pg_per_1e6']
+          # Paper reports mean +/- SEM; convert SEM to SD using sample size
+          sd = sem * np.sqrt(sample_size)
+          cv = sd / mean
+          # Lognormal bootstrap for positive secreted mass
+          sigma_ln = np.sqrt(np.log(1 + cv**2))
+          se_mean = sigma_ln / np.sqrt(sample_size)
+          # One secretion rate is asserted for both cell lines, so this line is one
+          # draw from a population of lines and the noise has to carry that spread.
+          # On the within-line SEM alone the two reported means are 11 sigma apart
+          # under a model that forces them equal, and the fit misses both.
+          between = inputs['vegf_between_line_log_sd']
+          total = np.sqrt(se_mean**2 + between**2)
+          # Corrected with the total width, not the within-line one: the intent is
+          # for the bootstrap's mean to sit at the reported mean, and widening the
+          # scale while correcting by sigma_ln alone inflates it by exp(between/2).
+          mu_ln = np.log(mean) - total**2 / 2
+          return rng.lognormal(mu_ln, total, n_bootstrap)
     n_bootstrap: 10000
   - name: hpaf2_vegf_72h_pg_per_1e6
     observable:
@@ -131,13 +167,30 @@ calibration:
     - hpaf2_vegf_72h_mean_pg_per_1e6
     - hpaf2_vegf_72h_sem_pg_per_1e6
     - vegf_invitro_n_replicates
+    - vegf_between_line_log_sd
     sample_size_input: vegf_invitro_n_replicates
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    mean = inputs['hpaf2_vegf_72h_mean_pg_per_1e6']\n\
-      \    sem = inputs['hpaf2_vegf_72h_sem_pg_per_1e6']\n    sd = sem * np.sqrt(sample_size)\n\
-      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1 + cv**2))\n    mu_ln\
-      \ = np.log(mean) - sigma_ln**2 / 2\n    return rng.lognormal(mu_ln, sigma_ln\
-      \ / np.sqrt(sample_size), n_bootstrap)"
+    observation_code: |
+      def derive_observation(inputs, sample_size, rng, n_bootstrap):
+          import numpy as np
+          mean = inputs['hpaf2_vegf_72h_mean_pg_per_1e6']
+          sem = inputs['hpaf2_vegf_72h_sem_pg_per_1e6']
+          # Paper reports mean +/- SEM; convert SEM to SD using sample size
+          sd = sem * np.sqrt(sample_size)
+          cv = sd / mean
+          # Lognormal bootstrap for positive secreted mass
+          sigma_ln = np.sqrt(np.log(1 + cv**2))
+          se_mean = sigma_ln / np.sqrt(sample_size)
+          # One secretion rate is asserted for both cell lines, so this line is one
+          # draw from a population of lines and the noise has to carry that spread.
+          # On the within-line SEM alone the two reported means are 11 sigma apart
+          # under a model that forces them equal, and the fit misses both.
+          between = inputs['vegf_between_line_log_sd']
+          total = np.sqrt(se_mean**2 + between**2)
+          # Corrected with the total width, not the within-line one: the intent is
+          # for the bootstrap's mean to sit at the reported mean, and widening the
+          # scale while correcting by sigma_ln alone inflates it by exp(between/2).
+          mu_ln = np.log(mean) - total**2 / 2
+          return rng.lognormal(mu_ln, total, n_bootstrap)
     n_bootstrap: 10000
   identifiability_notes: This target uses two independent PDAC cell lines (AsPC-1
     and HPAF-2) that report VEGF secretion as pg per 10^6 cells over 72 h. Under the

@@ -1,0 +1,171 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is a tissue-composition parameter, not a molecular constant. A myCAF-rich collagenous scar expands the non-cellular/interstitial-ECM share of tumour volume, so the intracellular/cell volume fraction should tend to be lower."
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This rate encodes conversion of tumour Th cells into an exhausted pool under chronic antigenic stimulation. That is directly part of the exhausted, checkpoint-restrained phenotype."
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis explicitly includes an NK-rich, cDC1-supporting innate niche. A higher baseline ability to recruit NK cells is a plausible patient-level component of that phenotype."
+    },
+    {
+      "name": "k_NK_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_NK_C",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_NK_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_XCL1_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_XCL1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Emax_XCL1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is an effective tissue-level gain for the NK-XCL1-to-cDC1 recruitment loop, which is one of the defining mechanisms of the cDC1/NK-rich priming niche. I would not treat it as a pure chemokine binding constant."
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "An IFN-responsive, CXCL9/CXCR3-inflamed tumour phenotype can have higher effective CXCL9 production capacity per local producer cell, beyond simply having more IFNg or more cells."
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_ind",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "PD1_50",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is a functional checkpoint inhibition threshold rather than a binding constant. In a checkpoint-restrained exhausted phenotype, T cells may require less PD1:PDL1 complex density for functional inhibition, so the half-inhibitory density tends lower; I keep this weak because much of the phenotype should be carried by ligand/receptor abundance and exhausted-cell pools instead."
+    },
+    {
+      "name": "n_PD1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "The note defines this as an effective bulk-referenced recruitment EC50 that absorbs local presentation and geometry, not a fixed CXCR3 biochemical affinity. Better-organized CXCL9/CXCR3 trafficking should need less bulk CXCL9 for recruitment, giving a lower effective EC50."
+    }
+  ]
+}

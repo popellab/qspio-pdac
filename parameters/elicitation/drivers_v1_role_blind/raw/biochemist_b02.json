@@ -1,0 +1,195 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "VEGF_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a per-myCAF TGF-beta output term. A myCAF-desmoplastic tumour state is defined by an activated myofibroblastic scar and high bioactive TGF-beta, so variation in this secretion capacity is biologically part of that axis rather than just shared model structure."
+    },
+    {
+      "name": "TGFb_baseline",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is a baseline tumour TGF-beta level, not a ligand half-life or receptor affinity. High myCAF-desmoplastic PDAC is explicitly a high-TGF-beta tissue state, so the axis should raise this baseline."
+    },
+    {
+      "name": "k_CCL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_C1_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter is the Th-to-Treg conversion rate. High treg/apCAF tolerance is defined partly by local Treg generation and Th-to-Treg conversion, so this rate is a direct tolerance-program parameter."
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is not the arginase concentration itself; that should mostly come from MDSC abundance and ArgI production. Still, a tumour phenotype in which myeloid arginase is an effective suppressive mechanism can plausibly have a small positive tendency for a larger ArgI amplification of Treg conversion."
+    },
+    {
+      "name": "k_MDSC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a tumour cDC1 recruitment-target density. The antigenicity/priming axis explicitly includes a cDC1/NK-rich innate niche that supports antigen capture and cross-presentation, so high-axis patients should have a higher cDC1 recruitment set point."
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the cDC1 maturation rate in the tumour. High antigenicity/priming patients are those with competent cDC1 maturation and cross-presentation, so this parameter follows that axis positively."
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "cDC2 maturation can contribute to broader antigen presentation and CD4 help, but the stated priming axis is mainly cDC1/NK and cross-presentation. I would only give cDC2 maturation a small positive loading."
+    },
+    {
+      "name": "HMGB1_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_reinvig",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the maximal anti-PD-1-driven reflux of progenitor-exhausted CD8 cells. The exhaustion/checkpoint axis includes the subgroup with rescuable Tpex reservoirs and checkpoint reinvigoration, but the rate is still a cellular response parameter rather than just the amount of exhausted cells, so I keep it secondary."
+    },
+    {
+      "name": "TGFb_50_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the per-iCAF IL-6 secretion rate. High iCAF inflammatory stroma is explicitly IL-1/IL-6-driven, so an activated iCAF programme should increase this source strength."
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Cancer-cell IL-6 can help sustain the inflammatory iCAF/chemokine-exclusion milieu, but the axis is primarily an iCAF-stromal programme rather than a tumour-cell secretion constant. I therefore assign only a weak positive tendency."
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "TAM-derived IL-6 is a myeloid inflammatory output that can accompany a suppressive myeloid-rich tumour. Because the axis is more directly about MDSC/TAM abundance, M2 IL-10, ArgI, and NO rather than per-cell IL-6 secretion, the loading is only weak."
+    },
+    {
+      "name": "k_Mac_death",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

@@ -103,3 +103,14 @@ presentations/*.html
 # into its out-dir, but the tracked/consumed param file is the refresh-tool
 # merge target resources/cpp/param_all.xml (built from qsp_params_xml_snippet.xml).
 cpp/qsp/ode/param_all.xml
+
+# Fetched simulator pools, not artifacts of this repo.
+artifacts/
+
+# omega elicitation build products. Both regenerate in seconds from committed
+# inputs, and a 500 KB matrix in a diff is not reviewable either way.
+#   packs.json    <- elicit_omega.py pack, from pdac_priors + the .m + model_structure
+#   omega_corr.*  <- elicit_omega.py build-matrix, from loadings.json + omega_axes.yaml
+parameters/elicitation/packs.json
+parameters/omega_corr.csv
+parameters/omega_corr.npz

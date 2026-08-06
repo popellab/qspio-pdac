@@ -30,26 +30,15 @@ observable:
   support: unit_interval
   mapping_rationale: |
     M1-polarized tumor-associated macrophages as fraction of all nucleated cells. Maps to V_T.Mac_M1.
-  experimental_denominator: All nucleated cells in non-LA tumor ROI (mIHC)
-  model_denominator_species:
-  - V_T.C1
-  - V_T.C_x
-  - V_T.CD8
-  - V_T.CD8_exh
-  - V_T.Th
-  - V_T.Th_exh
-  - V_T.Treg
-  - V_T.Mac_M1
-  - V_T.Mac_M2
-  - V_T.MDSC
-  - V_T.cDC1
-  - V_T.cDC2
-  - V_T.mcDC1
-  - V_T.mcDC2
-  - V_T.iCAF
-  - V_T.myCAF
-  - V_T.apCAF
-  - V_T.qPSC
+  readout:
+    quantity_kind: fraction
+    assay_modality: mihc
+    numerator_species:
+    - V_T.Mac_M1
+    denominator_species:
+    - nucleated_total_T
+    experimental_denominator: 'All nucleated cells in non-LA tumor ROI (mIHC)'
+    reference: null
   unmodeled_denominator_components: |
     B cells, endothelial cells, pericytes, and other non-modeled stromal cells present in the tissue section.
   aggregation: null
@@ -86,10 +75,12 @@ empirical_data:
   - - 0.0003
     - 0.0118
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 9
-  sample_size_rationale: |
-    n=9 from Arm A (GVAX) of NCT02451982. Pooled across OS <2y and OS >2y subgroups.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.25, value: 0.0014}
+    - {stat: quantile, p: 0.5, value: 0.0053}
+    - {stat: quantile, p: 0.75, value: 0.0097}
+    spread_source: across_patient
   inputs:
   - name: val_01
     value: 0.0
@@ -243,6 +234,7 @@ empirical_data:
             'ci95_upper': ci95_upper,
             'samples': pop.empirical_population(vals, rng=rng, n=10000),
         }
+cohort_id: li2022_arm_a
 primary_data_source:
   source_tag: Li2022_CancerCell_PDAC_AntiPD1
   title: |

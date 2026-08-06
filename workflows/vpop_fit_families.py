@@ -36,6 +36,26 @@ CSV = Path("calibration_targets/vpop_marginal_targets.csv")
 COLORS = {"normal": "C0", "lognormal": "C1", "gamma": "C2", "beta": "C4", "logt": "C3"}
 
 
+def assigned_family(observable: str) -> str:
+    """The family this target is fitted with.
+
+    Chosen from support and mechanism, NOT from per-target model selection --
+    at n=6-16 the candidates are statistically indistinguishable (median dAIC to
+    second-best 0.04; 20 of 21 rows below 2), and the two best-powered targets
+    still tie to two decimals. So a per-row winner is noise.
+
+    What the data does say, pooled across targets, is that beta wins 12 of the
+    17 rows where it is admissible (p=1e-4 against a uniform null) and normal
+    loses everywhere -- consistent with the pooled -0.92 log-skew, since beta is
+    the only candidate that is left-skewed with a floor AND a ceiling.
+
+      *_fc_*  fold changes are ratios of two positive measurements, unbounded
+              above -> lognormal, the native shape for a ratio.
+      *_pct_* fractions of nucleated cells, genuinely bounded on (0,1) -> beta.
+    """
+    return "lognormal" if "_fc_" in observable else "beta"
+
+
 class _LogT:
     """Student-t on log x, as a scipy-like frozen-family shim.
 
@@ -156,8 +176,10 @@ def _fits(v: np.ndarray, unit_support: bool) -> dict[str, dict]:
         out[name] = {
             "aic": 2 * K[name] + 2 * float(res.fun),
             "pdf": lambda x, d=dist, p=params: d.pdf(x, *p),
+            "params": tuple(float(p) for p in params),
             "n_used": len(v),
             "n_cens": n_cens,
+            "lod": lod if n_cens else None,
         }
     return out
 

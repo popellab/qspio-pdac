@@ -1,0 +1,207 @@
+{
+  "assignments": [
+    {
+      "name": "k_Treg_pro",
+      "loadings": [],
+      "reason": "Generic lymph-node Treg maturation/proliferation turnover. I would not tie this basal cellular rate to a PDAC tissue phenotype; Treg-rich tumours can be produced by recruitment, conversion, and niche size rather than a higher universal Treg division constant."
+    },
+    {
+      "name": "k_Treg_death",
+      "loadings": [],
+      "reason": "A common Treg death rate used across blood, peripheral tissue, lymph node, and tumour. This is not something I would expect to track the histologic immune-stromal axes between PDAC patients."
+    },
+    {
+      "name": "k_Treg_pro_tumor",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is specifically local intratumoral Treg proliferation. A Treg/apCAF-tolerogenic tumour is the setting where I would expect more local Treg expansion, but the parameter is not the whole phenotype because density is also set by recruitment, Th-to-Treg conversion, and the Treg niche cap."
+    },
+    {
+      "name": "rho_Treg_max",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Although named as a cap, the note says this now sets the operating intratumoral Treg density. Between-patient variation in that operating Treg niche belongs directly on the Treg/apCAF tolerance axis."
+    },
+    {
+      "name": "q_Treg_T_in",
+      "loadings": [],
+      "reason": "This is a lumped baseline trafficking coefficient shared by Tregs and Th cells, with vascular and chemokine exclusion handled elsewhere. I would not correlate this coarse transport term with a specific Treg-tolerance phenotype."
+    },
+    {
+      "name": "k_TGFb_Tsec",
+      "loadings": [],
+      "reason": "Per-cell Treg TGF\u03b2 secretion is not an observable PDAC patient trait in routine tissue, and TGF\u03b2-rich tumours can vary mainly by Treg/myCAF abundance and activation state rather than this per-cell constant."
+    },
+    {
+      "name": "k_CCL2_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Tumour-cell CCL2 production is a plausible upstream reason for monocyte/MDSC-rich PDAC. I keep this secondary because myeloid-rich slides can also arise from vascular access, IL-6, macrophage niche size, and polarization, not only cancer-cell CCL2 secretion per cell."
+    },
+    {
+      "name": "k_MDSC_rec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is explicitly the MDSC recruitment rate and is marked as a patient-trait high-myeloid infiltration parameter. High suppressive-myeloid tumours should have higher MDSC recruitment."
+    },
+    {
+      "name": "k_Mac_rec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the macrophage recruitment rate into tumour. A TAM-rich suppressive-myeloid PDAC phenotype is the direct patient trait this parameter represents."
+    },
+    {
+      "name": "k_M2_pol",
+      "loadings": [],
+      "reason": "This is framed as a maximum polarization-rate ceiling under saturating anti-inflammatory stimulus. Patient-to-patient M2 skew is better represented by the local TGF\u03b2/IL-10/IL-6 milieu, not by changing the intrinsic ceiling rate."
+    },
+    {
+      "name": "k_M1_pol",
+      "loadings": [],
+      "reason": "This is a maximum repolarization rate under saturating pro-inflammatory stimulus, essentially a response-kinetics parameter. Effector-inflamed tumours have more IFN\u03b3/IL-12 drive, but that is not the same as a different intrinsic M2-to-M1 conversion ceiling."
+    },
+    {
+      "name": "k_C_CD8_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This rate feeds the progenitor-exhausted CD8 reservoir under tumour PD-1/PD-L1 engagement, so it has a real relation to the checkpoint-exhausted phenotype. I make it weak because PD-L1 level, chronic antigen stimulation, and T-cell abundance are modeled separately and are the more visible patient traits."
+    },
+    {
+      "name": "k_stiff_CD8_exh",
+      "loadings": [],
+      "reason": "The patient phenotype here is stiffness/collagen, already represented by the stiffness gate. The coefficient is the response rate to stiffness, not the amount of desmoplasia itself."
+    },
+    {
+      "name": "k_C1_growth",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the viable cancer growth rate and is marked as a patient trait. Rapidly expanding, bulky PDAC on a vascular-support axis should have a higher value."
+    },
+    {
+      "name": "K_initial",
+      "loadings": [],
+      "reason": "Structural initial carrying-capacity quantity with no direct patient-phenotype interpretation. I would not put this on a latent biology axis."
+    },
+    {
+      "name": "initial_tumour_diameter",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Pretreatment tumour size is an observable patient trait. The growth/angiogenesis axis explicitly includes bulky presenting PDAC."
+    },
+    {
+      "name": "N_IL2_CD4",
+      "loadings": [],
+      "reason": "Maximum IL-2-supported CD4 division number is an intrinsic T-cell expansion rule, not a PDAC tissue phenotype I would correlate with stromal, myeloid, or tumour-size axes."
+    },
+    {
+      "name": "N_IL2_CD8",
+      "loadings": [],
+      "reason": "Maximum IL-2-supported CD8 division number is a generic T-cell biology parameter, not an observable between-patient PDAC axis."
+    },
+    {
+      "name": "n_CD8_clones",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the number of tumour-specific CD8 clones. The antigenicity/priming axis explicitly combines immunogenic cancer, clone breadth, antigen yield, cDC1/NK support, and cross-priming competence."
+    },
+    {
+      "name": "n_CD4_clones",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "CD4 clone breadth should rise with a more antigenic, better-primed tumour, but this parameter is also used for self-antigen/Treg reactions, so I would not make the antigenicity loading as dominant as for CD8 tumour-specific clones."
+    },
+    {
+      "name": "phi_col_50_Kmax",
+      "loadings": [],
+      "reason": "A lumped model shape parameter for how collagen limits carrying capacity. It is not the collagen amount, myCAF abundance, or tissue stiffness seen on a patient's slide."
+    },
+    {
+      "name": "k_col_myCAF_sec",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the collagen secretion capacity of myCAFs, directly tied to the collagen-rich desmoplastic scar phenotype. I keep it secondary because in tissue the obvious variation is usually myCAF abundance, TGF\u03b2 drive, matrix degradation, and accumulated collagen, not a measured per-myCAF secretion constant."
+    },
+    {
+      "name": "f_col_basal",
+      "loadings": [],
+      "reason": "This is the TGF\u03b2-independent fraction of myCAF collagen secretion, a regulatory decomposition of the secretion law. High desmoplasia does not imply a higher basal fraction; it may simply have more myCAFs and more TGF\u03b2 drive."
+    },
+    {
+      "name": "k_PSC_to_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the TGF\u03b2-driven qPSC-to-myCAF activation rate. A myCAF-rich desmoplastic PDAC would plausibly have stronger myCAF activation, but the TGF\u03b2 concentration gate and myCAF proliferation/niche parameters also carry much of that phenotype."
+    },
+    {
+      "name": "k_PSC_to_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the IL-1-driven qPSC-to-iCAF activation rate. It maps naturally to the iCAF/IL-6/CXCL12 chemokine-exclusion phenotype, though the actual iCAF state also depends on IL-1, IL-6 feedback, TGF\u03b2 antagonism, and CAF niche partitioning."
+    }
+  ]
+}

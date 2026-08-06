@@ -1,0 +1,177 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is effectively a tumour cellular/intracellular fraction. In PDAC the most obvious patient-to-patient histologic swing is cellular carcinoma versus broad hypocellular collagenous scar; a myCAF-rich desmoplastic case has more extracellular matrix/interstitium and less cellular volume fraction."
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is explicitly a baseline chronic-antigen/TCR-driven Th exhaustion rate. Patients on the exhausted/checkpoint axis are the ones with T cells present but chronically restrained, so higher exhaustion flux is part of that biology."
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis is defined to include the cDC1/NK-rich innate niche. A higher tumour NK recruitment rate is a direct way for that between-patient NK-rich phenotype to appear, whereas CXCL12 or vascular effects are already separate model modifiers."
+    },
+    {
+      "name": "k_NK_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_NK_C",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_NK_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_XCL1_NK",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "XCL1 secretion by NK cells is part of the NK-to-cDC1 cross-priming loop. I would not make it the only driver of the axis, but patients with the NK/cDC1 priming niche should tend to have more XCL1-producing NK biology."
+    },
+    {
+      "name": "k_XCL1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Emax_XCL1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the strength of XCL1-driven cDC1 recruitment. The antigenicity/priming axis explicitly bundles NK, XCL1-type cDC1 recruitment, and cross-presentation competence, so a stronger recruitment amplification belongs there."
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "CXCL9/CXCL10 production is a defining feature of an IFN-gamma/Th1-inflamed PDAC microenvironment with CXCR3-dependent T-cell entry. This varies substantially across cases and is not a mere equation-sharing artifact."
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_ind",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "PD1_50",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower PD1_50 means fewer PD-1:ligand complexes are needed to inhibit T-cell function. That fits the patient phenotype of T cells being present but functionally restrained, although ligand abundance and exhausted-cell reservoirs would usually be more visible drivers than this threshold itself."
+    },
+    {
+      "name": "n_PD1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is an effective bulk-referenced sensitivity for CXCL9/CXCR3 recruitment, not a pure chemical constant. In a CXCR3-competent inflamed tumour, less bulk CXCL9 should be needed to recruit CD8/Th/NK cells, so the effective EC50 tends lower."
+    }
+  ]
+}

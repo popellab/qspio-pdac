@@ -1,0 +1,227 @@
+{
+  "assignments": [
+    {
+      "name": "k_CXCR3_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the maximal CXCL9/CXCR3-dependent CD8 entry coefficient. A CD8/Th1-inflamed tumour phenotype is exactly the setting with competent CXCR3 trafficking, beyond the separate modelled CXCL9 gate."
+    },
+    {
+      "name": "k_CXCR3_NK_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "The dominant biology is a CXCL9/CXCR3-trafficking-competent inflamed tumour. A smaller contribution is plausible from the antigenicity/priming axis because that axis includes an NK-rich innate niche, but the parameter is still a recruitment coefficient rather than NK abundance itself."
+    },
+    {
+      "name": "k_CXCR3_Th_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is specifically the CXCR3-dependent Th1 recruitment coefficient, so patients with a CXCL9/CXCR3 T-cell-inflamed trafficking phenotype should have higher values."
+    },
+    {
+      "name": "k_CXCL13_sec",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-depot mature-DC CXCL13 output is part of the model\u2019s TLS/TLA organizer response. A TLS-prone patient would tend to generate more CXCL13, although this vaccine-depot secretion rate is not the whole TLS phenotype."
+    },
+    {
+      "name": "k_CXCL13_ff",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the CXCL13 feed-forward sustaining the lymphoid aggregate; strong TLS organization directly implies stronger self-maintaining CXCL13 organizer loops."
+    },
+    {
+      "name": "k_CXCL13_deg",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "Nominal chemokine degradation is partly an effective clearance/retention term. TLS-organized tissue with FDC-like stromal retention would tend to have lower effective CXCL13 loss, but this is a minor tendency rather than a core mechanistic axis parameter."
+    },
+    {
+      "name": "CXCL13_50_TLA",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is explicitly a phenomenological threshold for forming a TLA from the internal CXCL13 signal. TLS-prone patients should require less CXCL13 signal to nucleate the niche."
+    },
+    {
+      "name": "k_TLA_form",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter is the rate of TLA niche formation; high TLS/TLA organization should directly increase this formation tendency."
+    },
+    {
+      "name": "k_TLA_decay",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A TLS-organized phenotype implies more stable intratumoral lymphoid niches, so the effective dissolution/regression rate should be lower."
+    },
+    {
+      "name": "k_TLA_seq",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This coefficient moves intratumoral CD8 cells into the TLA niche. The TLS axis explicitly includes organized niches that trap CD8 cells near tumour nests."
+    },
+    {
+      "name": "k_TLA_release",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "The TLS axis includes not only trapping but also release of activated cells from organized niches. This return-to-bulk rate is only one route of that trafficking, so the loading is weak."
+    },
+    {
+      "name": "k_CD137_act",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "CD137 activation here occurs within TLA-resident CD8 cells. Better organized TLS/TLA niches plausibly support stronger local activation, but drug-driven 4-1BB pharmacodynamics should remain mostly idiosyncratic."
+    },
+    {
+      "name": "k_CD137_deact",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "More organized TLS/TLA niches would tend to sustain activated CD8 states longer, corresponding to a lower effective deactivation rate; this is a weak effective-parameter link."
+    },
+    {
+      "name": "k_CD137_reinvig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_CD137_func",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_prolif",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_act_base",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the urelumab-independent baseline CD137 activation drive within TLA CD8. TLS-organized niches may have a slightly higher baseline activation tone, but most variation should not be forced onto the TLS axis."
+    },
+    {
+      "name": "k_TLA_egress",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the egress rate of activated TLA CD8 into the neoplastic vicinity. The TLS axis explicitly includes organized niches that release CD8 cells near tumour nests."
+    },
+    {
+      "name": "phi_vic_kill",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a per-cell killing-quality multiplier for the egressed vicinity effector pool. Effector-inflamed patients have more competent contact killing, and TLS organization contributes by generating locally activated vicinity effectors."
+    },
+    {
+      "name": "k_P1_deg",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "In this reaction, antigen degradation generates epitope for MHC loading rather than simply destroying antigen. Higher antigenicity/priming competence should include more efficient antigen processing and pMHC generation."
+    },
+    {
+      "name": "APC_PDL1_base",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Baseline APC PD-L1 density directly contributes to PD-1 checkpoint restraint. Patients on the PD-L1-positive exhaustion/checkpoint axis should have higher APC ligand availability, independent of the separate IFN\u03b3 induction term."
+    }
+  ]
+}

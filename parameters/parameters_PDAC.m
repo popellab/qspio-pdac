@@ -282,13 +282,18 @@ params.rho_CD8_max.derivedFrom = {};
 % k_CD8_T_pro (vaccine-blind, Blessin-anchored, pins the baseline cd8_density)
 % cannot supply. Added as a SEPARATE saturating source on bulk V_T.CD8 in
 % tla_module, gated by the GVAX antigen Hill H_P1_spread (=0 at diagnosis and in
-% no-vaccine arms), which decouples cd8_fc from the baseline density. PLACEHOLDER
-% magnitude; anchor to the Lutz Ki-67+-in-TLA fraction once SBI confirms the
-% pathway. See notes/calibration/cd8_fc_vaccine_expansion_deficit.md.
-params.k_CD8_T_vac_pro.Value = 0.5;
+% no-vaccine arms), which decouples cd8_fc from the baseline density. Anchored as
+% a FRACTION of the constitutive rate: k_CD8_T_vac_pro = f*k_CD8_T_pro, f~0.6, the
+% vaccine-differential increment bounded by intrinsic in-situ proliferation
+% capacity. (The earlier 0.5/day PLACEHOLDER was ~6x the Blessin-anchored
+% constitutive k_CD8_T_pro=0.079/day -- backwards, and the source of the ~20-29x
+% cd8gzmb_fc over-expansion.) Lutz 2014 shows vaccine-induced TLA proliferation
+% only QUALITATIVELY (Ki-67 IHC, Fig 1D; no CD8-resolved fraction), so no direct
+% Ki-67->rate anchor exists. See notes/calibration/vpop_thexh_cd8vac_anchoring_2026-07-23.md.
+params.k_CD8_T_vac_pro.Value = 0.05;
 params.k_CD8_T_vac_pro.Units = '1/day';
-params.k_CD8_T_vac_pro.Notes = 'PLACEHOLDER: GVAX-vaccine-gated in-situ tumor CD8 proliferation increment (Lutz 2014 Ki-67+ CD8 within intratumoral TLAs). H_P1_spread-gated (zero without vaccine), saturating in CD8_T_tot density. The treatment-differential half of cd8_fc; anchor to the Lutz Ki-67-in-TLA fraction once SBI confirms the pathway.';
-params.k_CD8_T_vac_pro.derivedFrom = {};
+params.k_CD8_T_vac_pro.Notes = 'GVAX-vaccine-gated in-situ tumor CD8 proliferation increment (Path C). Anchored to f*k_CD8_T_pro (f~0.6): the vaccine-differential increment is a bounded fraction of the Blessin-anchored constitutive in-situ rate (k_CD8_T_pro=0.079/day). H_P1_spread-gated (zero without vaccine), saturating in CD8_T_tot density. Prior sigma 0.7 (was 1.5 placeholder). See notes/calibration/vpop_thexh_cd8vac_anchoring_2026-07-23.md.';
+params.k_CD8_T_vac_pro.derivedFrom = {'k_CD8_T_pro'};
 % Density set-point for a quadratic CD8 crowding-death term (V3 stabilizer, 2026-07-17).
 % The homeostatic death is now k_CD8_death*CD8*(1 + CD8/(rho_CD8_crowd*V_T)) -- a
 % cytokine/nutrient-competition sink that grows with density. Its job is NOT to lower
@@ -389,10 +394,16 @@ params.k_pex_reflux.derivedFrom = {};
 % of the collapse, eliminating the bistability. Biological basis: CD4 exhaustion is
 % partially reversible; Tfh/Th1 progenitors are a CD4 analog of CD8 Tpex. Both rates
 % are SBI knobs with sibling-informed priors (CD8 analogs rho_pex_max, k_pex_reflux).
-% Niche carrying-capacity density for the exhausted-Th reservoir (= rho_Th_max scale = 5e6).
-params.rho_Thexh_max.Value = 5e6;
+% Niche carrying-capacity density for the exhausted-Th reservoir. Data-anchored
+% (2026-07-23) from Shibuya PD-1+CD4 fraction x Liudahl CD4 density (see below),
+% NOT the old rho_Th_max-scale heuristic. The exhausted fraction is ~0.78
+% (Shibuya), so the exhausted reservoir is inherently LARGER than the functional
+% Th pool -- rho_Thexh_max > rho_Th_max is CORRECT, and the earlier "reservoir must
+% not exceed parent" ordering concern (new_param_magnitude_review.md) is
+% contradicted by the data and retired.
+params.rho_Thexh_max.Value = 3e7;
 params.rho_Thexh_max.Units = 'cell/milliliter';
-params.rho_Thexh_max.Notes = 'Niche carrying-capacity density for the exhausted-Th (Th_exh) reservoir; caps the Th->Th_exh exhaustion inflow (mirrors CD8 rho_pex_max). Set to rho_Th_max scale (5e6) so the reservoir ceiling does not exceed its parent functional-Th cap (was 8.5e6, an inverted reservoir>parent ordering flagged in new_param_magnitude_review.md); SBI-calibrated.';
+params.rho_Thexh_max.Notes = 'Niche carrying-capacity density for the exhausted-Th (Th_exh) reservoir; caps the Th->Th_exh exhaustion inflow (mirrors CD8 rho_pex_max). Data-anchored: exhausted-Th density = Shibuya PD-1+CD4 fraction (0.78) x Liudahl total-Th density (p95 ~211 cell/mm^2) / Abercrombie geometry ~1.5e7 cell/mL at the high-Th tail; ceiling = ~2x headroom -> 3e7 cell/mL so the cap does not bind physiological patients. Prior sigma 0.5 (was 1.5 placeholder). See notes/calibration/vpop_thexh_cd8vac_anchoring_2026-07-23.md.';
 params.rho_Thexh_max.derivedFrom = {};
 % Constitutive Th_exh -> Th reflux (CD4 analog of k_pex_reflux). Breaks the Th
 % collapse so the rho_Th_max niche cap binds (mono-stable). SBI-calibrated.

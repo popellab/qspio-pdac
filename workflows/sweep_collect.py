@@ -6,7 +6,7 @@ Usage:
     python workflows/sweep_collect.py sweep_runs/... --out results.csv
 
 Output schema (one row per parameter per run):
-    sweep_name, run_id, job_hash, seed, prcc_tier, hidden_features,
+    sweep_name, run_id, job_hash, seed, hidden_features,
     num_transforms, num_total_simulations, n_train_subsample, best_val_loss,
     n_epochs, n_nn_params, n_train, parameter, r2_global, r2_local,
     contraction_global, contraction_local, ks_pval_global, ks_pval_local,
@@ -47,7 +47,6 @@ def collect_long(sweep_dir: Path) -> pd.DataFrame:
 
         cfg_cols = {
             "seed": cfg.get("seed"),
-            "prcc_tier": cfg.get("prcc_tier"),
             "hidden_features": cfg.get("npe_hidden_features"),
             "num_transforms": cfg.get("npe_num_transforms"),
             "num_total_simulations": cfg.get("num_total_simulations"),
@@ -105,7 +104,6 @@ def per_run_summary(long_df: pd.DataFrame) -> pd.DataFrame:
     cfg_cols = [
         "run_id",
         "seed",
-        "prcc_tier",
         "hidden_features",
         "num_transforms",
         "num_total_simulations",

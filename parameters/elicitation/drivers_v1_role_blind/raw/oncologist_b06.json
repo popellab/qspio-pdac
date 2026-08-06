@@ -1,0 +1,194 @@
+{
+  "assignments": [
+    {
+      "name": "k_Cy_eff_decay",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Emax_Cy_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_T_activation_per_APC",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the per-mature-APC naive T-cell activation efficiency. Patients on the antigenicity/priming axis have better antigen capture, pMHC generation, DC licensing, and clone engagement, so a higher per-APC priming rate is biologically plausible, though much of that phenotype is carried by antigen and DC-state variables rather than this single rate."
+    },
+    {
+      "name": "f_epitope_spread_CD8",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is the vaccine-induced broadening of the tumor-specific CD8 repertoire. High-antigenicity, cDC1-competent patients have more epitopes available and better cross-presentation, so this fold-broadening should be higher."
+    },
+    {
+      "name": "f_epitope_spread_CD4",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter directly represents vaccine-driven broadening of the tumor-specific CD4 helper repertoire. More immunogenic tumors with stronger priming competence should expose and present more helper epitopes."
+    },
+    {
+      "name": "f_help_indep",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The help-independent floor reflects innate DAMP/IL-12 licensing of cDC1 cross-priming. A cDC1/NK-rich, antigenicity-high innate niche should support more CD4-help-independent priming, but it is not the only determinant of CD8 priming."
+    },
+    {
+      "name": "Th_50_help",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Th_50_div",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "v_T_search_volume",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Dense collagen and stiff myCAF-rich stroma physically constrain T-cell movement and tumor-cell scanning. I would not make this primary because the model has separate pore and stiffness terms, but clinically the search/contact geometry clearly worsens in heavily desmoplastic PDAC."
+    },
+    {
+      "name": "p_T_kill_per_contact",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "The effector-inflamed axis explicitly includes competent contact killing, so cytotoxic probability per tumor-cell contact should rise with that phenotype. Myeloid NO/arginase-rich suppression can blunt degranulation and killing quality, but I treat that as a weaker modifier because much myeloid suppression is represented elsewhere."
+    },
+    {
+      "name": "k_CD8_basal_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the baseline conversion of functional CD8 cells into the progenitor-exhausted reservoir under chronic antigen stimulation. It maps directly onto PD-L1-positive, chronically stimulated tumors with large exhausted T-cell pools."
+    },
+    {
+      "name": "K_C_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is the tumor-burden threshold for exhaustion induction. In checkpoint/exhaustion-high patients, exhaustion occurs at lower effective antigenic burden, so the half-maximal cancer-cell threshold should be lower."
+    },
+    {
+      "name": "q_nCD8_LN_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_nCD8_P_out",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_CD8_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_Treg_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_recruit0",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CD28_CD8X_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_nCD8_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_nTreg_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CCL5_sec",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Cancer-cell CCL5 secretion is a direct driver of CCR5-dependent Treg recruitment. Tumors on the Treg/apCAF tolerance axis should have stronger CCL5/CCR5-mediated Treg attraction."
+    },
+    {
+      "name": "k_CCL5_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CCL5_50_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CCR5_Treg_rec",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the CCR5-dependent Treg homing rate into tumor. The Treg/apCAF tolerance axis explicitly includes strong CCR5 recruitment, so high-axis patients should have higher values."
+    }
+  ]
+}

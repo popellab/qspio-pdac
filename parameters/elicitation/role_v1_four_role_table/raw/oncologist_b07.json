@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_CD8_exh_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_sec_iCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_to_myCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_to_iCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_iCAF",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "Because IL-6 is being used as a surrogate for the LIF/gp130/JAK/STAT3 axis, this EC50 is an effective sensitivity for unresolved CAF-signaling differences rather than a clean ligand-receptor constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_IL6_iCAF",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "The fold gain of the IL-6/LIF autocrine CAF loop is a lumped feedback strength absorbing unresolved CAF-state and cytokine-network differences among tumors.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_Treg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_up_apCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_support",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This global multiplier is an effective stand-in for unresolved stromal architecture and vascular support, and stromal support varies widely across PDAC patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_myCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_iCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_apCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_stroma_max",
+      "role": "high",
+      "confidence": "high",
+      "reason": "Maximum CAF:cancer burden is a tissue-level desmoplasia trait that varies markedly across PDAC specimens and presentations.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_apCAF_of_total",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_iCAF_of_non_apCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": "Range 0\u20131; at omega 0.35, about 0.0009% of lognormal draws exceed 1.0."
+    },
+    {
+      "name": "k_CXCL12_sec_cancer",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_pro_tumor",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Th_max",
+      "role": "packing_limit",
+      "confidence": "medium",
+      "reason": "This is used as a maximum intratumoral T-cell density in a logistic denominator, so I treat it as a density ceiling rather than as an individual kinetic rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_T_pro",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_CD8_max",
+      "role": "packing_limit",
+      "confidence": "medium",
+      "reason": "This is a maximum intratumoral CD8 density used as a carrying-capacity denominator, so the intended variability is closer to a packing or niche-density ceiling than to a biological rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_T_vac_pro",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This vaccine-gated CD8 proliferation increment is an effective treatment-response parameter that absorbs unresolved TLA formation, antigen recognition, and patient-to-patient immune responsiveness.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_seed",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The Th seeding term is a lumped immunosurveillance floor for unresolved CD4 T-cell entry mechanisms, and baseline T-cell infiltration is one of the most variable clinical features in PDAC.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_pex_max",
+      "role": "packing_limit",
+      "confidence": "medium",
+      "reason": "This parameter is a maximum density for the Tpex niche reservoir, functioning as a local carrying-capacity ceiling rather than a kinetic patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_pex_diff",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_pex_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "NO_50_Teff",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "ArgI_50_Treg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_Tsec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_growth",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This single Hahnfeldt growth coefficient is standing in for the unresolved angiogenic programme, stromal compression and microvascular architecture, which vary appreciably between PDAC resections.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_decay",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This vascular regression coefficient is an effective term for vessel pruning, collapse and stromal compression rather than a directly conserved cellular rate, and those vascular features differ markedly across PDAC specimens.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_C2_recruit",
+      "role": "other",
+      "confidence": "high",
+      "reason": "I would give this essentially no between-patient variability, or at most a very tight numerical-switch omega, because it is a structural near-eradication gate inherited from a repurposed model term rather than a patient tumour trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_Msec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL12_50",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_MDSC",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_M2",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_myCAF_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GVAX_clearance",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GMCSF_prod",
+      "role": "material_constant",
+      "confidence": "medium",
+      "reason": "GM-CSF production per GVAX cell is primarily a property of the engineered vaccine product, not of the recipient's pancreatic tumour tissue.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GMCSF_deg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_recruit_ID",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mature_ID",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "EC50_P1_mature",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mig_ID_LN",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_APC_mig",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "y_Ag_per_cell",
+      "role": "material_constant",
+      "confidence": "medium",
+      "reason": "Antigen yield per killed GVAX cell is a fixed vaccine-cell payload parameter rather than a between-patient PDAC tissue feature.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_deg_ID",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GVAX_present",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Cy_clear",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Cy_Treg_deplete",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Cy_50_Treg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

@@ -163,18 +163,16 @@ calibration:
       \ inputs['percent_to_fraction_factor']\n    # Convert percent values from the\
       \ paper to fractions (0-1)\n    mean = mean_pct * factor\n    sd = sd_pct *\
       \ factor\n    # Lognormal bootstrap for positive fractions\n    cv = sd / mean\n\
-      \    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    mu_ln = np.log(mean) - sigma_ln**2\
-      \ / 2.0\n    # sample_size is the number of tumors contributing to the mean\
-      \ (n=451)\n    return rng.lognormal(mu_ln, sigma_ln / np.sqrt(sample_size),\
-      \ n_bootstrap)\n"
+      \    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    sem_ln = sigma_ln / np.sqrt(sample_size)\n    mu_ln = np.log(mean) - sem_ln**2 / 2.0\n    # sample_size is the number of tumors contributing to the mean\
+      \ (n=451)\n    return rng.lognormal(mu_ln, sem_ln, n_bootstrap)\n"
     n_bootstrap: 10000
     observed_distribution:
-      moments:
-        center: 0.12
-        center_type: mean
-        scale: 0.138
-        scale_type: sd
-        shape: lognormal
+      statistics:
+      - stat: mean
+        value: 0.12
+      - stat: sd
+        value: 0.138
+      shape: lognormal
       spread_source: across_patient
       n_biological: 451
       experimental_unit_type: biological

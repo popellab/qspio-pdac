@@ -1,0 +1,201 @@
+{
+  "assignments": [
+    {
+      "name": "k_Cy_eff_decay",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Emax_Cy_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_T_activation_per_APC",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a per-mature-APC priming throughput term; although much of it is generic LN encounter biology, the effective activation probability can plausibly be higher in patients with stronger antigen presentation and cDC1/NK priming competence."
+    },
+    {
+      "name": "f_epitope_spread_CD8",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is explicitly the fold-broadening of the tumour-specific CD8 repertoire after whole-cell vaccine antigen; that should track immunogenic antigen yield, cross-presentation competence, and clone breadth."
+    },
+    {
+      "name": "f_epitope_spread_CD4",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is explicitly the fold-broadening of the tumour-specific CD4 helper repertoire under vaccine antigen, so it belongs with antigenicity, antigen processing, and priming breadth."
+    },
+    {
+      "name": "f_help_indep",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The help-independent floor represents innate DAMP/IL-12 licensing of cDC1 cross-priming; patients with a cDC1/NK-rich priming niche should have a higher effective floor."
+    },
+    {
+      "name": "Th_50_help",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Th_50_div",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "v_T_search_volume",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is an effective CTL search-volume parameter, so unresolved tissue architecture matters. A dense myCAF/collagen scar and stiff matrix should reduce the volume a T cell can productively scan per day."
+    },
+    {
+      "name": "p_T_kill_per_contact",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter is the probability of killing once a cytotoxic T cell contacts tumour; the effector-inflamed axis explicitly includes competent contact killing."
+    },
+    {
+      "name": "k_CD8_basal_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This rate creates the progenitor-exhausted CD8 reservoir from chronic stimulation, which is central to the checkpoint/exhausted phenotype."
+    },
+    {
+      "name": "K_C_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is the cancer-cell burden threshold for exhaustion induction. Patients high on the exhaustion/checkpoint axis should reach exhaustion at lower tumour burden, so the threshold is lower."
+    },
+    {
+      "name": "q_nCD8_LN_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_nCD8_P_out",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_CD8_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_Treg_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_recruit0",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CD28_CD8X_50",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is an effective co-stimulation threshold for T-cell killing. In effector-inflamed tumours with better functional T-cell synapses, less CD28/CD80/CD86 signal should be needed for half-maximal killing."
+    },
+    {
+      "name": "k_APC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_nCD8_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_nTreg_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CCL5_sec",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Cancer-cell CCL5 secretion is a direct driver of CCR5-mediated Treg recruitment, one of the defining features of the Treg/apCAF tolerance axis."
+    },
+    {
+      "name": "k_CCL5_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CCL5_50_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This half-maximal CCL5 concentration is an effective sensitivity for CCR5-mediated Treg recruitment, not just a pure ligand constant. Strong CCR5-recruiting tolerance phenotypes should respond at lower CCL5."
+    },
+    {
+      "name": "k_CCR5_Treg_rec",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the CCR5-dependent Treg homing rate into tumour, directly matching the CCR5 recruitment component of the Treg/apCAF tolerance axis."
+    }
+  ]
+}

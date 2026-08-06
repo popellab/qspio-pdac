@@ -1,0 +1,194 @@
+{
+  "assignments": [
+    {
+      "name": "k_Cy_eff_decay",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Emax_Cy_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_T_activation_per_APC",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Only the activation-probability part of this per-APC rate plausibly tracks patient biology: antigen-rich, cDC1/NK-competent tumours should present higher-quality pMHC/co-stimulation and prime more efficiently. Much of the parameter is still generic LN scanning physics, so I keep this weak."
+    },
+    {
+      "name": "f_epitope_spread_CD8",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is essentially vaccine-driven broadening of the CD8 tumour-specific repertoire. Patients with immunogenic antigen supply and a competent cDC1/NK cross-priming niche are the ones in whom epitope spreading and clone breadth should be greatest."
+    },
+    {
+      "name": "f_epitope_spread_CD4",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter represents vaccine-driven broadening of tumour-specific CD4 help. Even though MHC-II spreading is less cDC1-restricted than CD8, the dominant patient-level driver is still antigenic richness plus priming competence."
+    },
+    {
+      "name": "f_help_indep",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The help-independent floor is described as innate DAMP/IL-12 licensing of cDC1-to-CD8 priming. That is higher in the innate-competent, cDC1/NK/IL-12-rich end of the antigenicity/priming phenotype, but it is not the whole priming program."
+    },
+    {
+      "name": "Th_50_help",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Th_50_div",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "v_T_search_volume",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Dense collagen and stiff myCAF-rich PDAC stroma physically limit T-cell motility and tumour-cell contact. This lumped search-volume parameter can reasonably absorb some of that patient-to-patient variation, with high desmoplasia lowering effective search."
+    },
+    {
+      "name": "p_T_kill_per_contact",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Per-contact killing is highest in genuinely CD8/Th1-inflamed tumours with competent cytotoxic effector quality. Conversely, chronically stimulated PD-1-high exhausted T cells may still be present but have poorer cytolytic function per contact."
+    },
+    {
+      "name": "k_CD8_basal_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This rate directly controls conversion of intratumoral CD8 cells into a progenitor-exhausted reservoir under chronic antigen exposure. Patients on the checkpoint/exhaustion axis should have faster baseline exhaustion accrual."
+    },
+    {
+      "name": "K_C_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A lower cancer-cell threshold means chronic tumour burden drives exhaustion at smaller antigen loads. That is consistent with patients who sit high on the exhaustion/checkpoint phenotype, although this lumped threshold also carries model-scaling effects."
+    },
+    {
+      "name": "q_nCD8_LN_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_nCD8_P_out",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_CD8_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_Treg_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_recruit0",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CD28_CD8X_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_nCD8_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_nTreg_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CCL5_sec",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Cancer-cell CCL5 is a direct CCR5-dependent Treg recruitment signal. A Treg/apCAF-tolerant PDAC phenotype with strong CCR5 recruitment should have higher effective CCL5 production."
+    },
+    {
+      "name": "k_CCL5_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CCL5_50_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CCR5_Treg_rec",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the tumour-entry rate for CCR5-dependent Treg recruitment, which is central to the Treg-tolerance axis. High-axis patients should recruit Tregs more efficiently through this pathway."
+    }
+  ]
+}

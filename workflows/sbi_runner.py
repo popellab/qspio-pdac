@@ -42,8 +42,7 @@ import pandas as pd
 import matplotlib.pyplot as plt
 from scipy import stats as sp_stats
 
-from sbi.inference import NPE
-from sbi.neural_nets import posterior_nn
+from qsp_inference.inference.npe_training import build_npe, train_npe
 
 from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
@@ -51,19 +50,31 @@ from qsp_hpc.simulation.multi_scenario_runner import MultiScenarioRunner
 from workflows.simulator_factory import build_prior, build_simulators, build_msr
 from qsp_inference.inference import (
     get_observed_data,
-    compute_per_param_calibration,
+    per_parameter_calibration,
     convert_posterior_samples_to_original_space,
     plot_posterior_vs_prior_marginals,
-    sbi_recovery,
-    sbi_z_score_contraction,
-    sbi_calibration_ecdf,
-    sbi_loo_predictive_check,
-    sbi_self_reference_null,
-    sbi_posterior_predictive_coverage,
+    parameter_recovery,
+    eta_shrinkage,
+    sbc_rank_ecdf,
+    loo_influence,
+    joint_npde,
+    posterior_predictive_coverage,
     save_diagnostics,
 )
-from qsp_inference.inference.data_processing import add_observation_noise
-from qsp_inference.inference.gaussian_copula_transform import compute_quantiles_from_array, transform_to_normal_from_array
+from qsp_inference.inference.data_processing import (
+    add_observation_noise,
+    fit_scenario_transform,
+    joint_finite_mask,
+    train_test_split_indices,
+)
+from qsp_inference.inference.predictive_checks import (
+    label_marginal_conflict,
+    loo_pit,
+    prediction_discrepancy,
+)
+from qsp_inference.inference.sbc import expected_coverage, weighted_pit, weighted_sbc
+from qsp_inference.inference.importance import weighted_quantile
+from qsp_inference.inference.gaussian_copula_transform import transform_to_normal_from_array
 from qsp_inference.priors.copula_prior import load_composite_prior_log
 from qsp_inference.auxiliary import (
     HierarchicalAuxiliaryPrior,
@@ -76,7 +87,7 @@ from workflows.cohort_random_effect import (
     attach_cohort_ids,
     print_cohort_table,
 )
-from workflows.observation_bootstrap import build_bootstrap_samples
+from qsp_inference.targets import load_population_samples
 
 
 class _JointBlockPrior(torch.distributions.Distribution):
@@ -160,128 +171,6 @@ def _aux_log_block_mvn(aux_prior):
     return torch.distributions.MultivariateNormal(loc=mu, covariance_matrix=cov)
 
 
-def _joint_reachability_check(sim, target_df, observable_names, save_dir, label):
-    """Joint reachability: per-sample fraction of targets where the simulated
-    observable falls inside the target's empirical 95% CI.
-
-    Per-target reachability is misleading for joint inference: a wide prior can
-    cover any single target in its tail while no single draw simultaneously
-    satisfies a meaningful subset of targets. This check reports the per-sample
-    fraction of targets reached, the maximum joint reach across draws (a hard
-    ceiling on what the posterior can achieve), and the least-jointly-reachable
-    targets — the cleanest signal for structural misspec.
-
-    sim: (n_samples, n_obs) raw simulator outputs aligned with target_df rows.
-    target_df: must have columns ci95_lower, ci95_upper aligned with observable_names.
-    label: 'prior' or 'posterior' — used for output filename + console header.
-    """
-    num_obs = len(observable_names)
-    if len(target_df) != num_obs:
-        print(f"  [joint reach] target_df rows ({len(target_df)}) != n_obs ({num_obs}); skip")
-        return None
-    ci_low = pd.to_numeric(target_df['ci95_lower'], errors='coerce').values.astype(float)
-    ci_high = pd.to_numeric(target_df['ci95_upper'], errors='coerce').values.astype(float)
-    sim = np.asarray(sim, dtype=float)
-    target_valid = np.isfinite(ci_low) & np.isfinite(ci_high)
-    sim_valid = np.isfinite(sim)
-    valid = sim_valid & target_valid[None, :]
-    lo_b = np.broadcast_to(ci_low[None, :], sim.shape)
-    hi_b = np.broadcast_to(ci_high[None, :], sim.shape)
-    reachable = np.zeros_like(sim, dtype=bool)
-    reachable[valid] = (sim[valid] >= lo_b[valid]) & (sim[valid] <= hi_b[valid])
-    per_sample_n = reachable.sum(axis=1)
-    per_sample_d = valid.sum(axis=1)
-    per_target_n = reachable.sum(axis=0)
-    per_target_d = valid.sum(axis=0)
-    per_target_rate = np.divide(
-        per_target_n, np.maximum(per_target_d, 1), dtype=float
-    )
-    n_eval = int(target_valid.sum())
-
-    print(f"\n  Joint reachability ({label}, sim within target empirical CI95):")
-    print(f"    Targets evaluated: {n_eval}/{num_obs} (others have NaN CI)")
-    if per_sample_n.size > 0 and n_eval > 0:
-        ps_frac = per_sample_n / np.maximum(per_sample_d, 1)
-        print(f"    Per-sample count: median={int(np.median(per_sample_n))}/{n_eval}, "
-              f"max={int(per_sample_n.max())}, "
-              f"p95={int(np.percentile(per_sample_n,95))}, "
-              f"p99={int(np.percentile(per_sample_n,99))}")
-        print(f"    Per-sample fraction: median={np.median(ps_frac):.1%}, max={ps_frac.max():.1%}")
-        order = np.argsort(per_target_rate)
-        order = [i for i in order if target_valid[i]]
-        print(f"    Least-jointly-reachable targets (bottom 10):")
-        for i in order[:10]:
-            print(f"      {per_target_rate[i]:6.2%} "
-                  f"({per_target_n[i]:4d}/{per_target_d[i]:4d})  {observable_names[i]}")
-
-    diag_dir = save_dir / 'diagnostics'
-    diag_dir.mkdir(parents=True, exist_ok=True)
-    out = pd.DataFrame({
-        'observable': observable_names,
-        'ci95_lower': ci_low,
-        'ci95_upper': ci_high,
-        'reach_n': per_target_n,
-        'reach_d': per_target_d,
-        'reach_rate': per_target_rate,
-    })
-    out.to_csv(diag_dir / f'{label}_joint_reachability.csv', index=False)
-
-    # ---- pairwise tension (phi coefficient on per-sample reach matrix) ----
-    # Targets that are jointly reachable individually but rarely co-reachable
-    # (negative phi) reveal structural conflicts: parameter regions that
-    # satisfy one target systematically miss the other. Restrict to rows
-    # where every target is finite (the joint training set) so phi is not
-    # confounded by NaN survival.
-    joint_mask = np.all(sim_valid & target_valid[None, :], axis=1)
-    if joint_mask.sum() < 100 or n_eval < 2:
-        return out
-    R = reachable[joint_mask].astype(np.float64)  # (N_joint, n_obs)
-    Rsel = R[:, target_valid]                     # drop NaN-CI targets
-    sel_names = [observable_names[i] for i in range(num_obs) if target_valid[i]]
-    N = Rsel.shape[0]
-    P1 = Rsel.mean(axis=0)
-    P11 = (Rsel.T @ Rsel) / N
-    P00 = ((1 - Rsel).T @ (1 - Rsel)) / N
-    P10 = (Rsel.T @ (1 - Rsel)) / N
-    P01 = ((1 - Rsel).T @ Rsel) / N
-    denom = np.sqrt(P1[:, None] * P1[None, :] * (1 - P1)[:, None] * (1 - P1)[None, :])
-    denom = np.where(denom == 0, np.nan, denom)
-    phi = (P11 * P00 - P10 * P01) / denom
-    np.fill_diagonal(phi, np.nan)
-
-    rows = []
-    n_sel = len(sel_names)
-    for i in range(n_sel):
-        for j in range(i + 1, n_sel):
-            if not np.isfinite(phi[i, j]):
-                continue
-            rows.append({
-                'target_i': sel_names[i],
-                'target_j': sel_names[j],
-                'phi': phi[i, j],
-                'P_i': P1[i],
-                'P_j': P1[j],
-                'P_ij': P11[i, j],
-                'expected_indep': P1[i] * P1[j],
-                'co_reach_deficit': (
-                    (P1[i] * P1[j] - P11[i, j]) / max(P1[i] * P1[j], 1e-12)
-                ),
-            })
-    tension_df = pd.DataFrame(rows)
-    tension_df.to_csv(diag_dir / f'{label}_pairwise_tension.csv', index=False)
-
-    qual = tension_df[(tension_df['P_i'] >= 0.05) & (tension_df['P_j'] >= 0.05)]
-    qual = qual.sort_values('phi').head(15)
-    if not qual.empty:
-        print(f"\n  Pairwise tension ({label}, top 15 by negative phi, both marginals ≥ 5%):")
-        print(f"      phi    P_i    P_j   P_ij  target_i / target_j")
-        for _, r in qual.iterrows():
-            print(f"    {r['phi']:+6.3f} {r['P_i']:6.1%} {r['P_j']:6.1%} {r['P_ij']:6.1%}  "
-                  f"{r['target_i']}")
-            print(f"    {'':>6} {'':>6} {'':>6} {'':>6}     {r['target_j']}")
-    return out
-
-
 def load_llm_elicited_targets(csv_path, observable_names):
     """Load LLM-elicited targets and remap generic names to model observable names.
 
@@ -332,14 +221,26 @@ def _processed_cache_path(cfg) -> Path:
     """Path of the processed-tensors cache bundle for the given config.
 
     Keyed by the fields that determine the step-2 output: model version,
-    scenarios, PRCC tier, train-subsample, both seeds that affect theta
-    draws and the train/test split, AND the restriction classifier
-    fingerprint when set (so restricted + unrestricted bundles don't
-    collide at the same n_train_subsample). Priors CSV content is
-    intentionally NOT hashed here — use ``model_version`` to bump.
+    scenarios, train-subsample, both seeds that affect theta draws and the
+    train/test split, AND the restriction classifier fingerprint when set (so
+    restricted + unrestricted bundles don't collide at the same
+    n_train_subsample).
+
+    The distribution θ_train is drawn from is folded in as
+    ``PriorSpec.fingerprint()`` — the content hash of the priors CSV, submodel
+    YAML, vary policy, derived policy and proposal temperature, the same token
+    the theta pool and the simulator config hash key on. This replaces the old
+    "priors CSV intentionally NOT hashed, bump ``model_version`` by convention"
+    gap: a silent edit to any of those inputs now changes the bundle path
+    instead of serving a stale bundle. It also subsumes the temperature, which a
+    T-only key used to carry. The one-time cost is that bundles cached before
+    this fingerprint existed no longer match and are recomputed once from the
+    (still-cached) simulations.
     """
+    from workflows.simulator_factory import spec_from_cfg
+
     scen_key = '-'.join(sorted(cfg.scenarios.keys()))
-    tier_key = str(cfg.prcc_tier) if cfg.prcc_tier is not None else 'none'
+    prior_key = f"__pf{spec_from_cfg(cfg).fingerprint(8)}"
     sub_key = str(cfg.n_train_subsample) if cfg.n_train_subsample else 'all'
     if cfg.restriction_classifier_dir is not None:
         import hashlib
@@ -354,8 +255,8 @@ def _processed_cache_path(cfg) -> Path:
     else:
         restrict_key = ""
     tag = (
-        f"{cfg.model_version}__{scen_key}__tier{tier_key}__sub{sub_key}"
-        f"__split{cfg.split_seed}__s{cfg.cache_sampling_seed}{restrict_key}"
+        f"{cfg.model_version}__{scen_key}__sub{sub_key}"
+        f"__split{cfg.split_seed}__s{cfg.cache_sampling_seed}{restrict_key}{prior_key}"
     )
     return Path('cache/sbi_processed') / f"{tag}.pkl"
 
@@ -371,6 +272,25 @@ def _load_processed_bundle(path: Path) -> dict:
     import pickle
     with open(path, 'rb') as f:
         return pickle.load(f)
+
+
+def _reporting_weights(pair, theta_log_qsp):
+    """Importance weights carrying pi-tilde-trained draws back to the reporting
+    prior pi, or None when they are uniform.
+
+    The NPE trains on theta drawn from the proposal pi-tilde; a summary reported
+    under the anchored prior pi weights each draw by w = pi/pi-tilde. When the
+    proposal IS the prior (temperature 1) or there is no density to evaluate (the
+    CSV-only path), the weights are uniform and this returns None, so callers fall
+    back to the unweighted summary and the result is byte-identical to the
+    behaviour before the proposal/prior decoupling existed.
+
+    theta_log_qsp must be the log-space QSP block only (the pair is defined over
+    the QSP parameters; any appended aux columns are dropped by the caller).
+    """
+    if not (getattr(pair, "is_tempered", False) and pair.has_density):
+        return None
+    return pair.reweight(np.asarray(theta_log_qsp, dtype=np.float64)).weights
 
 
 def _analyze_on_delta(inputs: dict, stage_dir: Path, tag: str) -> Path:
@@ -445,12 +365,11 @@ from dataclasses import dataclass, field, asdict
 from typing import Optional
 
 
-# RunConfig + scenario/tier defaults moved to workflows/run_config.py
+# RunConfig + scenario defaults moved to workflows/run_config.py
 # so the dataclass can be imported without paying for torch / sbi /
 # matplotlib / etc. Re-exported here for backward compatibility.
 from workflows.run_config import (
     DEFAULT_SCENARIOS,
-    DEFAULT_TIER_CUTOFFS,
     RunConfig,
     _PDAC_BUILD_ROOT,
 )
@@ -518,7 +437,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
     Returns a metrics dict with training + diagnostic summary statistics.
     All intermediate artifacts (diagnostics CSVs, figures, posterior samples)
-    are written to cfg.save_dir (auto-derived from scenarios + prcc_tier if None).
+    are written to cfg.save_dir (auto-derived from scenarios if None).
     """
     # --- unpack config into local aliases matching the original script ---
     MODEL_VERSION = cfg.model_version
@@ -527,9 +446,6 @@ def run_inference(cfg: RunConfig) -> dict:
     SCENARIOS = cfg.scenarios
     PRIORS_CSV = cfg.priors_csv
     MODEL_STRUCTURE_FILE = cfg.model_structure_file
-    PRCC_RANKING_CSV = cfg.prcc_ranking_csv
-    PRCC_TIER = cfg.prcc_tier
-    TIER_CUTOFFS = cfg.tier_cutoffs
     NUM_TOTAL_SIMULATIONS = cfg.num_total_simulations
     MAX_TASKS = cfg.max_tasks
     SEED = cfg.seed
@@ -612,35 +528,35 @@ def run_inference(cfg: RunConfig) -> dict:
     n_scenarios = len(scenario_names)
     is_multi = n_scenarios > 1
 
-    tier_suffix = f'_tier{PRCC_TIER}' if PRCC_TIER is not None else ''
     null_suffix = '_null' if cfg.null_shuffle else ''
     if cfg.save_dir is not None:
         SAVE_DIR = Path(cfg.save_dir)
     elif is_multi:
-        SAVE_DIR = Path(f'figures/sbi_multi{tier_suffix}{null_suffix}')
+        SAVE_DIR = Path(f'figures/sbi_multi{null_suffix}')
     else:
-        SAVE_DIR = Path(f'figures/sbi_{scenario_names[0]}{tier_suffix}{null_suffix}')
+        SAVE_DIR = Path(f'figures/sbi_{scenario_names[0]}{null_suffix}')
     SAVE_DIR.mkdir(parents=True, exist_ok=True)
 
-    tier_label = f"PRCC TIER {PRCC_TIER} ({TIER_CUTOFFS[PRCC_TIER]} PARAMS)" if PRCC_TIER is not None else "ALL PARAMETERS"
     scenario_label = ' + '.join(scenario_names)
     timer = _PhaseTimer()
-    timer.section(f"SBI WORKFLOW: {scenario_label} — {tier_label}")
+    timer.section(f"SBI WORKFLOW: {scenario_label}")
 
     # ============================================================================
     # 1b. LOAD PRIOR (composite from submodel YAML + CSV, OR CSV-only)
     # ============================================================================
     # Construction extracted to workflows/simulator_factory.build_prior so the
     # notebook / re-centering experiment loads the identical composed prior.
-    # population_prior_log/population_param_names carry the Option-A ω block
-    # (present only when the YAML was built with the population pass; consumed by
-    # the hierarchical runner to widen ω off the SEM-scale center).
-    _bp = build_prior(cfg)
-    prior_log_full = _bp.prior_log
-    prior_param_names = _bp.param_names
-    population_prior_log = _bp.population_prior_log
-    population_param_names = _bp.population_param_names
-    SUBMODEL_PRIORS_YAML = _bp.submodel_priors_yaml
+    # The ω block of the YAML is NOT read here: it is level-4 data for the omega
+    # layering, and workflows/omega_prior.layered_omega sources it directly so the
+    # emulator and the hierarchical fit cannot end up on different ω.
+    _pair = build_prior(cfg)
+    prior_log_full = _pair.prior
+    prior_param_names = _pair.param_names
+    # The *effective* submodel YAML (None under skip_submodel_sync) lives on the
+    # spec, and it is the same PriorSpec the theta pool is built from — so the
+    # value passed to build_simulators here and the value CppSimulator hashes
+    # into its pool id cannot disagree.
+    SUBMODEL_PRIORS_YAML = _pair.spec.submodel_priors_yaml
 
     # --- 1c. Auxiliary parameters (measurement-bridging) ---
     # Walk every scenario's calibration_target dirs (plus cross-scenario
@@ -756,7 +672,6 @@ def run_inference(cfg: RunConfig) -> dict:
             param_names_full = _bundle['param_names_full']
             num_params = _bundle['num_params']
             num_params_full = _bundle['num_params_full']
-            param_indices = _bundle['param_indices']
             scenario_meta = _bundle['scenario_meta']
             obs_diag_transformed = _bundle['obs_diag_transformed']
             obs_diag_raw = _bundle['obs_diag_raw']
@@ -845,8 +760,6 @@ def run_inference(cfg: RunConfig) -> dict:
                 save_dir=SAVE_DIR,
                 aux_prior=aux_prior,
                 aux_units_by_name=aux_units_by_name,
-                population_prior_log=population_prior_log,
-                population_param_names=population_param_names,
             )
 
         msr_results = msr.run_all(NUM_TOTAL_SIMULATIONS)
@@ -900,7 +813,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
             # Empirical observation noise: per-observable observed bootstrap
             # samples (real measurement-noise shape) for add_observation_noise.
-            bootstrap_samples_scen = build_bootstrap_samples(obs_names_scen, cal_dirs)
+            bootstrap_samples_scen = load_population_samples(obs_names_scen, cal_dirs)
 
             csv_path = f'cache/{scen_name}_calibration_targets_summary.csv'
             target_df_scen.to_csv(csv_path, index=False)
@@ -1051,14 +964,15 @@ def run_inference(cfg: RunConfig) -> dict:
                   f"finite rows {int(np.all(np.isfinite(cross_x), axis=1).sum())}/{cross_x.shape[0]}")
 
         # --- 2d. Joint NaN filter across all scenarios ---
+        # A draw is kept only if it produced finite observables under EVERY
+        # scenario (joint_finite_mask), so the scenarios' surviving observables
+        # still come from one shared set of parameter draws.
         theta_raw = theta_ref
         n_sims = theta_raw.shape[0]
 
-        valid_mask_all = np.ones(n_sims, dtype=bool)
-        for scen_name in scenario_names:
-            x_scen = scenario_meta[scen_name]['x_raw']
-            valid_mask_all &= np.all(np.isfinite(x_scen), axis=1)
-
+        valid_mask_all = joint_finite_mask(
+            [scenario_meta[scen_name]['x_raw'] for scen_name in scenario_names]
+        )
         theta_clean = theta_raw[valid_mask_all]
         n_survived = len(theta_clean)
         print(f"\n  Joint NaN filter: {n_survived}/{n_sims} survived ({n_survived/n_sims:.0%})")
@@ -1066,31 +980,16 @@ def run_inference(cfg: RunConfig) -> dict:
         for scen_name in scenario_names:
             scenario_meta[scen_name]['x_clean'] = scenario_meta[scen_name]['x_raw'][valid_mask_all]
 
-        # --- 2c. Parameter setup + PRCC tier filtering ---
+        # --- 2c. Parameter setup ---
+        # The NPE infers every QSP parameter; param_names_full mirrors
+        # param_names (they diverged only under the retired PRCC-tier subset).
         priors_df = pd.read_csv(PRIORS_CSV)
         param_names = priors_df['name'].tolist()
         num_params_full = len(param_names)
+        param_names_full = param_names
+        num_params = num_params_full
 
-        if PRCC_TIER is not None:
-            ranking_df = pd.read_csv(PRCC_RANKING_CSV)
-            n_keep = TIER_CUTOFFS[PRCC_TIER]
-            selected_params = set(ranking_df[ranking_df['rank_prcc'] <= n_keep]['parameter'].tolist())
-            param_indices = [i for i, n in enumerate(param_names) if n in selected_params]
-            param_names_full = param_names
-            param_names = [param_names[i] for i in param_indices]
-            num_params = len(param_names)
-            theta_clean = theta_clean[:, param_indices]
-            print(f"  PRCC tier {PRCC_TIER}: {num_params}/{num_params_full} parameters (rank <= {n_keep})")
-            print(f"  Top 5: {', '.join(param_names[:5])}")
-        else:
-            param_indices = None
-            param_names_full = param_names
-            num_params = num_params_full
-
-        # Phase B: append aux block to θ. Aux dimensions are always kept
-        # (no PRCC tier filtering of aux — measurement bridges have no
-        # PRCC ranking in the QSP-trained ranker, and dropping them would
-        # un-do the joint inference). theta_clean rows are aligned to
+        # Phase B: append aux block to θ. theta_clean rows are aligned to
         # scenario_meta[*]['sample_index'] = shared_arr after the
         # cross-scenario alignment block; aux_array rows are indexed
         # 0..N-1 by sample_index, so slice by shared_arr first then
@@ -1101,15 +1000,6 @@ def run_inference(cfg: RunConfig) -> dict:
             theta_clean = np.concatenate([theta_clean, aux_clean], axis=1)
             param_names = list(param_names) + list(aux_member_names)
             param_names_full = list(param_names_full) + list(aux_member_names)
-            if param_indices is not None:
-                # Aux dims occupy positions [num_params_full_qsp ..
-                # num_params_full_qsp + n_aux) of the full vector. The
-                # subset operation below only filters the QSP block, so
-                # extend param_indices to keep aux positions.
-                _n_qsp_full = num_params_full
-                param_indices = list(param_indices) + list(
-                    range(_n_qsp_full, _n_qsp_full + len(aux_member_names))
-                )
             num_params = len(param_names)
             num_params_full = len(param_names_full)
             print(
@@ -1118,21 +1008,18 @@ def run_inference(cfg: RunConfig) -> dict:
             )
 
         # --- 2d. Shared train/test split ---
-        # Replicate _split_data's shuffling (np.random.seed + np.random.permutation) to get indices
-        np.random.seed(SPLIT_SEED)
+        # train_test_split_indices reproduces the legacy seed+permutation split
+        # byte-for-byte (local RandomState, no global-RNG side effect) and applies
+        # the optional train subsample with default_rng(SPLIT_SEED + 1).
         n_total = len(theta_clean)
-        split_indices = np.random.permutation(n_total)
         n_test = int(n_total * 0.1)
-        n_train = n_total - n_test
-        train_idx = split_indices[:n_train]
-        test_idx = split_indices[n_train:]
-        print(f"  Train/test split: {n_train} train (90%), {n_test} test (10%)")
-
-        if N_TRAIN_SUBSAMPLE is not None and N_TRAIN_SUBSAMPLE < n_train:
-            rng_sub = np.random.default_rng(SPLIT_SEED + 1)
-            keep = rng_sub.choice(n_train, size=N_TRAIN_SUBSAMPLE, replace=False)
-            train_idx = train_idx[keep]
-            n_train = N_TRAIN_SUBSAMPLE
+        pre_n_train = n_total - n_test
+        train_idx, test_idx = train_test_split_indices(
+            n_total, test_fraction=0.1, seed=SPLIT_SEED, subsample=N_TRAIN_SUBSAMPLE,
+        )
+        print(f"  Train/test split: {pre_n_train} train (90%), {n_test} test (10%)")
+        n_train = len(train_idx)
+        if N_TRAIN_SUBSAMPLE is not None and N_TRAIN_SUBSAMPLE < pre_n_train:
             print(f'  Train subsample: {n_train} rows (seed {SPLIT_SEED + 1})')
 
         theta_train_np = theta_clean[train_idx]
@@ -1159,21 +1046,21 @@ def run_inference(cfg: RunConfig) -> dict:
             x_test_scen = x_clean_scen[test_idx]
             x_train_raw_scen = x_train_scen.copy()
 
-            # Add observation noise
-            x_train_noisy = add_observation_noise(
+            # Noise-inject the training observables and fit this scenario's
+            # copula transform on the noisy training set. The returned transform
+            # carries the held-out test set and the observed vector into the same
+            # latent space with no re-fit (fit_scenario_transform).
+            x_train_t, xf = fit_scenario_transform(
                 x_train_scen,
                 ci95_lower=target_df_scen['ci95_lower'].values,
                 ci95_upper=target_df_scen['ci95_upper'].values,
                 medians=target_df_scen['median'].values,
                 bootstrap_samples=meta.get('bootstrap_samples'),
-                seed=NOISE_SEED,
                 sample_sizes=target_df_scen['sample_size'].values,
+                noise_seed=NOISE_SEED,
             )
-
-            # Compute per-scenario copula quantiles from noisy training data
-            quantiles_scen = compute_quantiles_from_array(x_train_noisy, n_quantiles=1000)
-            x_train_t = transform_to_normal_from_array(x_train_noisy, quantiles_scen)
-            x_test_t = transform_to_normal_from_array(x_test_scen, quantiles_scen)
+            quantiles_scen = xf.quantiles
+            x_test_t = xf.transform(x_test_scen)
 
             # Cohort random-effect: per-cohort additive shift in copula-Gauss
             # space, applied after the copula transform so the shift is
@@ -1194,9 +1081,7 @@ def run_inference(cfg: RunConfig) -> dict:
             # Load observed data for this scenario
             obs_scen = get_observed_data(meta['summary_csv'], value_column='median')
             obs_vals_scen = np.array([np.squeeze(obs_scen[name]) for name in obs_names_scen])
-            obs_transformed_scen = transform_to_normal_from_array(
-                obs_vals_scen[np.newaxis, :], quantiles_scen
-            )[0]
+            obs_transformed_scen = xf.transform_vector(obs_vals_scen)
 
             # Prefix observable names for multi-scenario to avoid collisions
             if is_multi:
@@ -1312,7 +1197,6 @@ def run_inference(cfg: RunConfig) -> dict:
                 'param_names_full': param_names_full,
                 'num_params': num_params,
                 'num_params_full': num_params_full,
-                'param_indices': param_indices,
                 'obs_diag_transformed': obs_diag_transformed,
                 'obs_diag_raw': obs_diag_raw,
                 'obs_diag_original': obs_diag_original,
@@ -1479,32 +1363,32 @@ def run_inference(cfg: RunConfig) -> dict:
     # 3. PRIOR JOINT REACHABILITY
     # ============================================================================
     # The slower prior-predictive diagnostics (LOO Mahalanobis D², per-observable
-    # coverage histograms, self-reference null) moved to scripts/misspec_audit.py
-    # — it recomputes them from the artifacts/ bundle, and the prior-vs-posterior
-    # D² comparison belongs next to the misspec verdicts. Only the fast
-    # joint-reachability check stays inline: it is sub-second and writes
-    # diagnostics/prior_joint_reachability.csv, which misspec_audit consumes.
-    timer.section("3. PRIOR JOINT REACHABILITY")
+    # coverage histograms, self-reference null) moved to scripts/misspec_audit.py.
+    # Inline we run step 2 of the principled labeler: the per-observable prediction
+    # discrepancy of x_obs in the prior predictive (copula space, so noise-aware),
+    # the successor to the retired _joint_reachability_check support-coverage
+    # eyeball. The reachability half (step 3) needs the posterior resim and runs in
+    # section 7e.
+    timer.section("3. PRIOR-DATA CONFLICT (labeler step 2)")
     (SAVE_DIR / 'diagnostics').mkdir(parents=True, exist_ok=True)
-    _joint_reachability_check(
-        x_train_raw, target_df, observable_names, SAVE_DIR, 'prior'
+    _prior_dd = prediction_discrepancy(
+        x_train.detach().cpu().numpy() if hasattr(x_train, "detach") else np.asarray(x_train),
+        np.asarray(obs_diag_transformed, dtype=float),
+        observable_names=observable_names,
     )
+    _prior_dd.to_csv(SAVE_DIR / 'diagnostics' / 'prior_prediction_discrepancy.csv', index=False)
+    _n_conflict = int((_prior_dd['p_value'] < 0.05).sum())
+    print(f"  Prior-data conflict: {_n_conflict}/{len(_prior_dd)} observables in the "
+          f"prior-predictive tail (p<0.05)")
+    for _, _row in _prior_dd[_prior_dd['p_value'] < 0.05].head(5).iterrows():
+        print(f"    {_row['observable']}: p={_row['p_value']:.3f} ({_row['tail']} tail)")
 
     # ============================================================================
     # 4. TRAIN NPE
     # ============================================================================
     timer.section("4. TRAIN NPE")
 
-    if param_indices is not None:
-        # When aux dims were appended, param_indices includes positions
-        # past the QSP block — drop those before subsetting the QSP-only
-        # prior_log_full, then re-attach the aux block as a separate
-        # prior block via _JointBlockPrior below.
-        n_qsp_full = prior_log_full.event_shape[0]
-        qsp_indices = [i for i in param_indices if i < n_qsp_full]
-        prior_qsp = prior_log_full.subset(qsp_indices)
-    else:
-        prior_qsp = prior_log_full
+    prior_qsp = prior_log_full
 
     if aux_member_names:
         # Aux samples in log space (block-diagonal MVN). Compose with QSP
@@ -1528,19 +1412,17 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  WARNING: could not serialize prior ({_e}); "
               f"LOO audit will fall back to an empirical prior")
 
-    # num_bins is NSF-specific (spline knots); MAF/MDN don't take it.
-    de_kwargs = dict(
+    # build_npe constructs the posterior_nn estimator + NPE; num_bins is
+    # NSF-specific (spline knots) and forwarded only for nsf.
+    inference = build_npe(
+        prior_normal,
         model=NPE_MODEL,
         hidden_features=NPE_HIDDEN_FEATURES,
         num_transforms=NPE_NUM_TRANSFORMS,
+        num_bins=NPE_NUM_BINS,
     )
-    if NPE_MODEL == 'nsf':
-        de_kwargs['num_bins'] = NPE_NUM_BINS
-    density_estimator = posterior_nn(**de_kwargs)
     print(f"  {NPE_MODEL.upper()}: {NPE_NUM_TRANSFORMS} transforms, {NPE_HIDDEN_FEATURES} hidden"
           + (f", {NPE_NUM_BINS} bins" if NPE_MODEL == 'nsf' else ""))
-
-    inference = NPE(prior=prior_normal, density_estimator=density_estimator)
 
     if cfg.null_shuffle:
         # Null-shuffle diagnostic: permute x_train rows relative to theta_train
@@ -1592,24 +1474,25 @@ def run_inference(cfg: RunConfig) -> dict:
         progress_thread = threading.Thread(target=_progress_poll, daemon=True)
         progress_thread.start()
         try:
-            estimator = inference.train(
+            _npe_result = train_npe(
+                inference,
                 training_batch_size=NPE_TRAINING_BATCH_SIZE,
                 max_num_epochs=NPE_MAX_EPOCHS,
                 show_train_summary=True,
             )
         finally:
             stop_event.set()
-        posterior = inference.build_posterior()
-
-        train_losses = inference._summary['training_loss']
-        val_losses = inference._summary['validation_loss']
-        n_epochs = len(train_losses)
-        best_val_loss = inference._summary['best_validation_loss'][-1]
-        n_nn_params = sum(p.numel() for p in estimator.parameters())
+        estimator = _npe_result.estimator
+        posterior = _npe_result.posterior
+        train_losses = _npe_result.train_losses
+        val_losses = _npe_result.val_losses
+        n_epochs = _npe_result.n_epochs
+        best_val_loss = _npe_result.best_val_loss
+        n_nn_params = _npe_result.n_nn_params
         print(f"  Training complete: {n_epochs} epochs, best val loss = {best_val_loss:.4f}")
         print(f"  NN parameters: {n_nn_params:,}")
 
-        if n_epochs >= NPE_MAX_EPOCHS:
+        if _npe_result.hit_max_epochs(NPE_MAX_EPOCHS):
             print(f"  WARNING: hit max_epochs ({NPE_MAX_EPOCHS}) — training may not have converged")
             recent_val = val_losses[-5:]
             if len(recent_val) >= 5 and recent_val[-1] < recent_val[0]:
@@ -1662,27 +1545,13 @@ def run_inference(cfg: RunConfig) -> dict:
             if scenario_meta[s].get('simulator') is not None
             and len(scenario_meta[s]['observable_names']) > 0
         ]
-        _n_qsp_full = prior_log_full.event_shape[0]
         _n_aux = len(aux_member_names)
 
         def _embed_to_orig(theta_npe_np):
-            """NPE-space log θ (qsp-subset + aux) → (qsp_orig (n, n_qsp_full),
+            """NPE-space log θ (qsp + aux) → (qsp_orig (n, n_qsp_full),
             aux_by_sample_index). Mirrors the section-7 PPC embedding."""
-            if param_indices is not None:
-                n = theta_npe_np.shape[0]
-                torch.manual_seed(NPE_SEED + 1)
-                fill = prior_log_full.sample((n,)).numpy()  # qsp-only full
-                full = fill.copy()
-                # param_indices maps NPE θ columns → full-vector positions; the
-                # QSP-only fill has n_qsp_full columns, so only QSP positions are
-                # written here (aux positions, if any, are handled below).
-                for j_sub, j_full in enumerate(param_indices):
-                    if j_full < _n_qsp_full:
-                        full[:, j_full] = theta_npe_np[:, j_sub]
-                qsp_orig = np.exp(full)
-            else:
-                theta_orig = np.exp(theta_npe_np)
-                qsp_orig = theta_orig[:, :theta_orig.shape[1] - _n_aux] if _n_aux else theta_orig
+            theta_orig = np.exp(theta_npe_np)
+            qsp_orig = theta_orig[:, :theta_orig.shape[1] - _n_aux] if _n_aux else theta_orig
             aux_by_idx = None
             aux_units = None
             if _n_aux:
@@ -1926,7 +1795,7 @@ def run_inference(cfg: RunConfig) -> dict:
               f"(samples shape: {tuple(samples.shape)})")
 
         # R² recovery
-        _, _, r2_values = sbi_recovery(samples, theta_test, param_names, plot=False)
+        _, _, r2_values = parameter_recovery(samples, theta_test, param_names, plot=False)
         r2_array = np.array([r2_values[name] for name in param_names])
         r2_ranking = np.argsort(r2_array)[::-1]
         plot_indices = r2_ranking[:N_PLOT_PARAMS].tolist()
@@ -1938,16 +1807,16 @@ def run_inference(cfg: RunConfig) -> dict:
         for i in r2_ranking[-5:]:
             print(f"    {param_names[i]}: R² = {r2_array[i]:.3f}")
 
-        fig_recovery, _, _ = sbi_recovery(samples, theta_test, param_names, param_indices=plot_indices)
+        fig_recovery, _, _ = parameter_recovery(samples, theta_test, param_names, param_indices=plot_indices)
         fig_recovery.savefig(SAVE_DIR / 'recovery.png', dpi=150, bbox_inches='tight')
         plt.close(fig_recovery)
 
         # Z-score contraction (all params for save_diagnostics)
-        _, _, z_scores, contractions = sbi_z_score_contraction(
+        _, _, z_scores, contractions = eta_shrinkage(
             samples, theta_test, prior_normal, param_names, plot=False, prior_var=prior_var
         )
         # Plot subset
-        sbi_z_score_contraction(
+        eta_shrinkage(
             samples, theta_test, prior_normal, param_names, param_indices=plot_indices, prior_var=prior_var
         )
         median_contraction = float(np.median(contractions))
@@ -1955,10 +1824,10 @@ def run_inference(cfg: RunConfig) -> dict:
         print(f"  (1.0 = no learning, 0.0 = perfect recovery)")
 
         # SBC calibration ECDF (global) — compute for all params, plot top N
-        _, _, ranks_global, ks_global = sbi_calibration_ecdf(
+        _, _, ranks_global, ks_global = sbc_rank_ecdf(
             samples, theta_test, param_names, plot=False,
         )
-        fig_ecdf, _, _, _ = sbi_calibration_ecdf(
+        fig_ecdf, _, _, _ = sbc_rank_ecdf(
             samples, theta_test, param_names, param_indices=plot_indices, difference=True,
         )
         fig_ecdf.suptitle('SBC calibration ECDF (global)', fontsize=14)
@@ -1973,6 +1842,57 @@ def run_inference(cfg: RunConfig) -> dict:
             for i in worst:
                 if ks_pvals_global[i] < 0.05:
                     print(f"    {param_names[i]}: KS p = {ks_pvals_global[i]:.4f}")
+
+        # --- 5a'. Weighted-SBC gate (the shipped-path calibration gate) ---
+        # The ECDF above is an estimator check: it ranks theta_test ~ pi-tilde in
+        # UNWEIGHTED draws, so it can pass while the *reported* (reweighted-to-pi)
+        # posterior is miscalibrated. weighted_sbc is the gate the redesign calls
+        # for: per test replicate, rank the truth in the posterior draws weighted
+        # by pi/pi-tilde, then read PIT uniformity as a three-valued pass / fail /
+        # inconclusive verdict. Weights are None at temperature 1, so the gate is
+        # then the ordinary SBC gate; above 1 it validates the reweighted path
+        # (and its ESS floor catches a proposal tempered too hard to resolve).
+        _samples_np = (
+            samples.detach().cpu().numpy() if hasattr(samples, "detach") else np.asarray(samples)
+        )  # (L, n_test, d)
+        _theta_star = (
+            theta_test.detach().cpu().numpy() if hasattr(theta_test, "detach")
+            else np.asarray(theta_test)
+        )  # (n_test, d)
+        _n_qsp_sbc = len(param_names) - len(aux_member_names)
+        _pit_rows, _ess_rows, _w_rows = [], [], []
+        for _i in range(_samples_np.shape[1]):
+            _post_i = _samples_np[:, _i, :]  # (L, d)
+            _w_i = None if cfg.null_shuffle else _reporting_weights(
+                _pair, _post_i[:, :_n_qsp_sbc]
+            )
+            _pit_rows.append(weighted_pit(_post_i, _theta_star[_i], _w_i))
+            _ess_rows.append(
+                float(_post_i.shape[0]) if _w_i is None else float(1.0 / np.sum(_w_i ** 2))
+            )
+            _w_rows.append(_w_i)
+        _sbc = weighted_sbc(
+            np.stack(_pit_rows), param_names=param_names,
+            ess=np.array(_ess_rows), theta_star=_theta_star,
+        )
+        _sbc_gate = _sbc.gate()
+        print("\n  " + _sbc_gate.summary().replace("\n", "\n  "))
+        _sbc.table().to_csv(SAVE_DIR / 'diagnostics' / 'weighted_sbc.csv', index=False)
+
+        # --- 5a''. Expected coverage (joint TARP) ---
+        # weighted_sbc is per-parameter; TARP is a JOINT coverage test, so it
+        # catches a posterior that is marginally calibrated but has the wrong
+        # correlation structure. Same draws and same pi/pi-tilde weights (uniform
+        # at T=1). ATC < 0 means the reported joint credible regions undercover
+        # (over-confident), > 0 conservative.
+        _tarp_w = None if _w_rows[0] is None else np.stack(_w_rows)
+        _cov = expected_coverage(
+            np.transpose(_samples_np, (1, 0, 2)), _theta_star, weights=_tarp_w,
+        )
+        print("  " + _cov.summary())
+        pd.DataFrame({'alpha': _cov.alpha, 'ecp': _cov.ecp}).to_csv(
+            SAVE_DIR / 'diagnostics' / 'expected_coverage_tarp.csv', index=False
+        )
 
         # --- 5b. LOCAL CALIBRATION (near observed data) ---
         # Standard SBC averages over the prior. Local SBC restricts to test observations
@@ -1996,20 +1916,20 @@ def run_inference(cfg: RunConfig) -> dict:
         samples_local = samples[:, local_idx]
         theta_test_local = theta_test[local_idx]
 
-        _, _, r2_local = sbi_recovery(samples_local, theta_test_local, param_names, plot=False)
+        _, _, r2_local = parameter_recovery(samples_local, theta_test_local, param_names, plot=False)
         r2_local_array = np.array([r2_local[name] for name in param_names])
 
         # Local z-score contraction
-        _, _, z_scores_local, contractions_local = sbi_z_score_contraction(
+        _, _, z_scores_local, contractions_local = eta_shrinkage(
             samples_local, theta_test_local, prior_normal, param_names, plot=False, prior_var=prior_var
         )
         median_contraction_local = float(np.median(contractions_local))
 
         # Local SBC calibration ECDF — compute for all params, plot top N
-        _, _, ranks_local, ks_local = sbi_calibration_ecdf(
+        _, _, ranks_local, ks_local = sbc_rank_ecdf(
             samples_local, theta_test_local, param_names, plot=False,
         )
-        fig_ecdf_local, _, _, _ = sbi_calibration_ecdf(
+        fig_ecdf_local, _, _, _ = sbc_rank_ecdf(
             samples_local, theta_test_local, param_names, param_indices=plot_indices, difference=True,
         )
         fig_ecdf_local.suptitle('SBC calibration ECDF (local — near observed data)', fontsize=14)
@@ -2046,7 +1966,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
         # Per-param metrics beyond r2/ks/contraction (local subset). samples_local
         # is log-space (theta_train was log-transformed upstream).
-        pp = compute_per_param_calibration(samples_local, theta_test_local, z_scores=z_scores_local)
+        pp = per_parameter_calibration(samples_local, theta_test_local, z_scores=z_scores_local)
 
         # Save local calibration summary
         local_cal_df = pd.DataFrame({
@@ -2113,6 +2033,28 @@ def run_inference(cfg: RunConfig) -> dict:
             plt.close(fig_vs_prior)
             print(f"  Saved to {SAVE_DIR}/posterior_vs_prior.png")
 
+    # --- Report-side reweight to the anchored prior pi ---
+    # The NPE was trained on theta ~ pi-tilde (the proposal); a summary reported
+    # under the anchored prior pi weights each posterior draw by w = pi/pi-tilde.
+    # Uniform (None) at temperature 1 and on the CSV-only path, so this is inert
+    # until a tempered proposal is used; when tempered it writes the reweighted
+    # posterior quantiles the headline summary should be read from.
+    _n_qsp_report = len(param_names) - len(aux_member_names)
+    _theta_post_qsp = (
+        post_samples.detach().cpu().numpy() if hasattr(post_samples, "detach")
+        else np.asarray(post_samples)
+    )[:, :_n_qsp_report]
+    _w_post = _reporting_weights(_pair, _theta_post_qsp)
+    if _w_post is not None:
+        _ess = float(1.0 / np.sum(_w_post ** 2))
+        _rows = []
+        for _j, _name in enumerate(param_names[:_n_qsp_report]):
+            _q = weighted_quantile(np.exp(_theta_post_qsp[:, _j]), _w_post, [0.05, 0.5, 0.95])
+            _rows.append({"parameter": _name, "q05": _q[0], "median": _q[1], "q95": _q[2]})
+        pd.DataFrame(_rows).to_csv(SAVE_DIR / 'posterior_summary_reweighted.csv', index=False)
+        print(f"  Reported under pi via importance weights "
+              f"(ESS {_ess:.0f}/{len(_w_post)}); wrote posterior_summary_reweighted.csv")
+
     # ============================================================================
     # 7. POSTERIOR PREDICTIVE CHECK (actual simulations)
     # ============================================================================
@@ -2140,19 +2082,8 @@ def run_inference(cfg: RunConfig) -> dict:
         idx = rng.choice(post_samples.shape[0], size=N_POSTERIOR_SIMS, replace=False)
         theta_posterior = post_samples[idx].numpy() if torch.is_tensor(post_samples) else post_samples[idx]
 
-        # Convert from log-space to original parameter space for simulation
-        # If using tier subset, embed posterior draws back into full param space
-        if param_indices is not None:
-            n_post = theta_posterior.shape[0]
-            torch.manual_seed(NPE_SEED + 1)
-            prior_fill = prior_log_full.sample((n_post,)).numpy()
-            theta_posterior_full = prior_fill.copy()
-            for j_sub, j_full in enumerate(param_indices):
-                theta_posterior_full[:, j_full] = theta_posterior[:, j_sub]
-            theta_posterior_orig = np.exp(theta_posterior_full)
-            print(f"  Embedded {num_params} posterior params into {num_params_full}-dim space (rest from prior)")
-        else:
-            theta_posterior_orig = np.exp(theta_posterior)
+        # Convert from log-space to original parameter space for simulation.
+        theta_posterior_orig = np.exp(theta_posterior)
 
         # Split joint theta into QSP and aux blocks. Joint theta layout is
         # [θ_qsp_full, θ_aux] (aux always appended after the QSP block —
@@ -2384,7 +2315,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
         # --- 7b. Per-observable coverage ---
         print("\n  Per-observable posterior predictive coverage:")
-        coverage_df, fig_coverage = sbi_posterior_predictive_coverage(
+        coverage_df, fig_coverage = posterior_predictive_coverage(
             x_posterior_pred_clean, obs_diag_original, observable_names, log_scale=True
         )
         fig_coverage.savefig(SAVE_DIR / 'posterior_predictive_coverage.png', dpi=150, bbox_inches='tight')
@@ -2396,10 +2327,7 @@ def run_inference(cfg: RunConfig) -> dict:
             print(f"    OUTSIDE: {row['observable']}: obs={row['obs_value']:.3g}, "
                   f"90%CI=[{row['pp_q05']:.3g}, {row['pp_q95']:.3g}], p={row['p_value']:.4f}")
 
-        _joint_reachability_check(
-            x_posterior_pred_clean, target_df, observable_names, SAVE_DIR, 'posterior'
-        )
-        _lap7("7b. coverage + reachability")
+        _lap7("7b. coverage")
 
         # --- 7b'. Prior vs posterior predictive histograms ---
         print("\n  Plotting prior vs posterior predictive histograms...")
@@ -2612,7 +2540,7 @@ def run_inference(cfg: RunConfig) -> dict:
         # prior-vs-posterior D² ratio.
         np.save(artifacts_dir / 'x_posterior_pred_transformed.npy', x_pp_copula)
 
-        loo_post_df, fig_loo_post = sbi_loo_predictive_check(
+        loo_post_df, fig_loo_post = loo_influence(
             x_pp_copula, obs_diag_transformed, observable_names,
         )
         fig_loo_post.savefig(SAVE_DIR / 'loo_posterior_predictive.png', dpi=150, bbox_inches='tight')
@@ -2628,7 +2556,7 @@ def run_inference(cfg: RunConfig) -> dict:
 
         # Self-reference null for posterior predictive D²
         print("\n  Self-reference null (posterior predictive):")
-        sr_post, fig_sr_post = sbi_self_reference_null(
+        sr_post, fig_sr_post = joint_npde(
             x_pp_copula, obs_diag_transformed, observable_names, loo_bias_correction=True
         )
         fig_sr_post.savefig(SAVE_DIR / 'diagnostics' / 'self_reference_null_posterior.png',
@@ -2657,6 +2585,55 @@ def run_inference(cfg: RunConfig) -> dict:
             SAVE_DIR / 'diagnostics' / 'self_reference_null_posterior.csv', index=False
         )
         _lap7("7c+7d. LOO + self-ref-null + table")
+
+        # --- 7e. Marginal misfit labeler (principled steps 2 -> 3) ---
+        # Works in the copula-transformed space the joint diagnostics above use:
+        # each observable's transform was fit on the NOISE-injected training cloud,
+        # so a rank in it is the measurement-aware prediction discrepancy with no
+        # re-run of the noise model. This is the principled successor to the
+        # retired _joint_reachability_check (a support-coverage eyeball with no
+        # null): step 2 asks whether the anchored prior predicts x_obs, step 3
+        # whether the posterior-at-x_obs resim reaches it, and the label is
+        # consistent / prior_limited / structural per observable.
+        print("\n  Marginal misfit labeler (prior-data conflict -> reachability):")
+        _prior_cloud_z = (
+            x_train.detach().cpu().numpy() if hasattr(x_train, "detach") else np.asarray(x_train)
+        )
+        _obs_z = np.asarray(obs_diag_transformed, dtype=float)
+        # Cloud reweight to the reporting prior pi (uniform / None at T=1). Skipped
+        # under null-shuffle, where x rows are deliberately decoupled from theta so
+        # per-row weights would misalign.
+        _n_qsp = len(param_names) - len(aux_member_names)
+        _w_cloud = None if cfg.null_shuffle else _reporting_weights(
+            _pair, theta_train.detach().cpu().numpy()[:, :_n_qsp]
+        )
+        _labels = label_marginal_conflict(
+            _prior_cloud_z, _obs_z,
+            posterior_resim=x_pp_copula,
+            weights_prior=_w_cloud,
+            observable_names=observable_names,
+        )
+        _labels.to_csv(SAVE_DIR / 'diagnostics' / 'marginal_conflict_labels.csv', index=False)
+        print(f"    labels: {_labels['label'].value_counts().to_dict()}")
+        for _, _row in _labels[
+            _labels['label'].isin(['structural', 'conflict_unresolved'])
+        ].head(8).iterrows():
+            print(f"      {_row['observable']}: {_row['label']} "
+                  f"(prior p={_row['prior_p']:.3f}, resim p={_row['resim_p']:.3f})")
+
+        # Per-observable posterior-predictive PIT calibration. In-sample (each
+        # observable helped fit the posterior it is scored against); true LOO-PIT
+        # awaits the masked embedding (see loo_pit docstring). Uniform PITs are a
+        # calibrated fit; the dispersion reading names an over/under-dispersed
+        # predictive.
+        _pit_df, _pit_cal = loo_pit(x_pp_copula, _obs_z, observable_names=observable_names)
+        _pit_df.to_csv(SAVE_DIR / 'diagnostics' / 'posterior_pit.csv', index=False)
+        print(
+            f"    posterior PIT: KS p={_pit_cal['ks_p']:.3f}, "
+            f"dispersion={_pit_cal['dispersion']} "
+            f"(mean={_pit_cal['mean']:.3f}, var={_pit_cal['var']:.4f} vs 1/12={1/12:.4f})"
+        )
+        _lap7("7e. marginal labeler + PIT")
 
 
         # --- 7f. CAL-TARGET POSTERIOR TRAJECTORY PLOT ---
@@ -2895,8 +2872,6 @@ def run_inference(cfg: RunConfig) -> dict:
             'n_nn_params': n_nn_params,
             'n_epochs': n_epochs,
             'best_val_loss': float(best_val_loss),
-            'prcc_tier': PRCC_TIER,
-            'prcc_tier_cutoff': TIER_CUTOFFS.get(PRCC_TIER) if PRCC_TIER is not None else None,
         },
     )
 
@@ -2938,7 +2913,6 @@ def run_inference(cfg: RunConfig) -> dict:
         'n_miscal_global': int(n_miscal_global),
         'n_miscal_local': int(n_miscal_local),
         'seed': SEED,
-        'prcc_tier': PRCC_TIER,
         'npe_hidden_features': NPE_HIDDEN_FEATURES,
         'npe_num_transforms': NPE_NUM_TRANSFORMS,
         'n_train_subsample': N_TRAIN_SUBSAMPLE,
@@ -2979,9 +2953,6 @@ def _build_cli_parser():
                    help='Run step 5+5b (test-set posterior, R², SBC, local cal). '
                         'Default False — skipped for fast misspec iteration. '
                         'Use --eval-npe-theta-space to enable.')
-    p.add_argument('--prcc-tier', type=int, default=None)
-    p.add_argument('--no-prcc-tier', action='store_true',
-                   help='Force prcc_tier=None (use all params)')
     p.add_argument('--npe-model', default=None,
                    help="density estimator: maf (default) | nsf | mdn")
     p.add_argument('--hidden-features', type=int, default=None)
@@ -3113,6 +3084,22 @@ def _build_cli_parser():
                         'population observed_distribution get their population σ. '
                         'Reduces T-cell-fraction over-dispersion from the tail '
                         'riding a guessed CSV σ. No effect with --skip-submodel-sync.')
+    p.add_argument('--derived-yaml', type=str, default=None,
+                   help='Path to a derived-parameter policy YAML. Replaces listed '
+                        'params by power-law children of their parents (value_d = '
+                        'coeff * prod parent^power, coeff ~ LogNormal). The defensible '
+                        'home for no-data params that are structural children of an '
+                        'anchored parent (e.g. k_CD8_T_vac_pro = f * k_CD8_T_pro). '
+                        'Applied after the σ-overlay. No effect with --skip-submodel-sync.')
+    p.add_argument('--proposal-temperature', type=float, default=1.0,
+                   help='Temperature T of the training proposal π̃ = π^(1/T). The '
+                        'composite prior is log-space normal, so this is exactly '
+                        'σ→√T·σ with the copula correlation unchanged: training θ are '
+                        'drawn from the widened π̃ and reported posteriors are '
+                        'reweighted back to π. T=1 (default) makes π̃ the same object '
+                        'as π — no reweighting, byte-identical pool. Requires the '
+                        'composite prior (not --skip-submodel-sync) and T>0.5 (below '
+                        'that the importance weights have infinite variance).')
     p.add_argument('--null-shuffle', action='store_true',
                    help='Diagnostic: permute x_train rows relative to theta_train '
                         'before NPE training, destroying all true (theta,x) coupling. '
@@ -3188,6 +3175,20 @@ def _build_cli_parser():
     p.add_argument('--per-target-n-cap', type=int, default=None,
                    help='Hierarchical+emulate: cap on the per-cohort patient pool '
                         '(default 1000).')
+    p.add_argument('--vpc-backend', choices=('emulator', 'local', 'hpc', 'off'),
+                   default=None,
+                   help='Hierarchical: forward model for the population VPC '
+                        'cloud (spread-axis conflict check, §10). Default: '
+                        'emulator when --emulate (its null is error-budget-'
+                        'inflated, so a real verdict), else off. hpc submits the '
+                        'VPop as a fused HPC array; decoupled from --ppc-backend.')
+    p.add_argument('--summary-anchor-quantiles', type=str, default=None,
+                   help='Hierarchical: comma-separated probability levels the '
+                        'summary conditions on per observable (default '
+                        '"0.25,0.5,0.75" = median + IQR as quantile values). A '
+                        'richer grid (e.g. "0.1,0.25,0.5,0.75,0.9") carries more '
+                        'of the reported shape; each target is clipped to what '
+                        'its biological n resolves.')
     return p
 
 
@@ -3244,10 +3245,6 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['cohort_seed'] = args.cohort_seed
     if args.eval_npe_theta_space is not None:
         kwargs['eval_npe_theta_space'] = args.eval_npe_theta_space
-    if args.no_prcc_tier:
-        kwargs['prcc_tier'] = None
-    elif args.prcc_tier is not None:
-        kwargs['prcc_tier'] = args.prcc_tier
     if args.npe_model is not None:
         kwargs['npe_model'] = args.npe_model
     if args.hidden_features is not None:
@@ -3321,6 +3318,10 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['strict_submodel_freshness'] = True
     if args.vary_policy is not None:
         kwargs['vary_policy'] = args.vary_policy
+    if args.derived_yaml is not None:
+        kwargs['derived_yaml'] = args.derived_yaml
+    if args.proposal_temperature != 1.0:
+        kwargs['proposal_temperature'] = args.proposal_temperature
     if args.tau_cohort is not None:
         kwargs['tau_cohort'] = args.tau_cohort
     if args.null_shuffle:
@@ -3351,6 +3352,12 @@ def _cfg_from_cli(args) -> RunConfig:
         kwargs['emulator_path'] = args.emulator_path
     if args.per_target_n_cap is not None:
         kwargs['per_target_n_cap'] = args.per_target_n_cap
+    if args.vpc_backend is not None:
+        kwargs['vpc_backend'] = args.vpc_backend
+    if args.summary_anchor_quantiles is not None:
+        kwargs['summary_anchor_quantiles'] = tuple(
+            float(p) for p in args.summary_anchor_quantiles.split(',') if p.strip()
+        )
     if args.scenarios:
         wanted = [s.strip() for s in args.scenarios.split(',') if s.strip()]
         unknown = [s for s in wanted if s not in DEFAULT_SCENARIOS]

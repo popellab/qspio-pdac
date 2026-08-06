@@ -146,8 +146,6 @@ observable:
     "should the tumor shrink" claim separately. Mechanistic prior
     asserts the delta is positive when shrinkage occurs — tumor minimum
     follows CD8 peak, completing the priming → killing cascade.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

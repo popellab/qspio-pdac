@@ -120,7 +120,7 @@ def _split_observable(obs_full: str) -> tuple[str, str]:
 
 def build_simulator(scen_name: str, run_cfg: dict, priors_csv: Path, cache_dir: Path):
     from qsp_hpc.simulation.cpp_simulator import CppSimulator
-    from maple.core.calibration import load_calibration_targets
+    from calibration_loading import load_targets
     scen_cfg = run_cfg["scenarios"][scen_name]
     cal_targets = [REPO / d for d in scen_cfg["calibration_targets"]]
     scenario_yaml = REPO / "scenarios" / f"{scen_name}.yaml"
@@ -135,7 +135,7 @@ def build_simulator(scen_name: str, run_cfg: dict, priors_csv: Path, cache_dir: 
         scenario_yaml=scenario_yaml,
         drug_metadata_yaml=run_cfg["cpp_drug_metadata_yaml"],
         healthy_state_yaml=run_cfg["cpp_healthy_state_yaml"],
-        test_stats_df=load_calibration_targets(cal_targets),
+        test_stats_df=load_targets(cal_targets),
         model_structure_file=REPO / run_cfg["model_structure_file"],
         t_end_days=scen_cfg.get("t_end_days", 1.0),
         seed=run_cfg.get("seed", 2025),

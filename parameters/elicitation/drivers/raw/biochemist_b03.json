@@ -1,0 +1,171 @@
+{
+  "assignments": [
+    {
+      "name": "rho_Mac_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_act",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CCL2_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_Th2Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_M2pol",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "EC50_GMCSF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "r_PDL1_IFNg",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is not a ligand-binding constant; it is a tumour/APC transcriptional induction amplitude for adaptive PD-L1/PD-L2 up-regulation by IFN\u03b3. Patients high on the exhaustion/checkpoint axis are the PD-L1-positive, chronically stimulated adaptive-resistance phenotype, so a higher inducible PD-L1 fold-change is a plausible component of that phenotype. I keep it secondary because baseline ligand density, PD-1/exhausted-cell reservoirs, and IFN\u03b3 exposure also carry much of the axis."
+    },
+    {
+      "name": "k_IFNg_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_response",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is explicitly a lumped spatial-coverage slope, not an IFN\u03b3 receptor EC50. It represents how much of the macrophage population lies within effective IFN\u03b3 signalling range for a given bulk IFN\u03b3. An effector-inflamed tumour with infiltrating/locally expanded Th1-CD8 cells should give better T-cell\u2013macrophage spatial coverage and hence a higher apparent bulk IFN\u03b3-to-M1-polarization slope."
+    },
+    {
+      "name": "k_IL2_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "w_IL2_help",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a lumped helper-quality weight for CD4 paracrine IL-2 support, not a cytokine half-life or binding constant. A Th1/effector-inflamed patient phenotype can include more effective helper IL-2 support per activated CD4 cell, which would raise this weight. I mark it weak because much of the inflamed phenotype is represented by cell numbers, trafficking, antigen priming, and niche sizes rather than this per-cell algebraic weight."
+    },
+    {
+      "name": "kappa_IL2_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This lumped uptake weight represents CD25-high Treg competition for local IL-2 in the priming niche. A Treg/apCAF-tolerant phenotype is not just more Tregs but more suppressive, IL-2-consuming Treg dominance, so high-axis patients plausibly have a larger effective Treg IL-2 demand per Treg."
+    },
+    {
+      "name": "V_niche",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL10_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a per-M2/TAM IL-10 secretion-rate parameter, not a physical decay or receptor constant. The suppressive-myeloid axis explicitly denotes M2-like TAM-rich tumours with IL-10-mediated suppression; beyond having more Mac_M2 cells, a more suppressive TAM activation state can reasonably raise IL-10 output per macrophage."
+    },
+    {
+      "name": "k_IL10_sec_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a functional secretion rate of IL-10 by Tregs. Patients high on the Treg/apCAF tolerance axis have a stronger tolerogenic Treg programme, so higher per-Treg IL-10 production is a plausible axis-linked component, separate from merely having more Tregs."
+    },
+    {
+      "name": "k_IL10_sec_MDSC",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is an MDSC functional IL-10 secretion parameter. The suppressive-myeloid axis is defined by MDSC/TAM-rich tumours with IL-10, arginase, and NO-mediated suppression, so high-axis patients plausibly have more IL-10-producing MDSCs per cell as part of that suppressive programme."
+    },
+    {
+      "name": "k_IL10_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_M2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD4_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD4_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_M1_phago",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

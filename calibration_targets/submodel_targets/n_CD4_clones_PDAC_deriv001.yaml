@@ -34,26 +34,15 @@ inputs:
   source_location: Discussion, p. 2542 (left column)
   value_snippet: "\"...it follows that there are \u223C1000 naive T cells per TCR\
     \ clonotype.\""
-- name: uniform_mean_coeff
-  value: 0.5
+- name: z_upper_95
+  value: 1.96
   units: dimensionless
-  input_type: unit_conversion
-  rationale: "Coefficient used to compute the mean of a continuous uniform distribution\
-    \ as (a + b) * 0.5 when approximating the analytically reported 200\u20131000\
-    \ clonotype range as a uniform distribution."
+  input_type: reference_value
+  rationale: Standard normal deviate at the upper 97.5th percentile, placing the
+    more abundant epitope count near the upper 95% bound of the observation.
   source_ref: Kwok2012
-  source_location: "Mathematical identity applied to the 200\u20131000 clonotype range;\
-    \ not explicitly given in the text."
-- name: uniform_var_denominator
-  value: 12.0
-  units: dimensionless
-  input_type: unit_conversion
-  rationale: "Denominator used to compute the variance of a continuous uniform distribution\
-    \ as (b - a)^2 / 12 when approximating the analytically reported 200\u20131000\
-    \ clonotype range as a uniform distribution."
-  source_ref: Kwok2012
-  source_location: "Mathematical identity applied to the 200\u20131000 clonotype range;\
-    \ not explicitly given in the text."
+  source_location: Standard normal quantile applied to the 200 to 1000 clonotype range;
+    not explicitly given in the text.
 calibration:
   parameters:
   - name: n_CD4_clones
@@ -94,24 +83,9 @@ calibration:
     - clones_min_analytical
     - clones_max_analytical
     - n_epitopes_PA
-    - uniform_mean_coeff
-    - uniform_var_denominator
+    - z_upper_95
     sample_size_input: n_epitopes_PA
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    # Kwok2012 provides an analytical range of 200\u2013\
-      1000 distinct\n    # clonotypes per epitope for the average and more abundant\n\
-      \    # epitopes, rather than a single mean and SD. We approximate\n    # this\
-      \ as a uniform distribution between the reported minimum\n    # and maximum\
-      \ and match its mean and variance with a normal\n    # distribution for parametric\
-      \ bootstrap.\n    clones_min = inputs['clones_min_analytical']\n    clones_max\
-      \ = inputs['clones_max_analytical']\n    mean_coeff = inputs['uniform_mean_coeff']\n\
-      \    var_den = inputs['uniform_var_denominator']\n    # Mean and SD of a continuous\
-      \ uniform(a,b)\n    mean = mean_coeff * (clones_min + clones_max)\n    sd =\
-      \ (clones_max - clones_min) / np.sqrt(var_den)\n    # Treat the three PA epitopes\
-      \ analyzed (PA401\u2013420, PA505\u2013524,\n    # PA713\u2013732) as independent\
-      \ samples from this distribution.\n    # The standard error of the mean scales\
-      \ with sqrt(sample_size).\n    return rng.normal(mean, sd / np.sqrt(sample_size),\
-      \ n_bootstrap)\n"
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    typical = inputs['clones_min_analytical']\n    abundant = inputs['clones_max_analytical']\n    z = inputs['z_upper_95']\n    # Kwok2012's 200 is the count implied for a typical epitope (~2 per 1e6\n    # naive CD4) and 1000 the count for the more abundant epitopes. The pair\n    # is an upward spread from the typical value, not an interval around its\n    # midpoint, so the observation is centred on 200 with 1000 near the upper\n    # 95% bound rather than on the uniform mean of 600.\n    sigma_ln = np.log(abundant / typical) / z\n    return rng.lognormal(np.log(typical), sigma_ln, n_bootstrap)\n"
     n_bootstrap: 10000
   identifiability_notes: "This target directly constrains n_CD4_clones by matching\
     \ it to the analytically derived range of 200\u20131000 distinct naive CD4+ T\

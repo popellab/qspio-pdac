@@ -1,0 +1,3 @@
+name,role,omega,scale,rationale
+f_apCAF_of_total,default,,logit,"This is a real CAF-subtype share in a stick-breaking simplex, but apCAF proportion is not a routinely visible patient trait on PDAC histology and should remain ordinary biological variability; as a share of total CAF capacity it is bounded in (0,1)."
+f_nTreg,default,,logit,"This is a biological fraction splitting naturally occurring versus induced Tregs, not a directly tissue-observed patient trait or a material/structural constant; as a fraction it is bounded in (0,1)."

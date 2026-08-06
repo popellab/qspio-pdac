@@ -27,36 +27,28 @@ observable:
         # (T + NK), matching Lim 2019's flow lymphocyte gate (the model has
         # no B-cell species, ~3.6% of that gate).
         nk = species_dict['V_T.NK']
-        cd8 = species_dict['CD8_total_T']
-        th = species_dict['V_T.Th']
-        th_exh = species_dict['V_T.Th_exh']
-        treg = species_dict['V_T.Treg']
-
-        lymphocytes = nk + cd8 + th + th_exh + treg
+        lymphocytes = species_dict['lymphocyte_total_T']
         frac = (nk / lymphocytes)
         return frac
-
   units: dimensionless
   readout_time: 0.0
   readout_time_unit: day
   species:
   - V_T.NK
-  - CD8_total_T
-  - V_T.Th
-  - V_T.Th_exh
-  - V_T.Treg
+  - lymphocyte_total_T
   constants: []
   support: unit_interval
   mapping_rationale: |
     Lim 2019 reports NK (CD3-CD56+) as a percentage of the tumor lymphocyte gate (NK + B + CD4 T + CD8 T + Treg). The QSP lymphocyte pool in V_T is the sum of T and NK species (CD8, CD8_exh, Th, Th_exh, Treg, NK); the model has no B cells (3.65% of Lim's gate, negligible vs dispersion). The observable is therefore V_T.NK / (V_T.NK + V_T.CD8 + V_T.CD8_exh + V_T.Th + V_T.Th_exh + V_T.Treg). Using a lymphocyte-gate fraction (rather than cells/mm^2, which is not reported for treatment-naive PDAC, or %-of-CD45+, which would require the myeloid compartment) constrains NK abundance relative to T cells directly.
-  experimental_denominator: Tumor lymphocyte gate (NK + B + CD4 T + CD8 T + Treg) by flow cytometry
-  model_denominator_species:
-  - V_T.NK
-  - V_T.CD8
-  - V_T.CD8_exh
-  - V_T.Th
-  - V_T.Th_exh
-  - V_T.Treg
+  readout:
+    quantity_kind: fraction
+    assay_modality: flow_cytometry
+    numerator_species:
+    - V_T.NK
+    denominator_species:
+    - lymphocyte_total_T
+    experimental_denominator: 'Tumor lymphocyte gate (NK + B + CD4 T + CD8 T + Treg) by flow cytometry'
+    reference: null
   aggregation: null
 experimental_context:
   species: human
@@ -88,10 +80,11 @@ empirical_data:
   - - 0.000233
     - 0.0157
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 21
-  sample_size_rationale: |
-    n=21 PDAC tumor-infiltrating-lymphocyte (TIL) samples with NK fraction quantified by flow cytometry (Figure 1B legend: "PDAC TIL, n = 21"). The PBMC arm used n=80.
+  observed_distribution:
+    statistics:
+    - {stat: mean, value: 0.0034}
+    - {stat: sd, value: 0.005}
+    spread_source: across_patient
   inputs:
   - name: nk_fraction_til_mean
     value: 0.34
@@ -149,6 +142,7 @@ empirical_data:
         samples = marginal.sample(rng, 100000)
 
         return pop.summarize(samples)
+cohort_id: lim2019
 primary_data_source:
   source_tag: Lim2019
   title: |

@@ -1,0 +1,172 @@
+{
+  "assignments": [
+    {
+      "name": "k_CXCR3_rec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCR3_NK_rec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This null-source NK influx rate is a placeholder for unresolved systemic NK supply and tumor-entry structure rather than a directly observed patient tissue rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCR3_Th_rec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL13_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL13_ff",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The CD8 feed-forward CXCL13 term collapses unmodeled TLA organizer, B-cell, Tfh, and spatial feedback biology into one effective secretion rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL13_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CXCL13_50_TLA",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is explicitly a model-internal phenomenological threshold on an artificial CXCL13 signal, not a biochemical CXCL13 EC50 measured in tissue.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TLA_form",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A single logistic TLA-formation rate stands in for multicellular, spatial lymphoid-neogenesis structure that the model does not resolve.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TLA_decay",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TLA_seq",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This sequestration rate carries the unresolved spatial TLA area/residence structure because only the product with pinned a_TLA is identifiable.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TLA_release",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_act",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_deact",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_reinvig",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_CD137_func",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "This is explicitly the fraction of the CD137-driven Tpex fate-split flux going to functional rather than terminally exhausted CD8 cells.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_prolif",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_act_base",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "This is a baseline fractional drive in a convex activation gate and must remain between 0 and 1.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TLA_egress",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The TLA-to-vicinity egress term collapses spatial migration, retention, and local positioning into one effective redistribution rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_vic_kill",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This per-cell killing-quality multiplier stands for unresolved cytotoxic programming and local contact advantages of the vicinity CD8 subset.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC_PDL1_base",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "APC/immune-cell PD-L1 expression is visibly heterogeneous across PDAC resections by IHC, unlike a fixed molecular constant.",
+      "bound_risk": ""
+    }
+  ]
+}

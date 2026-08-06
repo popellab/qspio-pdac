@@ -97,8 +97,6 @@ observable:
   mapping_rationale: 'Identical to the prediction-only target tumor_diameter_day_365; the code is reused
     verbatim. Conversion adds the empirical_data block and epistemic_basis: mechanistic so the observable
     enters the likelihood as a soft prior.'
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

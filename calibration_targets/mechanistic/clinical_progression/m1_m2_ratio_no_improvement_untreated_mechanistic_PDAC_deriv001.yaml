@@ -73,8 +73,6 @@ observable:
     PDAC's durable M2-skewed TAM compartment. A value well above 1.0
     indicates spontaneous repolarization, which the mechanistic prior
     treats as inconsistent with untreated PDAC.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -113,12 +111,27 @@ empirical_data:
     Mechanistic prior; sample size 1 denotes a single soft-prior
     assertion. The CI95 [0.6, 1.2] carries the directional uncertainty.
   inputs: []
-  assumptions: []
+  assumptions:
+  - name: prior_ci95_lo
+    value: 0.6
+    units: dimensionless
+    description: Lower endpoint of the 95% credible interval on the d90/d0 M1:M2 fold.
+    rationale: |
+      This target is a mechanistic prior, so its interval is asserted rather than
+      measured. key_assumptions states what each endpoint encodes.
+  - name: prior_ci95_hi
+    value: 1.2
+    units: dimensionless
+    description: Upper endpoint of the 95% credible interval on the d90/d0 M1:M2 fold.
+    rationale: |
+      This target is a mechanistic prior, so its interval is asserted rather than
+      measured. key_assumptions states what each endpoint encodes.
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
         rng = np.random.default_rng(42)
-        lo, hi = 0.6, 1.2
+        lo = inputs['prior_ci95_lo'].to('dimensionless').magnitude
+        hi = inputs['prior_ci95_hi'].to('dimensionless').magnitude
         mu = 0.5 * (np.log(lo) + np.log(hi))
         sigma = (np.log(hi) - np.log(lo)) / (2.0 * 1.96)
         samples = rng.lognormal(mu, sigma, 100000) * ureg.dimensionless

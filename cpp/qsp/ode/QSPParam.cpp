@@ -726,9 +726,22 @@ const char* QSPParam::_xml_paths[] = {
     "Param.QSP.init_value.Parameter.k_C_vic_eff",
     "Param.QSP.init_value.Parameter.CD8_total_T",
     "Param.QSP.init_value.Parameter.nucleated_total_T",
+    "Param.QSP.init_value.Parameter.CD8_exh_total_T",
+    "Param.QSP.init_value.Parameter.Th_total_T",
+    "Param.QSP.init_value.Parameter.CD4_total_T",
+    "Param.QSP.init_value.Parameter.Tcell_total_T",
+    "Param.QSP.init_value.Parameter.lymphocyte_total_T",
+    "Param.QSP.init_value.Parameter.Mac_total_T",
+    "Param.QSP.init_value.Parameter.DC_total_T",
+    "Param.QSP.init_value.Parameter.mDC_total_T",
+    "Param.QSP.init_value.Parameter.cDC1_lineage_T",
+    "Param.QSP.init_value.Parameter.cDC2_lineage_T",
+    "Param.QSP.init_value.Parameter.immune_total_T",
+    "Param.QSP.init_value.Parameter.CD8_total_C",
+    "Param.QSP.init_value.Parameter.CAF_total_T",
 };
 
-QSPParam::QSPParam() :_param(716, 0) {}
+QSPParam::QSPParam() :_param(729, 0) {}
 
 double QSPParam::getVal(int n) const { return _param[n]; }
 
@@ -736,7 +749,7 @@ void QSPParam::_readParameters(const std::string& filename){
     namespace pt = boost::property_tree;
     pt::ptree tree;
     pt::read_xml(filename, tree, pt::xml_parser::trim_whitespace);
-    for (int i = 0; i < 716; i++){
+    for (int i = 0; i < 729; i++){
         try { _param[i] = tree.get<double>(_xml_paths[i]); }
         catch (const pt::ptree_bad_path&) {
             std::cerr << "WARNING: QSP param not found: "
@@ -746,7 +759,7 @@ void QSPParam::_readParameters(const std::string& filename){
 }
 
 void QSPParam::printParam(void) const {
-    for (int i = 0; i < 716; i++)
+    for (int i = 0; i < 729; i++)
         std::cout << _xml_paths[i] << " = " << _param[i] << std::endl;
 }
 

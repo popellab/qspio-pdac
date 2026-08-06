@@ -1,0 +1,183 @@
+{
+  "assignments": [
+    {
+      "name": "k_pex_reflux",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "rho_Thexh_max",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a reservoir/niche capacity for exhausted CD4 T cells, so patients in the T-cell-present-but-exhausted phenotype can plausibly sustain larger exhausted pools. I keep it secondary because the axis is more CD8/Tpex-checkpoint dominated and this parameter is a CD4 analog/cap rather than the main driver."
+    },
+    {
+      "name": "k_Th_reflux",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_apCAF_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "P1_50_apCAF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_nTreg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_qPSCcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_iCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_myCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_apCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CXCL12_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "d_crit_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL1_sec",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Tumour-cell IL-1\u03b1 secretion is an upstream causal driver of the iCAF programme, which then produces IL-6/CXCL12-mediated inflammatory exclusion. A high iCAF-exclusion patient is therefore reasonably represented by higher per-cancer-cell IL-1\u03b1 production."
+    },
+    {
+      "name": "k_IL1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL1_50",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower IL-1 EC50 means PSC/CAF states respond more readily to tumour-derived IL-1 and shift toward the iCAF programme. I make this weak because patient-to-patient iCAF abundance is more likely dominated by cytokine source strength and cell numbers than by a large change in the conserved response curve."
+    },
+    {
+      "name": "n_IL1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_IL1R1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Emax_IL1R1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_CAF_act",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A lower TGF\u03b2 EC50 for PSC activation/interconversion would make fibroblasts more readily enter the myCAF, collagen-producing desmoplastic state. This is only a weak loading because the major between-patient desmoplasia variation is expected to come from myCAF abundance and active TGF\u03b2 availability, not large shifts in this response threshold."
+    },
+    {
+      "name": "TGFb_50_col_sec",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower TGF\u03b2 EC50 for collagen secretion is consistent with a fibrotic myCAF programme that deposits collagen at lower bioactive TGF\u03b2 levels. I keep this weak because collagen burden should mostly track myCAF number, TGF\u03b2 amount, and ECM turnover rather than a strongly patient-specific secretion EC50."
+    },
+    {
+      "name": "k_cDC1_Ag_transfer",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This rate represents antigen handoff/cross-licensing from migratory DCs to LN cDC1, a direct component of priming competence. High antigenicity/priming patients are cDC1/NK-rich with better antigen capture and cross-presentation, so higher transfer competence is plausible, though not the sole determinant."
+    },
+    {
+      "name": "p1_50",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A lower effective epitope threshold is consistent with higher-quality, more immunogenic tumour antigen recognition. I mark it weak because antigenicity is more directly represented by antigen yield, pMHC abundance, clone breadth, and cDC1 biology than by large patient-level shifts in the activation threshold."
+    },
+    {
+      "name": "p1_II_50",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower MHC-II antigen threshold would support more efficient tumour-antigen-dependent CD4 priming in immunogenic patients. This is weak because most between-patient variation in priming should come from antigen load and APC abundance/function, not this collapsed presentation EC50 alone."
+    },
+    {
+      "name": "f_active_TGFb",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter is explicitly the bioactive fraction of secreted TGF\u03b2, and desmoplastic myCAF-rich PDAC with stiff collagen and integrin/MMP-mediated latent TGF\u03b2 activation is exactly the biology of the myCAF-desmoplasia axis. High-axis patients should have higher active TGF\u03b2 fraction."
+    }
+  ]
+}

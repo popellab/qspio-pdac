@@ -1,0 +1,195 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A myCAF-rich collagen scar makes a PDAC mass more extracellular and stromal, so the intracellular/cellular volume fraction of the tumour volume is lower in high-desmoplasia patients."
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the intrinsic rate at which chronically stimulated helper T cells enter an exhausted pool; patients with a PD-1/PD-L1, chronically stimulated exhausted-T-cell phenotype should have higher values."
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis explicitly includes an NK- and cDC1-rich innate niche; higher patients should recruit more NK cells into tumour, apart from the modelled CXCL12 and vascular throttles."
+    },
+    {
+      "name": "k_NK_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_NK_C",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "As a lumped NK:tumour contact/saturation term, it can absorb unresolved spatial separation by dense stroma; high desmoplasia means more NK cells are needed locally to achieve the same tumour-cell contact killing."
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_NK_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Peripheral NK abundance is only a loose systemic correlate of the NK-rich innate niche in antigenic, better-primed patients; much of its variation should remain idiosyncratic."
+    },
+    {
+      "name": "k_XCL1_NK",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Higher antigenicity/priming patients are the ones in whom the NK\u2192XCL1\u2192cDC1 loop is more competent, but per-cell XCL1 secretion is only one small piece of that phenotype."
+    },
+    {
+      "name": "k_XCL1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Emax_XCL1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter directly controls how strongly NK-derived XCL1 amplifies cDC1 recruitment, a core part of the NK/cDC1 priming-competent innate niche."
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High effector-inflamed tumours are CXCL9/CXCR3-trafficking tumours; a higher IFN\u03b3-induced CXCL9/10 production capacity is one of the dominant biological reasons this lumped secretion rate should vary."
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_ind",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A lower IFN\u03b3 threshold for PD-L1 induction can contribute to the PD-L1-positive exhausted/checkpoint phenotype, though most PD-L1 variation should be handled by ligand levels and expression parameters rather than this EC50 alone."
+    },
+    {
+      "name": "PD1_50",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower PD1_50 means fewer PD-1:PD-L1/PD-L2 complexes are needed to inhibit T cells, fitting patients whose T cells are present but strongly restrained by checkpoint signalling."
+    },
+    {
+      "name": "n_PD1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This effective bulk EC50 is a recruitment-gain parameter for CXCL9/CXCR3 trafficking; lower values mark patients whose tumours more efficiently recruit CD8/Th/NK effectors along CXCL9 gradients."
+    }
+  ]
+}

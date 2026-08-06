@@ -1,0 +1,223 @@
+{
+  "assignments": [
+    {
+      "name": "rho_Mac_max",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a TAM niche-density ceiling, so a myeloid-permissive/TAM-rich tumour phenotype can plausibly have a higher ceiling. I keep the loading weak because the note says it is mainly a non-binding packing limit and the realised TAM density is intended to be governed by recruitment/death kinetics."
+    },
+    {
+      "name": "k_Treg_act",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "A higher Treg-tolerance phenotype includes more efficient Treg activation/expansion from the CD4 pool, so the activation rate can covary positively with that axis. It is not primary because much of the axis is recruitment, apCAF conversion, and local suppression rather than this LN activation constant alone."
+    },
+    {
+      "name": "CCL2_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_Th2Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower effective TGF\u03b2 half-maximal concentration makes Th-to-Treg conversion stronger at a given TGF\u03b2 level, matching the high Treg-tolerance phenotype. I do not load it on myCAF desmoplasia because that axis mainly raises TGF\u03b2 abundance, not necessarily cellular sensitivity to TGF\u03b2."
+    },
+    {
+      "name": "TGFb_50_M2pol",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A lower TGF\u03b2 EC50 for M1-to-M2 polarization supports an M2-skewed suppressive-myeloid programme. The sign is negative because high-axis patients need less TGF\u03b2 to drive the same polarization response."
+    },
+    {
+      "name": "k_APC_mig",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Migration of mature tumour DCs to the draining LN is part of effective antigen capture and priming competence, especially for cDC1/cDC2-mediated cross-presentation. I do not use a desmoplasia loading here because ECM exclusion is represented separately by H_pore_APC."
+    },
+    {
+      "name": "EC50_GMCSF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "r_PDL1_IFNg",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is directly the fold-amplitude of IFN\u03b3-inducible PD-L1/PD-L2 expression. High checkpoint-exhausted patients are PD-L1-positive chronically stimulated tumours, so inducible ligand upregulation is a dominant biological contributor."
+    },
+    {
+      "name": "k_IFNg_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_response",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        },
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is explicitly a lumped spatial-coverage parameter, not a receptor EC50. Dense desmoplastic stroma can reduce TIL\u2013macrophage colocalization and hence lower the bulk IFN\u03b3-to-M1-polarization slope; an inflamed, better-intermixed T-cell phenotype can weakly increase that slope at fixed bulk IFN\u03b3."
+    },
+    {
+      "name": "k_IL2_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "w_IL2_help",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "kappa_IL2_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High Treg-tolerance patients are expected to have stronger Treg-mediated suppression, and this parameter is the local IL-2 consumption advantage of Tregs over effector cells. Higher values therefore track stronger IL-2 deprivation by Tregs."
+    },
+    {
+      "name": "V_niche",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL10_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-cell IL-10 secretion by M2 macrophages is part of the M2/TAM suppressive programme. A high suppressive-myeloid phenotype can therefore carry higher macrophage IL-10 output, although cell abundance and polarization also contribute."
+    },
+    {
+      "name": "k_IL10_sec_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Treg-derived IL-10 is a canonical local tolerance mechanism, so high Treg/apCAF-tolerant patients can have higher per-Treg IL-10 secretion."
+    },
+    {
+      "name": "k_IL10_sec_MDSC",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "MDSC secretion of IL-10 is part of the suppressive-myeloid programme. Higher values represent more suppressive per-cell MDSC function rather than simply more MDSCs."
+    },
+    {
+      "name": "k_IL10_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_M2",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower IL-10 half-maximal potency for M1-to-M2 skewing makes the IL-10/STAT3 myeloid-suppression loop stronger at a given IL-10 concentration, matching high suppressive-myeloid biology."
+    },
+    {
+      "name": "IL10_50_APC",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "IL-10-mediated suppression of DC maturation can be stronger in a suppressive-myeloid milieu, but this is a context-specific sensitivity rather than the main source of the phenotype. The sign is negative because lower EC50 means stronger suppression."
+    },
+    {
+      "name": "IL10_50_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        },
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "This EC50 controls how readily IL-10 amplifies Treg-mediated CD8 exhaustion. Lower values fit a Treg-tolerant suppressive phenotype, with a weaker link to the exhausted-reservoir/checkpoint phenotype."
+    },
+    {
+      "name": "k_CD4_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD4_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_M1_phago",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

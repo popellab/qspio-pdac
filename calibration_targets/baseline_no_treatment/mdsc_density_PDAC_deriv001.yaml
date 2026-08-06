@@ -52,9 +52,15 @@ observable:
     V_T.MDSC / V_T * thickness projects 3D MDSC density into 2D mIHC section.
     Neutrophil/eosinophil mIHC counts are an approximate upper bound (PMN-MDSCs
     share markers with conventional neutrophils).
-  experimental_denominator: mm^2 of tumor tissue section
-  model_denominator_species:
-  - V_T
+  readout:
+    quantity_kind: density
+    assay_modality: mihc
+    numerator_species:
+    - V_T.MDSC
+    denominator_species:
+    - V_T
+    experimental_denominator: 'mm^2 of tumor tissue section'
+    reference: null
   unmodeled_denominator_components: Conventional neutrophils and eosinophils that are not MDSCs.
   aggregation: null
 experimental_context:
@@ -87,9 +93,12 @@ empirical_data:
   - - 2.07
     - 1165.82
   units: cell / millimeter**2
-  population_spread: across_patient
-  sample_size: 113
-  sample_size_rationale: n=113 from Sivagnanam et al. 2021, Table S5.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.25, value: 17.0}
+    - {stat: quantile, p: 0.5, value: 49.0}
+    - {stat: quantile, p: 0.75, value: 149.0}
+    spread_source: across_patient
   inputs:
   - name: neut_eos_density_median
     value: 49.0
@@ -154,6 +163,7 @@ empirical_data:
         )
         samples = marginal.sample(rng, 100000)
         return pop.summarize(samples)
+cohort_id: liudahl2021
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
   title: |

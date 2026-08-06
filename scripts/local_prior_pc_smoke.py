@@ -112,7 +112,7 @@ def run_smoke(scenario: str, n_draws: int, seed: int, cache_dir: Path,
     sys.path.insert(0, str(REPO))
     from workflows.run_config import RunConfig, DEFAULT_SCENARIOS
     from qsp_hpc.simulation.cpp_simulator import CppSimulator
-    from maple.core.calibration import load_calibration_targets
+    from calibration_loading import load_targets
     from qsp_inference.priors import load_composite_prior_log
 
     run_cfg = RunConfig()
@@ -140,7 +140,7 @@ def run_smoke(scenario: str, n_draws: int, seed: int, cache_dir: Path,
         scenario_yaml=REPO / f"scenarios/{scenario}.yaml",
         drug_metadata_yaml=run_cfg.cpp_drug_metadata_yaml,
         healthy_state_yaml=run_cfg.cpp_healthy_state_yaml,
-        test_stats_df=load_calibration_targets([REPO / p for p in scen_cfg["calibration_targets"]]),
+        test_stats_df=load_targets([REPO / p for p in scen_cfg["calibration_targets"]]),
         model_structure_file=REPO / run_cfg.model_structure_file,
         t_end_days=scen_cfg.get("t_end_days", 21),
         min_cadence_hours=24.0,

@@ -1,0 +1,183 @@
+{
+  "assignments": [
+    {
+      "name": "k_myCAF_prolif",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A myCAF-rich, TGFb/stiffness-driven scar can modestly shift the activated myCAF growth program, but most between-patient desmoplasia should be carried by myCAF numbers, interconversion, collagen niche size, and TGFb rather than by a conserved per-cell proliferation rate."
+    },
+    {
+      "name": "k_iCAF_prolif",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "IL-1/IL-6 inflammatory CAF states may have somewhat higher iCAF self-renewal, but the dominant patient variation is expected in iCAF abundance and inflammatory drive, not the intrinsic proliferation constant."
+    },
+    {
+      "name": "k_apCAF_prolif",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "An apCAF-tolerogenic phenotype could modestly support apCAF maintenance/self-renewal, but apCAF fraction and Treg-coupling parameters should carry most of that axis rather than this per-cell proliferation rate."
+    },
+    {
+      "name": "k_TGFb_Msec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_CD8_exh",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a lumped Treg-mediated suppressive potency term. A Treg/apCAF-tolerogenic tumour could make Tregs more effective at driving CD8 dysfunction, but most of the axis should come through Treg abundance, recruitment, expansion, and conversion rather than this kinetic maximum."
+    },
+    {
+      "name": "TGFb_50_Teff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_M1_phago",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL12_sec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis includes a cDC1/NK innate niche, and highly competent cDC1 states may make somewhat more IL-12 per mature cDC1. I keep this weak because cDC1 number, maturation, antigen capture, and migration should dominate patient variation."
+    },
+    {
+      "name": "k_IL12_Msec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Th1-inflamed tumours with IFNg/M1 polarization may have M1 macrophages in a more IL-12-competent state. The loading is weak because the main inflamed phenotype is cellular composition and chemokine trafficking, not a large change in per-cell IL-12 secretion."
+    },
+    {
+      "name": "k_CXCL12_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "CXCL12 expression is part of the iCAF chemokine-exclusion program in PDAC, so high iCAF-exclusion patients can plausibly have higher per-iCAF CXCL12 output as well as more iCAFs. It is secondary rather than primary because iCAF abundance is likely the larger source of variation."
+    },
+    {
+      "name": "CXCL12_50_Texcl",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_cell_clear",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "N_div_base",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "N_div_costim",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "alpha_PD1_costim",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CD137_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_latch_on",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_latch_off",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL2_cons",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL2_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Q_nCD8_thym",
+      "loadings": [],
+      "reason": "This was marked patient_trait, but the fixed axes are tumour-microenvironment axes, not age/thymic reserve or systemic immune-fitness axes. I therefore do not attach thymic naive-CD8 output to any of them."
+    },
+    {
+      "name": "k_mAPC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NO_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "NO production is an explicit effector mechanism of the suppressive-myeloid axis. High MDSC/TAM-suppressive patients can reasonably have a more iNOS/NO-producing myeloid program, though total MDSC abundance will still explain much of the phenotype."
+    },
+    {
+      "name": "k_ArgI_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Arginase output is a defining suppressive-myeloid function in this model. High suppressive-myeloid patients can have higher per-cell ArgI production from MDSCs/M2-like macrophages, in addition to having more of those cells."
+    },
+    {
+      "name": "ArgI_50_Teff",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

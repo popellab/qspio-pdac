@@ -60,8 +60,6 @@ observable:
     End fold-change C1(d21) / C1(0). Mechanistic prior centers near 1.0
     (no strong effect) with a wide CI admitting either modest response
     or untreated-comparable growth.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -106,12 +104,27 @@ empirical_data:
     CI95 [0.6, 1.4] carries directional uncertainty about per-patient d21
     C1 fold-change under GVAX monotherapy.
   inputs: []
-  assumptions: []
+  assumptions:
+  - name: prior_ci95_lo
+    value: 0.6
+    units: dimensionless
+    description: Lower endpoint of the 95% credible interval on the d21/d0 GVAX tumor-cellularity fold.
+    rationale: |
+      This target is a mechanistic prior, so its interval is asserted rather than
+      measured. key_assumptions states what each endpoint encodes.
+  - name: prior_ci95_hi
+    value: 1.4
+    units: dimensionless
+    description: Upper endpoint of the 95% credible interval on the d21/d0 GVAX tumor-cellularity fold.
+    rationale: |
+      This target is a mechanistic prior, so its interval is asserted rather than
+      measured. key_assumptions states what each endpoint encodes.
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
         rng = np.random.default_rng(42)
-        lo, hi = 0.6, 1.4
+        lo = inputs['prior_ci95_lo'].to('dimensionless').magnitude
+        hi = inputs['prior_ci95_hi'].to('dimensionless').magnitude
         mu = 0.5 * (np.log(lo) + np.log(hi))
         sigma = (np.log(hi) - np.log(lo)) / (2.0 * 1.96)
         samples = rng.lognormal(mu, sigma, 100000) * ureg.dimensionless

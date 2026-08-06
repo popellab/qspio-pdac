@@ -1,0 +1,182 @@
+{
+  "assignments": [
+    {
+      "name": "NO_50_Teff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "ArgI_50_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_Tsec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a per-CD8 functional-quality parameter: high effector/Th1-inflamed tumours should have CD8 cells that produce more IFNg per cell, not merely more CD8 cells."
+    },
+    {
+      "name": "k_vas_growth",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter is the intrinsic VEGF-driven vascular carrying-capacity growth rate, which is a direct component of the bulky, angiogenesis-supported growth phenotype."
+    },
+    {
+      "name": "k_vas_decay",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A tumour phenotype strongly supported by functional VEGF-dependent vasculature is expected to have less effective intrinsic vascular regression/inhibition, so the decay term should tend lower."
+    },
+    {
+      "name": "K_C2_recruit",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_Msec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL12_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL6_50_MDSC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL6_50_M2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_myCAF_sec",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "secondary",
+          "sign": "+"
+        },
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a per-myCAF VEGF source term. The angiogenic-growth phenotype should raise VEGF production capacity, and highly activated myCAF/desmoplastic tumours may weakly increase this unresolved per-cell secretory state."
+    },
+    {
+      "name": "k_GVAX_clearance",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GMCSF_prod",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GMCSF_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_recruit_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mature_ID",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Although this is at the vaccine injection site, a higher antigenicity/priming phenotype can weakly reflect better unresolved APC maturation competence."
+    },
+    {
+      "name": "EC50_P1_mature",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This lumped antigen-dependent maturation threshold stands in for effective antigen sensing and APC activation; priming-competent patients should require less antigen to mature APCs."
+    },
+    {
+      "name": "k_APC_mig_ID_LN",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Efficient migration of mature APCs to lymph node is part of the unresolved priming-competence machinery that co-varies with antigen capture and presentation."
+    },
+    {
+      "name": "K_APC_mig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "y_Ag_per_cell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_P1_deg_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GVAX_present",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This lumped uptake/presentation rate directly controls conversion of vaccine antigen into the shared endosomal pMHC signal, matching the antigen-yield/pMHC-generation part of the antigenicity/priming axis."
+    },
+    {
+      "name": "k_Cy_clear",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Cy_Treg_deplete",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Cy_50_Treg",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

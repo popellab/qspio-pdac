@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_pex_reflux",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Thexh_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "This is a niche carrying-capacity density used as a reservoir ceiling rather than a directly observed patient trait.",
+      "bound_risk": "Bounded by physical cellular packing in tumour tissue, on the order of 10^9 cells/mL for lymphocyte-sized cells; omega 0.35 at median 3e7 cells/mL puts essentially no mass near that ceiling."
+    },
+    {
+      "name": "k_Th_reflux",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_apCAF_Treg",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A half-maximal apCAF count for Treg induction collapses tumour size, CAF spatial proximity, and contact/presentation geometry into one bulk threshold.",
+      "bound_risk": ""
+    },
+    {
+      "name": "P1_50_apCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This antigen EC50 is an effective gate for apCAF tolerogenic presentation rather than a directly measured molecular affinity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_nTreg",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is a genuine fraction splitting naturally occurring from induced Tregs, so the support is 0 to 1 even though the biological variability role is otherwise default.",
+      "bound_risk": "Valid range is (0,1); a lognormal omega 0.35 at median 0.25 would put about 0.004% of mass above 1, so a logit margin is appropriate."
+    },
+    {
+      "name": "vol_qPSCcell",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "medium",
+      "reason": "Single-cell volume is a geometric cell-size parameter, analogous to a cell diameter, not a wide patient-level phenotype.",
+      "bound_risk": "Bounded by viable stromal-cell geometry rather than by 1; using a broad plausible range such as ~100-20000 \u03bcm^3/cell, omega 0.35 at median 1500 \u03bcm^3/cell puts negligible mass outside it."
+    },
+    {
+      "name": "vol_iCAFcell",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "medium",
+      "reason": "Single-cell volume is a geometric cell-size parameter, analogous to a cell diameter, not a wide patient-level phenotype.",
+      "bound_risk": "Bounded by viable stromal-cell geometry rather than by 1; using a broad plausible range such as ~100-20000 \u03bcm^3/cell, omega 0.35 at median 2000 \u03bcm^3/cell puts negligible mass outside it."
+    },
+    {
+      "name": "vol_myCAFcell",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "medium",
+      "reason": "Single-cell volume is a geometric cell-size parameter, analogous to a cell diameter, not a wide patient-level phenotype.",
+      "bound_risk": "Bounded by viable stromal-cell geometry rather than by 1; using a broad plausible range such as ~100-20000 \u03bcm^3/cell, omega 0.35 at median 3500 \u03bcm^3/cell puts only trace mass outside it."
+    },
+    {
+      "name": "vol_apCAFcell",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "medium",
+      "reason": "Single-cell volume is a geometric cell-size parameter, analogous to a cell diameter, not a wide patient-level phenotype.",
+      "bound_risk": "Bounded by viable stromal-cell geometry rather than by 1; using a broad plausible range such as ~100-20000 \u03bcm^3/cell, omega 0.35 at median 2500 \u03bcm^3/cell puts negligible mass outside it."
+    },
+    {
+      "name": "k_CXCL12_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_crit_APC",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "The arrest threshold is a cell-geometry/deformability limit for APC migration through pores rather than a patient trait.",
+      "bound_risk": "Bounded above by APC size/deformability, roughly below a DC diameter of ~10-20 \u03bcm; omega 0.35 at median 2.1 \u03bcm gives about 0.0004% above 10 \u03bcm and effectively none above 20 \u03bcm."
+    },
+    {
+      "name": "k_IL1_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL1_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL1_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_IL1",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A Hill coefficient is a response-shape choice, and varying it broadly would imply different IL-1 response mechanisms across patients rather than ordinary patient heterogeneity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_IL1R1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_IL1R1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_CAF_act",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_col_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_cDC1_Ag_transfer",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The bimolecular antigen-transfer constant collapses DC encounter rates, cross-licensing, and antigen handoff geometry into one effective LN rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "p1_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "p1_II_50",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note explicitly says the MHC-II loading/display geometry is collapsed to a QSS gate, making this an open effective mapping from endosomal antigen to Th priming.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_active_TGFb",
+      "role": "lumped",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "The active TGF\u03b2 fraction is a total-to-bioactive scaling factor that absorbs unresolved latent activation by matrix, integrins, and MMPs, so its width is lumped rather than a direct patient trait.",
+      "bound_risk": "Valid range is (0,1); a lognormal omega 0.35 at median 0.1 puts only about 2e-9% of mass above 1, but the quantity is still a fraction and should use a logit margin."
+    }
+  ]
+}

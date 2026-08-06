@@ -38,14 +38,18 @@ def main():
                     help="Subset of scenario names (default: all DEFAULT_SCENARIOS).")
     ap.add_argument("--default-n", type=int, default=100,
                     help="Fallback per-target n for center_only targets (default 100).")
-    ap.add_argument("--anchor-theta-hash", default=None,
-                    help="Pin the pool set to a specific θ-hash (default: newest "
-                         "of the largest baseline pool).")
+    ap.add_argument("--anchor-theta-hash", required=True,
+                    help="REQUIRED: pin the pool set to a θ-hash. No default — pass "
+                         "'newest' to auto-select the freshest baseline pool by mtime.")
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
 
     cfg = RunConfig()
     scen_names = args.scenarios or list(DEFAULT_SCENARIOS)
+    if args.anchor_theta_hash == "newest":
+        from workflows.emulator import newest_pool_hash
+        args.anchor_theta_hash = newest_pool_hash("baseline_no_treatment", args.model_version)
+        print(f"--anchor-theta-hash newest → {args.anchor_theta_hash}")
     scenario_to_caldirs = {
         s: DEFAULT_SCENARIOS[s]["calibration_targets"] for s in scen_names
     }

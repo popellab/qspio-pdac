@@ -1,0 +1,189 @@
+{
+  "assignments": [
+    {
+      "name": "k_myCAF_prolif",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "A myCAF-rich, TGFb/stiffness-driven scar is one setting where stromal fibroblasts are genuinely more activated and proliferative. I would not make this primary, because much of the histologic myCAF burden is better represented by recruitment, interconversion, niche size, and collagen persistence rather than an intrinsic mitotic-rate difference."
+    },
+    {
+      "name": "k_iCAF_prolif",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The inflammatory iCAF phenotype is a real between-tumour stromal state, and IL-1/IL-6-rich iCAF tumours can plausibly maintain a higher iCAF expansion rate. This is not primary because iCAF abundance and CXCL12 exclusion are usually more directly read out as cell-state fraction and secretion, not as a separately measurable proliferation constant."
+    },
+    {
+      "name": "k_apCAF_prolif",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "apCAF-enriched tolerogenic tumours may have better maintenance of the apCAF compartment, but apCAFs are uncommon and I would not claim that their intrinsic proliferation rate is a dominant patient phenotype. Most variation should remain idiosyncratic or be carried by apCAF fraction/induction parameters."
+    },
+    {
+      "name": "k_TGFb_Msec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A strongly M2/TAM-skewed suppressive myeloid compartment can include macrophages with higher TGFb output. I keep this weak because in PDAC the visually obvious high-TGFb fibrotic phenotype is usually driven more by myCAF/cancer/stromal biology than by a measurable per-M2 secretion-rate difference."
+    },
+    {
+      "name": "k_Treg_CD8_exh",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is specifically the potency of Treg-mediated conversion of CD8 cells toward an exhausted reservoir. Treg/apCAF-dominated tolerance is the patient phenotype most likely to increase that potency, beyond merely increasing Treg numbers."
+    },
+    {
+      "name": "TGFb_50_Teff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_M1_phago",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL12_sec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High antigenicity/priming patients are the ones with a cDC1/NK-rich, mature cross-presenting innate niche; IL-12-competent mature cDC1s are part of that biology. I would not make this primary because much of the axis should be cell abundance, antigen yield, and maturation/cross-presentation rather than per-cell IL-12 secretion alone."
+    },
+    {
+      "name": "k_IL12_Msec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "M1 macrophage IL-12 output tends to sit in a Th1/IFNg-inflamed microenvironment. The loading is weak because this is a per-cell macrophage secretion constant and is not something I would confidently infer from routine PDAC histology."
+    },
+    {
+      "name": "k_CXCL12_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a defining iCAF exclusion mechanism in PDAC: inflammatory CAF-rich tumours are the ones with high CXCL12/SDF-1 output and CXCR4-mediated immune exclusion. Here the causal link is direct enough to justify a primary positive loading."
+    },
+    {
+      "name": "CXCL12_50_Texcl",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_cell_clear",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "N_div_base",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "N_div_costim",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "alpha_PD1_costim",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CD137_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_latch_on",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_latch_off",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL2_cons",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL2_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Q_nCD8_thym",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_mAPC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NO_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "NO-mediated dysfunction is explicitly part of the suppressive MDSC-rich myeloid phenotype. If this per-MDSC secretion parameter is allowed to vary, that axis is the biologically justified source of correlated variation."
+    },
+    {
+      "name": "k_ArgI_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Arginase production by MDSCs/M2-like macrophages is one of the canonical suppressive-myeloid mechanisms. High suppressive-myeloid tumours should have higher ArgI output, not just more myeloid cells."
+    },
+    {
+      "name": "ArgI_50_Teff",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

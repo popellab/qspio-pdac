@@ -1,0 +1,128 @@
+{
+  "axes": [
+    {
+      "name": "tumor_intrinsic_growth_and_angiogenesis",
+      "description": "High patients have aggressive, VEGF-rich primaries with stronger vascular and stromal support for tumor expansion and faster clinical progression.",
+      "example_parameters": [
+        "k_C1_growth",
+        "k_vas_Csec",
+        "k_vas_growth",
+        "k_vas_myCAF_sec",
+        "k_vas_Msec",
+        "k_stroma_support",
+        "k_stroma_myCAF"
+      ]
+    },
+    {
+      "name": "fibrotic_myCAF_desmoplasia",
+      "description": "High patients have myCAF-rich, collagen-dense PDAC with stiff matrix, high CAF-to-tumor ratio, small effective pores, and persistent fibrotic niche support.",
+      "example_parameters": [
+        "f_stroma_max",
+        "phi_col_ref",
+        "phi_col_max",
+        "k_PSC_to_myCAF",
+        "k_myCAF_prolif",
+        "k_col_myCAF_sec",
+        "k_TGFb_sec_myCAF",
+        "K_stiff_niche"
+      ]
+    },
+    {
+      "name": "inflammatory_iCAF_chemokine_program",
+      "description": "High patients have IL-1/JAK-STAT-skewed iCAF tumors with IL-6, CXCL12, and CCL5-rich secretory stroma causing inflammatory immune misdirection and exclusion.",
+      "example_parameters": [
+        "f_iCAF_of_non_apCAF",
+        "k_PSC_to_iCAF",
+        "k_myCAF_to_iCAF",
+        "k_iCAF_prolif",
+        "k_IL1_sec",
+        "k_IL6_sec_iCAF",
+        "k_CXCL12_sec_iCAF",
+        "k_CCL5_sec_iCAF"
+      ]
+    },
+    {
+      "name": "myeloid_suppressive_infiltration",
+      "description": "High patients have CCL2-driven TAM/MDSC-heavy tumors with M2 polarization, IL-10, arginase/NO metabolism, and poor effector T-cell function.",
+      "example_parameters": [
+        "k_CCL2_sec",
+        "k_MDSC_rec",
+        "k_Mac_rec",
+        "rho_Mac_max",
+        "k_M2_pol",
+        "k_IL10_sec",
+        "k_NO_sec",
+        "k_ArgI_sec"
+      ]
+    },
+    {
+      "name": "apCAF_Treg_tolerance",
+      "description": "High patients have apCAF/Treg-dominant tolerogenic tumors with CCR5-driven Treg entry, local Treg expansion, and strong regulatory cytokine-mediated CD8 suppression.",
+      "example_parameters": [
+        "f_apCAF_of_total",
+        "k_apCAF_Treg",
+        "rho_Treg_max",
+        "q_Treg_T_in",
+        "k_CCR5_Treg_rec",
+        "k_Treg_pro_tumor",
+        "k_IL10_sec_Treg",
+        "k_Treg_CD8_exh"
+      ]
+    },
+    {
+      "name": "dc_nk_priming_competence",
+      "description": "High patients have cDC- and NK-rich tumors and draining nodes with robust APC maturation, migration, IL-12/XCL1 cross-talk, and efficient naive T-cell priming.",
+      "example_parameters": [
+        "cDC1_recruit_target_T",
+        "cDC2_recruit_target_T",
+        "APC0_cDC1_LN",
+        "APC0_cDC2_LN",
+        "k_APC_mat_cDC1",
+        "k_APC_mig",
+        "k_T_activation_per_APC",
+        "k_NK_rec"
+      ]
+    },
+    {
+      "name": "effector_t_cell_inflamed_traffic",
+      "description": "High patients have a T-cell-inflamed CXCR3-recruiting tumor with broad CD4/CD8 tumor-reactive repertoires and high local effector carrying capacity and proliferation.",
+      "example_parameters": [
+        "n_CD8_clones",
+        "n_CD4_clones",
+        "rho_CD8_max",
+        "rho_Th_max",
+        "k_CD8_T_pro",
+        "k_Th_pro_tumor",
+        "k_CXCL9_sec",
+        "k_CXCR3_rec"
+      ]
+    },
+    {
+      "name": "checkpoint_exhaustion_susceptibility",
+      "description": "High patients have chronically stimulated PD-L1-positive tumors with large progenitor/terminal exhausted T-cell reservoirs and rapid CD8/Th functional loss.",
+      "example_parameters": [
+        "k_CD8_basal_exh",
+        "k_C_CD8_exh",
+        "k_stiff_CD8_exh",
+        "rho_pex_max",
+        "k_pex_diff",
+        "k_Th_basal_exh",
+        "k_TGFb_Th_exh",
+        "APC_PDL1_base"
+      ]
+    },
+    {
+      "name": "tertiary_lymphoid_neogenesis",
+      "description": "High patients form CXCL13-rich tertiary lymphoid aggregate niches that sequester, maintain, and release activated CD8 cells near tumor nests, especially after inflammatory or vaccine perturbation.",
+      "example_parameters": [
+        "k_CXCL13_sec",
+        "k_CXCL13_ff",
+        "k_TLA_form",
+        "k_TLA_seq",
+        "k_TLA_release",
+        "k_TLA_egress",
+        "f_act_base"
+      ]
+    }
+  ]
+}

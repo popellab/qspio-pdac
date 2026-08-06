@@ -9,13 +9,25 @@ that target's real ``sample_size``.
 
 The emulator is a per-scenario, per-observable gradient-boosted regressor fit on
 the existing simulation pool: ``log θ → asinh(obs / scale)``. asinh + a robust
-per-observable scale tame the heavy tails; GBM handles the nonlinearity
-(held-out R² 0.90–0.97 on the ω-signal densities). Because the simulator is
-*deterministic*, the only error is approximation error — measured here as a
-per-observable residual SD relative to the within-cohort (ω-driven) spread
-``‖J_i‖·ω₀``. That ratio is the surrogate's "MC error": IQR inflates by
+per-observable scale tame the heavy tails; GBM handles the nonlinearity. Because
+the simulator is *deterministic*, the only error is approximation error — measured
+here as a per-observable held-out residual SD relative to the within-cohort
+(ω-driven) spread. That ratio is the surrogate's "MC error": IQR inflates by
 ``√(1+(resid/within)²)``. It is carried into the runner and reported next to the
 posterior so consumers know which ω's are surrogate-limited.
+
+The within-cohort denominator comes from the **layered omega prior**
+(``targets/omega.py`` via ``workflows/omega_prior.py``), measured by pushing
+ω-dispersed cohorts through the fitted emulator. It used to be ``‖J_i‖·ω₀`` with a
+flat ω₀ = 0.4, which was wrong in both factors and made every ratio here
+unquotable: see :func:`within_cohort_from_omega`. Read ``omega_supported_frac``
+alongside the budget — with most parameters pinned in the pool, it bounds how much
+of the population geometry these numbers describe at all.
+
+For a neural-network emulator over the same pools and the same budget definitions,
+see ``workflows/nn_emulator.py``; on the current pools it reaches held-out
+R² ≈ 0.98 against the GBM's ≈ 0.87, because trees are a poor fit for a smooth
+271-input deterministic map.
 
 Pools are bound to the CURRENT model version by θ-matching every scenario pool
 to an anchor (the largest current-version baseline pool): pools from the same
@@ -46,7 +58,84 @@ import pandas as pd
 
 CACHE_ROOT = Path("cache/sbi_simulations")
 _THETA_HASH_ROWS = 2000          # rows of the param block folded into the θ-hash
-OMEGA0 = 0.4                     # reference population spread for within-cohort scale
+
+# ω-dispersed cohorts used to measure the within-cohort reference spread. Cheap:
+# these are emulator calls, not simulations.
+_WITHIN_CENTRES = 40
+_WITHIN_PER_COHORT = 2000
+
+
+def within_cohort_from_omega(
+    predict_asinh,
+    LP_pool: np.ndarray,
+    omega: np.ndarray,
+    *,
+    n_centres: int = _WITHIN_CENTRES,
+    n_per_cohort: int = _WITHIN_PER_COHORT,
+    seed: int = 0,
+) -> tuple[np.ndarray, float, np.ndarray]:
+    """Within-cohort observable spread induced by the layered omega prior.
+
+    This replaces ``‖J_i‖·ω₀``, which was wrong twice over on the current pools.
+
+    **Why the linearisation failed.** ``J`` came from an unregularised lstsq of Y
+    on centred log-θ. 227 of 271 parameters have a pool log-sd of 0.001 — they are
+    pinned — so the design's smallest singular value is ~0.16 against a largest of
+    324 and the fit puts enormous coefficients on directions that carry no signal.
+    The resulting ``within_cohort`` came out ~12x LARGER than the observable's total
+    spread across the whole prior-spanning pool, which is impossible for a
+    within-cohort quantity.
+
+    **Why the flat ω₀ failed.** ω₀ = 0.4 on every parameter is ~400x the median
+    pool log-sd, so an ω₀-dispersed cohort is far wider than the prior and lands the
+    emulator outside the region it was trained on. Measuring there returns
+    extrapolation noise, not spread. More importantly it is the error
+    ``targets/omega.py`` exists to prevent: population geometry read off a
+    convenient constant instead of the layered omega prior.
+
+    So: disperse by the real per-parameter ω, push through the emulator, take the
+    SD. Two honesty requirements come with it.
+
+    Dispersion is clipped per parameter to the pool's own log-sd. Where ω exceeds
+    what the pool varied, the emulator has never seen that variation and cannot
+    report its effect; clipping keeps the measurement in-support instead of
+    returning a confident extrapolation.
+
+    The clipped fraction is returned, not swallowed. ``omega_supported_frac`` is
+    ``Σ ω_eff² / Σ ω²``: the share of the population's nominal log-variance the pool
+    can actually express. Well below 1 means the surrogate is blind to most of the
+    population geometry, and no error budget computed from it is meaningful.
+
+    Args:
+        predict_asinh: ``log θ (rows) -> Y`` in **asinh** space, the space the
+            residual budget is measured in.
+        LP_pool: the pool's log-θ matrix; supplies both the centres and the
+            per-parameter support.
+        omega: per-parameter population log-sd from the omega layer, aligned to
+            ``LP_pool``'s columns.
+
+    Returns:
+        ``(within, omega_supported_frac, omega_eff)``.
+    """
+    omega = np.asarray(omega, dtype=np.float64)
+    if omega.shape[0] != LP_pool.shape[1]:
+        raise ValueError(
+            f"omega has {omega.shape[0]} entries, pool has {LP_pool.shape[1]} params"
+        )
+    pool_sd = LP_pool.std(axis=0)
+    omega_eff = np.minimum(omega, pool_sd)
+    denom = float(np.sum(omega ** 2))
+    supported = float(np.sum(omega_eff ** 2) / denom) if denom > 0 else 0.0
+
+    rng = np.random.default_rng(seed)
+    centres = LP_pool[rng.choice(len(LP_pool), size=min(n_centres, len(LP_pool)),
+                                 replace=False)]
+    sds = []
+    for c in centres:
+        z = rng.normal(0.0, 1.0, size=(n_per_cohort, LP_pool.shape[1])) * omega_eff
+        sds.append(predict_asinh(c + z).std(axis=0))
+    # median over centres: the reference spread should not be set by one outlier θ
+    return np.median(np.vstack(sds), axis=0) + 1e-12, supported, omega_eff
 
 
 # ---------------------------------------------------------------------------
@@ -106,22 +195,56 @@ def _mtime(parquet_path: str) -> float:
     return os.path.getmtime(parquet_path)
 
 
+def newest_pool_hash(
+    anchor_scenario: str = "baseline_no_treatment",
+    model_version: str = None,
+) -> str:
+    """θ-hash of the FRESHEST (newest-by-mtime) base pool for ``anchor_scenario``.
+
+    The explicit, opt-in "give me the pool I just simulated" selector. Note this
+    is newest-by-**mtime**, NOT newest-of-largest — a fresh 10k re-sim wins over a
+    stale 70k pool, which is the whole point. ``resolve_current_pools`` itself no
+    longer guesses; callers that want the freshest pool call this and pass the
+    result in, so the choice is visible at the call site.
+    """
+    if model_version is None:
+        raise ValueError("newest_pool_hash requires an explicit model_version.")
+    pools = _pool_parquets(anchor_scenario, model_version)
+    if not pools:
+        raise FileNotFoundError(
+            f"No {anchor_scenario} training pool for model_version="
+            f"{model_version!r} under {CACHE_ROOT}."
+        )
+    return _theta_hash(max(pools, key=_mtime))
+
+
 def resolve_current_pools(
     scenario_names,
     model_version: str,
     anchor_scenario: str = "baseline_no_treatment",
-    anchor_theta_hash: str | None = None,
+    anchor_theta_hash: str = None,
 ) -> tuple[dict[str, str], str]:
     """Map each scenario to its current-config training pool via θ-matching.
 
-    The anchor is the NEWEST pool among those with the max row count for
-    ``anchor_scenario`` — "newest of the largest". Many equally-sized pools share
-    the version prefix (different config-hashes from binary rebuilds etc.); the
-    newest full pool is the current one. Every other scenario's pool must share
-    the anchor's θ-hash (same fused run → identical θ block). Pass
-    ``anchor_theta_hash`` to pin a specific set explicitly. Raises if a scenario
-    has no θ-matched pool. Returns ``({scenario: parquet}, anchor_theta_hash)``.
+    ``anchor_theta_hash`` is REQUIRED — there is no default pool selection. The
+    old "newest-of-largest" fallback silently let a stale, larger pool win over a
+    fresh smaller re-sim, so it was removed: every caller must name the pool it
+    means. Use ``newest_pool_hash(anchor_scenario, model_version)`` at the call
+    site if you explicitly want the freshest one.
+
+    The anchor is the largest pool matching ``anchor_theta_hash`` for
+    ``anchor_scenario``; every other scenario's pool must share that θ-hash (same
+    fused run → identical θ block). Raises if a scenario has no θ-matched pool.
+    Returns ``({scenario: parquet}, anchor_theta_hash)``.
     """
+    if anchor_theta_hash is None:
+        raise ValueError(
+            "resolve_current_pools requires an explicit anchor_theta_hash — the "
+            "newest-of-largest default was removed because a stale larger pool "
+            "silently won over a fresh re-sim. Pass a θ-hash, or call "
+            "newest_pool_hash(anchor_scenario, model_version) to select the "
+            "freshest pool explicitly."
+        )
     scenario_names = list(scenario_names)
     anchor_pools = _pool_parquets(anchor_scenario, model_version)
     if not anchor_pools:
@@ -129,20 +252,13 @@ def resolve_current_pools(
             f"No {anchor_scenario} training pool for model_version="
             f"{model_version!r} under {CACHE_ROOT}. Run the base SBI sim first."
         )
-    if anchor_theta_hash is not None:
-        matched = [p for p in anchor_pools if _theta_hash(p) == anchor_theta_hash]
-        if not matched:
-            raise FileNotFoundError(
-                f"No {anchor_scenario} pool with θ-hash {anchor_theta_hash}."
-            )
-        anchor = max(matched, key=_num_rows)
-        anchor_hash = anchor_theta_hash
-    else:
-        # newest of the largest: break the many-same-size tie by mtime.
-        max_rows = max(_num_rows(p) for p in anchor_pools)
-        largest = [p for p in anchor_pools if _num_rows(p) == max_rows]
-        anchor = max(largest, key=_mtime)
-        anchor_hash = _theta_hash(anchor)
+    matched = [p for p in anchor_pools if _theta_hash(p) == anchor_theta_hash]
+    if not matched:
+        raise FileNotFoundError(
+            f"No {anchor_scenario} pool with θ-hash {anchor_theta_hash}."
+        )
+    anchor = max(matched, key=_num_rows)
+    anchor_hash = anchor_theta_hash
 
     resolved: dict[str, str] = {}
     for scen in scenario_names:
@@ -179,18 +295,19 @@ def scenario_observable_map(scenario, cal_dirs, cross_dirs, default_n: int = 100
     Per-target ``sample_size`` is the REAL published patient count (the calibration
     df ``sample_size`` column — NOT the bootstrap replicate count, which is a
     smooth 100k–1M-sample representation of the population). ``center_only`` marks
-    targets whose observed IQR is CI95-derived rather than from an across-patient
-    samples array — the SAME condition ``_observed_iqr`` uses to fall back to CI95
-    (``build_bootstrap_samples`` returns None). For those, per-target-n subsampling
-    uses ``default_n`` (a degenerate tiny-n IQR would otherwise mistrain the NPE).
+    targets whose observed summary is CI95-derived rather than from an across-
+    patient samples array — the SAME condition the anchor producer uses to fall
+    back to ci95 (``load_population_samples`` returns None). For those, per-target-n
+    subsampling uses ``default_n`` (a degenerate tiny-n summary would otherwise
+    mistrain the NPE).
     """
     from maple.core.calibration import load_calibration_targets, load_cross_scenario_targets
     from qsp_hpc.batch.cross_scenario_derive import build_cross_input_test_stats_df
-    from workflows.observation_bootstrap import build_bootstrap_samples
+    from qsp_inference.targets import load_population_samples
 
     cal = load_calibration_targets(list(cal_dirs)).reset_index(drop=True)
     ids = cal["test_statistic_id"].tolist()
-    samples = build_bootstrap_samples(ids, list(cal_dirs), verbose=False)
+    samples = load_population_samples(ids, list(cal_dirs), verbose=False)
     rows = []
     for i, tid in enumerate(ids):
         s = samples[i]
@@ -229,9 +346,16 @@ class ScenarioEmulator:
     ``predict`` returns observables in RAW (untransformed) space. All error
     arrays are aligned to ``obs_names``:
       - ``resid_sd``      per-observable held-out residual SD (asinh space)
-      - ``within_cohort`` ‖J_i‖·ω₀, the ω-driven within-cohort spread (asinh)
+      - ``within_cohort`` the ω-driven within-cohort spread (asinh), measured by
+        pushing omega-layer-dispersed cohorts through the emulator
+        (:func:`within_cohort_from_omega`)
       - ``r2``            held-out R² (asinh space)
       - ``sample_size``   the target's real published n (per-target-n subsample)
+
+    ``omega_supported_frac`` is the share of the population's nominal log-variance
+    the pool actually varied. Read it before quoting any ratio built on
+    ``within_cohort``: at a low value the surrogate is blind to most of the
+    population geometry and the budget describes only the part it can see.
     """
 
     scenario: str
@@ -244,6 +368,8 @@ class ScenarioEmulator:
     r2: np.ndarray             # (n_obs,)
     sample_size: np.ndarray    # (n_obs,) per-target-n subsample size
     center_only: np.ndarray    # (n_obs,) bool: observed IQR is CI95-derived
+    omega_supported_frac: float = 1.0   # Σω_eff²/Σω² over the pool's support
+    sd_pool: np.ndarray = None          # (n_obs,) total asinh spread across the pool
 
     # ---- error budget (derived) ----
     @property
@@ -311,7 +437,7 @@ def build_scenario_emulator(
     default_n: int = 100,
     model_kwargs: dict | None = None,
     test_frac: float = 0.1,
-    omega0: float = OMEGA0,
+    omega: np.ndarray | None = None,
     seed: int = 0,
 ) -> ScenarioEmulator:
     """Fit a per-observable emulator on ``pool_path`` and measure its budget.
@@ -363,12 +489,6 @@ def build_scenario_emulator(
     n_test = max(500, int(N * test_frac))
     te, tr = perm[:n_test], perm[n_test:]
 
-    # within-cohort (ω-driven) reference spread ‖J_i‖·ω₀ from a global linear J on
-    # the training rows — the same delta-method scale the eigenbasis uses.
-    med = LP[tr].mean(axis=0)
-    coef, _, _, _ = np.linalg.lstsq(LP[tr] - med, Y[tr] - Y[tr].mean(axis=0), rcond=None)
-    within = np.linalg.norm(coef.T, axis=1) * omega0 + 1e-12
-
     # Per-observable LightGBM (trees are scale-invariant — no input standardization).
     models, resid, r2 = [], np.zeros(n_obs), np.zeros(n_obs)
     for j in range(n_obs):
@@ -378,6 +498,17 @@ def build_scenario_emulator(
         resid[j] = float(np.std(Y[te, j] - pred))
         r2[j] = float(r2_score(Y[te, j], pred))
         models.append(reg)
+
+    # within-cohort (ω-driven) reference spread, measured through the fitted
+    # emulator rather than through a linearisation (see within_cohort_from_omega
+    # for why the ‖J‖·ω₀ form was wrong). Needs the models, so it runs after the fit.
+    if omega is None:
+        from workflows.omega_prior import build_omega_center
+        omega, _ = build_omega_center(list(pnames))
+    within, supported, _ = within_cohort_from_omega(
+        lambda LPz: np.column_stack([m.predict(LPz) for m in models]),
+        LP[tr], np.asarray(omega, dtype=float), seed=seed,
+    )
 
     return ScenarioEmulator(
         scenario=scenario,
@@ -390,6 +521,8 @@ def build_scenario_emulator(
         r2=r2,
         sample_size=sample_size,
         center_only=center_only,
+        omega_supported_frac=supported,
+        sd_pool=Y.std(axis=0),
     )
 
 
@@ -442,13 +575,16 @@ def build_emulators(
                 within_cohort=float(emu.within_cohort[j]),
                 resid_over_within=round(float(r_w[j]), 4),
                 iqr_inflation_pct=round(float(100.0 * infl[j]), 2),
+                sd_pool=float(emu.sd_pool[j]),
+                omega_supported_frac=round(float(emu.omega_supported_frac), 4),
             ))
         if verbose:
             med_r2 = float(np.median(emu.r2))
             med_rw = float(np.median(r_w))
             print(f"  {len(emu.obs_names)} obs  median R²={med_r2:.3f}  "
                   f"median resid/within={med_rw:.3f}  "
-                  f"median IQR-inflation={100*float(np.median(infl)):.1f}%")
+                  f"median IQR-inflation={100*float(np.median(infl)):.1f}%  "
+                  f"ω-supported={emu.omega_supported_frac:.3f}")
 
     import joblib
     meta = dict(

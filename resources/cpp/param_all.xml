@@ -460,7 +460,7 @@
       <p1_II_50>1e-11</p1_II_50>
       <H_P1_II>1.0</H_P1_II>
       <k_Th_basal_exh>0.05</k_Th_basal_exh>
-      <rho_Thexh_max>5000000.0</rho_Thexh_max>
+      <rho_Thexh_max>30000000.0</rho_Thexh_max>
       <k_Th_reflux>0.01</k_Th_reflux>
       <k_TGFb_Th_exh>0.3</k_TGFb_Th_exh>
       <k_Th_pro_tumor>0.15</k_Th_pro_tumor>
@@ -725,7 +725,7 @@
       <k_CD137_reinvig>1.42</k_CD137_reinvig>
       <f_CD137_func>0.24</f_CD137_func>
       <k_CD137_prolif>1.55</k_CD137_prolif>
-      <k_CD8_T_vac_pro>0.5</k_CD8_T_vac_pro>
+      <k_CD8_T_vac_pro>0.05</k_CD8_T_vac_pro>
       <k_CD137_latch_on>1.0</k_CD137_latch_on>
       <k_CD137_latch_off>0.015</k_CD137_latch_off>
       <H_CD137_T>0.0</H_CD137_T>
@@ -735,6 +735,19 @@
       <k_C_vic_eff>0.0</k_C_vic_eff>
       <CD8_total_T>0.0</CD8_total_T>
       <nucleated_total_T>0.0</nucleated_total_T>
+      <CD8_exh_total_T>0.0</CD8_exh_total_T>
+      <Th_total_T>0.0</Th_total_T>
+      <CD4_total_T>0.0</CD4_total_T>
+      <Tcell_total_T>0.0</Tcell_total_T>
+      <lymphocyte_total_T>0.0</lymphocyte_total_T>
+      <Mac_total_T>0.0</Mac_total_T>
+      <DC_total_T>0.0</DC_total_T>
+      <mDC_total_T>0.0</mDC_total_T>
+      <cDC1_lineage_T>0.0</cDC1_lineage_T>
+      <cDC2_lineage_T>0.0</cDC2_lineage_T>
+      <immune_total_T>0.0</immune_total_T>
+      <CD8_total_C>0.0</CD8_total_C>
+      <CAF_total_T>0.0</CAF_total_T>
     </Parameter>
   </init_value>
 </QSP>

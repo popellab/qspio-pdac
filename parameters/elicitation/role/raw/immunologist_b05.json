@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "NO_50_Teff",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This is a positive functional EC50 for NO-mediated T-cell suppression, and the pack gives epistemic/recentering issues rather than tumour-tissue between-patient spread.",
+      "bound_risk": ""
+    },
+    {
+      "name": "ArgI_50_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A half-maximal ArgI concentration for Treg expansion is a biological response threshold, not a measured patient-level infiltration trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_Tsec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Per-CD8 IFN\u03b3 secretion is a cell-behaviour kinetic parameter, which I would not make broadly patient-trait variable without patient-tumour evidence.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_growth",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Although PDAC vasculature differs from HCC, this is an effective angiogenic growth rate in the model rather than a directly observed between-patient MVD state variable.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_decay",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This is an intrinsic vascular regression rate with geometric scaling handled elsewhere, not a clinical patient trait by itself.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_C2_recruit",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The provenance explicitly says this is a near-zero tumour-present/post-eradication switch and not a free biological tumour-size half-saturation constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_Msec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "M2 macrophage VEGF secretion per cell is a positive cellular secretion rate, with no stated patient-tumour spread warrant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL12_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "An IL-12 half-maximal concentration for macrophage polarization is a biological response threshold rather than a patient-level abundance trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_MDSC",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Even though the value is a placeholder/submodel anchor, the quantity itself is an IL-6 response EC50 for myeloid recruitment, not a patient-trait measurement.",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_M2",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is a positive IL-6/STAT3 functional EC50 for M2 polarization, with no separate warrant for large between-patient variation.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_myCAF_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "VEGF secretion per myCAF is a cell-behaviour rate, whereas patient PDAC variation would more naturally sit in myCAF abundance or stromal state variables.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GVAX_clearance",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "GVAX-cell clearance at the injection site is a positive biological clearance rate and is not described as a fixed product constant or a clinical patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GMCSF_prod",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Per-cell GM-CSF output is a property of the standardized GVAX cell product rather than something that should vary with PDAC patient tumour biology.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GMCSF_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "GM-CSF degradation/clearance in tissue is a positive kinetic rate, not a bounded effect or structural gate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_recruit_ID",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "APC recruitment to an intradermal vaccine site is a biological cell-flux parameter, but the pack gives no patient-tissue variability warrant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mature_ID",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "APC maturation at the injection site is a positive cellular transition rate, not a patient-trait abundance parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "EC50_P1_mature",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This is an antigen-dependent APC maturation EC50; its weak anchoring is epistemic uncertainty, not evidence for between-patient omega.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mig_ID_LN",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "APC migration from skin to lymph node is a trafficking rate, so values above 1/day are valid and there is no separate patient-trait warrant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_APC_mig",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The LN migration saturation cell count is a positive effective capacity parameter, but it is not identified here as a structural numerical gate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "y_Ag_per_cell",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Antigen yield per killed GVAX cell is primarily a standardized vaccine-cell content/yield property rather than between-patient tumour biology.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_deg_ID",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Antigen degradation or drainage at the injection site is a positive kinetic rate with no stated special between-patient spread warrant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GVAX_present",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This effective presentation-uptake parameter collapses vaccine depot antigen uptake, processing, and coupling into the shared endosomal pMHC signal.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Cy_clear",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Cyclophosphamide clearance is a positive PK rate, and the pack does not provide a specific between-patient variability warrant to move it.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Cy_Treg_deplete",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The maximum Treg depletion rate is a positive pharmacodynamic rate, not a fractional Emax bounded by 1.",
+      "bound_risk": ""
+    },
+    {
+      "name": "Cy_50_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The cyclophosphamide half-maximal amount/concentration for Treg depletion is a positive PD threshold rather than a bounded probability or fraction.",
+      "bound_risk": ""
+    }
+  ]
+}

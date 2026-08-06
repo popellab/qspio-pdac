@@ -1,38 +1,54 @@
 study_interpretation: |
-  Sivagnanam et al. Table S5 reports densities of T helper subtypes separately. Th0
-  (77 cells/mm^2) is excluded because it represents undifferentiated bystander CD4+ cells
-  with no model equivalent — V_T.Th represents antigen-activated effector helpers only.
-  Functional Th density = Th1 (3) + Th2 (7) + Th17 (1) ≈ 11 cells/mm^2.
+  Table S5 reports the four T helper subtypes separately, in the Tumor (T) region:
+  Th0 77 (34-134), Th1 3 (1-6), Th2 7 (2-18), Th17 1 (0-4) cells/mm^2. They are the
+  subsets of one gate, CD3+CD8- T helper cells, and Tregs are counted on their own
+  row, so the four sum to conventional CD4 helpers excluding Treg. That is what
+  Th_total_T = V_T.Th + V_T.Th_exh is defined to be, so all four are summed:
+  88 cells/mm^2, quartiles 37 and 162.
+
+  Th0 is 87% of that total. Three targets elsewhere in the corpus constrain the
+  same ratio and agree with including it: Th_total_T / V_T.Treg comes to 8.3 in Li
+  2022 arm A and 5.9 in arm B, against 6.3 for the four-subtype sum over Liudahl's
+  own Treg row of 14. Summing only the polarised subsets gives 0.8, which would put
+  Tregs above conventional helpers and matches no source.
 key_assumptions:
 - |
-  Th0 excluded from sum. V_T.Th + V_T.Th_exh maps to functional/differentiated Th subtypes
-  (Th1 + Th2 + Th17), not the undifferentiated Th0 bystander pool.
-- Th subtypes are sampled independently from lognormal distributions and summed.
+  Th0 is included. V_T.Th + V_T.Th_exh is the conventional CD4 helper pool excluding
+  Treg, and the model has no separate compartment for an unpolarised helper in the
+  tumour, so a Th0 cell has nowhere else to map.
+- |
+  The median of the per-patient sum is taken as the sum of the printed per-subtype
+  medians, and likewise for the quartiles. Table S5 gives no joint, so the sum's own
+  quantiles are not recoverable. Th0 carries 87% of the centre and most of the width,
+  its own IQR being 34-134 against 37-162 for the sum, so the error this introduces
+  is a few percent rather than the load-bearing assumption it would be over the
+  polarised subsets alone. Adding quantiles is exact when patients rank together and
+  overstates the width otherwise, so 37-162 is the widest reading of the data.
 key_study_limitations:
 - |
-  Th17 has Q1=0 in Table S5; a floor of 0.5 cells/mm^2 was used for lognormal parameterization.
+  Th17 has Q1=0 in Table S5, so a quarter of patients have no detectable Th17. It
+  contributes 1 cell/mm^2 at the median and is kept as printed.
 - Some CD4+ T cells may not fit cleanly into Th0/1/2/17 categories.
 - |
-  Excluding Th0 is a modeling choice based on the absence of a bystander CD4+ species.
-  Alternative model structures with a Th0 pool would include it.
+  Hiraoka 2006 puts Treg at 34.6% of CD4 by FOXP3 IHC, implying Th_total_T/V_T.Treg
+  near 1.9 where Li 2022 gives 5.9 to 8.3. FOXP3 by IHC also marks transiently
+  activated conventional CD4 cells, which inflates the Treg share; the gap is a
+  measurement effect for the discrepancy term rather than something reconciled here.
 observable:
   code: |
     def compute_observable(time, species_dict, constants):
         """mIHC-equivalent CD4 helper density via V_T-based 3D->2D projection."""
-        th = species_dict['V_T.Th']
-        th_exh = species_dict['V_T.Th_exh']
+        th = species_dict['Th_total_T']
         V_T = species_dict['V_T']
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
-        density = (th + th_exh) / V_T * (thickness + cell_diameter)
+        density = th / V_T * (thickness + cell_diameter)
         return (density) * 1e-06
-
   units: cell / millimeter**2
   readout_time: 0.0
   readout_time_unit: day
   species:
-  - V_T.Th
-  - V_T.Th_exh
+  - Th_total_T
   - V_T
   constants:
   - name: section_thickness_um
@@ -56,12 +72,20 @@ observable:
     source_tag: null
   support: positive
   mapping_rationale: |
-    Sum of functional Th subtypes (Th1+Th2+Th17, excluding Th0 bystanders) projected
-    from 3D V_T density to 2D mIHC section via section_thickness scaling.
-    Maps experimental Th1+Th2+Th17 sum to (V_T.Th + V_T.Th_exh) / V_T * thickness.
-  experimental_denominator: mm^2 of tumor tissue section
-  model_denominator_species:
-  - V_T
+    Sum of all four T helper subtypes (Th0+Th1+Th2+Th17), which is the CD3+CD8- gate
+    of Table S5 and excludes Treg, projected from 3D V_T density to 2D mIHC section
+    via section_thickness scaling. Maps that sum to
+    Th_total_T = (V_T.Th + V_T.Th_exh) / V_T * thickness, the model's conventional
+    CD4 helper pool excluding Treg.
+  readout:
+    quantity_kind: density
+    assay_modality: mihc
+    numerator_species:
+    - Th_total_T
+    denominator_species:
+    - V_T
+    experimental_denominator: 'mm^2 of tumor tissue section'
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -89,14 +113,19 @@ scenario:
   - intervention_description: No neoadjuvant therapy. Standard pancreatic resection.
 empirical_data:
   median:
-  - 14.04
+  - 88.0
   ci95:
-  - - 1.07
-    - 211.54
+  - - 7.0969
+    - 518.3536
   units: cell / millimeter**2
-  population_spread: across_patient
-  sample_size: 113
-  sample_size_rationale: n=113 from Sivagnanam et al. 2021, Table S5.
+  # ci95 extrapolates the printed quartiles through a two-piece lognormal, for the
+  # legacy centre channel only. The quartile rows below are what the fit sees.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.25, value: 37.0}
+    - {stat: quantile, p: 0.5, value: 88.0}
+    - {stat: quantile, p: 0.75, value: 162.0}
+    spread_source: across_patient
   inputs:
   - name: th0_density_median
     value: 77.0
@@ -249,9 +278,9 @@ empirical_data:
     dispersion_type: null
     dispersion_type_rationale: null
   - name: th17_density_q1
-    value: 0.5
+    value: 0.0
     units: cell / millimeter**2
-    description: Q1 (floored from 0 for lognormal fit)
+    description: Q1
     source_ref: Liudahl2021_LeukocyteHeterogeneityPDAC
     value_location: Supplementary Table S5, Cell Density section, Tumor (T) column
     value_snippet: Th17 T cell 1 (0-4)
@@ -278,54 +307,36 @@ empirical_data:
     extraction_notes: null
     dispersion_type: null
     dispersion_type_rationale: null
-  assumptions:
-  - name: n_mc_samples
-    value: 100000.0
-    units: dimensionless
-    description: Number of Monte Carlo samples for uncertainty propagation.
-    rationale: 100,000 samples provide stable median and 95% CI estimates.
-  - name: rho_prior_a
-    value: 2.0
-    units: dimensionless
-    description: |
-      Alpha shape parameter of the Beta(a,b) hyperprior on the within-patient
-      correlation rho among the Th subtype densities being summed.
-    rationale: |
-      This target's spread is reconstructed by summing several per-subtype literature
-      summaries whose joint per-patient distribution was not published, so the
-      within-patient correlation rho cannot be measured. rho is an unidentified
-      observation-model nuisance, so instead of fixing a value we place a Beta(2,2)
-      hyperprior on rho in [0,1] and marginalize it out. Beta(2,2) centers at rho=0.5
-      (moderate positive co-regulation of co-infiltrating subtypes) with vanishing
-      density at rho=1, so the degenerate comonotone corner -- which collapses the
-      sum's median and explodes its tail -- gets ~no weight.
-  - name: rho_prior_b
-    value: 2.0
-    units: dimensionless
-    description: |
-      Beta shape parameter of the Beta(a,b) hyperprior on rho. See rho_prior_a;
-      Beta(2,2) is symmetric about rho=0.5.
-    rationale: |
-      Symmetric moderate-correlation prior; see rho_prior_a.
+  assumptions: []
   distribution_code: |
     def derive_distribution(inputs, ureg):
         import numpy as np
-        from maple.core.calibration import population as pop
-        rng = np.random.default_rng(42)
-        n = 100000
-        a = inputs['rho_prior_a'].to('dimensionless').magnitude
-        b = inputs['rho_prior_b'].to('dimensionless').magnitude
-        # Marginalize the within-patient component correlation rho ~ Beta(a,b) on [0,1]:
-        # rho is an unidentified observation-model nuisance (no joint per-patient data),
-        # so a fresh rho is drawn per sample and integrated out via a one-factor Gaussian
-        # copula. Beta(2,2) puts ~no weight on rho=1, so the sum does not suffer the
-        # comonotone median-collapse / tail-explosion.
-        # Th0 excluded: bystander CD4+ with no model equivalent (V_T.Th = activated effectors only)
-        th1 = pop.LogNormal.from_median_iqr(inputs['th1_density_median'], inputs['th1_density_q1'], inputs['th1_density_q3'])
-        th2 = pop.LogNormal.from_median_iqr(inputs['th2_density_median'], inputs['th2_density_q1'], inputs['th2_density_q3'])
-        th17 = pop.LogNormal.from_median_iqr(inputs['th17_density_median'], inputs['th17_density_q1'], inputs['th17_density_q3'])
-        samples = pop.copula_combine([th1, th2, th17], 'sum', pop.Rho.beta(a, b), rng=rng, n=n)
-        return pop.summarize(samples)
+
+        # Th_total_T is conventional CD4 helpers excluding Treg, so all four printed
+        # subtypes are summed. Table S5 gives no joint, so the sum's quantiles are
+        # taken as the sums of the printed ones. Th0 is 87% of the total and of the
+        # width, which is what keeps that cheap.
+        def total(suffix):
+            return sum(
+                inputs[f'th{c}_density_{suffix}'] for c in ('0', '1', '2', '17')
+            )
+
+        med, q1, q3 = total('median'), total('q1'), total('q3')
+
+        # The legacy centre channel wants a 95% interval where the source printed
+        # quartiles. Two-piece lognormal pinned at the median, since the quartiles
+        # are not symmetric about it in log space.
+        z_iqr, z_95 = 0.6744897501960817, 1.959963984540054
+        m = med.magnitude
+        sig_lo = np.log(m / q1.magnitude) / z_iqr
+        sig_hi = np.log(q3.magnitude / m) / z_iqr
+
+        return {
+            'median_obs': med,
+            'ci95_lower': m * np.exp(-z_95 * sig_lo) * med.units,
+            'ci95_upper': m * np.exp(z_95 * sig_hi) * med.units,
+        }
+cohort_id: liudahl2021
 primary_data_source:
   source_tag: Liudahl2021_LeukocyteHeterogeneityPDAC
   title: |

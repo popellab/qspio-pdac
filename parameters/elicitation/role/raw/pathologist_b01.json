@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_PSC_to_apCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_ref",
+      "role": "patient_trait",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "As the histologic collagen-fraction anchor for the ECM module, this is where the visibly large between-case variation in pancreatic fibrosis/desmoplasia is being carried rather than in rho_collagen.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_max",
+      "role": "packing_limit",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "This is explicitly a physical packing ceiling for fibrillar collagen volume fraction, not an ordinary patient-level kinetic trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_collagen",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This is a mass-to-volume conversion for the collagen scaffold convention, so I would not make it the source of patient-to-patient fibrosis variability.",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_pore_ref",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_pore",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This Hill coefficient is the sharpness of a pore-exclusion gate; varying it broadly would change the response shape rather than represent a patient trait I see on slides.",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_crit_T",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The critical pore diameter is set by T-cell/nuclear geometry and deformability, which is much closer to a geometric constraint than to a variable tumour phenotype.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_ref",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The stiffness/desmoplasia level that this anchor represents differs very conspicuously between PDAC resections.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_stiff",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The collagen stiffness power-law exponent is an empirical material relationship of collagen networks, not something I would call a patient-specific histologic trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_50_Texh",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A single bulk stiffness threshold for T-cell exhaustion collapses spatial mechanics, chronic antigen stimulation, and checkpoint biology into one effective number.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_Texh",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This Hill coefficient is the shape of the stiffness-exhaustion gate, not a directly observed between-patient tissue feature.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_50_fib",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A single bulk stiffness threshold for YAP/TAZ fibroblast activation stands in for unresolved local matrix mechanics and CAF-state signalling.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_fib",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This Hill coefficient controls the sharpness of a mechanotransduction gate rather than a patient-level stromal phenotype.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_col_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MMP_M2",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_cross_50",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "It is a collagen volume-fraction threshold, so its support is bounded between 0 and 1 even though I would not otherwise assign it a special variability role.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_stiff_niche",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The amount of persistent CAF-rich fibrotic niche varies markedly between PDAC cases, even if this model parameter is an effective capacity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_qpsc_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "R50_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CAF_encounter",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CAF_const",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_Csec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

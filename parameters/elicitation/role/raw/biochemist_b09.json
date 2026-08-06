@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "role": "patient_trait",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "Tumor cellular/interstitial volume fraction is a measured PDAC tumour-composition trait across patients, not a molecular or numerical constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This in vivo NK killing coefficient absorbs unresolved NK\u2013tumour contact geometry and activation persistence rather than just a molecular cytotoxic rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_NK_C",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The NK:tumour saturation coefficient is an effective encounter/geometry term in the kill law, not a biochemical association constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_NK_P_in",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Peripheral NK cell abundance is a directly observed blood cellularity trait that varies substantially between people.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_XCL1_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_XCL1_deg",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Chemokine degradation is being used as a molecular half-life/turnover constant rather than a patient tumour trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_XCL1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A single secretion rate for lumped CXCL9/10 across tumour, M1, and mcDC1 sources absorbs unresolved producer-specific biology.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "CXCL9/10 degradation is a chemokine half-life/turnover constant, not a clinically varying patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IFNg_50_ind",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "PD1_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_PD1",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A Hill coefficient is a response-shape gate, and between-patient variation would imply different checkpoint response mechanisms rather than different patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note explicitly says this bulk-referenced EC50 absorbs the unresolved local endothelial/GAG-bound CXCL9 gradient and enrichment factor.",
+      "bound_risk": ""
+    }
+  ]
+}

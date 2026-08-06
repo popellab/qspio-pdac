@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_PSC_to_apCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_ref",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This is the effective histologic collagen-fraction anchor to which stromal fibrosis variation is routed, not a fixed material density.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_max",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "It is a physical packing ceiling for fibrillar collagen volume fraction.",
+      "bound_risk": "Valid range is 0-1; at omega 0.35, 2% of patients exceed 1.0."
+    },
+    {
+      "name": "rho_collagen",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "It is a mass-to-volume conversion for collagen scaffold density rather than a patient-level biological trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_pore_ref",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "It is an effective pore-size anchor absorbing unresolved tissue architecture and channel geometry.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_pore",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "The Hill coefficient fixes the assumed sharpness of the pore-exclusion mechanism rather than varying by patient.",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_crit_T",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "The critical migration pore diameter is set mainly by T-cell nuclear/cell geometry.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_ref",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This reference stiffness is an effective tissue-mechanics anchor for stromal architecture, which varies substantially across PDAC tumors.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_stiff",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "The power-law exponent encodes the assumed collagen-gel mechanics, not a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_50_Texh",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_Texh",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "The Hill coefficient specifies the response shape for stiffness-mediated exhaustion rather than patient heterogeneity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_50_fib",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_fib",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "The Hill coefficient specifies the fibroblast mechanotransduction response shape rather than a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_col_deg",
+      "role": "material_constant",
+      "confidence": "medium",
+      "reason": "The constitutive collagen half-life is treated as a matrix turnover property, with patient-specific remodeling represented elsewhere by cellular and MMP terms.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MMP_M2",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This is a lumped effective per-macrophage collagen degradation term standing in for unresolved MMP expression, contact geometry, and collagen accessibility.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_cross_50",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_stiff_niche",
+      "role": "high",
+      "confidence": "high",
+      "reason": "It is a lumped carrying capacity for unresolved stiff-ECM niche support and scar persistence.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_qpsc_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "R50_Treg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CAF_encounter",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "It is an effective recruitment/encounter term for tumor expansion into resident pancreas, absorbing unresolved spatial invasion geometry.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CAF_const",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_Csec",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

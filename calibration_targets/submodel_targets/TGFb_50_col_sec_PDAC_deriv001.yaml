@@ -246,13 +246,24 @@ calibration:
       concentration. Using a direct Hill fit with n_hill fixed to 1.0 reproduces this
       mechanistic usage of TGFb_50_col_sec as the half-maximal concentration for TGF-beta-driven
       collagen secretion.'
-    type: direct_fit
-    curve: hill
-    ec50: TGFb_50_col_sec
-    n_hill: '1.0'
-    baseline: Coll_baseline_nmol
-    maximum: Coll_max_nmol
-    intercept: '0.0'
+    type: algebraic
+    formula: Hydroxyproline = Coll_baseline_nmol + (Coll_max_nmol - Coll_baseline_nmol)
+      * TGFb / (TGFb_50_col_sec + TGFb), so Coll_baseline_nmol is the unstimulated
+      24 h accumulation and Coll_max_nmol the saturating one. The coefficient is
+      pinned at 1 to match the simulator, whose collagen secretion term is
+      f_col_basal + (1 - f_col_basal) * TGFb / (TGFb_50_col_sec + TGFb).
+    code: |
+      def compute(params, inputs):
+          # Written out rather than declared as a direct_fit hill: that form
+          # evaluates baseline + (maximum - baseline)/(1 + (x/ec50)**n), which
+          # returns `maximum` at zero dose, so baseline and maximum came out
+          # swapped relative to the names.
+          ec50 = params['TGFb_50_col_sec']
+          lo = params['Coll_baseline_nmol']
+          hi = params['Coll_max_nmol']
+          dose = inputs['_x']  # TGF-beta concentration (nM); the 0 ng/mL arm is 0.0
+          H = dose / (ec50 + dose)
+          return lo + (hi - lo) * H
   error_model:
   - name: collagen_0ng
     units: nanomole

@@ -1,0 +1,255 @@
+{
+  "assignments": [
+    {
+      "name": "k_CD8_exh_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CCL5_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        },
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-iCAF CCL5/RANTES output is most naturally tied to a CCR5/Treg-recruiting tolerant programme, with a smaller contribution from an inflammatory iCAF chemokine state. This is not just because CCL5 appears in the Treg equation; the secretion phenotype itself is part of those stromal programmes."
+    },
+    {
+      "name": "k_iCAF_to_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This rate is the TGFb-biased plasticity step toward myCAF. Patients with a myCAF/TGFb/desmoplastic programme should have higher effective conversion propensity, whereas an IL-1/iCAF-dominant programme should tend to resist that transition."
+    },
+    {
+      "name": "k_myCAF_to_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is the IL-1/JAK-STAT-biased plasticity step back toward iCAF. An iCAF-rich inflammatory exclusion phenotype should raise this effective conversion rate, while a TGFb/myCAF desmoplastic phenotype should push it lower."
+    },
+    {
+      "name": "IL6_50_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is a lumped EC50 for IL-6/LIF-gp130/JAK-STAT feedback rather than a clean molecular constant. In an iCAF-inflammatory programme the unresolved ligand/receptor sensitivity could be higher, represented as a lower effective EC50, but the loading is weak because much of the spread is model lumping."
+    },
+    {
+      "name": "f_IL6_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The fold amplification of iCAF formation by the IL-6/LIF-JAK-STAT autocrine loop is part of an IL-1/IL-6-driven iCAF phenotype, even though it is a lumped feedback strength rather than a single biochemical constant."
+    },
+    {
+      "name": "k_apCAF_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is directly the apCAF-mediated tolerogenic Th-to-Treg conversion capacity, so high apCAF/Treg-tolerant patients should have a higher effective value."
+    },
+    {
+      "name": "k_P1_up_apCAF",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Antigen uptake by apCAFs feeds tolerogenic antigen presentation rather than productive DC priming. A patient phenotype dominated by apCAF/Treg tolerance plausibly has higher effective apCAF antigen capture/presentation capacity."
+    },
+    {
+      "name": "k_stroma_support",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a lumped multiplier for how much CAF/stromal architecture supports cancer carrying capacity. Dense myCAF desmoplasia can make that unresolved stromal support larger in this model, but the loading is weak because the parameter is an aggregate effective scale."
+    },
+    {
+      "name": "k_stroma_myCAF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_stroma_iCAF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_stroma_apCAF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_stroma_max",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This patient-trait parameter is the total activated CAF:cancer carrying-capacity budget. Stromal-rich PDAC is mainly captured by the myCAF/desmoplastic axis, with a secondary contribution from iCAF-rich inflammatory stroma because both phenotypes can increase the total CAF burden."
+    },
+    {
+      "name": "f_apCAF_of_total",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This bounded simplex parameter is the apCAF share of the CAF budget. High apCAF/Treg-tolerant patients should allocate more of the CAF compartment to apCAFs."
+    },
+    {
+      "name": "f_iCAF_of_non_apCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This stick-breaking fraction shifts non-apCAF CAF capacity toward iCAF rather than myCAF. It should rise in IL-1/IL-6 iCAF-exclusion tumours and fall in myCAF-dominant desmoplastic tumours."
+    },
+    {
+      "name": "k_CXCL12_sec_cancer",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Although this source is cancer-cell autonomous rather than iCAF-derived, per-cell CXCL12 secretion is a direct driver of the CXCR4-mediated exclusion phenotype represented by the iCAF/chemokine-exclusion axis."
+    },
+    {
+      "name": "k_Th_pro_tumor",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter controls local intratumoral helper T-cell expansion. High effector/Th1-inflamed patients are defined in part by competent local T-cell expansion, so their value should be higher."
+    },
+    {
+      "name": "rho_Th_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_T_pro",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the intrinsic local CD8 proliferation rate in the tumour. The effector-inflamed axis explicitly includes local T-cell expansion and a larger functional CD8 programme."
+    },
+    {
+      "name": "rho_CD8_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_T_vac_pro",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The vaccine-gated CD8 proliferation increment depends on antigen-driven epitope spreading and priming competence, and is also supported by organized TLA/TLS-like niches where vaccine-induced proliferating CD8 cells reside."
+    },
+    {
+      "name": "k_Th_seed",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "rho_pex_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_pex_diff",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The Tpex-to-terminal exhausted differentiation rate affects how strongly a chronically stimulated, checkpoint-restrained tumour builds terminal exhausted CD8 cells. It is not the only driver of the exhaustion axis, so the loading is secondary rather than primary."
+    },
+    {
+      "name": "k_pex_death",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

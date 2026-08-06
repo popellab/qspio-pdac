@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_Cy_eff_decay",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This is an indirect cyclophosphamide PD-memory decay, so it collapses unmodelled drug-response and Treg-reconstitution biology that could differ substantially between patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_Cy_Treg",
+      "role": "other",
+      "confidence": "high",
+      "reason": "I would use a bounded/logit formulation or a much tighter log-scale width around 0.1 because this is a maximum fractional suppression and cannot exceed complete inhibition.",
+      "bound_risk": "Valid range [0,1]; at omega 0.35, 26% of patients exceed 1.0."
+    },
+    {
+      "name": "k_T_activation_per_APC",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_epitope_spread_CD8",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This fold-broadening factor is a lumped vaccine-response parameter absorbing antigen repertoire, HLA restriction, cross-presentation, and clonal availability rather than a directly fixed cellular constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_epitope_spread_CD4",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This fold-broadening factor is a lumped vaccine-response parameter absorbing antigen repertoire, HLA restriction, MHC-II presentation breadth, and helper-clone availability.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_help_indep",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Th_50_help",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Th_50_div",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "v_T_search_volume",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "The per-T-cell tumour search volume is an effective spatial-contact parameter standing in for motility, confinement, and unresolved intratumoral architecture.",
+      "bound_risk": ""
+    },
+    {
+      "name": "p_T_kill_per_contact",
+      "role": "other",
+      "confidence": "medium",
+      "reason": "I would use a bounded/logit distribution or log-scale omega about 0.2 because this is a probability per contact and the lognormal default allows impossible values above one.",
+      "bound_risk": "Valid range [0,1]; at omega 0.35, 1% of patients exceed 1.0."
+    },
+    {
+      "name": "k_CD8_basal_exh",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_C_exh",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "A tumour-cell count threshold for exhaustion is a lumped surrogate for antigen load, chronic stimulation, and spatial tumour-immune contact that the model does not resolve.",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_nCD8_LN_in",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_nCD8_P_out",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_CD8_P_in",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_Treg_P_in",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_recruit0",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CD28_CD8X_50",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_nCD8_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_nTreg_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_sec",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_deg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CCL5_50_Treg",
+      "role": "material_constant",
+      "confidence": "medium",
+      "reason": "The centre is being set from CCR5-CCL5 binding affinity, which is ligand-receptor chemistry rather than a patient-level histologic trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCR5_Treg_rec",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This recruitment coefficient is an effective homing parameter absorbing CCR5 expression, endothelial access, chemokine gradients, and other unresolved determinants of Treg-rich versus Treg-poor tumours.",
+      "bound_risk": ""
+    }
+  ]
+}

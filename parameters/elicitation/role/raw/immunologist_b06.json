@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_Cy_eff_decay",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_Cy_Treg",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is a maximum fractional suppression, so the support is genuinely bounded between no suppression and complete suppression even though the biological role is otherwise ordinary.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_T_activation_per_APC",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_epitope_spread_CD8",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This fold-broadening parameter collapses antigen repertoire, cDC1 cross-presentation, clone recruitment, and vaccine context into one effective multiplier rather than measuring a single conserved cell process.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_epitope_spread_CD4",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This fold-broadening parameter collapses MHC-II antigen breadth, helper-clone availability, and GVAX-driven APC effects into one effective multiplier rather than a directly measured patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_help_indep",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is the floor fraction of CD8 priming that can occur without CD4 help, so it is a true fraction in the H_CD4_help gate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "Th_50_help",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A whole-LN helper-cell EC50 for cDC1 licensing absorbs unresolved LN spatial contact structure and CD40L licensing biology into one effective threshold.",
+      "bound_risk": ""
+    },
+    {
+      "name": "Th_50_div",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This division-destiny helper EC50 is a scale-centered effective gate for unresolved costimulation and programming structure, not a directly observed between-patient tumour trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "v_T_search_volume",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The searched volume per T cell is an effective spatial-contact composite inferred from output killing rates, so it absorbs unresolved motility, geometry, and encounter structure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "p_T_kill_per_contact",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is a probability of killing after a T cell-tumour contact, so the quantity itself is bounded between 0 and 1.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_basal_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_C_exh",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A tumour-cell-number threshold for exhaustion induction maps chronic antigen exposure and spatial tumour-T-cell contact into one bulk effective EC50.",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_nCD8_LN_in",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_nCD8_P_out",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_CD8_P_in",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_Treg_P_in",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_recruit0",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CD28_CD8X_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_nCD8_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_nTreg_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CCL5_50_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCR5_Treg_rec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The CCR5-dependent tumour recruitment coefficient collapses chemokine gradients, endothelial access, adhesion, and Treg CCR5 function into one effective trafficking term.",
+      "bound_risk": ""
+    }
+  ]
+}

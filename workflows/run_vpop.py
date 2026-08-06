@@ -39,37 +39,63 @@ from qsp_inference.vpop import (
     self_target_control,
 )
 from workflows.emulator import resolve_current_pools, scenario_observable_map
-from workflows.observation_bootstrap import build_bootstrap_samples
+from qsp_inference.targets import load_population_samples
 from workflows.run_config import DEFAULT_SCENARIOS as SCENARIOS
 
 MODEL_VERSION = "multi_scenario_v5_qual_migration"
 DEFAULT_CLASSIFIER = "tests/fixtures/restriction_classifier"
 
 
-def load_cloud(scenarios: list[str], anchor_theta_hash: str | None = None) -> tuple[np.ndarray, list[str], dict[str, pd.DataFrame]]:
-    """Theta block + per-scenario observable frames from the current pools.
+def load_cloud(scenarios: list[str], anchor_theta_hash: str) -> tuple[np.ndarray, list[str], dict[str, pd.DataFrame]]:
+    """Theta block + per-scenario observable frames from the pinned pool set.
 
-    ``anchor_theta_hash`` pins a specific pool set (e.g. a fresh 10k re-sim that
-    would otherwise lose to a stale, larger pool under the "newest-of-largest"
-    default). Omit to use the newest-of-largest baseline pool.
+    ``anchor_theta_hash`` is REQUIRED — it pins the pool set (e.g. a fresh 10k
+    re-sim). There is no default: ``resolve_current_pools`` no longer guesses,
+    because a stale larger pool used to silently win. To take the freshest pool,
+    call ``newest_pool_hash("baseline_no_treatment", MODEL_VERSION)`` and pass it.
     """
     pools, theta_hash = resolve_current_pools(scenarios, MODEL_VERSION, anchor_theta_hash=anchor_theta_hash)
     print(f"Pools resolved (θ-hash {theta_hash}):")
 
+    # Align every scenario on `sample_index` rather than assuming equal row
+    # counts in a shared order. A top-up or a retried job APPENDS rows, so pools
+    # routinely end up ragged with different amounts of duplication per scenario
+    # (a 60k re-sim left 71780/68140/65520/63200/60120 rows -- all 60000 unique).
+    # Stacking those positionally either raises deep inside np.column_stack or,
+    # worse, silently pairs one scenario's patient with another's.
+    frames: dict[str, pd.DataFrame] = {}
+    common: set | None = None
+    for scen in scenarios:
+        df = pd.read_parquet(pools[scen])
+        if "sample_index" not in df.columns:
+            raise ValueError(
+                f"{scen}: pool has no 'sample_index' column, so scenarios cannot be "
+                f"aligned. Re-simulate; positional alignment is not safe here."
+            )
+        n_raw = len(df)
+        df = df.drop_duplicates(subset="sample_index", keep="first")
+        frames[scen] = df.set_index("sample_index")
+        ids = set(frames[scen].index)
+        common = ids if common is None else (common & ids)
+        tcols = [c for c in df.columns if c.startswith("ts:")]
+        dup = n_raw - len(df)
+        print(f"  {scen:44s} {len(df):6d} sims, {len(tcols):3d} observables"
+              + (f"  ({dup} duplicate row(s) dropped)" if dup else ""))
+
+    index = np.sort(np.fromiter(common, dtype=np.int64))
+    if len(index) < max(len(f) for f in frames.values()):
+        print(f"  -> aligned on {len(index):,} sample_index common to all scenarios")
+
     theta = None
     param_names: list[str] = []
     obs_frames: dict[str, pd.DataFrame] = {}
-
     for scen in scenarios:
-        df = pd.read_parquet(pools[scen])
+        df = frames[scen].loc[index]
         pcols = [c for c in df.columns if c.startswith("param:")]
-        tcols = [c for c in df.columns if c.startswith("ts:")]
-        print(f"  {scen:44s} {len(df):6d} sims, {len(tcols):3d} observables")
-
         if theta is None:
             theta = df[pcols].to_numpy(dtype=np.float64)
             param_names = [c.removeprefix("param:") for c in pcols]
-        obs_frames[scen] = df[tcols]
+        obs_frames[scen] = df[[c for c in df.columns if c.startswith("ts:")]]
 
     return theta, param_names, obs_frames
 
@@ -99,7 +125,7 @@ def select_observables(scenarios, obs_frames) -> tuple[np.ndarray, list[str], di
         omap = scenario_observable_map(scen, cal_dirs, cross_dirs)
 
         ids = [r.test_statistic_id for r in omap.itertuples() if not r.is_cross]
-        samples = build_bootstrap_samples(ids, list(cal_dirs), verbose=False)
+        samples = load_population_samples(ids, list(cal_dirs), verbose=False)
         by_id = dict(zip(ids, samples))
 
         frame = obs_frames[scen]
@@ -196,10 +222,14 @@ def main() -> None:
     ap.add_argument("--diagnose", action="store_true",
                     help="also run the self-target solver-sanity control (the marginal "
                          "centering table and duplicate-observable guard always run)")
-    ap.add_argument("--anchor-theta-hash", default=None,
-                    help="pin the baseline pool set by θ-hash instead of newest-of-largest "
-                         "(use when a fresh smaller re-sim pool would lose to a stale 30k pool)")
+    ap.add_argument("--anchor-theta-hash", required=True,
+                    help="REQUIRED: pin the baseline pool set by θ-hash. No default — "
+                         "pass 'newest' to auto-select the freshest pool by mtime.")
     args = ap.parse_args()
+    if args.anchor_theta_hash == "newest":
+        from workflows.emulator import newest_pool_hash
+        args.anchor_theta_hash = newest_pool_hash("baseline_no_treatment", MODEL_VERSION)
+        print(f"--anchor-theta-hash newest → {args.anchor_theta_hash}")
 
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

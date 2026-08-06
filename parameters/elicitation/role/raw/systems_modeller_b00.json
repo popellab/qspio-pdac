@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_Treg_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_pro_tumor",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Treg_max",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Although implemented as a cap, it now sets the operating tumour Treg density, which is a histologic tumour feature expected to differ substantially across PDAC patients rather than a true geometric packing ceiling.",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_Treg_T_in",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This bulk tumour-entry coefficient absorbs unresolved endothelial, spatial, and chemokine-gradient effects beyond the explicit CXCL12/vascular gates.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Tsec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL2_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MDSC_rec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The recruitment coefficient stands in for unresolved monocyte supply, vascular access, and intratumour chemokine-gradient structure even though it is tuned to a myeloid-rich PDAC phenotype.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Mac_rec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The macrophage recruitment rate is an effective bulk influx parameter that collapses extravasation, chemokine geometry, and stromal access into one number.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_M2_pol",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_M1_pol",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C_CD8_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stiff_CD8_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C1_growth",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The cancer-cell net growth constant is anchored to clinical PDAC volume-doubling behaviour, which is a tumour-level trait observed to vary between patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_initial",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This unused initial carrying-capacity seed is an initialization device rather than a patient-measured tumour capacity once initial tumour diameter carries the clinical size information.",
+      "bound_risk": ""
+    },
+    {
+      "name": "initial_tumour_diameter",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Pretreatment tumour diameter is directly observed clinically and varies substantially from patient to patient.",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_IL2_CD4",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_IL2_CD8",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_CD8_clones",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The number of tumour-specific CD8 clones represents patient-specific antigenicity and TCR repertoire breadth rather than a Hill-shape exponent.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_CD4_clones",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The number of self/tumour-reactive CD4 clones represents patient-specific repertoire breadth rather than a Hill-shape exponent.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_50_Kmax",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is an effective collagen-volume-fraction threshold for a bulk carrying-capacity penalty and absorbs unresolved stromal architecture rather than a directly measured patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_col_myCAF_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_col_basal",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is a biological fraction of collagen secretion that is TGFb-independent, so its support is genuinely 0 to 1 even though the variability role is otherwise ordinary.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_PSC_to_myCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_PSC_to_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

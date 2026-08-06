@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_myCAF_prolif",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_prolif",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_prolif",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Msec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_CD8_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Teff",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_M1_phago",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is an effective M1:cancer ratio for phagocytosis in a well-mixed tumor equation, so it absorbs unresolved encounter geometry and macrophage-cancer contact structure rather than a molecular association constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL12_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL12_Msec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_sec_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CXCL12_50_Texcl",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note anchors this threshold to the CXCL12-CXCR4 receptor-ligand Kd, which is a molecular binding property rather than a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_cell_clear",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "One global tumor-cell-clearance rate is reused for dead cancer-cell clearance and several immune and stromal loss/exhaustion processes, so it is standing in for unresolved turnover and efferocytosis mechanisms.",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_div_base",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_div_costim",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "alpha_PD1_costim",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "This is a genuine maximal fractional suppression term, so its support is 0<alpha<1 even though there is no separate warrant for wider patient-trait variability.",
+      "bound_risk": ""
+    },
+    {
+      "name": "CD137_50",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Although implemented as a tumor PD threshold, it is described as the half-maximal urelumab concentration for CD137/4-1BB engagement and is therefore closest to a drug-receptor binding/engagement constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_latch_on",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The latch was introduced to preserve a delayed urelumab activation state after washout, so this rate controls a modeling device rather than a directly physical patient-varying quantity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_latch_off",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The decay rate is for the artificial CD137 activation latch variable used to maintain the fitted post-washout response, not for a measured molecular or cellular half-life.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL2_cons",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A per-T-cell maximum IL-2 consumption rate is mainly a receptor-mediated uptake/turnover property of the modeled T-cell state, not something clinicians observe as a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL2_50",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This half-maximal IL-2 response threshold is a cytokine-receptor signaling property of the modeled T-cell state rather than a tumor-tissue patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "Q_nCD8_thym",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Thymic output varies substantially across people, especially with age and immune history, and is a direct host-level physiological trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_mAPC_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NO_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_ArgI_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "ArgI_50_Teff",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The ArgI suppression EC50 is a bulk effective concentration standing in for arginine depletion, enzyme activity, media/tumor context, and T-cell functional readout rather than a clean receptor affinity.",
+      "bound_risk": ""
+    }
+  ]
+}

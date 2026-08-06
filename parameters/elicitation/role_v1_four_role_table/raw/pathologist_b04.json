@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_myCAF_prolif",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_prolif",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_prolif",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Msec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_CD8_exh",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This is an effective Treg-to-CD8 exhaustion conversion rate standing in for unresolved suppressive contact, localization, and functional potency in tumor tissue.",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Teff",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_M1_phago",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "The macrophage:cancer half-saturation for phagocytosis is an effective contact-and-competence parameter rather than a directly conserved biochemical constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL12_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL12_Msec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_sec_iCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CXCL12_50_Texcl",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "This is anchored to the CXCL12-CXCR4 binding affinity, which is chemistry of the ligand-receptor pair rather than a patient-specific PDAC tissue feature.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_cell_clear",
+      "role": "high",
+      "confidence": "high",
+      "reason": "One clearance constant is being used for dead cancer cells and many immune and stromal cell losses, so it is a lumped tissue-clearance surrogate for unresolved biology.",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_div_base",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_div_costim",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "alpha_PD1_costim",
+      "role": "other",
+      "confidence": "high",
+      "reason": "Use omega about 0.2 or a logit-scale random effect because this is a bounded fractional Emax, not a material constant or packing limit, and default lognormal variability samples impossible values above complete suppression.",
+      "bound_risk": "Valid range is 0\u20131; at omega 0.35 about 2% of patients exceed 1.0."
+    },
+    {
+      "name": "CD137_50",
+      "role": "material_constant",
+      "confidence": "medium",
+      "reason": "As used here for urelumab-4-1BB engagement, the concentration scale is primarily a drug-target affinity rather than a histologic patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_latch_on",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The CD137 latch-on rate is an artificial durable-exposure program that absorbs unresolved TLA activation dynamics after urelumab dosing.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_latch_off",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The CD137 latch-off rate is a lumped durability parameter for an unresolved post-drug activation program rather than a directly observed patient-level rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL2_cons",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL2_50",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Q_nCD8_thym",
+      "role": "high",
+      "confidence": "high",
+      "reason": "Naive CD8 thymic output varies markedly between patients, especially with age-related thymic involution in the PDAC population.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_mAPC_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NO_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_ArgI_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "ArgI_50_Teff",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

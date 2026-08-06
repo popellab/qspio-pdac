@@ -51,7 +51,13 @@ observable:
         vol_cancer = constants['vol_cancer_cell']
 
         cancer_epithelium_vol = C1 * vol_cancer / Ve_T
-        cellularity = np.where(V_T > 0, cancer_epithelium_vol / V_T, np.nan)
+        # Empty compartment -> undefined, reported as NaN. where= skips the
+        # division rather than masking it afterwards: np.where evaluates both
+        # branches, and under a tracing backend the discarded one still poisons
+        # the gradient.
+        cellularity = np.divide(cancer_epithelium_vol, V_T,
+                                out=np.full_like(cancer_epithelium_vol, np.nan),
+                                where=V_T > 0)
         stromal_frac = 1.0 - cellularity
 
         return stromal_frac
@@ -89,10 +95,15 @@ observable:
     Bengtsson 2026's Gaussian blur + particle-size filter aggregates strong DAB-positive pixels into contiguous cancer epithelial regions that include cancer cell bodies AND the tight intercellular spaces between adjacent cancer cells in a nest. The "cancer epithelium" volume in the model is therefore C1 × vol_cancer / Ve_T (each cell brings its bare volume plus its share of per-cell interstitium, matching the V_T volume rule's allocation). The "stroma" volume is everything else in V_T (CAFs and their interstitium, immune cells and theirs, collagen, V_Tmin).
 
     Using bare cancer cell volume `C1 × vol_cancer / V_T` would be the wrong stereological denominator for this measurement: it would allocate each cancer cell's interstitial share to "stroma", systematically inflating model TSP relative to the pathology metric. Earlier versions of this YAML used the bare-volume form; the trace at posterior median (`notes/calibration/cluster_c_ve_t_stromal_fix_2026-04-30.md`) showed it gave stromal_fraction ≈ 0.91 vs target 0.668, structurally unreachable across the prior. The cancer-epithelium form gives ~0.83 at the same posterior median, within CI95 [0.424, 0.863] and amenable to SBI pull on f_stroma_max / macrophage / Treg recruitment.
-  experimental_denominator: |
-    Total tumor tissue area (CA19-9-positive epithelial islands + CA19-9-negative stroma).
-  model_denominator_species:
-  - V_T
+  readout:
+    quantity_kind: fraction
+    assay_modality: digital_histopathology
+    numerator_species:
+    - V_T.C1
+    denominator_species:
+    - V_T
+    experimental_denominator: 'Total tumor tissue area (CA19-9-positive epithelial islands + CA19-9-negative stroma).'
+    reference: null
   unmodeled_denominator_components: |
     V_T includes all modeled cells and ECM scaffold volume. Endothelial cells, pericytes, neural elements, and vascular lumen are not modeled but assumed small relative to the dominant contributors (cancer cells, CAFs, ECM).
   aggregation: null
@@ -131,10 +142,12 @@ empirical_data:
   - - 0.424
     - 0.863
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 142
-  sample_size_rationale: |
-    n=142 resected PDAC specimens described in the Materials and methods (Data source) section: "Tissue microarrays (TMAs) were constructed from resected PDAC specimens (n = 142)."
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.5, value: 0.661}
+    - {stat: min, value: 0.278}
+    - {stat: max, value: 0.999}
+    spread_source: across_patient
   inputs:
   - name: tsp_median_percent
     value: 66.1
@@ -219,6 +232,7 @@ empirical_data:
         # Bounded stromal fraction: method-of-moments Beta on [0,1] (mean ~ median).
         marg = pop.Beta.from_mean_sd(median_frac, sd_est * ureg.dimensionless)
         return pop.summarize(marg.sample(rng, n_mc))
+cohort_id: bengtsson2026_tsp
 primary_data_source:
   source_tag: Bengtsson2026_TSP
   title: |

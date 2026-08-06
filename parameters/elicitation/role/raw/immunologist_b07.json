@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_CD8_exh_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "An exhausted CD8 death rate is a conserved cellular kinetic parameter rather than an observed patient-level infiltration trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_sec_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Per-cell chemokine secretion by iCAFs is a cell-behaviour parameter, not the across-patient abundance of iCAFs or Tregs.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_to_myCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "CAF plasticity kinetics are biological rates and the pack does not give an explicit tumour-tissue patient-spread measurement.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_to_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The IL-1-driven interconversion rate is a cellular transition kinetic rather than a directly observed patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_iCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This EC50 deliberately uses IL-6 as a proxy for a LIF/gp130/JAK/STAT fibroblast signal, so it absorbs unresolved ligand identity and receptor-context structure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_IL6_iCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The maximum JAK/STAT feedback fold-effect is an effective collapsed representation of the IL-6/LIF autocrine loop rather than a measured patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The apCAF-induced Th-to-Treg conversion rate is a local cell-interaction kinetic, not a CAF abundance or tissue composition parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_up_apCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Antigen uptake by apCAFs is a per-cell process rate with no explicit evidence for broad between-patient tumour variation.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_support",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This global multiplier stands in for unresolved stromal architecture and tumour-support mechanisms collapsed into one carrying-capacity term.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_myCAF",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The subtype weight is a model-defined coefficient for translating myCAF counts into carrying-capacity support, not a separately varying patient biology parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_iCAF",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The low iCAF structural-support weight is a qualitative modelling ratio in the carrying-capacity equation rather than a measured material or patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_apCAF",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The apCAF support weight is a bookkeeping coefficient for subtype contribution to C_max, not a physical quantity that should vary across patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_stroma_max",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Maximum CAF:cancer burden represents tumour stromal cellularity, which is visibly and clinically variable across PDAC patient tissues.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_apCAF_of_total",
+      "role": "patient_trait",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "CAF subtype composition is a tumour tissue composition trait, and apCAF fractions can differ between patient tumours even though the parameter is sampled as a simplex share.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_iCAF_of_non_apCAF",
+      "role": "patient_trait",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "The iCAF-versus-myCAF share is a stromal composition trait rather than a conserved cellular kinetic, so patient tumours can plausibly differ in this balance.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_sec_cancer",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Per-cancer-cell CXCL12 secretion is a tumour-cell behaviour parameter; patient-to-patient exclusion is better represented through cell numbers and soluble levels than by making this automatically wide.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_pro_tumor",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Tumour-local Th proliferation is a kinetic cell-state process, not the observed across-patient Th abundance itself.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Th_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "medium",
+      "reason": "This is a local carrying-capacity density for Th accumulation, so the warrant is a tissue/cell-packing ceiling rather than patient-level Th infiltration variability.",
+      "bound_risk": "Bounded above by physical nucleated-cell packing in tissue, roughly order 1e9 cells/mL for lymphocyte-sized cells; at omega=0.35 from median 5e6 cells/mL, mass above that ceiling is negligible."
+    },
+    {
+      "name": "k_CD8_T_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Tumour-local CD8 proliferation is a cell kinetic parameter, and the large patient variability in PDAC CD8 density should not be conflated with this rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_CD8_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "medium",
+      "reason": "This is a carrying-capacity density for local CD8 proliferation, so its special restriction is a packing/niche ceiling rather than a measured patient trait.",
+      "bound_risk": "Bounded above by physical nucleated-cell packing in tissue, roughly order 1e9 cells/mL for lymphocyte-sized cells; at omega=0.35 from median 5e6 cells/mL, mass above that ceiling is negligible."
+    },
+    {
+      "name": "k_CD8_T_vac_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The GVAX-gated CD8 proliferation increment is still a rate of a T-cell process, with no explicit tumour-tissue patient-spread evidence.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_seed",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This cancer-gated Th floor absorbs unresolved baseline recruitment and model bistability rather than representing a directly measured per-patient kinetic constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_pex_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "medium",
+      "reason": "The Tpex reservoir cap is a local niche/carrying-capacity density, so its narrow warrant is a density ceiling rather than variation in exhaustion kinetics.",
+      "bound_risk": "Bounded above by available intratumoral T-cell niche/physical cell packing, with an absolute tissue-packing scale around 1e9 cells/mL; at omega=0.35 from median 1e7 cells/mL, mass above that ceiling is negligible."
+    },
+    {
+      "name": "k_pex_diff",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Tpex-to-terminal exhausted differentiation is a lineage-transition kinetic and not itself an observed patient-level infiltration trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_pex_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The Tpex death rate is anchored as a cellular hazard ratio to terminal exhausted death, not as an across-patient tumour abundance parameter.",
+      "bound_risk": ""
+    }
+  ]
+}

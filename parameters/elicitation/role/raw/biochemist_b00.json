@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_Treg_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_pro_tumor",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Treg_max",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This niche cap is being used as the operating intratumoral Treg density, and Treg infiltration is a tumour-tissue phenotype observed to differ between patients rather than a geometric packing ceiling.",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_Treg_T_in",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Tsec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL2_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MDSC_rec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A single bulk recruitment rate absorbs unresolved vascular access, chemokine gradients, source pools, and tumour spatial structure for myeloid entry.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Mac_rec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A single macrophage recruitment coefficient stands in for several unresolved transport and differentiation steps that determine TAM accumulation in tumour tissue.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_M2_pol",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_M1_pol",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C_CD8_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stiff_CD8_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C1_growth",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Tumour growth rate is anchored to clinical PDAC volume-doubling behaviour, which is a patient-level tumour phenotype rather than a molecular constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_initial",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This appears to be an initial carrying-capacity seed with no direct active reactions, not an independently varying biological trait once initial tumour diameter is specified separately.",
+      "bound_risk": ""
+    },
+    {
+      "name": "initial_tumour_diameter",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Baseline tumour size is directly observed clinically and varies substantially between patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_IL2_CD4",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_IL2_CD8",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_CD8_clones",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The number of tumour-specific CD8 clones reflects each patient's antigenic repertoire and TCR repertoire, which are intrinsically patient-specific.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_CD4_clones",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The number of relevant CD4/self-antigen-specific clones is a repertoire-size quantity that can differ markedly between patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_50_Kmax",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This effective collagen-fraction threshold absorbs unresolved stromal mechanics and spatial tumour-support effects rather than representing a directly measured patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_col_myCAF_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_col_basal",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is a genuine fraction of collagen secretion that is TGFb-independent, so its support is restricted to 0\u20131 even though the default biological role is adequate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_PSC_to_myCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_PSC_to_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "assignments": [
+    {
+      "name": "k_PSC_to_apCAF",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This rate specifically feeds the apCAF compartment, and an apCAF/Treg-tolerant tumour could plausibly have a higher tendency for PSCs to enter that lineage. I keep it weak because the note describes a constitutive low rate and apCAF abundance is likely controlled more by niche capacity and proliferation than by this intrinsic conversion constant."
+    },
+    {
+      "name": "phi_col_ref",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Although this is a reference normal-pancreas collagen anchor rather than the tumour collagen state itself, the assigned role is patient_trait and a collagen-rich/fibrotic baseline is most naturally aligned with the desmoplastic-myCAF axis. The loading is only weak because most tumour desmoplasia should be represented through tumour collagen production and myCAF state, not by moving the reference convention."
+    },
+    {
+      "name": "phi_col_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "rho_collagen",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "d_pore_ref",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_pore",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "d_crit_T",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "E_ref",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Reference tissue stiffness is a mechanical patient trait, and the desmoplastic-myCAF axis explicitly contains stiff tissue mechanics. I do not make it primary because actual PDAC stiffness should mainly vary through collagen/myCAF state and crosslinking, while E_ref is a normalization-point parameter."
+    },
+    {
+      "name": "n_stiff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "E_50_Texh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_Texh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "E_50_fib",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_fib",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_col_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_MMP_M2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "phi_cross_50",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A strongly desmoplastic, TGFb/myCAF-rich scar is expected to have earlier collagen maturation/crosslinking and hence less MMP-susceptible nascent collagen. Since lower phi_cross_50 means the crosslinking shield engages at lower collagen fraction, the sign is negative. I keep this weak because it is a lumped LOX/crosslinking surrogate, not a directly observed patient subtype marker."
+    },
+    {
+      "name": "K_stiff_niche",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is explicitly the CAF population capacity sustained by stiff ECM mechanotransduction. Patients high on the myCAF/desmoplasia axis have stiff collagenous scars that maintain fibroblast niches, so this axis is the dominant biological source of variation."
+    },
+    {
+      "name": "k_qpsc_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_iCAF_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_myCAF_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_apCAF_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "R50_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "R50_Treg is the Treg:Teff ratio needed for half-maximal inhibition. In a Treg/apCAF-tolerant tumour, Treg-mediated suppression is stronger, so fewer Tregs are needed for the same inhibition and R50_Treg decreases. I use secondary rather than primary because much of the axis should act through Treg abundance, recruitment, and conversion rather than per-cell suppressive potency alone."
+    },
+    {
+      "name": "k_CAF_encounter",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CAF_const",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_Csec",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the cancer-cell VEGF secretion rate. The growth_angiogenesis axis explicitly represents VEGF-supported vascular carrying capacity and rapidly expanding tumour growth, so higher axis values should correspond to higher cancer-derived angiogenic factor secretion."
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+{
+  "assignments": [
+    {
+      "name": "k_myCAF_prolif",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "myCAF-rich desmoplastic tumours plausibly have a higher intrinsic/activated myCAF expansion program, but abundance is also controlled by interconversion and niche capacity, so this is not a primary loading."
+    },
+    {
+      "name": "k_iCAF_prolif",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "An IL-1/IL-6-driven iCAF phenotype can include greater iCAF self-expansion; the dominant biology of the axis is still chemokine production and iCAF abundance rather than this rate alone."
+    },
+    {
+      "name": "k_apCAF_prolif",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "apCAF-dominated tolerogenic tumours would tend to maintain/expand the apCAF compartment more strongly, but the parameter is only one contributor to the apCAF/Treg-tolerance state."
+    },
+    {
+      "name": "k_TGFb_Msec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "M2-like TAM-rich suppressive myeloid states are expected to have more TGFb-producing macrophage programs per cell, although total TGFb in desmoplasia is also carried by CAF sources and active-fraction biology."
+    },
+    {
+      "name": "k_Treg_CD8_exh",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the maximal potency of Treg-mediated conversion of CD8 cells into the exhausted reservoir; strong Treg/apCAF tolerance is the direct patient phenotype that should raise it."
+    },
+    {
+      "name": "TGFb_50_Teff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_M1_phago",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL12_sec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "cDC1-rich priming-competent tumours should tend to have more IL-12-producing mature cDC1 functionality, but this per-cell secretion rate is not the whole antigenicity/priming program."
+    },
+    {
+      "name": "k_IL12_Msec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "M1-macrophage IL-12 can support the cDC1/NK/IL-12 priming loop, but this is less central than the cDC1 antigen-presentation machinery itself."
+    },
+    {
+      "name": "k_CXCL12_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "CXCL12 secretion by iCAFs is a defining mechanism of the iCAF chemokine-exclusion phenotype in PDAC."
+    },
+    {
+      "name": "CXCL12_50_Texcl",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_cell_clear",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "N_div_base",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis explicitly bundles clone breadth and priming competence; a higher effective number of TCR-driven divisions is a plausible component of that patient-level program."
+    },
+    {
+      "name": "N_div_costim",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Costimulation-supported clonal expansion is part of priming competence, so high antigenicity/priming patients should tend toward more costim-driven divisions."
+    },
+    {
+      "name": "alpha_PD1_costim",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "A checkpoint-restrained phenotype should have stronger PD-1 attenuation of CD28 costimulation. This is a bounded fractional effect, so the loading should not be used to imply values outside 0\u20131."
+    },
+    {
+      "name": "CD137_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_latch_on",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_latch_off",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL2_cons",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL2_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Q_nCD8_thym",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_mAPC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NO_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "NO production by MDSCs is a defining suppressive-myeloid effector mechanism, so high suppressive-myeloid patients should tend to have higher per-cell NO output."
+    },
+    {
+      "name": "k_ArgI_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Arginase production by MDSCs/M2 macrophages is a core suppressive-myeloid mechanism, making this secretion rate directly aligned with the axis."
+    },
+    {
+      "name": "ArgI_50_Teff",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

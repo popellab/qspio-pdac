@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_CD8_exh_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_sec_iCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_to_myCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_to_iCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_iCAF",
+      "role": "material_constant",
+      "confidence": "medium",
+      "reason": "A half-maximal cytokine/JAK-STAT response for a fixed fibroblast phenotype is closer to a cell-biochemical response constant than a patient-level tumor trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_IL6_iCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_Treg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_up_apCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_support",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This global stromal-support multiplier is a lumped effective coefficient for unresolved CAF architecture and ECM support of tumor carrying capacity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_myCAF",
+      "role": "high",
+      "confidence": "high",
+      "reason": "A per-myCAF carrying-capacity contribution is an effective structural-stroma coefficient, not a directly resolved cellular kinetic constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_iCAF",
+      "role": "high",
+      "confidence": "high",
+      "reason": "A per-iCAF carrying-capacity contribution is a lumped effective weight for unresolved stromal organization and tumor support.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_apCAF",
+      "role": "high",
+      "confidence": "high",
+      "reason": "A per-apCAF carrying-capacity contribution is an effective subtype weight standing in for unresolved stromal structure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_stroma_max",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The maximum CAF:cancer ratio represents tumor stromal burden, which is a clinically variable tissue phenotype in PDAC rather than a fixed cellular constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_apCAF_of_total",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_iCAF_of_non_apCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_sec_cancer",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_pro_tumor",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Th_max",
+      "role": "packing_limit",
+      "confidence": "medium",
+      "reason": "A maximum intratumoral T-cell density is primarily a space/packing ceiling on cells per tumor volume.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_T_pro",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_CD8_max",
+      "role": "packing_limit",
+      "confidence": "medium",
+      "reason": "A maximum intratumoral CD8 density is primarily a cellular packing ceiling in the tumor volume.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_T_vac_pro",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_seed",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This seeding floor is a lumped effective source used to stand in for unresolved CD4 T-cell recruitment and supply-chain structure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_pex_max",
+      "role": "packing_limit",
+      "confidence": "medium",
+      "reason": "The Tpex reservoir cap is implemented as a maximum cell density per tumor volume, so its spread should be closer to a packing-limit prior than a free biological trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_pex_diff",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_pex_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "It is a true tumor intracellular volume fraction, but the provided PDAC DCE-MRI anchor supports ordinary patient-to-patient tissue-composition variability rather than an orders-of-magnitude immune-infiltration trait.",
+      "bound_risk": "Valid range is 0\u20131; a lognormal omega=0.35 at median 0.37 puts about 0.2% above 1.0 (reported as 0% when rounded), so this should use a logit margin."
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This parameter sets NK influx into the tumor, and NK infiltration in PDAC tumor tissue is a cell-number phenotype that can differ markedly between patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_NK_C",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The NK:tumor saturation coefficient is an effective contact/encounter term in a well-mixed killing law, so it absorbs unresolved spatial access and synapse-formation structure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_NK_P_in",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A steady peripheral NK cell count is a patient blood immune-cell abundance, and abundances vary more across patients than per-cell NK kinetic behavior.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_XCL1_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_XCL1_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_XCL1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "One IFN\u03b3-induced CXCL9/10 secretion rate is applied to tumor cells, M1 macrophages, and cDC1s using a proxy dataset, so the parameter absorbs unresolved producer-specific and ligand-lumping structure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IFNg_50_ind",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "PD1_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_PD1",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is a Hill shape exponent for the checkpoint inhibition curve, and varying it substantially would imply different response mechanisms rather than different patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The provenance explicitly says this is an effective bulk-referenced EC50 that absorbs the unresolved bulk-to-perivascular CXCL9 gradient/enrichment factor.",
+      "bound_risk": ""
+    }
+  ]
+}

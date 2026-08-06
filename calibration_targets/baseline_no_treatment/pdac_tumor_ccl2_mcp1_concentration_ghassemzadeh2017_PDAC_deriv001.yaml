@@ -9,6 +9,7 @@ tags:
 - human
 - clinical_resection
 epistemic_basis: literature
+cohort_id: ghassemzadeh2017
 study_interpretation: Ghassem-Zadeh et al. quantified MCP-1/CCL2 protein in human pancreatic tissue homogenates from pathologically confirmed pancreatic ductal adenocarcinoma (PDAC) patients using multiplex cytokine analysis, normalizing cytokine abundance to total tissue protein. The calibration target uses the reported PDAC tissue MCP-1/CCL2 concentration (pg per mg total protein) as a direct human PDAC tumor-tissue absolute cytokine measurement, converted to nM tumor concentration using an explicit in-tissue soluble-protein-density assumption. This matches the conversion approach used by the IL-1 and IL-6 targets extracted from the same paper.
 key_assumptions:
 - MCP-1 and CCL2 are treated as synonymous measurements of the model species V_T.CCL2.
@@ -34,8 +35,14 @@ observable:
   constants: []
   support: positive
   mapping_rationale: The QSP model species V_T.CCL2 is already represented as a tumor-compartment molar concentration, so the observable simply returns the model concentration in nanomolar. The empirical datum is converted externally from tissue homogenate pg/mg total protein to nM tumor concentration via in-tissue protein density.
-  experimental_denominator: null
-  model_denominator_species: null
+  readout:
+    quantity_kind: concentration
+    assay_modality: multiplex_immunoassay
+    numerator_species:
+    - V_T.CCL2
+    denominator_species: []
+    experimental_denominator: null
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -66,9 +73,11 @@ empirical_data:
   - - 0.0858
     - 17.0138
   units: nanomolar
-  population_spread: across_patient
-  sample_size: 12
-  sample_size_rationale: n=12 PDAC pancreatic tissue samples for the tissue homogenate multiplex assay, reported in Table 4. Median and CI95 in nM are derived from the paper's pg/mg total protein values via the in-tissue protein density assumption (50-100 mg/mL uniform); the distribution_code recomputes them from inputs.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.5, value: 1.22485}
+    - {stat: iqr, value: 2.50151}
+    spread_source: across_patient
   inputs:
   - name: mcp1_median_pg_per_mg_protein
     value: 140.45

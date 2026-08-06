@@ -1,0 +1,183 @@
+{
+  "assignments": [
+    {
+      "name": "k_PSC_to_apCAF",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a direct PSC-to-apCAF differentiation/activation rate. A patient phenotype dominated by apCAF/Treg tolerance gives a biological reason for higher apCAF generation, although apCAF abundance is also controlled by carrying-capacity and proliferation terms."
+    },
+    {
+      "name": "phi_col_ref",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "phi_col_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "rho_collagen",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "d_pore_ref",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_pore",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "d_crit_T",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "E_ref",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_stiff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "E_50_Texh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A lower stiffness threshold would make T cells enter the mechanically assisted exhaustion program more readily. I keep this weak because the exhaustion/checkpoint axis is broader than stiffness sensing, and much of the phenotype should be carried by PD-L1/chronic antigen parameters and cell states rather than this EC50."
+    },
+    {
+      "name": "n_Texh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "E_50_fib",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower YAP/TAZ stiffness threshold can help sustain a fibrotic CAF niche in desmoplastic patients. This is only weak because high desmoplasia is mainly collagen/TGFb/myCAF burden, not necessarily a shifted mechanotransduction EC50."
+    },
+    {
+      "name": "n_fib",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_col_deg",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "Dense desmoplastic scars tend to represent persistent, slowly turning-over matrix. This constitutive degradation rate is an effective ECM persistence parameter, so high desmoplasia weakly suggests lower turnover."
+    },
+    {
+      "name": "k_MMP_M2",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "M2-like TAM-rich tumours may have more macrophage collagen-remodelling/MMP capacity per TAM, but this is not the main immunosuppressive function of the axis and macrophage abundance is already represented explicitly."
+    },
+    {
+      "name": "phi_cross_50",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A lower value means the LOX/crosslinking shield engages earlier, making collagen less MMP-susceptible. That is a plausible effective feature of stiff, mature myCAF-driven desmoplastic scar."
+    },
+    {
+      "name": "K_stiff_niche",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the capacity of stiff ECM to sustain CAFs independently of tumour-cell support. That is directly part of the myCAF-rich desmoplastic, mechanically reinforced scar phenotype."
+    },
+    {
+      "name": "k_qpsc_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_iCAF_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_myCAF_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_apCAF_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "R50_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower R50 means fewer Tregs per Teff are needed for 50% inhibition, i.e. stronger Treg suppressive potency. That fits a Treg/apCAF-tolerant phenotype, though abundance, recruitment, and conversion mechanisms also contribute."
+    },
+    {
+      "name": "k_CAF_encounter",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CAF_const",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_Csec",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is cancer-cell secretion of VEGF/angiogenic factor. High growth_angiogenesis patients are defined by VEGF-supported vascular carrying capacity and rapid/bulky tumour growth, so higher tumour-cell angiogenic secretion is a dominant phenotype-linked source of variation."
+    }
+  ]
+}

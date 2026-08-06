@@ -138,8 +138,6 @@ observable:
     magnitude target tumor_fold_d21_gvax_mechanistic carries the
     "should the tumor shrink" claim separately. Mechanistic prior
     asserts the delta is positive when shrinkage occurs.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

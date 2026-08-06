@@ -1,0 +1,129 @@
+{
+  "axes": [
+    {
+      "name": "mycaf_desmoplasia_matrix",
+      "description": "High-axis patients have a collagen-rich, stiff, myCAF-dominant PDAC with a large stromal compartment and poor physical immune penetration, so CAF abundance, myCAF bias and collagen-turnover parameters move together.",
+      "example_parameters": [
+        "\u2191 f_stroma_max",
+        "\u2191 k_PSC_to_myCAF",
+        "\u2191 k_iCAF_to_myCAF",
+        "\u2191 k_col_myCAF_sec",
+        "\u2191 f_col_basal",
+        "\u2191 phi_col_ref",
+        "\u2191 phi_col_max",
+        "\u2193 k_col_deg"
+      ]
+    },
+    {
+      "name": "inflammatory_icaf_cxcl12_exclusion",
+      "description": "High-axis patients have IL-1/JAK-STAT inflammatory CAF-rich tumours with high IL-6, CXCL12 and CCL5 output, giving a clinically T-cell-excluded but cytokine-inflamed stroma.",
+      "example_parameters": [
+        "\u2191 f_iCAF_of_non_apCAF",
+        "\u2191 k_PSC_to_iCAF",
+        "\u2191 k_myCAF_to_iCAF",
+        "\u2191 k_IL1_sec",
+        "\u2191 f_IL6_iCAF",
+        "\u2191 k_IL6_sec_iCAF",
+        "\u2191 k_CXCL12_sec_iCAF",
+        "\u2191 k_CCL5_sec_iCAF"
+      ]
+    },
+    {
+      "name": "suppressive_myeloid_infiltration",
+      "description": "High-axis patients have TAM/MDSC-heavy PDAC with CCL2-driven recruitment and strong IL-10, arginase and nitric-oxide suppression, reflecting the large patient-to-patient variation in myeloid cell numbers.",
+      "example_parameters": [
+        "\u2191 k_Mac_rec",
+        "\u2191 rho_Mac_max",
+        "\u2191 k_MDSC_rec",
+        "\u2191 k_CCL2_sec",
+        "\u2193 CCL2_50",
+        "\u2191 k_IL10_sec",
+        "\u2191 k_ArgI_sec",
+        "\u2191 k_NO_sec"
+      ]
+    },
+    {
+      "name": "treg_apcaf_tolerance",
+      "description": "High-axis patients have FOXP3-high, tolerogenic tumours with strong CCR5-dependent Treg entry and apCAF-supported antigen-dependent Treg induction.",
+      "example_parameters": [
+        "\u2191 rho_Treg_max",
+        "\u2191 q_Treg_T_in",
+        "\u2191 k_CCR5_Treg_rec",
+        "\u2193 CCL5_50_Treg",
+        "\u2191 f_apCAF_of_total",
+        "\u2191 k_apCAF_Treg",
+        "\u2193 K_apCAF_Treg",
+        "\u2193 P1_50_apCAF"
+      ]
+    },
+    {
+      "name": "cdc1_nk_cross_priming",
+      "description": "High-axis patients have a cDC1/NK-rich innate immune niche with an active IL-12\u2013NK\u2013XCL1\u2013cDC1 loop and better tumour-antigen cross-priming capacity.",
+      "example_parameters": [
+        "\u2191 cDC1_recruit_target_T",
+        "\u2191 APC0_cDC1_LN",
+        "\u2191 k_APC_mat_cDC1",
+        "\u2191 k_APC_mig",
+        "\u2191 k_NK_rec",
+        "\u2191 NK_P_steady",
+        "\u2191 k_XCL1_NK",
+        "\u2191 Emax_XCL1"
+      ]
+    },
+    {
+      "name": "adaptive_t_cell_inflamed_homing",
+      "description": "High-axis patients have a CD8/Th-inflamed tumour with CXCL9/CXCR3-mediated lymphocyte homing and larger effector T-cell niches rather than altered intrinsic T-cell proliferation kinetics.",
+      "example_parameters": [
+        "\u2191 rho_CD8_max",
+        "\u2191 rho_Th_max",
+        "\u2191 k_Th_seed",
+        "\u2191 k_CXCR3_rec",
+        "\u2191 k_CXCR3_Th_rec",
+        "\u2191 k_CXCL9_sec",
+        "\u2193 CXCL9_50_Trec",
+        "\u2191 k_IFNg_Tsec"
+      ]
+    },
+    {
+      "name": "tumor_antigenicity_repertoire",
+      "description": "High-axis patients have more recognisable tumour antigen and broader tumour-specific CD4/CD8 repertoires, so antigen yield, pMHC presentation thresholds and clone-breadth parameters move together.",
+      "example_parameters": [
+        "\u2191 n_CD8_clones",
+        "\u2191 n_CD4_clones",
+        "\u2191 y_Ag_per_cell",
+        "\u2193 p1_50",
+        "\u2193 p1_II_50",
+        "\u2191 k_T_activation_per_APC",
+        "\u2191 f_epitope_spread_CD8",
+        "\u2191 f_epitope_spread_CD4"
+      ]
+    },
+    {
+      "name": "tls_cxcl13_organization",
+      "description": "High-axis patients have CXCL13-high tertiary lymphoid aggregate or TLS-like organization with local CD8 sequestration and productive release back toward the tumour bed.",
+      "example_parameters": [
+        "\u2191 k_CXCL13_sec",
+        "\u2191 k_CXCL13_ff",
+        "\u2193 CXCL13_50_TLA",
+        "\u2191 k_TLA_form",
+        "\u2193 k_TLA_decay",
+        "\u2191 k_TLA_seq",
+        "\u2191 k_TLA_release",
+        "\u2191 k_TLA_egress"
+      ]
+    },
+    {
+      "name": "angiogenic_perfused_capacity",
+      "description": "High-axis patients have comparatively VEGF-high, more microvascular and better-perfused PDAC with higher vascular support for tumour carrying capacity, separable from collagen-rich desmoplasia.",
+      "example_parameters": [
+        "\u2191 k_vas_Csec",
+        "\u2191 k_vas_Msec",
+        "\u2191 k_vas_myCAF_sec",
+        "\u2191 k_vas_growth",
+        "\u2193 k_vas_deg",
+        "\u2193 k_vas_decay",
+        "\u2193 VEGF_50"
+      ]
+    }
+  ]
+}

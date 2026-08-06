@@ -247,3 +247,101 @@ Current contents — parameter-semantic mismatch, unblocked by C_cap0 (moved 202
   PDX/in-vivo cancer-cell-only growth target is later extracted it can be
   re-introduced as an upper-bound intrinsic-rate anchor alongside the TVDT
   targets. See notes/HANDOFF_growth_carrying_capacity_redesign.md (Q1 results).
+
+Double use against a population-inference row (moved 2026-08-05):
+- `k_C1_growth_PDAC_deriv001.yaml` — Ahn 2017 clinical tumour volume doubling
+  time, `vdtime_mean = 132.3 d`, `vdtime_sd = 132.1 d`, n=100. Not a
+  parameter-semantic problem: this is the right quantity for `k_C1_growth` and
+  it is the sibling of the Jang2015 target that stays. It is excluded because
+  the *same two numbers* are the observed statistics of
+  `clinical_progression/tumor_doubling_time_PDAC_deriv001.yaml` on cohort
+  `ahn2017_tvdt`, which the population fit scores. Feeding them to both the
+  stage-1 prior and the likelihood counts one study twice, and the draft's
+  eq:muprior is a prior on `mu` only if the stage-1 sources are disjoint from
+  the fitted cohorts. Sweeping `source_ref` across all 160 submodel targets
+  against the registry's `source_tag` found 3 overlaps in 156 distinct sources;
+  this was the only one carrying information. Ogawa2021 overlaps but stage-1
+  learned nothing from it (σ 0.700 → 0.712); Li2022 overlaps on a different
+  measurement (arm A LA versus the fitted nonLA rows).
+
+  Effect, measured rather than assumed: `k_C1_growth` median 0.007275 → 0.007178,
+  so the value the C_cap0 work anchored is preserved, and σ 0.4525 → 0.5330,
+  which is the double count coming out. The `copula` block is byte-identical, so
+  `L_R` and the emulator's parameter ordering are unaffected. The width gate is
+  unmoved: mean shortfall -0.223 → -0.226 log units, max |z| 7.74 either way.
+  `k_C1_growth` also leaves the `population` block, so it has no measured-omega
+  entry; inert today, since `vpop_fit.build_prior` declares every width assumed,
+  but it matters once eq:omegameas is wired.
+
+  Retained for provenance — re-introduce it if `tumor_doubling_time` is ever
+  dropped from the calibration corpus. The two are mutually exclusive rather
+  than independently good or bad.
+
+Wrong-scale source, and a slope the model cannot hold (moved 2026-08-05):
+- `K_C_exh_PDAC_deriv001.yaml` — Cornberg 2013 measures loss of NP396-specific
+  CD8 polyfunctionality across LCMV clone 13 inocula (2e4, 2e5, 2e6 pfu) at day
+  13. The QSP `K_C_exh` is a cancer cell number: `C_total/(C_total + K_C_exh +
+  cell)` gates basal CD8 and Th exhaustion (ODE_system.cpp:3277, :3559). The
+  target fits an EC50 in pfu and hands it to a parameter in cells, 2.3 decades
+  from the CSV prior at 1e8. Its own `identifiability_notes` acknowledged this
+  and deferred to translation sigma, but translation sigma is ~0.33 decades and
+  it widens a likelihood rather than recentring one.
+
+  A free pfu-to-cell conversion `s` is not the fix: `s*d/(s*d + K)` equals
+  `d/(d + K/s)`, so only `K/s` is identified and the target would return the
+  prior. The slope rules it out independently. The two usable points imply a
+  Hill coefficient of 0.130, while the model's term is strictly n=1 with no
+  coefficient parameter to fit (`QSP_enum.h` has no `n_C_exh`). An n=1 curve
+  pinned to the medium dose predicts 0.899 exhaustion at the high dose against
+  0.546 observed. A scale factor slides a Hill sideways; it cannot flatten one,
+  so no `(s, K)` pair fits both points. Freeing the coefficient anyway would fit
+  two observables with two parameters — zero residual degrees of freedom, and
+  coverage 1.00 by construction — while returning a half-max off a curve almost
+  eight times shallower than the one the simulator consumes.
+
+  Before exclusion the target covered 0/2 either way; the reflected declarative
+  hill it shipped with scored better only because a term evaluated three decades
+  off its EC50 returns nearly 1.0, so the orientation and scale errors partly
+  cancelled. This was the only target fitting `K_C_exh`, which now falls back to
+  its CSV-only prior. That prior is hand-set (`parameters_PDAC.m` records
+  `derivedFrom = {'estimated'}`), not derived, so `K_C_exh` is now a
+  prior-carried parameter. `k_CD8_basal_exh` and `k_Th_basal_exh` reference the
+  term only to assert it saturates in advanced PDAC (`C_total >> K_C_exh`) and
+  state that `K_C_exh` is not constrained by them, which is a one-sided bound
+  consistent with 1e8 against `C_cap0 = 1.7e9`.
+
+  Retained for provenance — re-introduce it only with an independent pfu-to-
+  antigen-load mapping, and only if the exhaustion term gains a Hill
+  coefficient. The quantity that would actually identify `K_C_exh` is exhaustion
+  fraction against tumour burden in cells, in a syngeneic tumour model.
+
+## `EC50_P1_mature_PDAC_deriv001.yaml`
+
+An assay concentration that is not the model's antigen scale (moved 2026-08-05)
+
+  The target reads a BMDC maturation dose-response against whole ovalbumin at
+  10 to 10000 ug/mL, converted to 226 to 225733 nM, and fits `EC50_P1_mature`
+  to it. The simulator applies that parameter to `V_ID.P1_GVAX / V_ID`, an
+  antigen species whose steady state `parameters_PDAC.m` records as about
+  0.009 nM. The two concentrations differ by roughly five orders of magnitude
+  and are not the same quantity: one is the bulk protein a dish was fed, the
+  other the model's free antigen in the injection depot.
+
+  The consequence is silent. The fitted posterior of 2197 nM leaves the
+  maturation Hill at 0.009 / (0.009 + 2197), about 4e-6, so GVAX-derived
+  antigen contributes nothing to APC maturation and the pathway proceeds
+  entirely through the GMCSF and baseline terms. That is the exact failure
+  `parameters_PDAC.m` records fixing on 2026-04-21, when the value was lowered
+  from 10 nM to 0.1 nM; the extraction reintroduced it four orders further out.
+  The Notes on that fix already marked the parameter a candidate for submodel
+  extraction, so the target was written in good faith against the wrong scale.
+
+  This was the only target fitting `EC50_P1_mature`, whose CSV prior returns to
+  the model's 0.1 nM with a log-scale sigma of 1.0. That value is an estimate in
+  the nanomolar-affinity range rather than a sourced measurement, so the
+  parameter is now prior-carried; the sigma keeps the Hill factor between about
+  0.011 and 0.39 across the prior, which leaves the pathway live in both tails.
+
+  Re-introduce it only with a dose-response measured against the same free
+  antigen concentration the model tracks, not against bulk protein fed to a
+  culture.

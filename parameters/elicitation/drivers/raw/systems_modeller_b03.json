@@ -1,0 +1,189 @@
+{
+  "assignments": [
+    {
+      "name": "rho_Mac_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_act",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CCL2_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_Th2Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "High treg/apCAF-tolerance patients are defined in part by stronger Th-to-Treg conversion; for this TGFb response gate that maps to a lower effective half-maximal TGFb concentration rather than to higher ligand abundance."
+    },
+    {
+      "name": "TGFb_50_M2pol",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A suppressive myeloid programme can include increased macrophage susceptibility to TGFb-driven M2 polarization, represented here as a lower effective EC50. I keep this weak because much of the phenotype should be carried by myeloid abundance and polarizing cytokine levels, not this sensitivity alone."
+    },
+    {
+      "name": "k_APC_mig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "EC50_GMCSF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "r_PDL1_IFNg",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the inducible PD-L1 amplitude under IFNg. Patients high on the exhaustion/checkpoint axis are explicitly PD-L1-positive, chronically stimulated tumours, so higher inducible PD-L1 capacity is a direct checkpoint-phenotype parameter."
+    },
+    {
+      "name": "k_IFNg_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_response",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is not a receptor constant; it is a lumped spatial-coverage slope linking bulk IFNg to the fraction of macrophages exposed to local T-cell IFNg. In effector-inflamed tumours, denser and better-distributed T cells plausibly increase that population-level response per bulk IFNg."
+    },
+    {
+      "name": "k_IL2_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "w_IL2_help",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "kappa_IL2_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter is a lumped weight for Treg IL-2 consumption in the priming niche. High Treg-tolerance patients should have stronger CD25-high Treg competition for IL-2, so the effective uptake weight rises."
+    },
+    {
+      "name": "V_niche",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL10_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-M2 IL-10 secretion is part of the suppressive TAM programme. High suppressive-myeloid patients should tend toward more IL-10-producing M2-like macrophage states, beyond just having more macrophages."
+    },
+    {
+      "name": "k_IL10_sec_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Treg-derived IL-10 is a canonical tolerogenic mechanism, so a Treg-dominated tolerance phenotype can modestly increase the effective per-Treg IL-10 secretion rate. The loading is weak because the axis is more directly about Treg abundance, recruitment, expansion, and conversion."
+    },
+    {
+      "name": "k_IL10_sec_MDSC",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "MDSC IL-10 secretion is part of the suppressive myeloid programme; high suppressive-myeloid patients are expected to have more IL-10-active MDSC states, not only more MDSCs."
+    },
+    {
+      "name": "k_IL10_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_M2",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This effective IL-10 potency for M1-to-M2 skewing is directly tied to the M2-like suppressive myeloid phenotype. Higher suppressive-myeloid state corresponds to stronger polarization at a given IL-10 level, i.e. a lower EC50."
+    },
+    {
+      "name": "IL10_50_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This gate makes IL-10 amplify Treg-mediated CD8 dysfunction. In Treg-tolerant tumours the same IL-10/Treg milieu should be more effective at enforcing suppression, represented as a lower effective IL-10 half-maximal level."
+    },
+    {
+      "name": "k_CD4_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD4_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_M1_phago",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

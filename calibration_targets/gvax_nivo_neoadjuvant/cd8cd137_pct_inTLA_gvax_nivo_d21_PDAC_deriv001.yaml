@@ -51,10 +51,16 @@ observable:
     CD137+ activated within-TLA CD8 (CD8_TLA_act) as a fraction of all within-TLA CD8.
     Without urelumab (H_CD137_T = 0) this equals the agonist-independent baseline set by
     f_act_base — the no-agonist control point of the CD137 activation cascade.
-  experimental_denominator: CD8+ T cells within intratumoral TLA (mIHC)
-  model_denominator_species:
-  - V_T.CD8_TLA
-  - V_T.CD8_TLA_act
+  readout:
+    quantity_kind: fraction
+    assay_modality: mihc
+    numerator_species:
+    - V_T.CD8_TLA_act
+    denominator_species:
+    - V_T.CD8_TLA
+    - V_T.CD8_TLA_act
+    experimental_denominator: 'CD8+ T cells within intratumoral TLA (mIHC)'
+    reference: null
   unmodeled_denominator_components: |
     None — the denominator is CD8+ cells only, represented explicitly as the within-TLA
     CD8 sub-pools.
@@ -98,10 +104,12 @@ empirical_data:
   - - 0.00072
     - 0.01140
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 8
-  sample_size_rationale: |
-    n=8 patients with evaluable TLA ROIs in Arm B (Cy/GVAX+nivolumab), Fig 5b Source Data.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.25, value: 0.00225403}
+    - {stat: quantile, p: 0.5, value: 0.0059177}
+    - {stat: quantile, p: 0.75, value: 0.00830184}
+    spread_source: across_patient
   inputs:
   - name: val_01
     value: 0.0007215
@@ -239,6 +247,7 @@ empirical_data:
             'ci95_upper': ci95_upper,
             'samples': pop.empirical_population(vals, rng=rng, n=10000),
         }
+cohort_id: heumann2023_arm_b
 primary_data_source:
   source_tag: Heumann2023_NatCommun_PDAC_GVAX_Nivo_Urelumab
   title: |

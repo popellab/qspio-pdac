@@ -27,21 +27,18 @@ observable:
         whole tumor area, matching Plesca2022's CD1c+CLEC10A+ cDC2 reporting and
         the submodel target forward model convention.
         """
-        cdc2_imm = species_dict['V_T.cDC2']
-        cdc2_mat = species_dict['V_T.mcDC2']
+        cdc2 = species_dict['cDC2_lineage_T']
         V_T = species_dict['V_T']
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
-        density = (cdc2_imm + cdc2_mat) / V_T * (thickness + cell_diameter)
+        density = cdc2 / V_T * (thickness + cell_diameter)
         # cells/mL * um -> cells/mm^2: (1 mL = 1000 mm^3, 1 um = 1e-3 mm) -> 1e-6
         return (density) * 1e-06
-
   units: cell / millimeter**2
   readout_time: 0.0
   readout_time_unit: day
   species:
-  - V_T.cDC2
-  - V_T.mcDC2
+  - cDC2_lineage_T
   - V_T
   constants:
   - name: section_thickness_um
@@ -71,10 +68,15 @@ observable:
     correct anchor for cDC2_recruit_target_T (renamed from APC0_cDC2_T 2026-05-02);
     do NOT use a direct submodel-target prior on the recruit-target parameter
     via Plesca tissue density — see notes/model/cdc1_homeostasis_vs_recruitment.md.
-  experimental_denominator: |
-    mm^2 of whole tumor tissue cross-section (intraepithelial tumor area plus tumor stroma) on resected PDAC specimens.
-  model_denominator_species:
-  - V_T
+  readout:
+    quantity_kind: density
+    assay_modality: mihc
+    numerator_species:
+    - cDC2_lineage_T
+    denominator_species:
+    - V_T
+    experimental_denominator: 'mm^2 of whole tumor tissue cross-section (intraepithelial tumor area plus tumor stroma) on resected PDAC specimens.'
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -105,15 +107,16 @@ scenario:
       Standard clinical management for localized PDAC culminating in surgical resection. cDC2 densities were measured on resected tumor tissue.
 empirical_data:
   median:
-  - 1.8226
+  - 2.98
   ci95:
-  - - 0.2679
-    - 12.6818
+  - - 1.8098800000000002
+    - 4.150119999999999
   units: cell / millimeter**2
-  population_spread: across_patient
-  sample_size: 40
-  sample_size_rationale: |
-    n = 40 PDAC patients with multiplex IHC quantification of cDC2s, as stated in the Figure 2B legend.
+  observed_distribution:
+    statistics:
+    - {stat: mean, value: 2.98}
+    - {stat: se, value: 0.597}
+    spread_source: across_patient
   inputs:
   - name: mean_cdc2_density_wta
     value: 2.98
@@ -176,22 +179,19 @@ empirical_data:
       10,000 samples provide a stable estimate of the median and 95% CI for the observable.
   distribution_code: |
     def derive_distribution(inputs, ureg):
-        import numpy as np
-        from maple.core.calibration import population as pop
+        # The source printed a mean and its standard error. An SE is the spread of
+        # the estimator, not of the patients, so it sets the center's interval here
+        # and nothing else; the population width it does not measure is absent
+        # rather than reconstructed as sem * sqrt(n).
+        mean = inputs['mean_cdc2_density_wta']
+        se = inputs['sem_cdc2_density_wta']
 
-        # Literature-derived inputs (Pint Quantities)
-        mean = inputs['mean_cdc2_density_wta']          # cell/mm^2
-        sem = inputs['sem_cdc2_density_wta']           # cell/mm^2 (SEM)
-        n_patients = inputs['sample_size_cdc2']        # dimensionless
-        n_samples = int(inputs['n_mc_samples'].magnitude)
-
-        # Convert SEM to SD: SD = SEM * sqrt(n)
-        sd = sem * np.sqrt(n_patients.magnitude)
-
-        rng = np.random.default_rng(42)
-        marginal = pop.LogNormal.from_mean_sd(mean, sd)
-        samples = marginal.sample(rng, n_samples)
-        return pop.summarize(samples)
+        return {
+            'median_obs': mean,
+            'ci95_lower': mean - 1.96 * se,
+            'ci95_upper': mean + 1.96 * se,
+        }
+cohort_id: plesca2022_dc
 primary_data_source:
   source_tag: Plesca2022_PDAC_DC
   title: |

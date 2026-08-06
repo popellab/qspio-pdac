@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "role": "patient_trait",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "Tumour cellularity versus extracellular/desmoplastic space is a real PDAC tissue feature that differs substantially between resections, even though this parameter is also entangled with the model's ECM volume calibration.",
+      "bound_risk": "Valid range is (0,1); a lognormal draw at median 0.37 and omega 0.35 puts a very small mass above 1, about 0.2% by calculation, so this should use a logit margin."
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "NK infiltration in PDAC tumour tissue is sparse but genuinely variable between patients, so a tumour-entry rate anchored to that density carries patient heterogeneity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A single in-vivo NK killing rate collapses contact frequency, spatial access, target susceptibility and sustained activation that are not separately resolved in the tumour compartment.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_NK_C",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The NK:tumour saturation coefficient is an effective well-mixed contact parameter rather than a directly observed patient tissue quantity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_NK_P_in",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Peripheral NK-cell abundance is a clinical blood immune-cell subset measurement and varies substantially from person to person.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_XCL1_NK",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_XCL1_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_XCL1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This one secretion rate represents lumped CXCL9/CXCL10 output from several producer cell types and is anchored by a non-PDAC epithelial proxy, so it absorbs unresolved biology.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IFNg_50_ind",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "PD1_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_PD1",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The Hill coefficient is a response-shape device; varying it broadly would imply different checkpoint response mechanisms rather than ordinary patient-to-patient tissue variation.",
+      "bound_risk": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The provenance explicitly says this is a bulk-referenced effective EC50 absorbing the unresolved local endothelial/GAG-bound chemokine gradient and enrichment factor.",
+      "bound_risk": ""
+    }
+  ]
+}

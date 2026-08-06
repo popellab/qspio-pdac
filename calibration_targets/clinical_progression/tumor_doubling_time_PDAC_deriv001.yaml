@@ -50,8 +50,14 @@ observable:
   support: positive_unbounded
   mapping_rationale: |
     Clinical tumor volume doubling time from CT is computed by fitting exponential growth between two imaging timepoints: VDT = ln(2) / [(ln V2 - ln V1) / (t2 - t1)]. In the model, V_T.C1 (number of cancer cells in the tumor) is proportional to tumor volume under approximately constant cellularity. The observable computes a single overall VDT from the first and last simulation timepoints over the 90-day clinical_progression scenario (untreated post-diagnosis growth), matching the clinical measurement method. A 1-day baseline snapshot is insufficient because transient immune dynamics dominate the short-term growth rate. The scalar VDT is broadcast over the time vector for interface consistency.
-  experimental_denominator: null
-  model_denominator_species: null
+  readout:
+    quantity_kind: time
+    assay_modality: imaging
+    numerator_species:
+    - V_T.C1
+    denominator_species: []
+    experimental_denominator: null
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -84,10 +90,11 @@ empirical_data:
   - - 18.222930104373763
     - 481.6597553258588
   units: day
-  population_spread: across_patient
-  sample_size: 100
-  sample_size_rationale: |
-    One hundred patients with histologically proven pancreatic ductal adenocarcinoma examined with at least two CT scans with no intervening treatment were included (Methods/Abstract).
+  observed_distribution:
+    statistics:
+    - {stat: mean, value: 132.3}
+    - {stat: sd, value: 132.1}
+    spread_source: across_patient
   inputs:
   - name: mean_vdt
     value: 132.3
@@ -181,6 +188,7 @@ empirical_data:
         ).sample(rng, n_mc)
 
         return pop.summarize(samples)
+cohort_id: ahn2017_tvdt
 primary_data_source:
   source_tag: Ahn2017_TVDT
   title: |

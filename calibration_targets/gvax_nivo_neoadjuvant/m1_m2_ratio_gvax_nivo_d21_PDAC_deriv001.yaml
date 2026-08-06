@@ -45,10 +45,15 @@ observable:
   support: positive_unbounded
   mapping_rationale: |
     Li et al. quantified M1 and M2 tumor-associated macrophages by mIHC in resected PDAC tumors. The M1 TAM/M2 TAM ratio in the non-LA tumor area (Figure 3B) represents the bulk-tumor macrophage polarization balance post-treatment. This maps directly to V_T.Mac_M1 / V_T.Mac_M2 in the model, as the tumor compartment is well-mixed and tissue area cancels in the ratio. Non-LA regions (representing ~90% of tumor area) provide the best match to the model's whole-tumor compartment.
-  experimental_denominator: |
-    Shared non-LA tumor region in which both M1-like and M2-like TAMs were quantified on the same resection sections by mIHC; tissue area cancels in the ratio.
-  model_denominator_species:
-  - V_T.Mac_M2
+  readout:
+    quantity_kind: ratio
+    assay_modality: mihc
+    numerator_species:
+    - V_T.Mac_M1
+    denominator_species:
+    - V_T.Mac_M2
+    experimental_denominator: 'Shared non-LA tumor region in which both M1-like and M2-like TAMs were quantified on the same resection sections by mIHC; tissue area cancels in the ratio.'
+    reference: null
   unmodeled_denominator_components: |
     None for the ratio itself, assuming experimental M1 and M2 TAM classifications correspond directly to V_T.Mac_M1 and V_T.Mac_M2. Intermediate-polarization macrophages (neither clearly M1 nor M2) may exist experimentally but are not represented in the binary model.
   aggregation: null
@@ -85,10 +90,12 @@ empirical_data:
   - - 0.0148
     - 6.105
   units: dimensionless
-  population_spread: across_patient
-  sample_size: 10
-  sample_size_rationale: |
-    n=10 corresponds to the GVAX+nivolumab arm (Arm B) of NCT02451982 as reported in Li et al. 2022. Data points were pooled across OS <2y (n=3) and OS >2y (n=7) subgroups.
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.25, value: 0.2}
+    - {stat: quantile, p: 0.5, value: 0.3}
+    - {stat: quantile, p: 0.75, value: 1.575}
+    spread_source: across_patient
   inputs:
   - name: m1_m2_ratio_median
     value: 0.3
@@ -167,6 +174,7 @@ empirical_data:
         ).sample(rng, n)
 
         return pop.summarize(samples)
+cohort_id: li2022_arm_b
 primary_data_source:
   source_tag: Li2022_CancerCell_PDAC_AntiPD1
   title: |

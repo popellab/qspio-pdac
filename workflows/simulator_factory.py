@@ -8,10 +8,19 @@ experiment and any notebook that wants to inject arbitrary theta via
 
 The four builders mirror the original construction byte-for-byte:
 
-    build_prior(cfg)            → composite/CSV prior in log space (+ population ω)
+    build_prior(cfg)            → PriorPair (π, π̃) in log space (+ population ω)
     build_job_manager(cfg)      → HPCJobManager with --*-branch overrides applied
     build_simulators(cfg, ...)  → {scenario: CppSimulator} + cross-scenario rows
     build_msr(sims, ...)        → MultiScenarioRunner over the sims dict
+
+``build_prior`` is a thin ``RunConfig → PriorSpec → build_prior_pair`` adapter.
+The distribution construction (composite/CSV-only, σ-overlay, derived children,
+tempering, alignment) and its identity live in
+:mod:`qsp_inference.priors.inference_prior`, and the theta pool the simulators
+draw from is built from the *same* ``PriorSpec`` in
+:meth:`qsp_hpc.simulation.cpp_simulator.CppSimulator._build_pool_spec`. That is
+the point of routing through one spec: the cloud and the density it is scored
+against can no longer be composed by two different code paths.
 
 ``build_fused_stack(cfg)`` composes all four for the common single call the
 notebook wants. ``run_ppc_clinical.build_simulator`` is deliberately NOT routed
@@ -25,44 +34,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-import numpy as np
 import pandas as pd
 
 from qsp_hpc.batch.hpc_job_manager import HPCJobManager
 from qsp_hpc.simulation.cpp_simulator import CppSimulator
 from qsp_hpc.simulation.multi_scenario_runner import MultiScenarioRunner
-from qsp_inference.priors.copula_prior import load_composite_prior_log
-
-
-# ============================================================================
-# CSV-only prior (skip_submodel_sync path)
-# ============================================================================
-def _load_csv_only_prior_log(csv_path):
-    """CSV-only equivalent of load_composite_prior_log: independent normals
-    in log-space for every parameter in the CSV, no copula correlations.
-
-    Used when ``cfg.skip_submodel_sync=True`` — pdac_priors.csv as-is.
-    """
-    import csv as csv_mod
-    from qsp_inference.priors.copula_prior import GaussianCopulaPrior
-    from scipy import stats
-
-    csv_params = []
-    with open(csv_path, "r", encoding="utf-8") as f:
-        reader = csv_mod.DictReader(f)
-        for row in reader:
-            csv_params.append(
-                {
-                    "name": row["name"],
-                    "mu": float(row["dist_param1"]),
-                    "sigma": float(row["dist_param2"]),
-                }
-            )
-    param_names = [p["name"] for p in csv_params]
-    marginals = [stats.norm(loc=p["mu"], scale=p["sigma"]) for p in csv_params]
-    R = np.eye(len(param_names))
-    prior = GaussianCopulaPrior(marginals=marginals, correlation=R, param_names=param_names)
-    return prior, param_names
+from qsp_inference.priors import PriorPair, PriorSpec, build_prior_pair
 
 
 def _check_submodel_priors_freshness(
@@ -125,130 +102,65 @@ def _check_submodel_priors_freshness(
         )
 
 
-def _load_vary_policy(policy_path) -> list:
-    """Read the top-level ``vary:`` list of param names from a policy YAML."""
-    from ruamel.yaml import YAML
-
-    yaml = YAML()
-    with open(policy_path) as f:
-        data = yaml.load(f)
-    vary = list(data.get("vary") or [])
-    if not vary:
-        raise ValueError(f"vary policy {policy_path} has no non-empty `vary:` list")
-    return vary
-
-
-def _apply_vary_policy_overlay(prior_log, param_names, policy_path, submodel_priors_yaml):
-    """σ-overlay for cloud generation (#256): pin every param outside the vary
-    policy to its center μ, override σ from the population block where declared.
-
-    Keeps center μ for all params. Params in the ``vary:`` list keep their
-    center σ (or the population σ if they declare an observed_distribution);
-    everything else is pinned (σ→~0, copula-decoupled). Declaration status does
-    NOT force a param to vary — the vary/pin call is purely the policy, and
-    "pins win over population" in the overlay so a pinned declared param (e.g.
-    a reference constant that happens to carry an observed_distribution) stays
-    pinned.
-    """
-    from qsp_inference.priors.copula_prior import (
-        compose_overlay_prior,
-        load_copula_prior_log,
-    )
-
-    vary = set(_load_vary_policy(policy_path))
-    missing = vary - set(param_names)
-    if missing:
-        print(f"  ⚠ vary policy names not in prior ({len(missing)}): {sorted(missing)}")
-    pin_params = [p for p in param_names if p not in vary]
-
-    # Population σ from the block, where present. Its log-space marginals are
-    # normals, so .std() is exactly the population σ.
-    population_sigma: dict = {}
-    try:
-        pop_prior, pop_names = load_copula_prior_log(submodel_priors_yaml, block="population")
-        population_sigma = {
-            nm: float(pop_prior._marginals[i].std()) for i, nm in enumerate(pop_names)
-        }
-    except KeyError:
-        pass
-
-    overlaid, names = compose_overlay_prior(
-        prior_log, population_sigma=population_sigma, pin_params=pin_params
-    )
-    n_vary = len(param_names) - len(pin_params)
-    n_pop_applied = sum(1 for nm in population_sigma if nm in vary)
-    print(
-        f"  σ-overlay (vary policy): {n_vary} varying, {len(pin_params)} pinned, "
-        f"{n_pop_applied} population-σ override(s)"
-    )
-    return overlaid, names
-
-
 # ============================================================================
 # 1. PRIOR
 # ============================================================================
-@dataclass
-class BuiltPrior:
-    """The composite (or CSV-only) prior in log space, plus the optional
-    population ω block and the *effective* submodel_priors.yaml path (None when
-    skip_submodel_sync drops it from the pool key)."""
+def spec_from_cfg(cfg) -> PriorSpec:
+    """Map a ``RunConfig`` onto the ``PriorSpec`` qsp-inference owns.
 
-    prior_log: object
-    param_names: list
-    population_prior_log: Optional[object]
-    population_param_names: Optional[list]
-    submodel_priors_yaml: Optional[str]
+    ``skip_submodel_sync`` selects the CSV-only path by dropping the submodel
+    YAML (``PriorSpec`` reads ``submodel_priors_yaml=None`` as CSV-only). The
+    vary policy, derived policy and proposal temperature pass straight through;
+    ``PriorSpec.__post_init__`` enforces that each of them requires the composite
+    prior, which is the same refusal the old inline ``build_prior`` made by hand.
 
-
-def build_prior(cfg) -> BuiltPrior:
-    """Load the prior the way sbi_runner does: composite (submodel YAML + CSV)
-    by default, CSV-only when ``cfg.skip_submodel_sync``, plus the population ω
-    block when ``cfg.hierarchical`` and the YAML carries a ``population`` block.
-
-    Mirrors sbi_runner lines 725-752 exactly, including the freshness check and
-    stdout prints, so the composed prior is identical to a training run's.
+    This is the single mapping the whole run keys on: the embedding prior here
+    and the theta pool in ``CppSimulator._build_pool_spec`` are built from
+    ``PriorSpec`` objects that must agree field-for-field, so both must derive
+    from the same ``RunConfig`` fields in the same way. Keep the two in step.
     """
-    PRIORS_CSV = cfg.priors_csv
-    population_prior_log = None
-    population_param_names = None
+    return PriorSpec(
+        priors_csv=str(cfg.priors_csv),
+        submodel_priors_yaml=(
+            None if cfg.skip_submodel_sync else str(cfg.submodel_priors_yaml)
+        ),
+        vary_policy=(str(cfg.vary_policy) if getattr(cfg, "vary_policy", None) else None),
+        derived_yaml=(str(cfg.derived_yaml) if getattr(cfg, "derived_yaml", None) else None),
+        proposal_temperature=float(getattr(cfg, "proposal_temperature", 1.0)),
+    )
 
-    if cfg.skip_submodel_sync:
-        print("  [skip_submodel_sync=True] CSV-only prior; submodel_priors.yaml ignored.")
-        prior_log_full, prior_param_names = _load_csv_only_prior_log(PRIORS_CSV)
-        # Drop submodel_priors_yaml from the simulator pool key so a CSV-only
-        # run doesn't share a pool with composite-prior runs.
-        submodel_priors_yaml = None
-    else:
-        submodel_priors_yaml = cfg.submodel_priors_yaml
+
+def build_prior(cfg) -> PriorPair:
+    """Build ``(π, π̃)`` the way the run reports and trains under.
+
+    A thin adapter: ``RunConfig → PriorSpec → build_prior_pair``. Everything
+    that used to live here — the CSV-only sampler, the σ-overlay, the derived
+    substitution, the tempering-last composition and the proposal/prior
+    alignment check — now lives in
+    :func:`qsp_inference.priors.build_prior_pair`, so it cannot drift from the
+    theta pool, which is built from the same :class:`PriorSpec`.
+
+    The one thing that stays here is pdac-specific: the composite path is gated
+    on a freshness check of ``submodel_priors.yaml`` against the current
+    ``calibration_targets/submodel_targets`` tree, so a launch consuming a stale
+    composite prior warns (or, under ``--strict-submodel-freshness``, aborts).
+    The population ω block is loaded only in the hierarchical mode that consumes
+    it.
+    """
+    spec = spec_from_cfg(cfg)
+    if spec.is_composite:
         _check_submodel_priors_freshness(
-            yaml_path=Path(submodel_priors_yaml),
+            yaml_path=Path(spec.submodel_priors_yaml),
             submodel_dir=Path('calibration_targets/submodel_targets'),
-            priors_csv=Path(PRIORS_CSV),
+            priors_csv=Path(spec.priors_csv),
             strict=cfg.strict_submodel_freshness,
         )
-        prior_log_full, prior_param_names = load_composite_prior_log(submodel_priors_yaml, PRIORS_CSV)
-        if getattr(cfg, "vary_policy", None):
-            prior_log_full, prior_param_names = _apply_vary_policy_overlay(
-                prior_log_full, prior_param_names, cfg.vary_policy, submodel_priors_yaml
-            )
-        if cfg.hierarchical:
-            from qsp_inference.priors.copula_prior import load_copula_prior_log
-            try:
-                population_prior_log, population_param_names = load_copula_prior_log(
-                    submodel_priors_yaml, block="population"
-                )
-                print(f"  Population ω block: {len(population_param_names)} param(s)")
-            except KeyError:
-                print("  Population ω block: absent (submodel_priors.yaml built "
-                      "without the population pass; ω rides center-scale spread)")
-    print(f"  Prior: {len(prior_param_names)} params (QSP)")
-
-    return BuiltPrior(
-        prior_log=prior_log_full,
-        param_names=prior_param_names,
-        population_prior_log=population_prior_log,
-        population_param_names=population_param_names,
-        submodel_priors_yaml=submodel_priors_yaml,
+    else:
+        print("  [skip_submodel_sync=True] CSV-only prior; submodel_priors.yaml ignored.")
+    return build_prior_pair(
+        spec,
+        load_population=bool(getattr(cfg, "hierarchical", False)),
+        verbose=True,
     )
 
 
@@ -322,7 +234,7 @@ def build_simulators(
         prior_param_names: the composite prior's param order — checked against
             every simulator's ``param_names`` and the CSV row order.
         submodel_priors_yaml: the *effective* yaml (None under skip_submodel_sync),
-            as returned by ``build_prior``.
+            read from ``build_prior(cfg).spec.submodel_priors_yaml``.
         num_total_simulations: theta-pool sizing hint; defaults to
             ``cfg.num_total_simulations``.
         job_manager: reuse an existing manager; a fresh one (with branch
@@ -407,6 +319,18 @@ def build_simulators(
             # the theta pool so the policy actually reaches the cloud, not just
             # the Python-side embedding prior in build_prior.
             vary_policy=getattr(cfg, "vary_policy", None),
+            # Derived-parameter policy: power-law children of anchored parents,
+            # injected into the composite copula prior. Threaded into the theta
+            # pool (folded into the pool hash) so it reaches the cloud θ, matching
+            # the embedding prior in build_prior.
+            derived_yaml=getattr(cfg, "derived_yaml", None),
+            # Training proposal temperature. This is the site that makes the
+            # decoupling real: the cloud θ must be drawn from π̃, not π, or the
+            # importance weights computed at report time would be correcting a
+            # change of measure that never happened. Folded into the pool hash
+            # and the simulator config hash upstream, and inert at T=1.0 so no
+            # existing cached pool or simulation is invalidated.
+            proposal_temperature=float(getattr(cfg, "proposal_temperature", 1.0)),
             # qsp-hpc-tools #90 replaced the LMDB evolve cache (which
             # deadlocked on NFS write-locks at fan-out >~50, #86) with
             # append-only QSEP shards — each task writes its own shard,
@@ -464,7 +388,7 @@ def build_msr(sims: dict, *, discard_trajectories: bool = False) -> MultiScenari
 # ============================================================================
 @dataclass
 class FusedStack:
-    prior: BuiltPrior
+    prior: PriorPair
     sims: dict
     msr: MultiScenarioRunner
     job_manager: HPCJobManager
@@ -489,7 +413,7 @@ def build_fused_stack(cfg, *, num_total_simulations: Optional[int] = None) -> Fu
     built = build_simulators(
         cfg,
         prior_param_names=prior.param_names,
-        submodel_priors_yaml=prior.submodel_priors_yaml,
+        submodel_priors_yaml=prior.spec.submodel_priors_yaml,
         num_total_simulations=num_total_simulations,
     )
     msr = build_msr(built.sims, discard_trajectories=cfg.discard_trajectories)

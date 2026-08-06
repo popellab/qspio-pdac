@@ -9,6 +9,7 @@ tags:
 - cytokine
 - treatment_naive
 epistemic_basis: literature
+cohort_id: ghassemzadeh2017
 study_interpretation: Ghassem-Zadeh et al. measured inflammatory cytokines in homogenates of human pancreatic tissue, including pancreatic ductal adenocarcinoma resection specimens, using multiplex cytokine analysis normalized to total protein. The calibration target uses the reported PDAC tissue IL-6 concentration (Table 4, pancreatic tissue lysates) as a direct human PDAC tumor-tissue absolute IL-6 measurement, converted from pg/mg total protein to nM tumor concentration using an explicit soluble-protein-density assumption (U(50, 100) mg/mL). The same Table 4 cohort (n=12 treatment-naive PDAC patients) supplies the IL-1 and CCL2 calibration targets; the three observables are from the same patients and are not independent across patients, only across cytokines.
 key_assumptions:
 - IL-6 mature secreted form molecular weight is approximated as 26 kDa for mass-to-molar conversion.
@@ -33,8 +34,14 @@ observable:
   constants: []
   support: positive
   mapping_rationale: The QSP model species V_T.IL6 is a tumor-compartment molar concentration. The empirical datum is converted externally from tissue homogenate pg/mg protein to nM tumor concentration using protein density and IL-6 molecular weight. The observable simply returns V_T.IL6 in nanomolar.
-  experimental_denominator: null
-  model_denominator_species: null
+  readout:
+    quantity_kind: concentration
+    assay_modality: multiplex_immunoassay
+    numerator_species:
+    - V_T.IL6
+    denominator_species: []
+    experimental_denominator: null
+    reference: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:
@@ -65,9 +72,11 @@ empirical_data:
   - - 0.01044
     - 1.272
   units: nanomolar
-  population_spread: across_patient
-  sample_size: 12
-  sample_size_rationale: PDAC group sample size n=12 is reported in Ghassem-Zadeh 2017 Table 4 for the pancreatic tissue lysate cytokine analysis (IL-6 row, AIP vs PDAC, last column; same cohort as IL-1 and CCL2).
+  observed_distribution:
+    statistics:
+    - {stat: quantile, p: 0.5, value: 0.117115}
+    - {stat: iqr, value: 0.211788}
+    spread_source: across_patient
   inputs:
   - name: il6_median_pg_per_mg_protein
     value: 40.6

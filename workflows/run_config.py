@@ -71,8 +71,6 @@ DEFAULT_SCENARIOS = {
 # --config-json. The legacy --SPQSP_PDAC sibling-checkout layout is gone.
 _PDAC_BUILD_ROOT = Path(__file__).resolve().parent.parent
 
-DEFAULT_TIER_CUTOFFS = {1: 30, 2: 70, 3: 117}
-
 
 @dataclass
 class RunConfig:
@@ -82,12 +80,11 @@ class RunConfig:
     `run_inference(RunConfig())` reproduces the original script's behavior.
 
     Sweep axes (most common overrides):
-        seed, prcc_tier, npe_hidden_features, npe_num_transforms,
+        seed, npe_hidden_features, npe_num_transforms,
         num_total_simulations, n_train_subsample.
     """
     # --- sweep axes ---
     seed: int = 2025
-    prcc_tier: Optional[int] = None
     # Density estimator. 'maf' (default) won the 2026-06-07 estimator grid: on the
     # information-limited PDAC map (~8 of 235 params identifiable) a small MAF beats
     # the old NSF-192/9 and a linear-Gaussian control on the held-out log-density
@@ -194,6 +191,38 @@ class RunConfig:
     # VPop over-dispersion from the ~200-param tail riding a guessed CSV σ.
     # None → no overlay (every param rides center-scale spread). CLI: --vary-policy.
     vary_policy: Optional[str] = None
+
+    # When set, build_prior replaces the listed params by power-law children of
+    # their parents (derived priors): value_d = coeff * prod parent^power,
+    # coeff ~ LogNormal(log_coeff, sigma_coeff). Applied AFTER the σ-overlay, so a
+    # derived child tracks its post-overlay parents and is itself neither pinned
+    # nor population-widened. The defensible home for no-data params that are
+    # structural children of an anchored parent (e.g. k_CD8_T_vac_pro = f *
+    # k_CD8_T_pro). None → no derived params. CLI: --derived-yaml.
+    derived_yaml: Optional[str] = None
+
+    # --- training proposal (decoupled from the reporting prior) ---
+    # Temperature T of the training proposal π̃ = π^(1/T). Every log-space
+    # marginal of the composite prior is normal, so this is exactly σ → √T·σ
+    # with the copula correlation untouched: one knob, derived FROM π rather
+    # than hand-set beside it.
+    #
+    # The proposal's job is computational (cover the region the posterior might
+    # occupy, keep the flow trained there); the prior's job is scientific (what
+    # the literature says, what a virtual population is drawn from). Conflating
+    # them is what forces a modeller to widen a prior for coverage and then find
+    # the population over-dispersed. Training draws θ from π̃; reported
+    # posteriors are carried back to π by importance weights π/π̃
+    # (qsp_inference.inference.importance).
+    #
+    # T = 1.0 makes π̃ the *same object* as π: no reweighting, no change to the
+    # pool hash or the simulator config hash, byte-identical runs. Leave it at 1
+    # until the weighted-SBC gate has passed on the path.
+    #
+    # Applies only to the composite prior. skip_submodel_sync builds uniform and
+    # beta marginals in places, where σ·√T has no meaning, so that combination
+    # is refused rather than silently approximated. CLI: --proposal-temperature.
+    proposal_temperature: float = 1.0
 
     # --- scenarios ---
     scenarios: dict = field(default_factory=lambda: dict(DEFAULT_SCENARIOS))
@@ -365,10 +394,6 @@ class RunConfig:
         "k_CD8_seed": 1.0,
     })
 
-    # --- PRCC tiers ---
-    prcc_ranking_csv: str = 'results/prcc_sensitivity/aggregate_parameter_ranking.csv'
-    tier_cutoffs: dict = field(default_factory=lambda: dict(DEFAULT_TIER_CUTOFFS))
-
     # --- HPC disk hygiene (qsp-hpc-tools #disk-hygiene) ---
     # discard_trajectories: each SLURM array task unlinks its raw trajectory
     # chunk parquet after a successful inline-derive. For an SBI run only the
@@ -467,11 +492,12 @@ class RunConfig:
     # and marginalizing the sloppy complement over its prior spread (redrawn
     # per-cohort, not inferred), so virtual patients stay full-rank and
     # correlated and the top-K posterior integrates out sloppy uncertainty.
-    # V + operating point are
-    # precomputed offline into eigenbasis.npz by scripts/compute_eigenbasis.py.
+    # The data Fisher G + operating point are precomputed offline into
+    # eigenbasis.npz by scripts/compute_eigenbasis.py; the runner eigendecomposes G
+    # in its live population-prior metric at load time (so π sets the geometry).
     # See notes/calibration/reparameterized_hierarchical_spec.md.
     reparameterize: bool = False
-    eigenbasis_path: Optional[str] = None   # path to eigenbasis.npz (V, provenance)
+    eigenbasis_path: Optional[str] = None   # path to eigenbasis.npz (data Fisher G + provenance)
     n_eigen_directions: int = 15            # top-K inferred spread directions
 
     # --- emulator + per-target-n cohort summaries ---
@@ -489,6 +515,31 @@ class RunConfig:
     emulator_path: Optional[str] = None     # path to emulators.joblib
     per_target_n_cap: int = 1000            # cap on the per-cohort patient pool
     per_target_n_default: int = 100         # fallback n for center_only targets
+
+    # --- population VPC backend (hierarchical spread-axis conflict check) ---
+    # Which forward model pushes the posterior virtual population to a per-patient
+    # observable cloud for the population VPC (center + spread conflict at the
+    # (median, IQR) level; hierarchical_runner §10). The IQR arm is the SPREAD
+    # axis — over/under-dispersion of ω — that the flat prediction discrepancy
+    # cannot see. Decoupled from ppc_backend so you can train on the emulator and
+    # confirm the VPC on real HPC sims.
+    #   None      auto: 'emulator' when --emulate (free, DESCRIPTIVE until the
+    #             emulator error budget inflates the null), else 'off' (no extra
+    #             sims by default).
+    #   'emulator' θ→obs surrogate cloud (needs an emulator bundle).
+    #   'local'   real C++ forward model, per-sim.
+    #   'hpc'     real C++ forward model, VPop submitted as a fused HPC array.
+    #   'off'     skip the population VPC.
+    vpc_backend: Optional[str] = None
+
+    # --- observed-distribution anchor grid ---
+    # Probability levels the hierarchical summary conditions on per observable
+    # (the cohort quantiles, the observed conditioning vector, and the VPC). The
+    # default {0.25, 0.5, 0.75} is median + IQR expressed as quantile VALUES; a
+    # richer grid (e.g. (0.1, 0.25, 0.5, 0.75, 0.9)) carries more of the reported
+    # shape when the source distribution supports it. Each target's grid is
+    # further clipped to what its biological n can resolve. None = default.
+    summary_anchor_quantiles: Optional[tuple] = None
 
     # --- target-ablation diagnostic ---
     # Drop matching observables from the training tensor after step 2 loads

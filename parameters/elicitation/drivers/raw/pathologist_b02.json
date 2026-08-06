@@ -1,0 +1,171 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "VEGF_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "A myCAF-dominant desmoplastic PDAC phenotype is not just more fibroblasts on H&E; it is usually a TGF\u03b2-active fibrotic program. I would let that phenotype raise the per-myCAF TGF\u03b2 output, but not make it primary because much of the axis should be carried by myCAF abundance, collagen, and active TGF\u03b2 handling rather than this secretion constant alone."
+    },
+    {
+      "name": "TGFb_baseline",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This was marked as a patient trait, and baseline tumoral TGF\u03b2 is a core readout of the myCAF-rich desmoplastic PDAC phenotype. In tissue, the cases with broad fibrotic myCAF stroma are the ones I would expect to sit high on this baseline TGF\u03b2 term."
+    },
+    {
+      "name": "k_CCL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_C1_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The tolerance axis explicitly includes Th-to-Treg conversion. This parameter is a direct rate for that biology, although it is not apCAF-specific and is still gated by local TGF\u03b2/arginase in the model, so I would not make it the dominant loading."
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_MDSC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis includes the cDC1/NK-rich innate niche. A higher cDC1 recruitment target is a plausible axis-driven way to represent the cDC1-rich priming-competent PDAC subset, though realized cDC1 density will also be strongly shaped by stromal exclusion and maturation/drain terms."
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High antigenicity/priming patients need competent cDC1 maturation and cross-presentation, not merely antigen release. This rate is a reasonable cDC1-intrinsic component of that priming-competent niche."
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "HMGB1_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_reinvig",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the anti-PD-1 rescue rate from the progenitor-exhausted CD8 pool. The checkpoint/exhaustion axis is defined to include PD-L1-positive chronic stimulation with a rescuable exhausted reservoir, so higher-axis patients should tend to have more reinvigoration competence."
+    },
+    {
+      "name": "TGFb_50_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The iCAF exclusion axis is the IL-1/IL-6 inflammatory CAF program. Higher patients on that axis plausibly have iCAFs that are more IL-6-secretory, but I keep this secondary because the dominant observable variation is usually iCAF abundance and CXCL12/IL-6 milieu, not a separately measured per-cell secretion constant."
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Mac_death",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

@@ -75,8 +75,6 @@ observable:
     frac_exh(t) / frac_exh(0) over the simulated trajectory. Mechanistic
     prior asserts the observable stays >=1 across the untreated 90-day
     window.
-  experimental_denominator: null
-  model_denominator_species: null
   unmodeled_denominator_components: null
   aggregation: null
 experimental_context:

@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "Tumor cellular volume fraction is a patient-level cellularity/desmoplasia trait in PDAC rather than a fixed packing constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "Tumor NK recruitment is an effective infiltration trait, and PDAC tumors differ substantially in immune exclusion and vascular access beyond the resolved terms.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "Sustained in-vivo NK killing lumps tumor stress-ligand expression, synapse formation, and local functional state not fully resolved in the model.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_NK_C",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This NK:tumor saturation coefficient is an effective contact/accessibility term that absorbs unresolved spatial mixing and target engagement differences across tumors.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_NK",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_NK_P_in",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "The baseline circulating NK pool is a patient immune-status trait that varies widely in clinical populations.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_XCL1_NK",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_XCL1_deg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_XCL1",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IFNg_50_ind",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "PD1_50",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_PD1",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "A Hill coefficient sets the response shape/mechanism rather than representing a patient-level biological trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This is explicitly an effective bulk-referenced EC50 that absorbs unresolved endothelial gradient presentation and local enrichment geometry.",
+      "bound_risk": ""
+    }
+  ]
+}

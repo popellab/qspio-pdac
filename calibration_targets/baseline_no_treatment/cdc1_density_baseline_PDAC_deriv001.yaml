@@ -29,21 +29,18 @@ observable:
         whole tumor area, matching Plesca2022's CLEC9A+ cDC1 reporting and the
         submodel target forward model convention.
         """
-        cdc1_imm = species_dict['V_T.cDC1']
-        cdc1_mat = species_dict['V_T.mcDC1']
+        cdc1 = species_dict['cDC1_lineage_T']
         V_T = species_dict['V_T']
         thickness = constants['section_thickness_um']
         cell_diameter = constants['cell_diameter_um']  # Abercrombie correction term
-        density = (cdc1_imm + cdc1_mat) / V_T * (thickness + cell_diameter)
+        density = cdc1 / V_T * (thickness + cell_diameter)
         # cells/mL * um -> cells/mm^2: (1 mL = 1000 mm^3, 1 um = 1e-3 mm) -> 1e-6
         return (density) * 1e-06
-
   units: cell / millimeter**2
   readout_time: 0.0
   readout_time_unit: day
   species:
-  - V_T.cDC1
-  - V_T.mcDC1
+  - cDC1_lineage_T
   - V_T
   constants:
   - name: section_thickness_um
@@ -68,10 +65,15 @@ observable:
   support: positive
   mapping_rationale: |
     Plesca et al. quantified tumor-infiltrating cDC1s in resected human PDAC using multiplex IHC for CLEC9A (a canonical human cDC1 marker, co-expressed with CD141/BDCA-3 and XCR1). They reported mean densities of CLEC9A+ cDC1s per mm^2 of the whole tumor area (WTA), defined as intraepithelial tumor plus tumor stroma. In the QSP model, immature and mature cross-presenting dendritic cells are represented by V_T.cDC1 and V_T.mcDC1 in the tumor compartment. We map the experimental CLEC9A+ cDC1 counts to the sum V_T.cDC1 + V_T.mcDC1, and convert model cancer cell counts (V_T.C1) to whole tumor area using the PDAC cancer cell cross-sectional area and a fixed 25% tumor cellularity fraction, so that the observable returns total cDC1 density (cells/mm^2 of WTA) comparable to the mIHC measurement.
-  experimental_denominator: |
-    mm^2 of whole tumor tissue cross-section (intraepithelial tumor area plus tumor stroma) on resected PDAC specimens, as defined in the multiplex IHC analysis.
-  model_denominator_species:
-  - V_T
+  readout:
+    quantity_kind: density
+    assay_modality: mihc
+    numerator_species:
+    - cDC1_lineage_T
+    denominator_species:
+    - V_T
+    experimental_denominator: 'mm^2 of whole tumor tissue cross-section (intraepithelial tumor area plus tumor stroma) on resected PDAC specimens, as defined in the multiplex IHC analysis.'
+    reference: null
   unmodeled_denominator_components: |
     The experimental denominator (whole tumor area) includes stromal fibroblasts, vasculature, extracellular matrix, and non-malignant cells that are not explicitly modeled as area-contributing species. We approximate their contribution via a fixed PDAC cellularity fraction (0.25), but residual heterogeneity in stromal content and non-cancer cellularity may introduce systematic error in the absolute density.
   aggregation: null
@@ -103,15 +105,16 @@ scenario:
       Standard clinical management for localized PDAC culminating in surgical resection. Patients in this cohort either underwent primary tumor resection without prior systemic therapy or received neoadjuvant chemotherapy according to institutional protocols, followed by surgical resection; cDC1 densities were measured on resected tumor tissue.
 empirical_data:
   median:
-  - 7.819952717835543
+  - 9.84
   ci95:
-  - - 2.125134894026662
-    - 29.21619111562768
+  - - 7.5664
+    - 12.1136
   units: cell / millimeter**2
-  population_spread: across_patient
-  sample_size: 40
-  sample_size_rationale: |
-    n = 40 PDAC patients with multiplex IHC quantification of cDC1s, as stated in the Figure 2A legend: "Mean densities of PDAC-infiltrating (A) conventional DCs type 1 (cDC1s) (n = 40), (B) type 2 (cDC2s) (n = 40), and (C) plasmacytoid DCs (pDCs) (n = 58) were calculated for the whole tumor area (WTA), intraepithelial tumor area (IET), and tumor stroma (TS)."
+  observed_distribution:
+    statistics:
+    - {stat: mean, value: 9.84}
+    - {stat: se, value: 1.16}
+    spread_source: across_patient
   inputs:
   - name: mean_cdc1_density_wta
     value: 9.84
@@ -175,22 +178,19 @@ empirical_data:
       10,000 samples provide a stable estimate of the median and 95% CI for the observable without excessive computational cost; this is a standard choice for parametric bootstrap in QSP calibration.
   distribution_code: |
     def derive_distribution(inputs, ureg):
-        import numpy as np
-        from maple.core.calibration import population as pop
+        # The source printed a mean and its standard error. An SE is the spread of
+        # the estimator, not of the patients, so it sets the center's interval here
+        # and nothing else; the population width it does not measure is absent
+        # rather than reconstructed as sem * sqrt(n).
+        mean = inputs['mean_cdc1_density_wta']
+        se = inputs['sem_cdc1_density_wta']
 
-        # Literature-derived inputs (Pint Quantities)
-        mean = inputs['mean_cdc1_density_wta']          # cell/mm^2
-        sem = inputs['sem_cdc1_density_wta']           # cell/mm^2 (SEM)
-        n_patients = inputs['sample_size_cdc1']        # dimensionless
-        n_samples = int(inputs['n_mc_samples'].magnitude)
-
-        # Convert SEM to SD: SD = SEM * sqrt(n)
-        sd = sem * np.sqrt(n_patients.magnitude)
-
-        rng = np.random.default_rng(42)
-        marginal = pop.LogNormal.from_mean_sd(mean, sd)
-        samples = marginal.sample(rng, n_samples)
-        return pop.summarize(samples)
+        return {
+            'median_obs': mean,
+            'ci95_lower': mean - 1.96 * se,
+            'ci95_upper': mean + 1.96 * se,
+        }
+cohort_id: plesca2022_dc
 primary_data_source:
   source_tag: Plesca2022_PDAC_DC
   title: |

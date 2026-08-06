@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "Tumour NK recruitment is a lumped trafficking parameter absorbing vascular access, endothelial adhesion, and chemokine-gradient structure not resolved, and NK infiltrates are visibly heterogeneous in PDAC.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_NK_C",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_NK",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_NK_P_in",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_XCL1_NK",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_XCL1_deg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_XCL1",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This secretion rate is a lumped CXCL9/CXCL10 production capacity assigned to cancer, M1 macrophages, and cDC1s from a proxy assay, so it absorbs unresolved producer-state and interferon-responsiveness differences across tumours.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IFNg_50_ind",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "PD1_50",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_PD1",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "The PD-1 Hill coefficient is an assumed response-shape exponent, not a patient tissue trait, and varying it widely would imply different checkpoint response mechanisms between patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This is explicitly an effective bulk-referenced EC50 that absorbs the unmeasured bulk-to-endothelial/GAG-bound CXCL9 gradient enrichment and other unresolved chemotaxis geometry.",
+      "bound_risk": ""
+    }
+  ]
+}

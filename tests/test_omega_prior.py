@@ -10,12 +10,15 @@ import pytest
 from workflows.omega_prior import (
     OMEGA_GLOBAL_DEFAULT,
     ROLE_OMEGA,
-    _shrink_toward_prior,
     build_omega_center,
     load_omega_overrides,
     load_population_n,
     write_provenance,
 )
+
+# The shrinkage math itself (shrink_toward_prior monotonicity / uninformative-n)
+# is tested in qsp-inference (tests/unit/test_targets_omega.py); here we test the
+# pdac binding: the ROLE_OMEGA map, the real priors/targets, and provenance.
 
 
 @pytest.fixture
@@ -98,17 +101,6 @@ def test_large_n_lets_data_dominate(overrides_csv):
     assert omega[0] == pytest.approx(1.0, rel=0.05)
 
 
-def test_shrinkage_is_monotone_in_n():
-    vals = [_shrink_toward_prior(1.0, n, 0.35) for n in (2, 6, 30, 200)]
-    assert vals == sorted(vals)
-    assert all(0.35 <= v <= 1.0 for v in vals)
-
-
-@pytest.mark.parametrize("n", [None, 0, 1])
-def test_uninformative_n_leaves_prior_untouched(n):
-    assert _shrink_toward_prior(1.0, n, 0.35) == pytest.approx(0.35)
-
-
 def test_data_cannot_smuggle_past_a_tight_role(overrides_csv):
     """A tight role still shrinks a wide sample SD — the class prior has teeth."""
     omega, _ = build_omega_center(
@@ -128,9 +120,12 @@ def test_real_priors_are_no_longer_over_dispersed():
     names = [r["name"] for r in csv.DictReader(open("parameters/pdac_priors.csv"))]
     omega, prov = build_omega_center(names, population_n=load_population_n())
     assert len(omega) == len(names)
-    # nothing rides a 150%+ CV any more
-    assert omega.max() <= 0.6, f"omega too wide: {omega.max()}"
-    assert omega.min() >= 0.05
+    # Nothing rides a 150%+ CV any more. The bound is the widest declared role
+    # rather than a fixed number: a wide omega is fine when a role asserted it and
+    # never when it leaked in from a flat-SBI marginal, and that is the difference
+    # the test is for.
+    assert omega.max() <= max(ROLE_OMEGA.values()), f"omega too wide: {omega.max()}"
+    assert omega.min() >= min(ROLE_OMEGA.values())
     assert {e.level for e in prov} <= {"global_default", "role", "explicit", "data_shrunk"}
 
 
@@ -140,12 +135,25 @@ def test_real_packing_limits_are_tight():
     assert np.all(omega < OMEGA_GLOBAL_DEFAULT)
 
 
-def test_genuine_drivers_are_not_pinned():
-    """Guards the curation call: these LOOK like constants but are real patient axes."""
-    names = ["f_stroma_max", "E_ref", "initial_tumour_diameter"]
+def test_genuine_drivers_are_wide():
+    """Guards the curation call: these LOOK like constants but are real patient axes.
+
+    They sat at the global default while the file's own prose called them the
+    largest sources of patient variation, because no role went wider than default.
+    Landing on ``patient_trait`` by role, not by fallback, is what the test holds --
+    and on that role rather than ``lumped``, since the warrant here is that a
+    clinician observes the variation, not that the model is coarse.
+    """
+    names = ["f_stroma_max", "E_ref", "initial_tumour_diameter", "K_stiff_niche"]
     omega, prov = build_omega_center(names)
-    assert np.all(omega == pytest.approx(OMEGA_GLOBAL_DEFAULT))
-    assert all(e.level == "global_default" for e in prov)
+    assert np.all(omega == pytest.approx(ROLE_OMEGA["patient_trait"]))
+    assert all(e.level == "role" and e.role == "patient_trait" for e in prov)
+
+
+def test_the_role_table_spans_both_directions():
+    """A table that can only tighten under-disperses the axes that separate patients."""
+    assert max(ROLE_OMEGA.values()) > OMEGA_GLOBAL_DEFAULT
+    assert min(ROLE_OMEGA.values()) < OMEGA_GLOBAL_DEFAULT
 
 
 def test_provenance_roundtrips(tmp_path):
@@ -156,3 +164,28 @@ def test_provenance_roundtrips(tmp_path):
     rows = list(csv.DictReader(out.open()))
     assert [r["name"] for r in rows] == names
     assert rows[0]["level"] == "role"
+
+
+def test_every_role_states_a_warrant_not_a_width():
+    """``high`` named the width and so collected two incompatible arguments."""
+    assert "high" not in ROLE_OMEGA
+    assert {"patient_trait", "lumped", "structural"} <= set(ROLE_OMEGA)
+
+
+def test_lumped_sits_at_the_log_midpoint_of_its_neighbours():
+    """0.50 is derived, not picked, so neither neighbour is privileged."""
+    mid = np.sqrt(ROLE_OMEGA["default"] * ROLE_OMEGA["patient_trait"])
+    assert ROLE_OMEGA["lumped"] == pytest.approx(mid, abs=0.01)
+
+
+def test_structural_is_tighter_than_a_material_constant():
+    """A numerical gate is not a physical quantity, so it does not even get one's spread."""
+    assert ROLE_OMEGA["structural"] < ROLE_OMEGA["material_constant"]
+
+
+def test_tau_u_still_leaves_four_sd_to_the_nearest_role_boundary():
+    """u must not carry a parameter across a role gap; vpop_fit derives TAU_U here."""
+    from workflows.vpop_fit import TAU_U
+
+    gaps = np.diff(np.log(sorted(ROLE_OMEGA.values())))
+    assert TAU_U == pytest.approx(round(gaps.min() / 4, 3), abs=0.002)

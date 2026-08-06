@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "VEGF_50",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This half-maximal VEGF threshold is an effective well-mixed angiogenesis response parameter that absorbs unresolved VEGF bioavailability, vascular spatial structure, and tumour capacity biology rather than a directly conserved molecular EC50.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_baseline",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A baseline tumour TGF\u03b2 level is a tumour-tissue abundance phenotype, and PDAC stromal/TGF\u03b2 programmes vary substantially between patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL2_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C1_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Although currently logit-margined, this is an additive relative amplification coefficient rather than a probability or fractional inhibition, so values above 1 would mean more than a two-fold boost and are not intrinsically invalid.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MDSC_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This parameter is the model handle for tumour cDC1 abundance/recruitment capacity, and dendritic-cell infiltration in PDAC tumour tissue varies markedly between patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This parameter is the model handle for tumour cDC2 abundance/recruitment capacity, and dendritic-cell infiltration in PDAC tumour tissue varies markedly between patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "HMGB1_50",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note explicitly sets this half-maximal death-flux threshold to keep the DAMP gate responsive around the operating tumour-killing flux, making it a numerical gate on a proxy rather than a patient-level physical quantity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note explicitly sets this depot half-maximal death-flux threshold to keep the injection-site DAMP gate responsive around the GVAX clearance flux, making it a numerical gate on a proxy rather than a patient-level physical quantity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_reinvig",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_APC",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Mac_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

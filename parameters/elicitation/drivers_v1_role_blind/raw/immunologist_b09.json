@@ -1,0 +1,171 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A myCAF-rich desmoplastic tumour has more extracellular matrix and stromal space per cancer cell, so the intracellular/cellular volume fraction of the tumour tends to be lower. I would not make this primary because collagen fraction and pore/stiffness variables carry much of the desmoplasia biology directly."
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a baseline chronic-stimulation route into the exhausted Th pool, so patients whose tumours are chronically stimulated and checkpoint restrained could have a higher effective tendency toward exhaustion. I keep it weak because reservoir size, antigen load, and PD-L1 abundance usually vary more than the intrinsic conversion kinetics."
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis explicitly includes a cDC1/NK-rich innate niche. A higher tumour NK recruitment set point is a plausible way for that between-patient niche difference to enter the model."
+    },
+    {
+      "name": "k_NK_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_NK_C",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_NK_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_XCL1_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_XCL1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Emax_XCL1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "The NK\u2192XCL1\u2192cDC1 recruitment loop is part of the cDC1/NK priming niche. I only make this weak because most patient variation in that niche should be represented by NK/cDC1 abundance rather than a large change in the XCL1 response law itself."
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Effector-inflamed tumours often have an IFN-stimulated CXCL9/10-producing malignant, myeloid, and DC program, so the effective induced production rate may trend upward. This is weak because much of the CXCL9 difference should come from more IFN\u03b3-producing cells, not necessarily higher per-cell secretion."
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_ind",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "PD1_50",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower PD1_50 means fewer PD-1:PD-L1/PD-L2 complexes are needed to inhibit T-cell function. That is a direct functional representation of the checkpoint-restrained, reinvigoration-sensitive phenotype."
+    },
+    {
+      "name": "n_PD1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "High effector-inflamed patients are defined partly by competent CXCL9/CXCR3 trafficking. In this effective bulk-referenced parameter, better chemokine presentation/CXCR3 recruitment corresponds to a lower CXCL9 concentration needed for half-maximal recruitment."
+    }
+  ]
+}

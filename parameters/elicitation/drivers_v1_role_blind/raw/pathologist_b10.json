@@ -1,0 +1,192 @@
+{
+  "assignments": [
+    {
+      "name": "k_CXCR3_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the CD8 CXCR3 recruitment capacity itself. A genuinely CD8/Th1-inflamed PDAC, the kind with CXCL9/CXCR3 trafficking visible as intratumoral T-cell entry rather than only stromal rim staining, should have a higher value."
+    },
+    {
+      "name": "k_CXCR3_NK_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        },
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "The main biologic link is the CXCL9/CXCR3 inflamed programme, which can also bring in NK cells. I give only a weak antigenicity/priming loading because NK-rich innate niches travel with good cross-priming in some tumours, but this parameter is specifically a CXCR3 recruitment coefficient, not antigen yield."
+    },
+    {
+      "name": "k_CXCR3_Th_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the Th1/CXCR3 recruitment arm. Tumours with a real Th1-inflamed phenotype and CXCL9/CXCR3 trafficking should have higher Th entry through this route."
+    },
+    {
+      "name": "k_CXCL13_sec",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "CXCL13 production by organizer/mature DC populations is part of a TLS/TLA-forming phenotype. I do not make it primary because this particular parameter is vaccine-depot DC secretion, not a direct measurement of baseline intratumoral TLS."
+    },
+    {
+      "name": "k_CXCL13_ff",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Feed-forward CXCL13 from TLA-resident lymphocytes is exactly the sort of self-sustaining lymphoid-neogenesis biology seen in organized TLS/TLA-positive tumours."
+    },
+    {
+      "name": "k_CXCL13_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CXCL13_50_TLA",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TLA_form",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the intrinsic rate at which the CXCL13 signal is converted into a lymphoid aggregate/niche. TLS/TLA-positive patients should sit high on this axis."
+    },
+    {
+      "name": "k_TLA_decay",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Well-organized TLS/TLA niches tend to be persistent structures rather than rapidly dissolving aggregates, so high TLS organization implies a lower dissolution rate."
+    },
+    {
+      "name": "k_TLA_seq",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter describes sequestration of intratumoral CD8 cells into the lymphoid aggregate. CD8 trapping/residence is a defining feature of the TLS/TLA organization axis."
+    },
+    {
+      "name": "k_TLA_release",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_act",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_deact",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_reinvig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_CD137_func",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_prolif",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_act_base",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A TLS/TLA-rich tumour may have a slightly higher baseline activation state among resident CD8 cells, including CD137 positivity. I keep this weak because the parameter is mostly a treatment-module activation dial, not a robust histologic patient feature."
+    },
+    {
+      "name": "k_TLA_egress",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The axis explicitly describes organized intratumoral lymphoid niches that can release activated CD8 cells near tumour nests. This parameter is that activated TLA-to-vicinity egress step."
+    },
+    {
+      "name": "phi_vic_kill",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-cell killing quality belongs with an effector-inflamed, cytotoxic T-cell-competent phenotype. I do not tie it primarily to TLS formation because TLS affects where cells reside and egress; this parameter is the cytotoxic quality of the effector cell once present."
+    },
+    {
+      "name": "k_P1_deg",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This productive antigen-processing step contributes to pMHC generation. The antigenicity/priming axis is the one where antigen yield, pMHC generation, clone breadth, and DC priming competence are meant to move together."
+    },
+    {
+      "name": "APC_PDL1_base",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "PD-L1 expression on APCs varies appreciably between tumours and is part of the checkpoint-restrained, chronically stimulated phenotype. I keep it secondary because this is APC baseline PD-L1, not the whole tumour-cell PD-L1/exhaustion programme."
+    }
+  ]
+}

@@ -304,17 +304,17 @@ calibration:
           fap_sd = fap_iqr / factor
           acta2_mean = inputs['caf_acta2_proportion_mean']
           fap_mean = inputs['caf_fap_proportion_mean']
-          n = int(inputs['n_pdac_tumors'])
+          n = sample_size  # n_pdac_tumors, via sample_size_input
           acta2_samples = rng.normal(acta2_mean, acta2_sd / np.sqrt(n), n_bootstrap)
           fap_samples = rng.normal(fap_mean, fap_sd / np.sqrt(n), n_bootstrap)
           return acta2_samples + fap_samples
     observed_distribution:
-      moments:
-        center: 46.4
-        center_type: mean
-        scale: 14.26
-        scale_type: sd
-        shape: normal
+      statistics:
+      - stat: mean
+        value: 46.4
+      - stat: sd
+        value: 14.26
+      shape: normal
       spread_source: across_patient
       n_biological: 215
       experimental_unit_type: biological

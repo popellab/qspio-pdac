@@ -1,0 +1,159 @@
+{
+  "assignments": [
+    {
+      "name": "k_pex_reflux",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "rho_Thexh_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Th_reflux",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_apCAF_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is a lumped half-saturation count for apCAF-driven Treg induction, not a biochemical affinity. If the unresolved biology is a tolerogenic apCAF contact/niche efficiency, high apCAF-tolerance tumours would need fewer apCAFs to reach the same Treg-conversion drive, so the effective K is lower. I keep this weak because true apCAF abundance should mostly vary as state variables, not through this gate."
+    },
+    {
+      "name": "P1_50_apCAF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_nTreg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_qPSCcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_iCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_myCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_apCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CXCL12_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "d_crit_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL1_sec",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Tumour-cell IL-1\u03b1 secretion is an upstream driver of the IL-1/NF-kB/LIF/STAT3 iCAF programme. Patients high on the iCAF chemokine-exclusion axis are precisely the ones with stronger tumour-derived IL-1/iCAF/IL-6/CXCL12 biology, so a higher per-cancer-cell IL-1 secretion rate is axis-consistent."
+    },
+    {
+      "name": "k_IL1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL1_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_IL1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_IL1R1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Emax_IL1R1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_CAF_act",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_col_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_cDC1_Ag_transfer",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a lumped DC-to-DC antigen handoff/cross-licensing rate rather than a clean molecular constant. High antigenicity/priming patients are defined by better antigen capture, cDC1 competence, cross-presentation and clone priming, so a larger effective handoff rate is a plausible substantial component of that phenotype."
+    },
+    {
+      "name": "p1_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "p1_II_50",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "The parameter is a lumped MHC-II presentation gate mapping endosomal antigen to effective Th priming. In a high antigenicity/priming phenotype, more efficient processing/display would appear as a lower endosomal-antigen EC50. I keep this weak because much of antigenicity should be antigen supply and clone breadth, not a patient-specific shift in the activation threshold."
+    },
+    {
+      "name": "f_active_TGFb",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is explicitly the latent-to-bioactive TGF\u03b2 activation fraction. Desmoplastic myCAF-rich tumours have integrin/MMP/mechanical activation of latent TGF\u03b2 and the axis definition includes high bioactive TGF\u03b2, so high-axis patients should have a higher active fraction."
+    }
+  ]
+}
