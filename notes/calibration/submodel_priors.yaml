@@ -328,11 +328,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_458e9264e756529f:
-      content_hash: 939a8ef1e7257c0f109a656ad1b6ec803fecced5fa07e26560d039caf4d63f9c
+      content_hash: d57d499770e80ca1275764a5a49820db820a6e992bc24ac503a16c67d4af9c94
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          n_CD4_clones_PDAC_deriv001.yaml: a8037386bdc49e3effbe2d41b5e28e2847e8b99340d52ec59fc0defd91be62c3
+          n_CD4_clones_PDAC_deriv001.yaml: 5a0078bca9e70c5e4c2cd66b815706407c9855f6caf86c593c6e2ed1f86ea8ed
         prior_rows:
           n_CD4_clones: 8830cf1508532b426afd10a5f05b3aa2593d22a4f2338d14ccb6c630b0b97966
         submodel_config_slice: empty
@@ -1362,7 +1362,7 @@ metadata:
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
   grid_sidecar:
     file: submodel_priors.npz
-    sha256: 9372ea202e4558f902a1076768f8c744d0e0278b6d7c6a5f94a865ea98f13279
+    sha256: 048dc994168452635b7299c92fd0d1654476f126c31189f4197679e9321c32d8
     n_parameters: 177
     n_grid: 199
 parameters:
@@ -2815,8 +2815,8 @@ parameters:
 - name: n_CD4_clones
   marginal:
     distribution: empirical_log
-    median: 34.923542
-    cv: 1.324504
+    median: 211.60202
+    cv: 0.621133
     grid: submodel_priors.npz
     index: 156
   source_targets:

@@ -97,21 +97,7 @@ calibration:
     - uniform_mean_coeff
     - uniform_var_denominator
     sample_size_input: n_epitopes_PA
-    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
-      \    import numpy as np\n    # Kwok2012 provides an analytical range of 200\u2013\
-      1000 distinct\n    # clonotypes per epitope for the average and more abundant\n\
-      \    # epitopes, rather than a single mean and SD. We approximate\n    # this\
-      \ as a uniform distribution between the reported minimum\n    # and maximum\
-      \ and match its mean and variance with a normal\n    # distribution for parametric\
-      \ bootstrap.\n    clones_min = inputs['clones_min_analytical']\n    clones_max\
-      \ = inputs['clones_max_analytical']\n    mean_coeff = inputs['uniform_mean_coeff']\n\
-      \    var_den = inputs['uniform_var_denominator']\n    # Mean and SD of a continuous\
-      \ uniform(a,b)\n    mean = mean_coeff * (clones_min + clones_max)\n    sd =\
-      \ (clones_max - clones_min) / np.sqrt(var_den)\n    # Treat the three PA epitopes\
-      \ analyzed (PA401\u2013420, PA505\u2013524,\n    # PA713\u2013732) as independent\
-      \ samples from this distribution.\n    # The standard error of the mean scales\
-      \ with sqrt(sample_size).\n    return rng.normal(mean, sd / np.sqrt(sample_size),\
-      \ n_bootstrap)\n"
+    observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n    import numpy as np\n    # Kwok2012 provides an analytical range of 200–1000 distinct\n    # clonotypes per epitope for the average and more abundant\n    # epitopes, rather than a single mean and SD. We approximate\n    # this as a uniform distribution between the reported minimum\n    # and maximum and match its mean and variance with a normal\n    # distribution for parametric bootstrap.\n    clones_min = inputs['clones_min_analytical']\n    clones_max = inputs['clones_max_analytical']\n    mean_coeff = inputs['uniform_mean_coeff']\n    var_den = inputs['uniform_var_denominator']\n    # Mean and SD of a continuous uniform(a,b)\n    mean = mean_coeff * (clones_min + clones_max)\n    sd = (clones_max - clones_min) / np.sqrt(var_den)\n    # The 200–1000 interval is itself an analytical uncertainty range\n    # for a typical epitope, not a sample SD estimated from the three PA\n    # epitopes. Preserve that range-scale uncertainty without sqrt(n)\n    # shrinkage.\n    return rng.normal(mean, sd, n_bootstrap)\n"
     n_bootstrap: 10000
   identifiability_notes: "This target directly constrains n_CD4_clones by matching\
     \ it to the analytically derived range of 200\u20131000 distinct naive CD4+ T\
