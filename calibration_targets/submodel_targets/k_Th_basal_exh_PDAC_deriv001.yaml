@@ -212,9 +212,7 @@ calibration:
     sample_size_input: n_replicates_IL2
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['IL2_d6_mean_raw']\n    sd = inputs['IL2_d6_sd_raw']\n\
-      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    mu_ln\
-      \ = np.log(mean) - sigma_ln**2 / 2.0\n    return rng.lognormal(mu_ln, sigma_ln\
-      \ / np.sqrt(sample_size), n_bootstrap)\n"
+      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    sem_ln = sigma_ln / np.sqrt(sample_size)\n    mu_ln = np.log(mean) - sem_ln**2 / 2.0\n    return rng.lognormal(mu_ln, sem_ln, n_bootstrap)\n"
     n_bootstrap: 10000
   - name: IL2_day10
     observable:
@@ -231,9 +229,7 @@ calibration:
     sample_size_input: n_replicates_IL2
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['IL2_d10_mean_raw']\n    sd = inputs['IL2_d10_sd_raw']\n\
-      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    mu_ln\
-      \ = np.log(mean) - sigma_ln**2 / 2.0\n    return rng.lognormal(mu_ln, sigma_ln\
-      \ / np.sqrt(sample_size), n_bootstrap)\n"
+      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    sem_ln = sigma_ln / np.sqrt(sample_size)\n    mu_ln = np.log(mean) - sem_ln**2 / 2.0\n    return rng.lognormal(mu_ln, sem_ln, n_bootstrap)\n"
     n_bootstrap: 10000
   - name: IL2_day12
     observable:
@@ -250,9 +246,7 @@ calibration:
     sample_size_input: n_replicates_IL2
     observation_code: "def derive_observation(inputs, sample_size, rng, n_bootstrap):\n\
       \    import numpy as np\n    mean = inputs['IL2_d12_mean_raw']\n    sd = inputs['IL2_d12_sd_raw']\n\
-      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    mu_ln\
-      \ = np.log(mean) - sigma_ln**2 / 2.0\n    return rng.lognormal(mu_ln, sigma_ln\
-      \ / np.sqrt(sample_size), n_bootstrap)\n"
+      \    cv = sd / mean\n    sigma_ln = np.sqrt(np.log(1.0 + cv**2))\n    sem_ln = sigma_ln / np.sqrt(sample_size)\n    mu_ln = np.log(mean) - sem_ln**2 / 2.0\n    return rng.lognormal(mu_ln, sem_ln, n_bootstrap)\n"
     n_bootstrap: 10000
   identifiability_notes: k_Th_basal_exh is constrained here by three IL-2 measurements
     (days 6, 10, 12) under a simple first-order decay model with a fixed, normalized
