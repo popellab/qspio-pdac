@@ -1051,11 +1051,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_cd24c8beab1b0352:
-      content_hash: c30becb54d79b596fde172a734f3a7cd6a8d1faa5ae7214436ccabaaa0c1bb4b
+      content_hash: 560c21f2fa5ff8638a2dee21ad2b7defbc24d50ff082bb28cd3db9b8557ca7a5
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          k_Th_basal_exh_PDAC_deriv001.yaml: 8f8458846418a5739d17b01bd725da71b02f135f8fc7b761341b49bca938a404
+          k_Th_basal_exh_PDAC_deriv001.yaml: 14cf4a0d7b3d42e9a0da84f7dbd663edba36f72c3ac8affd9bf779433e8a37d1
         prior_rows:
           k_Th_basal_exh: af77b09f6112e979d373ced1580e96a8f4c4d1ff35b220955e543294ad1d4b69
         submodel_config_slice: empty
@@ -1362,7 +1362,7 @@ metadata:
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
   grid_sidecar:
     file: submodel_priors.npz
-    sha256: e2546c5b0423efd8c348eb5e5dc2e073a8c0154ec77ed1bffb2fac164ece9356
+    sha256: 9372ea202e4558f902a1076768f8c744d0e0278b6d7c6a5f94a865ea98f13279
     n_parameters: 177
     n_grid: 199
 parameters:
@@ -2533,8 +2533,8 @@ parameters:
 - name: k_Th_basal_exh
   marginal:
     distribution: empirical_log
-    median: 0.015366
-    cv: 0.652757
+    median: 0.449395
+    cv: 0.128944
     grid: submodel_priors.npz
     index: 126
   source_targets:
