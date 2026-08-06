@@ -24,6 +24,9 @@ export NUMEXPR_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 REPO=${REPO:-/home/jeliaso2/qsp-projects/pdac-build}
 VENV=${VENV:-/home/jeliaso2/qsp-projects/.venv/hpc-qsp}
 OUT=${OUT:?set OUT}
+# N_TOTAL must be a power of two: Sobol is balanced only there, and scipy warns
+# once and carries on rather than failing, so an off-size pool looks fine. See
+# README "What the pool is". N_SCORE is iid and unconstrained.
 N_TOTAL=${N_TOTAL:-32768}
 N_SCORE=${N_SCORE:-4096}
 

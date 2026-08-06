@@ -17,6 +17,19 @@ from the same law). `n_total` in `pool_meta.json` covers both, so `submit.py` an
 `reduce_species.py` need no special handling; `n_design` marks the boundary and is
 what `train_emulator` uses to score on the independent draw.
 
+**`N_TOTAL` must be a power of two.** Sobol's balance property holds only at
+powers of two, and that property is the whole reason the design is Sobol rather
+than iid. At any other size scipy still returns points and still returns a pool,
+warning once on stderr and otherwise behaving normally, so nothing downstream
+fails and the degraded design reaches the emulator unremarked. 65536 and 32768
+are the sizes used; 73728 was submitted once by mistake and redrawn. `N_SCORE`
+is unconstrained because the scoring block is drawn iid.
+
+Size `N_TOTAL` by what the species head needs, not by the pool. Rejected and
+failed rows train the trunk and the status head but have no species, so at the
+~22% survival this design runs at, only about one row in five reaches the
+regression.
+
 ## Both repos matter
 
 `make_pool` draws through the fit's own `apply_margins` and `build_omega_corr`, so
@@ -38,13 +51,18 @@ builds the wrong simulator.
 ## 1. Draw the pool
 
 ```bash
-OUT=$SCRATCH/vpop/pool_2026-08 sbatch workflows/campaign/make_pool.sbatch
+OUT=$SCRATCH/vpop/pool_2026-08 N_TOTAL=65536 N_SCORE=8192 \
+  sbatch workflows/campaign/make_pool.sbatch
 ```
 
-Check the job log: the two commit lines, and `design 32768  scoring 4096`. Then
-check `pool_meta.json` carries `n_design`, `omega_0_sha` and `R_bp_sha` — the
-fingerprint covers omega and the correlation now, so a stale pool cannot pass as
-current.
+Check the job log for three things: the two commit lines, `design 65536
+scoring 8192`, and **no Sobol warning**. `UserWarning: The balance properties of
+Sobol' points require n to be a power of 2` means `N_TOTAL` was not one and the
+pool should be redrawn — it takes a minute, and it is the only sign you get.
+
+Then check `pool_meta.json` carries `n_design`, `omega_0_sha` and `R_bp_sha` —
+the fingerprint covers omega and the correlation now, so a stale pool cannot pass
+as current.
 
 ## 2. Simulate
 
