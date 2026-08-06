@@ -34,6 +34,16 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+import jax
+
+# Before any jax array is made. apply_margins is jax, and jax defaults to float32,
+# which would build the pool at ~7 significant digits while the fit calls the
+# emulator with float64 theta -- the same pool-and-fit mismatch this module exists
+# to avoid, and enough to make the rows differ by ~1e-7 between two machines
+# despite the docstring's claim that they do not. vpop_fit and make_gcorr_pool
+# both do this already.
+jax.config.update("jax_enable_x64", True)
+
 from qsp_inference.priors.inference_prior import PriorSpec, build_prior_pair
 from qsp_inference.priors.theta_pool import ThetaPoolSpec, get_theta_pool
 from qsp_inference.vpop.predict import apply_margins
