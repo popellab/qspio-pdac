@@ -379,7 +379,7 @@ calibration:
       \    maximum = params['max_arginase']\n    n = params['n_IL6_M2']\n    mw = inputs['IL6_MW_Da']\n    doses = {\n        'dose_0':\
       \ inputs['IL6_dose_0'],\n        'dose_001': inputs['IL6_dose_001'],\n        'dose_01': inputs['IL6_dose_01'],\n       \
       \ 'dose_1': inputs['IL6_dose_1'],\n        'dose_10': inputs['IL6_dose_10'],\n    }\n    results = {}\n    for key, d_ng\
-      \ in doses.items():\n        d_nM = d_ng / mw * 1e6\n        h = d_nM**n / (ec50**n + d_nM**n) if d_nM > 0 else 0.0\n\
+      \ in doses.items():\n        d_nM = d_ng / mw * 1e3\n        h = d_nM**n / (ec50**n + d_nM**n) if d_nM > 0 else 0.0\n\
       \        results[key] = baseline + (maximum - baseline) * h\n    return results\n"
   error_model:
   - name: arginase_at_0

@@ -1218,11 +1218,11 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_e53209469ce9b08a:
-      content_hash: 97896964dc92833f48041445e53ab747fd3536cd2ba4f9a6c99cf22ddb8edd70
+      content_hash: 2abd6d58e56cbbe6565f4d23ba84c708c69ee82ef5796625577351477819fa74
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
-          IL6_50_M2_PDAC_deriv001.yaml: 815341cdd8eff6907c8385b008557a5bbccd99d9f49e02d51273b9eaf99cd551
+          IL6_50_M2_PDAC_deriv001.yaml: 10ae26f408066b15b8fd04e86d6039f0fb9e007f9267f929778c8d4265669ac6
           IL6_50_MDSC_PDAC_deriv001.yaml: ed2a58a279377565733fc163e8a1cf2c46e6c471878258a869eddcfcab230911
         prior_rows:
           IL6_50_M2: 1bcaceb7de14275aa4b0acc7005bda6181377ef13276b8e756a997afc6319284
@@ -1362,7 +1362,7 @@ metadata:
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
   grid_sidecar:
     file: submodel_priors.npz
-    sha256: 34a3bef16ee9cfdfad423cc80f3e0a3415fdf9ef9f5500a99c9f77b8133bac2a
+    sha256: e2546c5b0423efd8c348eb5e5dc2e073a8c0154ec77ed1bffb2fac164ece9356
     n_parameters: 177
     n_grid: 199
 parameters:
@@ -1575,8 +1575,8 @@ parameters:
 - name: IL6_50_M2
   marginal:
     distribution: empirical_log
-    median: 0.015538
-    cv: 0.993688
+    median: 0.01758
+    cv: 0.861666
     grid: submodel_priors.npz
     index: 22
   source_targets:
@@ -1585,8 +1585,8 @@ parameters:
 - name: IL6_50_MDSC
   marginal:
     distribution: empirical_log
-    median: 0.015547
-    cv: 0.935103
+    median: 0.016928
+    cv: 0.921082
     grid: submodel_priors.npz
     index: 23
   source_targets:
@@ -3481,7 +3481,7 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - 0.7523
+    - 0.7237
     - 0.0
     - 0.0
     - 0.0
@@ -3546,7 +3546,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.7523
+    - 0.7237
     - 1.0
     - 0.0
     - 0.0
