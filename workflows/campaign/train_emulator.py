@@ -59,7 +59,7 @@ SPLIT_SEED = 0
 CLS_WEIGHT = 1.0
 
 
-def _make_net(P: int, K: int, C: int):
+def _make_net(P: int, K: int, C: int, hidden=HIDDEN, dropout: float = DROPOUT):
     """Shared trunk, one head for species and one for the status class."""
     import torch.nn as nn
 
@@ -67,10 +67,10 @@ def _make_net(P: int, K: int, C: int):
         def __init__(self) -> None:
             super().__init__()
             layers, prev = [], P
-            for i, h in enumerate(HIDDEN):
+            for i, h in enumerate(hidden):
                 layers += [nn.Linear(prev, h), nn.SiLU()]
-                if i < len(HIDDEN) - 1:
-                    layers += [nn.Dropout(DROPOUT)]
+                if i < len(hidden) - 1:
+                    layers += [nn.Dropout(dropout)]
                 prev = h
             self.trunk = nn.Sequential(*layers)
             self.species = nn.Linear(prev, K)
@@ -140,13 +140,24 @@ def load_arm(path: Path) -> Arm:
                [t[3:] for t in targets], idx)
 
 
-def _r2(net, X, Y, idx, x_mu, x_sd, t_mu, t_sd, to, torch):
-    """R^2 per species, in species space so the number means what it says."""
+def _r2(net, X, Y, idx, x_mu, x_sd, t_mu, t_sd, to, torch, space="species"):
+    """R^2 per species, in ``species`` space or in ``log`` space.
+
+    Species space is what the number appears to promise, but these targets span
+    orders of magnitude, so its ss_tot is dominated by the largest patients and a
+    handful of them decide the score. Log space is what the net optimises and
+    what ``h_r`` consumes, since h_r takes logs. Reporting one without the other
+    leaves no way to tell a genuinely bad surrogate from a few big outliers.
+    """
     if not len(idx):
         return None, None, None
     with torch.no_grad():
-        pred = np.exp(net(to((X[idx] - x_mu) / x_sd))[0].cpu().numpy() * t_sd + t_mu)
-    true = Y[idx]
+        t = net(to((X[idx] - x_mu) / x_sd))[0].cpu().numpy() * t_sd + t_mu
+    if space == "log":
+        floor = np.maximum(np.abs(Y[idx]).max(0), 1e-30) * 1e-12
+        pred, true = t, np.log(np.maximum(Y[idx], floor))
+    else:
+        pred, true = np.exp(t), Y[idx]
     resid = pred - true
     ss_res = (resid ** 2).sum(0)
     ss_tot = ((true - true.mean(0)) ** 2).sum(0)
@@ -186,7 +197,9 @@ def _status_scores(net, X, cls, idx, n_class, x_mu, x_sd, to, torch):
 
 
 def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
-          stop_on: str = "joint"):
+          stop_on: str = "joint", *, lr: float = LR,
+          weight_decay: float = WEIGHT_DECAY, dropout: float = DROPOUT,
+          hidden=HIDDEN, patience: int = PATIENCE, max_epochs: int = EPOCHS):
     """Fit both heads. ``stop_on`` picks what early stopping watches.
 
     ``joint`` is the whole objective. ``species`` watches the MSE alone, which
@@ -260,8 +273,8 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
     Xva, Tva, Mva, Cva = prep(val_i)
 
     torch.manual_seed(seed)
-    net = _make_net(P, K, C).to(device)
-    opt = torch.optim.AdamW(net.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
+    net = _make_net(P, K, C, hidden=hidden, dropout=dropout).to(device)
+    opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=weight_decay)
     ce = torch.nn.CrossEntropyLoss()
 
     def loss(x, t, m, c):
@@ -277,7 +290,7 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
         return mse + cls_weight * ce(c_hat, c), mse
 
     best, best_state, bad, epochs_run = np.inf, None, 0, 0
-    for ep in range(EPOCHS):
+    for ep in range(max_epochs):
         epochs_run = ep + 1
         net.train()
         idx = torch.randperm(len(Xtr), device=device)
@@ -295,7 +308,7 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
             best_state = {k: t.detach().cpu().clone() for k, t in net.state_dict().items()}
         else:
             bad += 1
-            if bad >= PATIENCE:
+            if bad >= patience:
                 break
     net.load_state_dict({k: v.to(device) for k, v in best_state.items()})
 
@@ -307,6 +320,12 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
     r2_score, sd_score, degen_score = (
         _r2(*args[:3], score_i[has_y[score_i]], *args[4:])
         if score_i is not None and len(score_i) else (None, None, None))
+
+    # Same rows, same net, log space. Not a second model: a second reading of the
+    # one that was fitted, in the units it was fitted in.
+    log_i = (test_i[has_y[test_i]] if score_i is None or not len(score_i)
+             else score_i[has_y[score_i]])
+    r2_log, _, degen_log = _r2(*args[:3], log_i, *args[4:], space="log")
 
     sargs = (net, X, cls, None, C, x_mu, x_sd, to, torch)
     cls_split = _status_scores(*sargs[:3], test_i, *sargs[4:])
@@ -329,6 +348,9 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
         "resid_sd": sd_split if r2_score is None else sd_score,
         "degenerate": degen_split if r2_score is None else degen_score,
         "r2_split": r2_split, "r2_score": r2_score,
+        "r2_log": r2_log, "degenerate_log": degen_log,
+        "lr": lr, "weight_decay": weight_decay, "dropout": dropout,
+        "hidden": list(hidden), "patience": patience,
         "status": cls_split if cls_score is None else cls_score,
         "status_split": cls_split, "status_score": cls_score,
         "scored_on": "split of the design" if r2_score is None else "independent draw",
@@ -349,7 +371,17 @@ def main() -> None:
                          "the species head alone")
     ap.add_argument("--stop-on", choices=("joint", "species"), default="joint",
                     help="what early stopping watches")
+    ap.add_argument("--lr", type=float, default=LR)
+    ap.add_argument("--weight-decay", type=float, default=WEIGHT_DECAY)
+    ap.add_argument("--dropout", type=float, default=DROPOUT)
+    ap.add_argument("--hidden", default=",".join(map(str, HIDDEN)),
+                    help="comma-separated trunk widths")
+    ap.add_argument("--patience", type=int, default=PATIENCE)
+    ap.add_argument("--max-epochs", type=int, default=EPOCHS)
+    ap.add_argument("--tag", default=None,
+                    help="label recorded in the report; identifies a sweep cell")
     args = ap.parse_args()
+    hidden = tuple(int(h) for h in args.hidden.split(",") if h.strip())
 
     import torch
 
@@ -387,7 +419,10 @@ def main() -> None:
                 f"present. The scoring block never ran, or the parquet is from an "
                 f"older pool.")
         net, m = train(arm_data, seed=args.seed, score_i=score_i,
-                       cls_weight=args.cls_weight, stop_on=args.stop_on)
+                       cls_weight=args.cls_weight, stop_on=args.stop_on,
+                       lr=args.lr, weight_decay=args.weight_decay,
+                       dropout=args.dropout, hidden=hidden,
+                       patience=args.patience, max_epochs=args.max_epochs)
         torch.save(
             {"state_dict": net.state_dict(), "hidden": list(HIDDEN),
              "param_names": params, "target_names": targets,
@@ -411,6 +446,16 @@ def main() -> None:
             "scored_on": m["scored_on"], "n_score": m["n_score"],
             "n_score_species": m["n_score_species"],
             "cls_weight": m["cls_weight"], "stop_on": m["stop_on"],
+            "tag": args.tag, "seed": args.seed,
+            **{k: m[k] for k in ("lr", "weight_decay", "dropout", "hidden",
+                                 "patience")},
+            # Log space is the sweep's ranking metric: species-space R2 is
+            # decided by a few of the largest patients, so it moves for reasons
+            # that have nothing to do with the configuration under test.
+            "r2_log_median": (float(np.nanmedian(m["r2_log"][~m["degenerate_log"]]))
+                              if (~m["degenerate_log"]).any() else None),
+            "r2_log_frac_pos": (float(np.nanmean(m["r2_log"][~m["degenerate_log"]] > 0))
+                                if (~m["degenerate_log"]).any() else None),
             "status_labels": arm_data.class_labels,
             "status": m["status"], "status_split": m["status_split"],
             "r2_split_median": (float(np.nanmedian(m["r2_split"][np.isfinite(m["r2_split"])]))
@@ -433,6 +478,9 @@ def main() -> None:
         print(f"  held-out R2  median {report[arm]['r2_median']:.4f}  "
               f"min {report[arm]['r2_min']:.4f}  over {int(live.sum())}/{len(targets)} "
               f"targets  ({m['epochs']} epochs, {m['device']})")
+        if report[arm]["r2_log_median"] is not None:
+            print(f"  log-space R2 median {report[arm]['r2_log_median']:.4f}  "
+                  f"({report[arm]['r2_log_frac_pos']:.0%} of targets above zero)")
         if report[arm]["r2_median"] is not None and report[arm]["r2_median"] < 0:
             print("  R2 median below zero: the species head is worse than "
                   "predicting the mean. Too few rows for the input dimension, or "
