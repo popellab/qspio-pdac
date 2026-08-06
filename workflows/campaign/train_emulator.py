@@ -215,7 +215,7 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
           stop_on: str = "joint", *, lr: float = LR,
           weight_decay: float = WEIGHT_DECAY, dropout: float = DROPOUT,
           hidden=HIDDEN, patience: int = PATIENCE, max_epochs: int = EPOCHS,
-          subsample: float = 1.0):
+          subsample: float = 1.0, species_weight: float = 1.0):
     """Fit both heads. ``stop_on`` picks what early stopping watches.
 
     ``joint`` is the whole objective. ``species`` watches the MSE alone, which
@@ -226,8 +226,9 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
     """
     import torch
 
-    if stop_on not in ("joint", "species"):
-        raise ValueError(f"stop_on must be 'joint' or 'species', got {stop_on!r}")
+    if stop_on not in ("joint", "species", "status"):
+        raise ValueError(
+            f"stop_on must be 'joint', 'species' or 'status', got {stop_on!r}")
 
     X, Y, has_y, cls = arm.X, arm.Y, arm.has_y, arm.cls
     device = ("cuda" if torch.cuda.is_available()
@@ -235,19 +236,6 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
     N, P = X.shape
     K = Y.shape[1]
     C = len(arm.class_codes)
-
-    # Log, not asinh. asinh was chosen to stay smooth through zero, but no species
-    # here is zero: V_T.CD8_vic, the one it was chosen for, has a p75 of 8.7e3 in
-    # the baseline arm. What asinh costs is real: sinh is unbounded below, so the
-    # surrogate emits negative cell counts for about a quarter of patients and
-    # every readout that takes a log of them returns NaN. exp is positive by
-    # construction. It also weights relative rather than absolute error, which is
-    # what the cohort statistics are computed from.
-    # Species statistics come from the rows that have species. Y is nan-filled
-    # elsewhere and a percentile over it would poison the scale.
-    scale = np.maximum(np.percentile(np.abs(Y[has_y]), 75, axis=0), 1e-30)
-    T = np.full_like(Y, np.nan)
-    T[has_y] = np.log(np.maximum(Y[has_y], FLOOR_FRAC * scale))
 
     # ``score_i`` is the campaign's scoring block: rows drawn iid from the same
     # law as the design rather than carved out of it. The draft asks for exactly
@@ -279,14 +267,30 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
         keep = np.random.default_rng(SPLIT_SEED + 1000 + seed).permutation(len(tr_i))
         tr_i = tr_i[keep[:max(1, int(subsample * len(tr_i)))]]
 
+    # Log, not asinh. asinh was chosen to stay smooth through zero, but no species
+    # here is zero: V_T.CD8_vic, the one it was chosen for, has a p75 of 8.7e3 in
+    # the baseline arm. What asinh costs is real: sinh is unbounded below, so the
+    # surrogate emits negative cell counts for about a quarter of patients and
+    # every readout that takes a log of them returns NaN. exp is positive by
+    # construction. It also weights relative rather than absolute error, which is
+    # what the cohort statistics are computed from.
+    #
+    # Computed after the split and on TRAINING rows only. This positions the log
+    # floor, so taking it over the scoring block would let held-out data set the
+    # transform the model is later scored under. The effect is small -- the floor
+    # sits nine decades down -- but it is a leak with no reason to keep it.
+    tr_y = tr_i[has_y[tr_i]]
+    if not len(tr_y):
+        raise SystemExit("no training row produced species; nothing to regress on")
+    scale = np.maximum(np.percentile(np.abs(Y[tr_y]), 75, axis=0), 1e-30)
+    T = np.full_like(Y, np.nan)
+    T[has_y] = np.log(np.maximum(Y[has_y], FLOOR_FRAC * scale))
+
     # theta statistics over every training row: the trunk now sees all of them,
     # so standardising to the surviving corner would leave the rejected region
     # off-centre in exactly the inputs the status head has to separate.
     x_mu, x_sd = X[tr_i].mean(0), X[tr_i].std(0) + 1e-12
-    tr_y = tr_i[has_y[tr_i]]
     t_mu, t_sd = T[tr_y].mean(0), T[tr_y].std(0) + 1e-12
-    if not len(tr_y):
-        raise SystemExit("no training row produced species; nothing to regress on")
     to = lambda A: torch.tensor(A, dtype=torch.float32, device=device)  # noqa: E731
     toi = lambda A: torch.tensor(A, dtype=torch.long, device=device)  # noqa: E731
 
@@ -311,11 +315,16 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
         The mask multiplies rather than indexes so a batch with no surviving row
         contributes zero to the species term instead of a nan that would poison
         every weight in the trunk.
+
+        Returns ``(objective, mse, ce)``. Zeroing one weight leaves that head's
+        parameters without gradient, which is how ``--heads separate`` trains two
+        independent nets through one code path rather than a second one.
         """
         y_hat, c_hat = net(x)
         n = m.sum()
         mse = (((y_hat - t) ** 2).mean(1) * m).sum() / torch.clamp(n, min=1.0)
-        return mse + cls_weight * ce(c_hat, c), mse
+        cel = ce(c_hat, c)
+        return species_weight * mse + cls_weight * cel, mse, cel
 
     best, best_state, bad, epochs_run = np.inf, None, 0, 0
     for ep in range(max_epochs):
@@ -329,8 +338,8 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
             opt.step()
         net.eval()
         with torch.no_grad():
-            v_joint, v_mse = (float(x) for x in loss(Xva, Tva, Mva, Cva))
-            v = v_joint if stop_on == "joint" else v_mse
+            v_joint, v_mse, v_ce = (float(x) for x in loss(Xva, Tva, Mva, Cva))
+            v = {"joint": v_joint, "species": v_mse, "status": v_ce}[stop_on]
         if v < best - 1e-6:
             best, bad = v, 0
             best_state = {k: t.detach().cpu().clone() for k, t in net.state_dict().items()}
@@ -372,7 +381,8 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
     return net, {
         "device": device, "epochs": epochs_run, "n_train": len(tr_i),
         "n_train_species": len(tr_y),
-        "cls_weight": cls_weight, "stop_on": stop_on,
+        "cls_weight": cls_weight, "species_weight": species_weight,
+        "stop_on": stop_on,
         "n_val": len(val_i), "n_test": len(test_i),
         "n_score": 0 if score_i is None else len(score_i),
         "n_score_species": (0 if score_i is None
@@ -404,7 +414,10 @@ def main() -> None:
     ap.add_argument("--cls-weight", type=float, default=CLS_WEIGHT,
                     help="weight on the status head's cross-entropy; 0 trains "
                          "the species head alone")
-    ap.add_argument("--stop-on", choices=("joint", "species"), default="joint",
+    ap.add_argument("--heads", choices=("shared", "separate"), default="shared",
+                    help="one trunk serving both heads, or two independent nets")
+    ap.add_argument("--stop-on", choices=("joint", "species", "status"),
+                    default="joint",
                     help="what early stopping watches")
     ap.add_argument("--lr", type=float, default=LR)
     ap.add_argument("--weight-decay", type=float, default=WEIGHT_DECAY)
@@ -456,14 +469,44 @@ def main() -> None:
                 f"{path}: pool_meta says n_design={n_design} but no row past it is "
                 f"present. The scoring block never ran, or the parquet is from an "
                 f"older pool.")
-        net, m = train(arm_data, seed=args.seed, score_i=score_i,
-                       cls_weight=args.cls_weight, stop_on=args.stop_on,
-                       lr=args.lr, weight_decay=args.weight_decay,
-                       dropout=args.dropout, hidden=hidden,
-                       patience=args.patience, max_epochs=args.max_epochs,
-                       subsample=args.subsample)
+        common = dict(seed=args.seed, score_i=score_i, lr=args.lr,
+                      weight_decay=args.weight_decay, dropout=args.dropout,
+                      hidden=hidden, patience=args.patience,
+                      max_epochs=args.max_epochs, subsample=args.subsample)
+        if args.heads == "separate":
+            # Two independent nets, each with its own trunk, its own optimiser
+            # and its own early stopping. One shared trunk under a joint stopping
+            # rule made the cross-entropy decide when the regression stopped: CE
+            # converges first, flattens, and the species head was still
+            # descending when PATIENCE fired. Separating the trunks alone would
+            # not fix that -- the stopping rule is the coupling -- so they are
+            # separated too.
+            net, m = train(arm_data, cls_weight=0.0, species_weight=1.0,
+                           stop_on="species", **common)
+            snet, sm = train(arm_data, cls_weight=1.0, species_weight=0.0,
+                             stop_on="status", **common)
+            # Each net's other head never saw a gradient, so keep only the half
+            # of each that was trained. The status net's trunk goes under its own
+            # prefix: the two trunks are different weights now, and writing one
+            # over the other would ship a species head reading a trunk that was
+            # fitted to classify.
+            sd = {k: v for k, v in net.state_dict().items()
+                  if not k.startswith("status.")}
+            for k, v in snet.state_dict().items():
+                if k.startswith("status."):
+                    sd[k] = v
+                elif k.startswith("trunk."):
+                    sd["status_" + k] = v
+            m["status"] = sm["status"]
+            m["status_split"], m["status_score"] = sm["status_split"], sm["status_score"]
+            m["epochs_status"] = sm["epochs"]
+        else:
+            net, m = train(arm_data, cls_weight=args.cls_weight,
+                           stop_on=args.stop_on, **common)
+            sd = net.state_dict()
+            m["epochs_status"] = m["epochs"]
         torch.save(
-            {"state_dict": net.state_dict(), "hidden": list(HIDDEN),
+            {"state_dict": sd, "hidden": list(hidden), "heads": args.heads,
              "param_names": params, "target_names": targets,
              # Recorded, not assumed: a checkpoint read back under the wrong
              # inverse returns plausible numbers and nothing catches it. The
@@ -485,6 +528,7 @@ def main() -> None:
             "scored_on": m["scored_on"], "n_score": m["n_score"],
             "n_score_species": m["n_score_species"],
             "cls_weight": m["cls_weight"], "stop_on": m["stop_on"],
+            "heads": args.heads, "epochs_status": m["epochs_status"],
             "tag": args.tag, "seed": args.seed,
             **{k: m[k] for k in ("lr", "weight_decay", "dropout", "hidden",
                                  "patience", "subsample")},
