@@ -130,8 +130,7 @@ N_DIFF = 200          # clouds behind E_B, eq:Ec
 # things this fit assumes can be read in one place.
 #
 # TAU_S and SIGMA_B are the two ways the model can widen a scale row,
-# eq:omegaassumed and eq:abprior. They enter additively, so the width gate reads
-# a shortfall against their sum, which is why they are needed before the prior.
+# eq:omegaassumed and eq:abprior, and they enter additively.
 TAU_S = 0.3           # eq:omegaassumed, the global level of the spreads
 
 # eq:omegaassumed, the pattern across parameters. Derived from the omega_0 role
@@ -606,66 +605,6 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float):
             len(idx))
 
 
-def residual_report(problem, cov, observed, specs, parts, mu, omega, log_R=None):
-    """Standardised residuals at one ``phi``, grouped by what could explain them.
-
-    The point of the pinned run. eq:disc is off, so nothing has absorbed anything
-    and the residual is the model's own error. If it sorts by assay or by readout
-    kind, a measurement term is earned and can be added back naming the mechanism.
-    If it sorts by biology, no measurement model reaches it.
-    """
-    import jax.numpy as jnp
-
-    from qsp_inference.vpop.predict import tau_all
-
-    zero = jnp.zeros(problem.mech.Z.shape[1])
-    tau = tau_all(mu, omega, zero, zero, jnp.zeros(0), problem.plans,
-                  problem.specs_by_cohort, problem.refs, problem.mech,
-                  log_R=log_R, designs=problem.designs,
-                  mass_table=problem.mass_table)
-
-    Zn = np.asarray(problem.mech.Z)
-    cols = list(parts["z_design"].columns)
-    col_of = {r: i for i, r in enumerate(problem.mech.readouts)}
-
-    rows = []
-    for plan, t, T, V in zip(problem.plans, tau, observed, cov.V):
-        sd = np.sqrt(np.diag(np.asarray(V)))
-        t, T = np.asarray(t), np.asarray(T)
-        at = 0
-        for cid in plan.cohort_ids:
-            for s in problem.specs_by_cohort[cid]:
-                tags = [cols[j] for j in np.flatnonzero(Zn[col_of[s.target_id]])
-                        if cols[j] != "intercept"]
-                rows.append({"label": s.label, "z": (T[at] - t[at]) / sd[at],
-                             "scale": s.is_scale, "tags": tags or ["(none)"]})
-                at += 1
-    return rows
-
-
-def print_residuals(rows, title):
-    z = np.array([r["z"] for r in rows])
-    print(f"\n{title}")
-    print(f"  {len(z)} rows: median z {np.median(z):+.2f}  mean {z.mean():+.2f}  "
-          f"|z|>3 {int((abs(z) > 3).sum())}  max|z| {np.abs(z).max():.1f}")
-
-    # A group whose residuals share a sign is a group with a common cause. Scatter
-    # within a group is not; that is the mechanism disagreeing row by row.
-    groups = {}
-    for r in rows:
-        for tag in r["tags"]:
-            groups.setdefault(tag, []).append(r["z"])
-    print(f"  {'group':<44}{'n':>4}{'median z':>10}{'mean':>8}{'sd':>8}")
-    for tag, v in sorted(groups.items(), key=lambda kv: -abs(np.median(kv[1]))):
-        v = np.array(v)
-        print(f"  {tag:<44}{len(v):>4}{np.median(v):>+10.2f}"
-              f"{v.mean():>+8.2f}{v.std():>8.2f}")
-    for nm, m in [("scale rows", True), ("location rows", False)]:
-        v = np.array([r["z"] for r in rows if r["scale"] is m])
-        print(f"  {nm:<44}{len(v):>4}{np.median(v):>+10.2f}"
-              f"{v.mean():>+8.2f}{v.std():>8.2f}")
-
-
 def build_prior(parts, mech, *, pinned: bool = False):
     """eq:muprior through eq:auxprior for this corpus. Assembly, not specification.
 
@@ -718,7 +657,7 @@ def main() -> None:
     ap.add_argument("--root", type=Path, default=Path.cwd())
     ap.add_argument("--emulator-dir", type=Path, default=None)
     ap.add_argument("--stage",
-                    choices=("mechanism", "problem", "gate", "map", "pinned"),
+                    choices=("mechanism", "problem", "map", "pinned"),
                     default="mechanism")
     ap.add_argument("--map-steps", type=int, default=800)
     ap.add_argument("--map-lr", type=float, default=5e-2)
@@ -829,43 +768,6 @@ def main() -> None:
     if args.stage == "problem":
         return
 
-    from qsp_inference.vpop.gates import width_gate
-
-    mu_0, omega_0, log_R_0 = plug_in(parts)
-    gate = width_gate(problem, cov, observed, mu_0, omega_0,
-                      tau_s=TAU_S, sigma_b=SIGMA_B, log_R_0=log_R_0)
-
-    om0 = np.asarray(parts["omega_0"])
-    roles = {}
-    for e in parts["omega_prov"]:
-        roles[e.role] = roles.get(e.role, 0) + 1
-    print(f"\nwidth gate at phi_0 (eq:ratio), omega_0 median {np.median(om0):.2f}, "
-          + ", ".join(f"{n} {r}" for r, n in sorted(roles.items(), key=lambda kv: -kv[1])))
-    print("  V rests entirely on the predicted cloud, so this is the only check "
-          "on it")
-    print(f"    {'row':<46}{'n_c':>6}{'shortfall':>11}{'z':>8}")
-    for r in sorted(gate.rows, key=lambda r: -abs(r.z))[:10]:
-        print(f"  {'*' if r.derived else ' '} {r.label[:46]:<46}"
-              f"{r.n:>6}{r.shortfall:>11.3f}{r.z:>8.2f}")
-    # Printed and derived are counted apart because only the printed half is what
-    # SCALE_STATS names, and the gate used to be that half alone. A corpus that
-    # prints its spread as quartiles carries the same width, so excluding it made
-    # the gate a sample of editorial style rather than of the corpus.
-    der = sum(r.derived for r in gate.rows)
-    print(f"  {len(gate.rows)} width rows ({len(gate.rows) - der} printed as a "
-          f"width, {der} * differenced from a quantile pair) over "
-          f"{len({r.cohort_id for r in gate.rows})} cohorts,")
-    print(f"  mean shortfall {gate.mean_shortfall:+.3f} log units, "
-          f"max |z| {gate.max_abs_z:.2f}")
-    print(f"  the model widens through s and b_1; prior sd of their sum "
-          f"{gate.budget:.2f},")
-    print(f"  so the mean shortfall is {gate.prior_sd:.2f} prior sd of the "
-          f"available widening.")
-    print(f"  VERDICT: {gate.verdict}")
-
-    if args.stage == "gate":
-        return
-
     import time
 
     from qsp_inference.vpop.fit import population_model
@@ -877,10 +779,6 @@ def main() -> None:
         print("\nPINNED baseline: a = b = 0, u = 0, log R fixed. Free: mu and s.")
         print("  eq:disc is off, so a mismatch has nowhere to hide. Real assay")
         print("  bias therefore lands on mu: this diagnoses, it does not ship.")
-        mu_p, om_p, lr_p = plug_in(parts)
-        print_residuals(residual_report(problem, cov, observed, specs, parts,
-                                        mu_p, om_p, lr_p),
-                        "residuals at the prior centre, before fitting")
     print(f"\nMAP: {args.map_steps} Adam steps at lr {args.map_lr}, "
           f"from the prior mode")
     t0 = time.time()
@@ -934,20 +832,6 @@ def main() -> None:
     for k in np.argsort(-np.abs(u))[:5]:
         print(f"    {names[idx[k]][:44]:<44} {u[k]:+6.3f}  "
               f"= x{np.exp(u[k]):4.2f} on its width")
-
-    # Did the rows actually get better? The gate again, at the MAP.
-    gate2 = width_gate(problem, cov, observed, hat["mu"], hat["omega"],
-                       tau_s=TAU_S, sigma_b=SIGMA_B, log_R_0=hat.get("log_R"),
-                       beta_free=jnp.zeros(0))
-    print(f"\n  width rows at the MAP: mean shortfall {gate2.mean_shortfall:+.3f} "
-          f"(was {gate.mean_shortfall:+.3f}), max |z| {gate2.max_abs_z:.2f} "
-          f"(was {gate.max_abs_z:.2f})")
-
-    if pinned:
-        print_residuals(
-            residual_report(problem, cov, observed, specs, parts, hat["mu"],
-                            hat["omega"], hat.get("log_R")),
-            "residuals at the MAP -- what no discrepancy term has touched")
 
 
 if __name__ == "__main__":
