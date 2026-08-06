@@ -6,8 +6,16 @@ about 3.7 GB across the campaign. The emulator needs 30 species at that arm's
 readout times, so this is what makes the raw pool disposable: once it has run,
 ``prune_pools`` reaching those directories costs nothing.
 
-Failed solves are KEPT, with their status, because the emulator and the eq:elig
-fit read the same file and the failures are the only data eq:elig has.
+Failures are KEPT, with their status code, so a later join against the pool has a
+row for every draw and so the rejected/failed split survives to where it can be
+counted. ``status`` distinguishes a theta the evolve hook rejected as not a
+diagnosable patient from one the solver could not integrate; see
+``qsp_hpc.cpp.batch_runner.STATUS_LABELS``.
+
+The first of those is a selection effect on the modelled population and has no
+representation in the fit today. It is not eq:elig: that one weights a patient by
+a reported readout falling in a cohort's enrolment interval, and a rejected theta
+has no readout to weight.
 """
 from __future__ import annotations
 
@@ -18,6 +26,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from qsp_hpc.cpp.batch_runner import STATUS_LABELS
 
 # Closure of the 54 live targets' 35 declared symbols over the SBML assignment
 # rules, including the aggregates from d35aaca. V_T and V_C are NOT here: the
@@ -204,11 +214,20 @@ def main() -> None:
         df.to_parquet(path, index=False)
 
         ok = int((df["status"] == 0).sum())
+        counts = {STATUS_LABELS.get(int(s), f"status_{int(s)}"): int(n)
+                  for s, n in df["status"].value_counts().items()}
+        rejected = sum(n for s, n in counts.items() if s.startswith("rejected"))
         summary[arm] = {"rows": len(df), "ok": ok, "failed": len(df) - ok,
                         "survival": round(ok / max(len(df), 1), 4),
+                        # A rejected theta is not an integration failure, and one
+                        # survival number cannot say which of the two a run hit.
+                        "rejected": rejected,
+                        "status_counts": counts,
                         "columns": len(df.columns), "path": str(path)}
         print(f"{arm:44s} {len(df):6d} rows  {ok:6d} ok  "
               f"({summary[arm]['survival']:.1%})  -> {path.name}")
+        print(f"{'':44s} {'':6s}        " + "  ".join(
+            f"{k} {v}" for k, v in sorted(counts.items()) if k != "ok"))
     (args.out / "reduce_summary.json").write_text(json.dumps(summary, indent=2))
 
 

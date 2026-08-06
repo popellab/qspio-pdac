@@ -11,6 +11,24 @@ Raw species out, not log species: ``h_r`` forms ratios and sums, and eq:disc
 scales by ``e^beta``. The net learns ``log x`` and inverts with ``exp``, which is
 positive by construction. That matters because ``h_r`` takes logs, so a surrogate
 that can emit a negative cell count produces NaN rather than a bad number.
+
+Two heads on one trunk. The species head is trained on the rows that produced
+species. The status head is trained on every row, including the ones that did
+not, and predicts which outcome theta had: admissible, rejected by the evolve
+hook as not a diagnosable patient, or dead in the solver.
+
+A failed row has no species, so it cannot train the regression. It is not
+missing data though -- the fact that a theta was refused is itself a clean
+observation about that theta, and dropping it threw away three quarters of the
+campaign. Learning it buys two things. The trunk is shaped by the whole design
+rather than by the surviving corner of it. And the diagnosis screen, which is a
+hard discontinuous test inside the simulator, comes back as a smooth
+differentiable function of theta, which is the form eq:elig asks selection to
+take and the only form a gradient-based fit can use.
+
+What the fit does with the status head is not settled here. This trains it and
+reports how well it separates; wiring it into the population model is a
+modelling decision, not a plumbing one.
 """
 from __future__ import annotations
 
@@ -20,6 +38,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from qsp_hpc.cpp.batch_runner import STATUS_LABELS
 
 HIDDEN = (512, 512, 256)
 DROPOUT = 0.05
@@ -31,43 +51,93 @@ TEST_FRAC, VAL_FRAC = 0.1, 0.1
 FLOOR_FRAC = 1e-9
 TRANSFORM = "log"
 SPLIT_SEED = 0
+# Weight on the status head's cross-entropy in the joint loss. Both terms are
+# O(1) as normalised here -- MSE over standardised targets, CE over a handful of
+# classes -- so 1.0 is parity rather than a tuned number, and it is a constant
+# because a tuned one would need a held-out criterion that says which head
+# matters more, which nothing here supplies.
+CLS_WEIGHT = 1.0
 
 
-def _make_net(P: int, K: int):
+def _make_net(P: int, K: int, C: int):
+    """Shared trunk, one head for species and one for the status class."""
     import torch.nn as nn
 
-    layers, prev = [], P
-    for i, h in enumerate(HIDDEN):
-        layers += [nn.Linear(prev, h), nn.SiLU()]
-        if i < len(HIDDEN) - 1:
-            layers += [nn.Dropout(DROPOUT)]
-        prev = h
-    layers += [nn.Linear(prev, K)]
-    return nn.Sequential(*layers)
+    class Emulator(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            layers, prev = [], P
+            for i, h in enumerate(HIDDEN):
+                layers += [nn.Linear(prev, h), nn.SiLU()]
+                if i < len(HIDDEN) - 1:
+                    layers += [nn.Dropout(DROPOUT)]
+                prev = h
+            self.trunk = nn.Sequential(*layers)
+            self.species = nn.Linear(prev, K)
+            self.status = nn.Linear(prev, C)
+
+        def forward(self, x):
+            z = self.trunk(x)
+            return self.species(z), self.status(z)
+
+    return Emulator()
 
 
-def load_arm(path: Path):
-    """Reduced table -> ``(log_theta, species, param_names, target_names)``, successes only."""
+class Arm:
+    """One arm's rows. Every row, not only the ones that produced species.
+
+    ``has_y`` marks the rows the species head can be trained and scored on.
+    ``cls`` is a contiguous class index over ``class_codes``, the status codes
+    actually present -- contiguous because cross-entropy indexes into the head's
+    outputs, and the raw codes are sparse.
+    """
+
+    def __init__(self, X, Y, has_y, cls, class_codes, params, targets, sample_index):
+        self.X, self.Y, self.has_y, self.cls = X, Y, has_y, cls
+        self.class_codes = class_codes
+        self.params, self.targets = params, targets
+        self.sample_index = sample_index
+
+    @property
+    def class_labels(self) -> list[str]:
+        return [STATUS_LABELS.get(int(c), f"status_{int(c)}") for c in self.class_codes]
+
+
+def load_arm(path: Path) -> Arm:
+    """Reduced table -> :class:`Arm`, keeping failed and rejected rows."""
     df = pd.read_parquet(path)
     params = sorted(c for c in df.columns if c.startswith("param:"))
     targets = sorted(c for c in df.columns if c.startswith("sp:"))
     if not params or not targets:
         raise SystemExit(f"{path}: expected param: and sp: columns")
 
-    ok = df["status"].to_numpy() == 0
+    status = df["status"].to_numpy().astype(int)
     Y = df[targets].to_numpy(dtype=np.float64)
-    keep = ok & np.isfinite(Y).all(axis=1)
-    dropped_nan = int(ok.sum() - keep.sum())
-    if dropped_nan:
-        print(f"  {dropped_nan} status-0 rows carried non-finite species; dropped")
+    has_y = (status == 0) & np.isfinite(Y).all(axis=1)
 
-    X = np.log(df.loc[keep, params].to_numpy(dtype=np.float64))
-    # sample_index is the row's position in the shared theta pool, and failed
-    # solves are dropped above, so positions shift. It is the only way to say
-    # which surviving rows are the scoring block.
-    idx = (df.loc[keep, "sample_index"].to_numpy()
-           if "sample_index" in df else np.arange(int(keep.sum())))
-    return X, Y[keep], [p[6:] for p in params], [t[3:] for t in targets], idx
+    # A status-0 row whose species came back non-finite did not really succeed.
+    # It keeps its reported status for the status head -- inventing a class for
+    # it would assert a failure mode the simulator never reported -- but it
+    # cannot train the species head.
+    dropped_nan = int((status == 0).sum() - has_y.sum())
+    if dropped_nan:
+        print(f"  {dropped_nan} status-0 rows carried non-finite species; "
+              f"species head skips them, status head keeps them")
+
+    codes = np.unique(status)
+    cls = np.searchsorted(codes, status)
+    counts = {STATUS_LABELS.get(int(c), f"status_{int(c)}"): int((status == c).sum())
+              for c in codes}
+    print("  status: " + "  ".join(f"{k} {v}" for k, v in sorted(counts.items())))
+
+    X = np.log(df[params].to_numpy(dtype=np.float64))
+    # sample_index is the row's position in the shared theta pool. Every row is
+    # kept now, so this no longer shifts, but it stays the join key: it is what
+    # marks the scoring block and what a later join against the pool needs.
+    idx = (df["sample_index"].to_numpy() if "sample_index" in df
+           else np.arange(len(df)))
+    return Arm(X, Y, has_y, cls, codes, [p[6:] for p in params],
+               [t[3:] for t in targets], idx)
 
 
 def _r2(net, X, Y, idx, x_mu, x_sd, t_mu, t_sd, to, torch):
@@ -75,7 +145,7 @@ def _r2(net, X, Y, idx, x_mu, x_sd, t_mu, t_sd, to, torch):
     if not len(idx):
         return None, None, None
     with torch.no_grad():
-        pred = np.exp(net(to((X[idx] - x_mu) / x_sd)).cpu().numpy() * t_sd + t_mu)
+        pred = np.exp(net(to((X[idx] - x_mu) / x_sd))[0].cpu().numpy() * t_sd + t_mu)
     true = Y[idx]
     resid = pred - true
     ss_res = (resid ** 2).sum(0)
@@ -88,13 +158,42 @@ def _r2(net, X, Y, idx, x_mu, x_sd, t_mu, t_sd, to, torch):
             resid.std(0), degenerate)
 
 
-def train(X: np.ndarray, Y: np.ndarray, seed: int = 0, score_i=None):
+def _status_scores(net, X, cls, idx, n_class, x_mu, x_sd, to, torch):
+    """Status-head scores on ``idx``: accuracy, balanced accuracy, confusion.
+
+    Balanced accuracy beside plain accuracy because the classes are far from
+    even -- a net that called every row "rejected" would score well on one and
+    at chance on the other, and only the second says it learned anything.
+    """
+    if not len(idx):
+        return None
+    with torch.no_grad():
+        pred = net(to((X[idx] - x_mu) / x_sd))[1].argmax(1).cpu().numpy()
+    true = cls[idx]
+    conf = np.zeros((n_class, n_class), dtype=int)
+    np.add.at(conf, (true, pred), 1)
+    support = conf.sum(1)
+    recall = np.divide(np.diag(conf), support, out=np.full(n_class, np.nan),
+                       where=support > 0)
+    return {
+        "accuracy": float((pred == true).mean()),
+        "balanced_accuracy": (float(np.nanmean(recall))
+                              if np.isfinite(recall).any() else None),
+        "recall_per_class": [None if not np.isfinite(r) else float(r) for r in recall],
+        "support_per_class": support.tolist(),
+        "confusion": conf.tolist(),
+    }
+
+
+def train(arm: Arm, seed: int = 0, score_i=None):
     import torch
 
+    X, Y, has_y, cls = arm.X, arm.Y, arm.has_y, arm.cls
     device = ("cuda" if torch.cuda.is_available()
               else "mps" if torch.backends.mps.is_available() else "cpu")
     N, P = X.shape
     K = Y.shape[1]
+    C = len(arm.class_codes)
 
     # Log, not asinh. asinh was chosen to stay smooth through zero, but no species
     # here is zero: V_T.CD8_vic, the one it was chosen for, has a p75 of 8.7e3 in
@@ -103,8 +202,11 @@ def train(X: np.ndarray, Y: np.ndarray, seed: int = 0, score_i=None):
     # every readout that takes a log of them returns NaN. exp is positive by
     # construction. It also weights relative rather than absolute error, which is
     # what the cohort statistics are computed from.
-    scale = np.maximum(np.percentile(np.abs(Y), 75, axis=0), 1e-30)
-    T = np.log(np.maximum(Y, FLOOR_FRAC * scale))
+    # Species statistics come from the rows that have species. Y is nan-filled
+    # elsewhere and a percentile over it would poison the scale.
+    scale = np.maximum(np.percentile(np.abs(Y[has_y]), 75, axis=0), 1e-30)
+    T = np.full_like(Y, np.nan)
+    T[has_y] = np.log(np.maximum(Y[has_y], FLOOR_FRAC * scale))
 
     # ``score_i`` is the campaign's scoring block: rows drawn iid from the same
     # law as the design rather than carved out of it. The draft asks for exactly
@@ -124,16 +226,43 @@ def train(X: np.ndarray, Y: np.ndarray, seed: int = 0, score_i=None):
     n_val = int(VAL_FRAC * len(design))
     test_i, val_i, tr_i = perm[:n_test], perm[n_test:n_test + n_val], perm[n_test + n_val:]
 
+    # theta statistics over every training row: the trunk now sees all of them,
+    # so standardising to the surviving corner would leave the rejected region
+    # off-centre in exactly the inputs the status head has to separate.
     x_mu, x_sd = X[tr_i].mean(0), X[tr_i].std(0) + 1e-12
-    t_mu, t_sd = T[tr_i].mean(0), T[tr_i].std(0) + 1e-12
+    tr_y = tr_i[has_y[tr_i]]
+    t_mu, t_sd = T[tr_y].mean(0), T[tr_y].std(0) + 1e-12
+    if not len(tr_y):
+        raise SystemExit("no training row produced species; nothing to regress on")
     to = lambda A: torch.tensor(A, dtype=torch.float32, device=device)  # noqa: E731
-    Xtr, Ttr = to((X[tr_i] - x_mu) / x_sd), to((T[tr_i] - t_mu) / t_sd)
-    Xva, Tva = to((X[val_i] - x_mu) / x_sd), to((T[val_i] - t_mu) / t_sd)
+    toi = lambda A: torch.tensor(A, dtype=torch.long, device=device)  # noqa: E731
+
+    def prep(i):
+        """Standardised inputs, targets, the has-species mask, and classes."""
+        m = has_y[i]
+        Tn = np.zeros((len(i), K))
+        Tn[m] = (T[i][m] - t_mu) / t_sd
+        return to((X[i] - x_mu) / x_sd), to(Tn), to(m.astype(np.float32)), toi(cls[i])
+
+    Xtr, Ttr, Mtr, Ctr = prep(tr_i)
+    Xva, Tva, Mva, Cva = prep(val_i)
 
     torch.manual_seed(seed)
-    net = _make_net(P, K).to(device)
+    net = _make_net(P, K, C).to(device)
     opt = torch.optim.AdamW(net.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
-    lossf = torch.nn.MSELoss()
+    ce = torch.nn.CrossEntropyLoss()
+
+    def loss(x, t, m, c):
+        """MSE over rows that have species, plus CE over all of them.
+
+        The mask multiplies rather than indexes so a batch with no surviving row
+        contributes zero to the species term instead of a nan that would poison
+        every weight in the trunk.
+        """
+        y_hat, c_hat = net(x)
+        n = m.sum()
+        mse = (((y_hat - t) ** 2).mean(1) * m).sum() / torch.clamp(n, min=1.0)
+        return mse + CLS_WEIGHT * ce(c_hat, c), mse
 
     best, best_state, bad, epochs_run = np.inf, None, 0, 0
     for ep in range(EPOCHS):
@@ -143,11 +272,13 @@ def train(X: np.ndarray, Y: np.ndarray, seed: int = 0, score_i=None):
         for b in range(0, len(idx), BATCH):
             j = idx[b:b + BATCH]
             opt.zero_grad()
-            lossf(net(Xtr[j]), Ttr[j]).backward()
+            loss(Xtr[j], Ttr[j], Mtr[j], Ctr[j])[0].backward()
             opt.step()
         net.eval()
         with torch.no_grad():
-            v = float(lossf(net(Xva), Tva))
+            # Early stopping on the joint loss, so the status head is part of
+            # what "best" means rather than a passenger on the species head.
+            v = float(loss(Xva, Tva, Mva, Cva)[0])
         if v < best - 1e-6:
             best, bad = v, 0
             best_state = {k: t.detach().cpu().clone() for k, t in net.state_dict().items()}
@@ -157,24 +288,37 @@ def train(X: np.ndarray, Y: np.ndarray, seed: int = 0, score_i=None):
                 break
     net.load_state_dict({k: v.to(device) for k, v in best_state.items()})
 
+    score_i = None if score_i is None else np.asarray(score_i, dtype=int)
     args = (net, X, Y, None, x_mu, x_sd, t_mu, t_sd, to, torch)
-    r2_split, sd_split, degen_split = _r2(*args[:3], test_i, *args[4:])
+    # R2 only over rows that have species; the status head is scored on all of
+    # them, which is the whole point of keeping the failures.
+    r2_split, sd_split, degen_split = _r2(*args[:3], test_i[has_y[test_i]], *args[4:])
     r2_score, sd_score, degen_score = (
-        _r2(*args[:3], np.asarray(score_i, dtype=int), *args[4:])
+        _r2(*args[:3], score_i[has_y[score_i]], *args[4:])
         if score_i is not None and len(score_i) else (None, None, None))
+
+    sargs = (net, X, cls, None, C, x_mu, x_sd, to, torch)
+    cls_split = _status_scores(*sargs[:3], test_i, *sargs[4:])
+    cls_score = (_status_scores(*sargs[:3], score_i, *sargs[4:])
+                 if score_i is not None and len(score_i) else None)
 
     # The independent draw is the reported number when there is one. The split is
     # kept beside it, never in place of it.
     r2 = r2_split if r2_score is None else r2_score
     return net, {
         "device": device, "epochs": epochs_run, "n_train": len(tr_i),
+        "n_train_species": len(tr_y),
         "n_val": len(val_i), "n_test": len(test_i),
-        "n_score": 0 if r2_score is None else len(score_i),
+        "n_score": 0 if score_i is None else len(score_i),
+        "n_score_species": (0 if score_i is None
+                            else int(has_y[score_i].sum())),
         "x_mu": x_mu, "x_sd": x_sd, "t_mu": t_mu, "t_sd": t_sd, "scale": scale,
         "r2": r2,
         "resid_sd": sd_split if r2_score is None else sd_score,
         "degenerate": degen_split if r2_score is None else degen_score,
         "r2_split": r2_split, "r2_score": r2_score,
+        "status": cls_split if cls_score is None else cls_score,
+        "status_split": cls_split, "status_score": cls_score,
         "scored_on": "split of the design" if r2_score is None else "independent draw",
     }
 
@@ -208,8 +352,12 @@ def main() -> None:
     for path in sorted(args.train_dir.glob("train_*.parquet")):
         arm = path.stem[len("train_"):]
         print(f"\n=== {arm}")
-        X, Y, params, targets, sample_index = load_arm(path)
-        print(f"  {X.shape[0]} usable rows, {X.shape[1]} params -> {Y.shape[1]} targets")
+        arm_data = load_arm(path)
+        params, targets = arm_data.params, arm_data.targets
+        sample_index = arm_data.sample_index
+        print(f"  {arm_data.X.shape[0]} rows ({int(arm_data.has_y.sum())} with species), "
+              f"{arm_data.X.shape[1]} params -> {len(targets)} targets, "
+              f"{len(arm_data.class_codes)} status classes")
         # Rows at or past n_design are the scoring block, drawn iid from the same
         # law rather than carved out of the design. Absent n_design the campaign
         # predates the block and the split is all there is; say so rather than
@@ -218,25 +366,34 @@ def main() -> None:
                    if n_design is not None else None)
         if score_i is not None and not len(score_i):
             raise SystemExit(
-                f"{path}: pool_meta says n_design={n_design} but no row survived past "
-                f"it. The scoring block never ran, or the parquet is from an older pool.")
-        net, m = train(X, Y, seed=args.seed, score_i=score_i)
+                f"{path}: pool_meta says n_design={n_design} but no row past it is "
+                f"present. The scoring block never ran, or the parquet is from an "
+                f"older pool.")
+        net, m = train(arm_data, seed=args.seed, score_i=score_i)
         torch.save(
             {"state_dict": net.state_dict(), "hidden": list(HIDDEN),
              "param_names": params, "target_names": targets,
              # Recorded, not assumed: a checkpoint read back under the wrong
-             # inverse returns plausible numbers and nothing catches it.
+             # inverse returns plausible numbers and nothing catches it. The
+             # status head's classes go the same way -- an index means nothing
+             # without the codes it was built from, and they vary by arm.
              "transform": TRANSFORM,
+             "status_codes": arm_data.class_codes.tolist(),
+             "status_labels": arm_data.class_labels,
              **{k: m[k] for k in ("x_mu", "x_sd", "t_mu", "t_sd", "scale")}},
             args.out / f"emulator_{arm}.pt",
         )
         live = ~m["degenerate"]
         order = np.argsort(np.where(live, m["r2"], np.inf))
         report[arm] = {
-            "n_train": m["n_train"], "n_test": m["n_test"], "epochs": m["epochs"],
+            "n_train": m["n_train"], "n_train_species": m["n_train_species"],
+            "n_test": m["n_test"], "epochs": m["epochs"],
             "device": m["device"], "n_scored": int(live.sum()),
             "constant_targets": [targets[i] for i in np.flatnonzero(m["degenerate"])],
             "scored_on": m["scored_on"], "n_score": m["n_score"],
+            "n_score_species": m["n_score_species"],
+            "status_labels": arm_data.class_labels,
+            "status": m["status"], "status_split": m["status_split"],
             "r2_split_median": (float(np.nanmedian(m["r2_split"][np.isfinite(m["r2_split"])]))
                                 if np.isfinite(m["r2_split"]).any() else None),
             "r2_median": float(np.nanmedian(m["r2"])) if live.any() else None,
@@ -246,13 +403,32 @@ def main() -> None:
         if m["r2_score"] is not None:
             sp, sc = m["r2_split"], m["r2_score"]
             ok = np.isfinite(sp) & np.isfinite(sc)
-            print(f"  scored on an independent draw ({m['n_score']} rows). "
-                  f"Split of the design gives median {np.nanmedian(sp[ok]):.4f} "
-                  f"against {np.nanmedian(sc[ok]):.4f} here; the gap is what a "
-                  f"split-based number was overstating.")
+            # Report the two numbers and their difference, without naming which
+            # one is optimistic. The draft's expectation is that the split reads
+            # high, but that is a claim about this design and this net, and it is
+            # what these two numbers are here to test rather than to assume.
+            print(f"  scored on an independent draw "
+                  f"({m['n_score_species']} of {m['n_score']} rows have species). "
+                  f"Species R2 median {np.nanmedian(sc[ok]):.4f} here against "
+                  f"{np.nanmedian(sp[ok]):.4f} on a split of the design.")
         print(f"  held-out R2  median {report[arm]['r2_median']:.4f}  "
               f"min {report[arm]['r2_min']:.4f}  over {int(live.sum())}/{len(targets)} "
               f"targets  ({m['epochs']} epochs, {m['device']})")
+        if report[arm]["r2_median"] is not None and report[arm]["r2_median"] < 0:
+            print("  R2 median below zero: the species head is worse than "
+                  "predicting the mean. Too few rows for the input dimension, or "
+                  "a design the net cannot fit. Do not read the split gap above "
+                  "as informative while this holds.")
+        s = m["status"]
+        if s is not None:
+            per = "  ".join(
+                f"{lab} {r:.2f}({n})" if r is not None else f"{lab} -({n})"
+                for lab, r, n in zip(arm_data.class_labels, s["recall_per_class"],
+                                     s["support_per_class"]))
+            ba = s["balanced_accuracy"]
+            ba_s = "n/a" if ba is None else f"{ba:.3f}"
+            print(f"  status head  accuracy {s['accuracy']:.3f}  balanced {ba_s}")
+            print(f"    recall per class: {per}")
         if report[arm]["constant_targets"]:
             print(f"  constant in this arm, unscorable: {report[arm]['constant_targets']}")
         print(f"  worst: {report[arm]['worst']}")

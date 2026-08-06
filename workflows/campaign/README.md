@@ -62,9 +62,15 @@ the arm, so the burn-in is where both the time and the failures live.
 
 Worth a `--n 512` smoke first if anything about the pool changed. This design is
 wider than previous ones (`Sigma_1 + Omega`, and `initial_tumour_diameter` at 4.5x
-its old spread), so expect a higher solver-failure rate than the 51.4% survival the
-earlier smoke measured. Failures are kept and labelled, which is what `eq:elig`
-wants, but a collapse in survival is worth seeing before the full spend.
+its old spread), so expect a lower survival than the 51.4% the earlier smoke
+measured.
+
+Read the reduce summary's `status_counts`, not just the survival number. A
+`rejected_*` row is a theta the evolve hook refused as not describing a
+diagnosable patient; a `solver_failed` row is one we could not integrate. Both
+land outside the training set, but they are different claims and they call for
+opposite responses: rejections say the draw is too wide, solver failures say it
+is too stiff. In the 2026-08-06 pilot the split was 338 rejected to 170 solver.
 
 ## 3. Reduce
 
@@ -93,8 +99,15 @@ ARGS="--train-dir $SCRATCH/vpop/train_2026-08 \
 next to the reduced parquets, so without it `n_design` is absent and the run falls
 back to scoring on a split of the design. It says so when it does.
 
-Read two numbers from the log. `held-out R2` is scored on the independent draw and
-is the one that means anything. Beside it is the same net scored on a split of the
-design, which is what the draft warns is optimistic; the gap between them is how
-much a split-based number was overstating. If they agree, the interleaving concern
-did not bite on this design and that is worth knowing too.
+`held-out R2` is the species head scored on the independent draw and is the one
+that means anything. Beside it is the same net scored on a split of the design.
+The draft expects the split to read high, but that is what these two numbers are
+here to test, so the log reports both without naming a winner. Neither is worth
+reading while the median is below zero; the log says so when it is.
+
+Under them is the status head, trained on every row including the ones with no
+species. Read `balanced` rather than `accuracy` and read the per-class recall:
+the classes are far from even, and a head that called everything `rejected_too_slow`
+would post a good accuracy. A class the design does not determine should come back
+near chance, which is informative rather than broken -- solver failures partly are
+that, since stiffness is not a property of the patient.
