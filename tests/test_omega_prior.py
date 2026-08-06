@@ -140,12 +140,14 @@ def test_genuine_drivers_are_wide():
 
     They sat at the global default while the file's own prose called them the
     largest sources of patient variation, because no role went wider than default.
-    Landing on ``high`` by role, not by fallback, is what the test now holds.
+    Landing on ``patient_trait`` by role, not by fallback, is what the test holds --
+    and on that role rather than ``lumped``, since the warrant here is that a
+    clinician observes the variation, not that the model is coarse.
     """
     names = ["f_stroma_max", "E_ref", "initial_tumour_diameter", "K_stiff_niche"]
     omega, prov = build_omega_center(names)
-    assert np.all(omega == pytest.approx(ROLE_OMEGA["high"]))
-    assert all(e.level == "role" and e.role == "high" for e in prov)
+    assert np.all(omega == pytest.approx(ROLE_OMEGA["patient_trait"]))
+    assert all(e.level == "role" and e.role == "patient_trait" for e in prov)
 
 
 def test_the_role_table_spans_both_directions():
@@ -162,3 +164,28 @@ def test_provenance_roundtrips(tmp_path):
     rows = list(csv.DictReader(out.open()))
     assert [r["name"] for r in rows] == names
     assert rows[0]["level"] == "role"
+
+
+def test_every_role_states_a_warrant_not_a_width():
+    """``high`` named the width and so collected two incompatible arguments."""
+    assert "high" not in ROLE_OMEGA
+    assert {"patient_trait", "lumped", "structural"} <= set(ROLE_OMEGA)
+
+
+def test_lumped_sits_at_the_log_midpoint_of_its_neighbours():
+    """0.50 is derived, not picked, so neither neighbour is privileged."""
+    mid = np.sqrt(ROLE_OMEGA["default"] * ROLE_OMEGA["patient_trait"])
+    assert ROLE_OMEGA["lumped"] == pytest.approx(mid, abs=0.01)
+
+
+def test_structural_is_tighter_than_a_material_constant():
+    """A numerical gate is not a physical quantity, so it does not even get one's spread."""
+    assert ROLE_OMEGA["structural"] < ROLE_OMEGA["material_constant"]
+
+
+def test_tau_u_still_leaves_four_sd_to_the_nearest_role_boundary():
+    """u must not carry a parameter across a role gap; vpop_fit derives TAU_U here."""
+    from workflows.vpop_fit import TAU_U
+
+    gaps = np.diff(np.log(sorted(ROLE_OMEGA.values())))
+    assert TAU_U == pytest.approx(round(gaps.min() / 4, 3), abs=0.002)

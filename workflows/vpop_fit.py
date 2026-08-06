@@ -59,11 +59,21 @@ Four of those assumptions are not visible in the posterior, so read them here:
   shape reaches the campaign pool and the flat path but not this fit.
 - ``omega_0`` is a rubric, one number per parameter, resolved by
   ``build_omega_center`` from the role table in ``workflows/omega_prior.py``
-  against ``parameters/omega_priors.csv``: 259 at the global 0.35, 7 packing
-  limits at 0.15, 4 high at 0.70, 1 material constant at 0.10. No entry was
-  measured. Nothing in the corpus reports between-patient spread, so a width says
-  what kind of thing a parameter is and nothing about what any source found. The
-  55 ``*_50`` parameters sit at the default as an open question, not a decision.
+  against ``parameters/omega_priors.csv``: 172 at the global 0.35, 50 lumped at
+  0.50, 18 patient traits at 0.70, 15 structural at 0.05, 12 packing limits at
+  0.15, 4 material constants at 0.10. No entry was measured. Nothing in the corpus
+  reports between-patient spread, so a width says what kind of thing a parameter
+  is and nothing about what any source found. Each role names the warrant rather
+  than the width, which is why ``patient_trait`` and ``lumped`` are separate roles
+  at nearby numbers: one claims a clinician sees the variation, the other only
+  that the model is too coarse to resolve it.
+- ``scale`` is the margin each ``omega`` is a standard deviation on, and is
+  orthogonal to the role. 16 parameters carry ``logit`` because they are bounded
+  on (0, 1) and no lognormal width keeps a patient inside that bound; the rest are
+  ``log``. ``mu`` stays on the log scale either way, so eq:muprior is untouched.
+  Seven further parameters are bounded by something that is not 1 (cell packing, a
+  fold-increase floor, a compartment volume) and have no margin here at all; the
+  CSV header records why each is immaterial where it currently sits.
 - ``L_R`` does two jobs: the epistemic correlation on ``mu``, and the
   between-patient correlation in eq:crn. Only 66 of the 271 carry one at all,
   so for the other 205 it asserts patients vary independently.
@@ -127,12 +137,15 @@ TAU_S = 0.3           # eq:omegaassumed, the global level of the spreads
 # eq:omegaassumed, the pattern across parameters. Derived from the omega_0 role
 # table rather than picked: u must not be able to move a parameter from one role
 # to its neighbour, since the role is the only thing the corpus claims about that
-# parameter's spread. The table's log gaps are ln(0.35/0.15) = 0.85,
-# ln(0.15/0.10) = 0.41 and ln(0.70/0.35) = 0.69, so the narrowest is 0.41 and
-# 0.10 leaves it four sd away. Most of u is unidentified at any tau_u, so read
-# the pooling factor before believing a width this moved; see the u_raw comment
-# in vpop.fit.population_model.
-TAU_U = 0.10
+# parameter's spread. The six-role table's log gaps are 0.336 (patient_trait /
+# lumped), 0.357 (lumped / default), 0.847 (default / packing_limit), 0.405
+# (packing_limit / material_constant) and 0.693 (material_constant / structural),
+# so the narrowest is 0.336 and a quarter of it leaves four sd to the nearest
+# boundary. Splitting `high` into patient_trait and lumped is what moved this:
+# the other roles added at the same time are non-binding. Most of u is
+# unidentified at any tau_u, so read the pooling factor before believing a width
+# this moved; see the u_raw comment in vpop.fit.population_model.
+TAU_U = 0.085
 SIGMA_A = 0.5         # eq:abprior, additive discrepancy per Z column
 SIGMA_B = 0.5         # eq:abprior, multiplicative
 TAU_BETA = 0.15       # eq:betaprior, fixed rather than estimated
@@ -319,6 +332,13 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     # deviations, and unaudited defaults are the failure mode there.
     omega_0, omega_prov = build_omega_center(list(param_names))
 
+    # Which margin each omega is a standard deviation on. A quantity bounded on
+    # (0,1) cannot be given a lognormal margin at any width without putting
+    # patients outside its bound, so the scale is a property of the quantity and
+    # not of how wide we think it is. Orthogonal to the role: phi_col_max keeps
+    # its packing_limit width and changes only its margin.
+    logit_mask = jnp.asarray([e.scale == "logit" for e in omega_prov])
+
     table = scenario_table(targets, arm_of, readouts)
     arms = {arm: reorder_arm(load_arm(emulator_dir / f"emulator_{arm}.pt"), param_names)
             for arm in table.arms()}
@@ -356,6 +376,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
         n_species=len(species), n_scenarios=table.n_scenarios,
         beta_species=jnp.zeros(0, dtype=int),   # n_beta = 0 to start, see notes
         g_fn=g_fn, h_fn=h_fn, extra_fn=extra_fn, extra_at=extra_at,
+        logit=logit_mask,
     )
     return mech, dict(targets=targets, arm_of=arm_of, readouts=readouts,
                       emulator_dir=Path(emulator_dir),
@@ -822,11 +843,20 @@ def main() -> None:
           + ", ".join(f"{n} {r}" for r, n in sorted(roles.items(), key=lambda kv: -kv[1])))
     print("  V rests entirely on the predicted cloud, so this is the only check "
           "on it")
-    print(f"  {'row':<44}{'n_c':>6}{'shortfall':>11}{'z':>8}")
+    print(f"    {'row':<46}{'n_c':>6}{'shortfall':>11}{'z':>8}")
     for r in sorted(gate.rows, key=lambda r: -abs(r.z))[:10]:
-        print(f"  {r.label[:44]:<44}{r.n:>6}{r.shortfall:>11.3f}{r.z:>8.2f}")
-    print(f"  {len(gate.rows)} width rows, mean shortfall "
-          f"{gate.mean_shortfall:+.3f} log units, max |z| {gate.max_abs_z:.2f}")
+        print(f"  {'*' if r.derived else ' '} {r.label[:46]:<46}"
+              f"{r.n:>6}{r.shortfall:>11.3f}{r.z:>8.2f}")
+    # Printed and derived are counted apart because only the printed half is what
+    # SCALE_STATS names, and the gate used to be that half alone. A corpus that
+    # prints its spread as quartiles carries the same width, so excluding it made
+    # the gate a sample of editorial style rather than of the corpus.
+    der = sum(r.derived for r in gate.rows)
+    print(f"  {len(gate.rows)} width rows ({len(gate.rows) - der} printed as a "
+          f"width, {der} * differenced from a quantile pair) over "
+          f"{len({r.cohort_id for r in gate.rows})} cohorts,")
+    print(f"  mean shortfall {gate.mean_shortfall:+.3f} log units, "
+          f"max |z| {gate.max_abs_z:.2f}")
     print(f"  the model widens through s and b_1; prior sd of their sum "
           f"{gate.budget:.2f},")
     print(f"  so the mean shortfall is {gate.prior_sd:.2f} prior sd of the "
