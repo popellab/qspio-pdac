@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "NO_50_Teff",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A single bulk free-NO EC50 for T-cell suppression is standing in for very local MDSC-contact chemistry and steep NO spatial gradients rather than a directly observed patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "ArgI_50_Treg",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The bulk ArgI half-maximal effect on Treg expansion collapses local myeloid enzyme activity, arginine depletion, and cell-contact microdomains into one effective threshold.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_Tsec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_growth",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_decay",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_C2_recruit",
+      "role": "structural",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "This is explicitly a near-zero tumor-present switch/clearance funnel introduced to make the equations behave after eradication, not a biological tumor-size constant.",
+      "bound_risk": "Valid only while sqrt(K_C2_recruit) remains far below established tumor burden; median sqrt(K) is ~4.5e3 cells, so omega 0.35 is not a practical risk for diagnosis-scale tumors."
+    },
+    {
+      "name": "k_vas_Msec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL12_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_MDSC",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_M2",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_myCAF_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GVAX_clearance",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GMCSF_prod",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "GM-CSF production per GVAX cell is mainly a property of the manufactured vaccine cells rather than a patient-to-patient biological trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GMCSF_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_recruit_ID",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mature_ID",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "EC50_P1_mature",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The antigen concentration giving APC maturation at an intradermal vaccine site is an effective threshold over antigen uptake, processing, DC subset composition, and depot geometry.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mig_ID_LN",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_APC_mig",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "y_Ag_per_cell",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Antigen yield per dying GVAX cell is mostly a property of the administered irradiated tumor-cell product rather than of the patient.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_deg_ID",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GVAX_present",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This vaccine-antigen presentation parameter deliberately folds depot release, uptake, endosomal processing, and pMHC display into one effective coupling to the shared antigen pool.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Cy_clear",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Cyclophosphamide clearance is a patient pharmacokinetic trait that varies clinically with body size, hepatic activation, renal function, and performance status.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Cy_Treg_deplete",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Cy_50_Treg",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A single cyclophosphamide mass for half-maximal Treg depletion absorbs active-metabolite exposure, schedule dependence, and heterogeneous Treg sensitivity rather than representing a clean receptor EC50.",
+      "bound_risk": ""
+    }
+  ]
+}

@@ -1,0 +1,229 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "VEGF_50",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is a lumped effective VEGF sensitivity for vascular carrying-capacity growth. In patients whose tumours are strongly VEGF-supported, the unresolved endothelial responsiveness and local VEGF gradients can appear as a lower bulk half-maximal VEGF concentration."
+    },
+    {
+      "name": "k_CD8_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-myCAF TGF\u03b2 output is a direct mechanistic component of the myCAF-rich desmoplastic, TGF\u03b2-high phenotype."
+    },
+    {
+      "name": "TGFb_baseline",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This was marked as a patient trait, and baseline tumour TGF\u03b2 most directly tracks the myCAF/desmoplastic axis, where high patients have high bioactive TGF\u03b2 and stromal TGF\u03b2 feedback."
+    },
+    {
+      "name": "k_CCL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_C1_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter is the intrinsic Th-to-Treg conversion rate, which is explicitly part of the Treg/apCAF tolerance phenotype."
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        },
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This bounded effect-size parameter links myeloid arginase to enhanced Th-to-Treg conversion. It primarily reflects the arginase-mediated arm of suppressive myeloid biology, with a smaller contribution to the Treg-conversion tolerance phenotype."
+    },
+    {
+      "name": "k_MDSC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Although this is a lumped recruitment target rather than a realized density, the unresolved cDC1-rich tumour niche is central to the antigenicity/priming axis."
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This lumped target can partly reflect a generally DC-permissive priming niche, but cDC2 recruitment is less specifically tied to the cDC1/NK cross-presentation phenotype than cDC1."
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Higher lymph-node cDC1 availability can support cross-priming competence, but this is a homeostatic LN density rather than the main tumour antigenicity trait."
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "cDC1 maturation is a direct part of the capture, maturation, cross-presentation, and priming-competence program represented by the antigenicity/priming axis."
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "cDC2 maturation contributes to APC priming competence, especially CD4 help, but is less specifically tied to the cross-presenting cDC1/NK arm than cDC1 maturation."
+    },
+    {
+      "name": "HMGB1_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_reinvig",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the maximal anti-PD-1 reinvigoration rate of progenitor-exhausted CD8 cells, directly matching the checkpoint-restrained, reinvigoration-competent exhausted T-cell phenotype."
+    },
+    {
+      "name": "TGFb_50_APC",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "As a lumped bulk half-saturation for TGF\u03b2 suppression of APC maturation, it can absorb unresolved spatial/bioactive TGF\u03b2 exposure in dense myCAF desmoplasia; high desmoplastic patients would need less bulk TGF\u03b2 for the same APC suppression."
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "iCAF IL-6 secretion is a direct defining feature of the IL-1/IL-6-driven inflammatory CAF axis."
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        },
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Cancer-cell IL-6 can help drive inflammatory CAF and myeloid-recruiting milieus, but it is not the canonical iCAF source and is only a minor axis-linked tendency."
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "TAM-derived IL-6 is part of a myeloid inflammatory loop that supports MDSC recruitment and M2-skewed suppression, so higher suppressive-myeloid patients plausibly have higher effective TAM IL-6 output."
+    },
+    {
+      "name": "k_Mac_death",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

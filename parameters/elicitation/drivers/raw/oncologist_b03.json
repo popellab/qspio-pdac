@@ -1,0 +1,213 @@
+{
+  "assignments": [
+    {
+      "name": "rho_Mac_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_act",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CCL2_50",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A myeloid-rich PDAC phenotype can include more efficient CCR2/CCL2-dependent monocyte and MDSC recruitment; a lower CCL2 half-maximal level would contribute to that, but source strength and recruitment rates are more direct drivers."
+    },
+    {
+      "name": "TGFb_50_Th2Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "Patients with a tolerance-dominated programme and more Th-to-Treg conversion could have greater sensitivity of that conversion to ambient TGFb, represented as a lower EC50. I keep this weak because bioactive TGFb abundance and apCAF/Treg numbers are the cleaner axis variables."
+    },
+    {
+      "name": "TGFb_50_M2pol",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A suppressive myeloid phenotype can include macrophages that polarize toward M2 at lower TGFb exposure, so the EC50 tends lower. This is secondary to the actual MDSC/TAM burden and cytokine milieu, so only weak."
+    },
+    {
+      "name": "k_APC_mig",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Better priming-competent tumours tend to have more functional migratory DC biology, including CCR7-like movement of mature DCs to draining nodes. The explicit pore-exclusion term already carries desmoplastic blockade, so only a small residual loading belongs here."
+    },
+    {
+      "name": "EC50_GMCSF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "r_PDL1_IFNg",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the adaptive PD-L1 inducibility term. The checkpoint-responsive/exhausted phenotype is specifically the setting where IFNg-exposed tumour and APC compartments upregulate PD-L1 and restrain present T cells."
+    },
+    {
+      "name": "k_IFNg_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_response",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This lumped slope is a spatial-coverage proxy: for a given bulk IFNg, inflamed tumours with better T-cell penetration and Th1 organization should expose more macrophages to local IFNg signal and drive more M2-to-M1 repolarization."
+    },
+    {
+      "name": "k_IL2_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "w_IL2_help",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Effector-inflamed patients often have better CD4 help supporting CD8 expansion; this lumped paracrine helper weight can reflect that quality, though Th abundance and antigen priming account for most of the biology."
+    },
+    {
+      "name": "kappa_IL2_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Treg-dominant tolerance can include stronger CD25-high IL-2 capture and local IL-2 deprivation. The actual Treg number is more important than per-cell uptake, so this is weak."
+    },
+    {
+      "name": "V_niche",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL10_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High suppressive-myeloid tumours have M2-like TAMs that are IL-10-producing, so per-M2 IL-10 output plausibly rises with that programme, not just the number of macrophages."
+    },
+    {
+      "name": "k_IL10_sec_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "In Treg/apCAF-tolerant tumours, Tregs are not only more numerous but often more suppressive; higher per-cell IL-10 secretion is a direct part of that tolerance programme."
+    },
+    {
+      "name": "k_IL10_sec_MDSC",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "MDSC-rich suppressive-myeloid tumours use IL-10 as part of the same suppressive programme as arginase and NO, so higher per-MDSC IL-10 secretion tracks that axis."
+    },
+    {
+      "name": "k_IL10_deg",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a lumped tissue clearance term that includes receptor-mediated uptake. TAM/MDSC-rich tumours may have more IL-10R-bearing myeloid sink capacity, but degradation and assay-scale effects remain largely idiosyncratic."
+    },
+    {
+      "name": "IL10_50_M2",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A suppressive-myeloid phenotype may include macrophages that respond to lower IL-10 concentrations with STAT3/M2 polarization. This is a sensitivity tendency rather than the main determinant of the phenotype."
+    },
+    {
+      "name": "IL10_50_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "Treg-dominant tolerance can make CD8 dysfunction more sensitive to IL-10/Treg-mediated suppression, represented by a lower half-maximal IL-10 level, but the dominant variation should sit in Treg burden and suppressive cytokine production."
+    },
+    {
+      "name": "k_CD4_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD4_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_M1_phago",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

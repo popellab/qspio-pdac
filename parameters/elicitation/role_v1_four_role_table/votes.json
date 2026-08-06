@@ -1,0 +1,62 @@
+[
+  {
+    "name": "f_apCAF_of_total",
+    "role": "default",
+    "consensus": true,
+    "votes": {
+      "default": 3
+    },
+    "by_persona": {
+      "pathologist": "default",
+      "biochemist": "default",
+      "oncologist": "default"
+    },
+    "n": 3,
+    "current_role": "default",
+    "confidence": "medium",
+    "reason": "This is a real CAF-subtype share in a stick-breaking simplex, but apCAF proportion is not a routinely visible patient trait on PDAC histology and should remain ordinary biological variability; as a share of total CAF capacity it is bounded in (0,1).",
+    "bound_risk": "Bounded on (0,1) as the first stick-breaking simplex share; use a logit margin rather than a lognormal margin.",
+    "bounds": "unit_interval",
+    "bounds_consensus": true,
+    "bounds_votes": {
+      "unit_interval": 3
+    },
+    "bounds_by_persona": {
+      "pathologist": "unit_interval",
+      "biochemist": "unit_interval",
+      "oncologist": "unit_interval"
+    },
+    "scale": "logit",
+    "scale_contradicts_csv": false
+  },
+  {
+    "name": "f_nTreg",
+    "role": "default",
+    "consensus": true,
+    "votes": {
+      "default": 3
+    },
+    "by_persona": {
+      "pathologist": "default",
+      "biochemist": "default",
+      "oncologist": "default"
+    },
+    "n": 3,
+    "current_role": "default",
+    "confidence": "high",
+    "reason": "This is a biological fraction splitting naturally occurring versus induced Tregs, not a directly tissue-observed patient trait or a material/structural constant; as a fraction it is bounded in (0,1).",
+    "bound_risk": "Bounded on (0,1) because it partitions Tregs into naturally occurring versus induced components; use a logit margin.",
+    "bounds": "unit_interval",
+    "bounds_consensus": true,
+    "bounds_votes": {
+      "unit_interval": 3
+    },
+    "bounds_by_persona": {
+      "pathologist": "unit_interval",
+      "biochemist": "unit_interval",
+      "oncologist": "unit_interval"
+    },
+    "scale": "logit",
+    "scale_contradicts_csv": false
+  }
+]

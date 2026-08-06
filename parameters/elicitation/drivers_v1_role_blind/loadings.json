@@ -1,0 +1,3410 @@
+[
+  {
+    "name": "k_Treg_pro",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "This is a lymph-node Treg turnover/proliferation constant for activated Tregs, not specifically a tumour tolerance phenotype. A high Treg/apCAF tumour would change Treg abundance, recruitment, or conversion rather than this generic per-cell rate.",
+    "contested": false
+  },
+  {
+    "name": "k_Treg_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "Treg death is a generic cell turnover parameter used across compartments. There is no axis-specific biology here strong enough to treat the molecular/cellular half-life as a patient phenotype.",
+    "contested": false
+  },
+  {
+    "name": "k_Treg_pro_tumor",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "This is the tumour-local Treg expansion kinetic, which is part of the Treg-tolerant phenotype, but I would keep this weak because patient-to-patient Treg variation in PDAC is usually more a niche/recruitment/abundance issue than a large change in intrinsic Treg cycling rate.",
+    "contested": false
+  },
+  {
+    "name": "rho_Treg_max",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "This parameter is the operating intratumoral Treg density/carrying niche. High Treg/apCAF-tolerance patients are, by definition, the cases with a larger tolerated Treg compartment in the tumour.",
+    "contested": false
+  },
+  {
+    "name": "q_Treg_T_in",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "This is a baseline trafficking coefficient shared with Th entry, not the CCR5-specific Treg recruitment arm. The tolerance phenotype is better represented by CCL5/CCR5 recruitment, conversion, and Treg niche size, not by this generic transport constant.",
+    "contested": false
+  },
+  {
+    "name": "k_TGFb_Tsec",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 2
+    },
+    "reason": "This is a per-Treg TGF\u03b2 secretion rate. High TGF\u03b2 in desmoplastic or Treg-rich tumours should mainly arise from more producing cells and activation context, not from assuming a different per-cell secretion constant across patients.",
+    "contested": true
+  },
+  {
+    "name": "k_CCL2_sec",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 5
+    },
+    "reason": "Cancer-cell CCL2 production is a plausible upstream tumour feature that recruits monocytes/MDSCs and supports a myeloid-rich PDAC microenvironment. I would not make it primary because myeloid abundance is also set by recruitment capacities, niches, vascular access, and cytokine state.",
+    "contested": false
+  },
+  {
+    "name": "k_MDSC_rec",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 5
+    },
+    "reason": "This parameter is the MDSC recruitment capacity into tumour. High suppressive-myeloid patients are defined by MDSC-rich tumours, so higher recruitment is a direct biological route to that phenotype.",
+    "contested": false
+  },
+  {
+    "name": "k_Mac_rec",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 5
+    },
+    "reason": "This sets macrophage/TAM recruitment capacity into tumour. A TAM-rich suppressive-myeloid phenotype is most directly represented by a higher macrophage recruitment capacity.",
+    "contested": false
+  },
+  {
+    "name": "k_M2_pol",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 2
+    },
+    "reason": "The parameter is described as a maximum M1-to-M2 polarization rate under saturating stimulus. Patient variation in the suppressive milieu belongs in the cytokine/M2-skew drive, not in this ceiling kinetic rate.",
+    "contested": true
+  },
+  {
+    "name": "k_M1_pol",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid-": 2
+    },
+    "reason": "This is a maximum M2-to-M1 repolarization rate under saturating pro-inflammatory stimulus. An inflamed tumour has more IFN\u03b3/IL-12 drive, but that is represented by the stimulus terms, not by changing this intrinsic ceiling rate.",
+    "contested": true
+  },
+  {
+    "name": "k_C_CD8_exh",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 5
+    },
+    "reason": "This is the cancer/PD-L1-gated conversion of intratumoral CD8 cells into the progenitor-exhausted reservoir. It maps to checkpoint-restraint biology, though I keep it secondary because much of the patient phenotype should come from tumour PD-L1/chronic stimulation and exhausted-cell niche size rather than a wholly different exhaustion kinetic.",
+    "contested": false
+  },
+  {
+    "name": "k_stiff_CD8_exh",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 3
+    },
+    "reason": "Dense myCAF/collagen stroma with stiff mechanics is the clinical setting where matrix-driven CD8 exhaustion is most relevant; the loading is secondary because the instantaneous stiffness state itself is handled elsewhere in the model.",
+    "contested": false
+  },
+  {
+    "name": "k_C1_growth",
+    "loadings": [
+      {
+        "axis": "growth_angiogenesis",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "growth_angiogenesis+": 5
+    },
+    "reason": "This is the intrinsic viable cancer-cell growth rate in the Gompertz term. Patients on the growth/angiogenesis axis are defined as rapidly expanding, bulky PDAC, so higher growth rate is directly aligned.",
+    "contested": false
+  },
+  {
+    "name": "K_initial",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "This appears to be an initial carrying-capacity setting with no active reactions in the supplied model excerpt. I would not correlate an apparently structural or obsolete initialization parameter with a patient axis.",
+    "contested": false
+  },
+  {
+    "name": "initial_tumour_diameter",
+    "loadings": [
+      {
+        "axis": "growth_angiogenesis",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "growth_angiogenesis+": 5
+    },
+    "reason": "This is the pre-treatment tumour size. The growth/angiogenesis axis includes patients presenting with bulky PDAC, so the sign is positive and the mapping is direct.",
+    "contested": false
+  },
+  {
+    "name": "N_IL2_CD4",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 1
+    },
+    "reason": "This is a CD4 division-destiny parameter for IL-2 response. It is closer to a generic lymphocyte response constant than to a PDAC patient phenotype, so I would not load it on the inflamed axis.",
+    "contested": true
+  },
+  {
+    "name": "N_IL2_CD8",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 1
+    },
+    "reason": "This is a CD8 division-destiny parameter for IL-2 response. Effector-inflamed tumours have more recruitment/activation and niches, not necessarily a different intrinsic number of IL-2-supported divisions.",
+    "contested": true
+  },
+  {
+    "name": "n_CD8_clones",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 5
+    },
+    "reason": "This is the number of tumour-specific CD8 clones and also scales tumour antigen P1 generation. The antigenicity/priming axis explicitly includes mutation-rich antigenicity and clone breadth moving with priming competence.",
+    "contested": false
+  },
+  {
+    "name": "n_CD4_clones",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 5,
+      "treg_apcaf_tolerance+": 1
+    },
+    "reason": "This contributes to CD4 helper clone breadth and MHC-II priming, which belongs with antigenicity/priming. I make it secondary rather than primary because the same parameter also carries self-antigen/Treg uses, so it is not a clean tumour-neoantigen CD4 breadth parameter.",
+    "contested": false
+  },
+  {
+    "name": "phi_col_50_Kmax",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "This is the collagen level at which carrying-capacity inhibition is half-maximal, i.e. a response-curve shape parameter. A desmoplastic patient has more collagen, not necessarily a different value of this threshold.",
+    "contested": false
+  },
+  {
+    "name": "k_col_myCAF_sec",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 5
+    },
+    "reason": "Heavy fibrillar collagen deposition is the histologic face of the myCAF-desmoplasia axis, and this parameter is the myCAF collagen secretion rate. I keep it secondary because much of the between-case collagen difference is myCAF abundance and TGFb state, not necessarily per-cell secretion.",
+    "contested": false
+  },
+  {
+    "name": "f_col_basal",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "This is the TGF\u03b2-independent fraction of collagen secretion, a response-shape parameter estimated jointly with the secretion rate. The desmoplastic phenotype should mostly affect myCAF abundance, TGF\u03b2 drive, and collagen production, not this basal fraction itself.",
+    "contested": false
+  },
+  {
+    "name": "k_PSC_to_myCAF",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 5
+    },
+    "reason": "This is the qPSC-to-myCAF activation rate in the TGF\u03b2-driven branch. Patients high on the myCAF/desmoplasia axis are specifically myCAF-rich and TGF\u03b2-driven, so a higher myCAF activation propensity is directly part of the phenotype.",
+    "contested": false
+  },
+  {
+    "name": "k_PSC_to_iCAF",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion+": 5
+    },
+    "reason": "This is the qPSC-to-iCAF activation rate in the IL-1/IL-6-driven branch. High iCAF chemokine-exclusion patients are defined by iCAF-rich inflammatory stroma, so higher iCAF activation propensity is a direct match.",
+    "contested": false
+  },
+  {
+    "name": "k_PSC_to_apCAF",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "This is a lineage-entry rate into the apCAF compartment. A patient biology genuinely enriched for apCAF-associated tolerogenic stroma would be expected to have a higher apCAF-generating tendency, but I would not make it primary because the note describes a low constitutive process and apCAF abundance is also controlled by niche size, proliferation, and survival.",
+    "contested": false
+  },
+  {
+    "name": "phi_col_ref",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "phi_col_max",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "rho_collagen",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "d_pore_ref",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "n_pore",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "d_crit_T",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "E_ref",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "n_stiff",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "E_50_Texh",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint-": 1
+    },
+    "reason": "A lower stiffness threshold would make T cells enter the mechanically assisted exhaustion program more readily. I keep this weak because the exhaustion/checkpoint axis is broader than stiffness sensing, and much of the phenotype should be carried by PD-L1/chronic antigen parameters and cell states rather than this EC50.",
+    "contested": true
+  },
+  {
+    "name": "n_Texh",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "E_50_fib",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia-": 1
+    },
+    "reason": "Lower YAP/TAZ stiffness threshold can help sustain a fibrotic CAF niche in desmoplastic patients. This is only weak because high desmoplasia is mainly collagen/TGFb/myCAF burden, not necessarily a shifted mechanotransduction EC50.",
+    "contested": true
+  },
+  {
+    "name": "n_fib",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_col_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia-": 2
+    },
+    "reason": "The very fibrotic PDAC cases often behave clinically as matrix-persistent scars, so a modest tendency toward slower constitutive collagen turnover is biologically plausible; I would keep it weak because collagen burden is mainly driven by myCAF/TGFb production and crosslinking, not this basal loss term alone.",
+    "contested": true
+  },
+  {
+    "name": "k_MMP_M2",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 1
+    },
+    "reason": "M2-like TAM-rich tumours may have more macrophage collagen-remodelling/MMP capacity per TAM, but this is not the main immunosuppressive function of the axis and macrophage abundance is already represented explicitly.",
+    "contested": true
+  },
+  {
+    "name": "phi_cross_50",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "-",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia-": 3
+    },
+    "reason": "A dense myCAF/TGFb-driven scar is the setting where collagen maturation and crosslinking would engage earlier, making less collagen MMP-susceptible at a given collagen fraction. In this formulation earlier crosslinking corresponds to a lower phi_cross_50. I keep this weak because the parameter is a coarse ECM-maturation surrogate rather than a direct myCAF abundance parameter.",
+    "contested": false
+  },
+  {
+    "name": "K_stiff_niche",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 5
+    },
+    "reason": "This parameter is explicitly the CAF population capacity sustained by a stiff ECM niche. A myCAF-rich, collagen-heavy, mechanically stiff desmoplastic scar is the patient phenotype for which this stiffness-supported fibroblast niche should be larger.",
+    "contested": false
+  },
+  {
+    "name": "k_qpsc_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_iCAF_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_myCAF_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_apCAF_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "R50_Treg",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance-": 2
+    },
+    "reason": "In a Treg/apCAF-tolerogenic tumour, the suppressive Treg compartment may be more potent per effector cell; lower R50 means fewer Tregs are needed for 50% killing inhibition. I keep this weak because the axis is more about recruitment, expansion, and conversion than per-cell suppressive potency.",
+    "contested": true
+  },
+  {
+    "name": "k_CAF_encounter",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_CAF_const",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 1
+    },
+    "reason": "A larger resident stellate/fibroblast precursor pool can feed the tail of myCAF-rich desmoplasia, especially in fibrotic or pancreatitis-like backgrounds, but it is only a minor contributor compared with activation signals and tumour-stroma feedback.",
+    "contested": true
+  },
+  {
+    "name": "k_vas_Csec",
+    "loadings": [
+      {
+        "axis": "growth_angiogenesis",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "growth_angiogenesis+": 5
+    },
+    "reason": "This is cancer-cell secretion of VEGF/angiogenic factor. High growth_angiogenesis patients are defined by VEGF-supported vascular carrying capacity and rapid/bulky tumour growth, so higher tumour-cell angiogenic secretion is a dominant phenotype-linked source of variation.",
+    "contested": false
+  },
+  {
+    "name": "k_vas_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "VEGF_50",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "growth_angiogenesis-": 2
+    },
+    "reason": "This is an effective VEGF threshold for building vascular carrying capacity. In a high growth/angiogenesis phenotype, vascular support is stronger at a given VEGF level, which maps to a lower apparent VEGF_50; I keep it secondary because it is a lumped response/sensitivity parameter, not VEGF production itself.",
+    "contested": true
+  },
+  {
+    "name": "k_CD8_pro",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_CD8_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_TGFb_sec_myCAF",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 5
+    },
+    "reason": "A myCAF-dominant desmoplastic programme is the one setting in this list where I would expect the myofibroblastic CAFs themselves to be more TGF-beta-producing per cell, not just more numerous. I would not make it primary because much of the axis should be carried by myCAF abundance, collagen and active TGF-beta state variables rather than this per-cell secretion constant alone.",
+    "contested": false
+  },
+  {
+    "name": "TGFb_baseline",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 5
+    },
+    "reason": "This is a baseline tumour TGF-beta level, and in PDAC the high-TGF-beta cases are essentially the myCAF-rich, scarred, collagenized cases. On tissue this phenotype and TGF-beta-rich desmoplasia travel together much more convincingly than with the other axes.",
+    "contested": false
+  },
+  {
+    "name": "k_CCL2_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_C1_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_Th_to_Treg",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "The tolerance axis includes strong local Th-to-Treg conversion. This parameter is the intrinsic conversion rate, so it can track that biology, but only secondarily because TGF\u03b2, arginase and apCAF abundance already carry much of the phenotype.",
+    "contested": false
+  },
+  {
+    "name": "Emax_ArgI_Treg",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "weak",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 5,
+      "treg_apcaf_tolerance+": 1
+    },
+    "reason": "Arginase amplification of Treg conversion is mechanistically part of an MDSC/myeloid suppressive milieu. I keep the loading weak because the axis should mainly alter the amount of ArgI-producing myeloid cells and ArgI concentration, while this parameter is the downstream potency of arginase rather than a directly visible tissue feature.",
+    "contested": false
+  },
+  {
+    "name": "k_MDSC_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid-": 1
+    },
+    "reason": "An MDSC-rich suppressive-myeloid tumour can reflect better MDSC persistence/survival, so the effective MDSC death rate tends lower. Recruitment and niche size would usually carry much of the phenotype, so this is not primary.",
+    "contested": true
+  },
+  {
+    "name": "cDC1_recruit_target_T",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 5
+    },
+    "reason": "This is a tumour cDC1 recruitment-target density. The antigenicity/priming axis explicitly includes a cDC1/NK-rich innate niche that supports antigen capture and cross-presentation, so high-axis patients should have a higher cDC1 recruitment set point.",
+    "contested": false
+  },
+  {
+    "name": "cDC2_recruit_target_T",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 1
+    },
+    "reason": "A broadly APC-rich priming-competent tumour may have somewhat more cDC2 recruitment as well, but the axis is much more specifically cDC1/NK/cross-presentation, so this is only a weak tendency.",
+    "contested": true
+  },
+  {
+    "name": "APC0_cDC1_LN",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 2
+    },
+    "reason": "LN resident cDC1 abundance can contribute to cross-priming competence, but this is a homeostatic lymph-node density rather than the tumour cDC1/NK niche itself, so the loading is only weak.",
+    "contested": true
+  },
+  {
+    "name": "APC0_cDC2_LN",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_APC_mat_cDC1",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 5
+    },
+    "reason": "High antigenicity_priming includes competent cDC1 maturation and cross-presentation. I make this secondary because DC abundance, antigen yield and inflammatory gates should account for more variation than the maturation rate constant itself.",
+    "contested": false
+  },
+  {
+    "name": "k_APC_mat_cDC2",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 3
+    },
+    "reason": "cDC2 maturation can contribute to broader antigen presentation and CD4 help, but the stated priming axis is mainly cDC1/NK and cross-presentation. I would only give cDC2 maturation a small positive loading.",
+    "contested": false
+  },
+  {
+    "name": "HMGB1_50",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "HMGB1_50_ID",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_reinvig",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 5
+    },
+    "reason": "This is the anti-PD-1 reinvigoration rate of the progenitor-exhausted CD8 reservoir. Patients high on the checkpoint/exhaustion axis are the ones in whom that reservoir is biologically relevant and potentially rescuable. I make it secondary because the axis should mostly be expressed through exhausted-cell abundance and PD-1/PD-L1 biology, not solely through this rate constant.",
+    "contested": false
+  },
+  {
+    "name": "TGFb_50_APC",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_IL6_sec_iCAF",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion+": 5
+    },
+    "reason": "An iCAF-rich inflammatory stroma is the PDAC phenotype in which IL-6-producing CAFs are prominent. This is a per-iCAF secretion parameter, so I treat it as a substantial but not dominant correlate; iCAF abundance and CXCL12/IL-6 levels should carry much of the visible phenotype.",
+    "contested": false
+  },
+  {
+    "name": "k_IL6_sec_C",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion+": 3
+    },
+    "reason": "Cancer-cell IL-6 can help sustain the inflammatory iCAF/chemokine-exclusion milieu, but the axis is primarily an iCAF-stromal programme rather than a tumour-cell secretion constant. I therefore assign only a weak positive tendency.",
+    "contested": false
+  },
+  {
+    "name": "k_IL6_sec_TAM",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 3
+    },
+    "reason": "TAM-derived IL-6 is a myeloid inflammatory output that can accompany a suppressive myeloid-rich tumour. Because the axis is more directly about MDSC/TAM abundance, M2 IL-10, ArgI, and NO rather than per-cell IL-6 secretion, the loading is only weak.",
+    "contested": false
+  },
+  {
+    "name": "k_Mac_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid-": 1
+    },
+    "reason": "TAM-rich suppressive-myeloid tumours may have greater macrophage persistence, corresponding to a lower effective macrophage death rate. Because this death rate is pooled across M1 and M2 macrophages and does not encode M2 skew directly, the loading is weak.",
+    "contested": true
+  },
+  {
+    "name": "rho_Mac_max",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 3
+    },
+    "reason": "This is a stromal/macrophage niche ceiling rather than a molecular constant. If it varies between patients, the defensible phenotype link is a myeloid-permissive TAM-rich tumour microenvironment, but it is only a weak loading because the parameter is intended mainly as a non-binding packing cap and TAM abundance is mostly set by recruitment, death, and polarization.",
+    "contested": false
+  },
+  {
+    "name": "k_Treg_act",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "weak",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 4
+    },
+    "reason": "A higher Treg-tolerance phenotype includes more efficient Treg activation/expansion from the CD4 pool, so the activation rate can covary positively with that axis. It is not primary because much of the axis is recruitment, apCAF conversion, and local suppression rather than this LN activation constant alone.",
+    "contested": false
+  },
+  {
+    "name": "CCL2_50",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "TGFb_50_Th2Treg",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance-": 3
+    },
+    "reason": "Lower effective TGF\u03b2 half-maximal concentration makes Th-to-Treg conversion stronger at a given TGF\u03b2 level, matching the high Treg-tolerance phenotype. I do not load it on myCAF desmoplasia because that axis mainly raises TGF\u03b2 abundance, not necessarily cellular sensitivity to TGF\u03b2.",
+    "contested": false
+  },
+  {
+    "name": "TGFb_50_M2pol",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "-",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid-": 3
+    },
+    "reason": "M2-skewed suppressive-myeloid tumours could have macrophages more readily polarized by TGFb, corresponding to a lower EC50. This is only a weak assignment because most visible variation is macrophage abundance and polarization state, not a measured EC50.",
+    "contested": false
+  },
+  {
+    "name": "k_APC_mig",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "weak",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 5
+    },
+    "reason": "High antigenicity/priming patients are defined as having a cDC1/NK-rich, priming-competent innate niche. Mature DC migration to the draining node is part of that priming competence, but per-cell migration kinetics should vary less than DC abundance and maturation state, so this is only a weak loading.",
+    "contested": false
+  },
+  {
+    "name": "EC50_GMCSF",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "r_PDL1_IFNg",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 5
+    },
+    "reason": "This is an inducible PD-L1 expression capacity, not a binding constant. PD-L1-positive, chronically stimulated checkpoint-restrained tumours are plausibly enriched for stronger IFNg-inducible PD-L1 upregulation, so a positive checkpoint-axis loading is justified.",
+    "contested": false
+  },
+  {
+    "name": "k_IFNg_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_IFNg_response",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "weak",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5,
+      "mycaf_desmoplasia-": 1
+    },
+    "reason": "This is not a receptor EC50; it is a population/spatial-coverage proxy for how much of the macrophage pool lies within effective IFN\u03b3 range of TILs. Effector-inflamed tumours with better T-cell infiltration and local effector niches can have slightly higher effective IFN\u03b3-to-M1 polarization coverage, but most variation should still come from cell numbers and IFN\u03b3 levels themselves.",
+    "contested": false
+  },
+  {
+    "name": "k_IL2_sec",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 1
+    },
+    "reason": "Per-cell IL-2 production can reflect T-cell functional fitness and expansion competence in an inflamed effector phenotype. It is still a cellular secretion-rate parameter with literature anchoring, so I would not make it a strong patient-axis trait.",
+    "contested": true
+  },
+  {
+    "name": "k_IL2_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "w_IL2_help",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 1
+    },
+    "reason": "A helper-rich inflamed T-cell phenotype can plausibly have more effective CD4 paracrine support for CD8 expansion. The parameter is a lumped niche weight rather than a direct abundance variable, so only a weak positive loading is appropriate.",
+    "contested": true
+  },
+  {
+    "name": "kappa_IL2_Treg",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "weak",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 4
+    },
+    "reason": "High Treg-tolerance patients are expected to have stronger Treg-mediated suppression, and this parameter is the local IL-2 consumption advantage of Tregs over effector cells. Higher values therefore track stronger IL-2 deprivation by Tregs.",
+    "contested": false
+  },
+  {
+    "name": "V_niche",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_IL10_sec",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 5
+    },
+    "reason": "M2-like TAM IL-10 production is part of the suppressive-myeloid program. I assign only a weak loading because between-patient differences in IL-10 burden are more likely dominated by TAM/M2 abundance than by per-cell secretion kinetics.",
+    "contested": false
+  },
+  {
+    "name": "k_IL10_sec_Treg",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "weak",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "Treg-dominated tolerance can plausibly involve higher suppressive cytokine output from Tregs. I keep this weak because the axis is more directly about Treg/apCAF abundance, recruitment, and conversion than about a well-established per-cell IL-10 secretion-rate difference.",
+    "contested": false
+  },
+  {
+    "name": "k_IL10_sec_MDSC",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 5
+    },
+    "reason": "MDSC IL-10 secretion belongs to the suppressive-myeloid programme together with ArgI and NO. I keep this weak because per-cell cytokine secretion is a behavioural parameter and is less likely to vary across patients than the number of MDSCs.",
+    "contested": false
+  },
+  {
+    "name": "k_IL10_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "IL10_50_M2",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid-": 2
+    },
+    "reason": "A lower IL-10 threshold for M2 polarization would reinforce the suppressive myeloid state, but I keep this weak because patient variation is more convincingly in IL-10-producing cells and myeloid abundance than receptor potency.",
+    "contested": true
+  },
+  {
+    "name": "IL10_50_APC",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid-": 1
+    },
+    "reason": "IL-10-mediated suppression of DC maturation can be stronger in a suppressive-myeloid milieu, but this is a context-specific sensitivity rather than the main source of the phenotype. The sign is negative because lower EC50 means stronger suppression.",
+    "contested": true
+  },
+  {
+    "name": "IL10_50_Treg",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance-": 2,
+      "exhaustion_checkpoint-": 1
+    },
+    "reason": "This EC50 controls how readily IL-10 amplifies Treg-mediated CD8 exhaustion. Lower values fit a Treg-tolerant suppressive phenotype, with a weaker link to the exhausted-reservoir/checkpoint phenotype.",
+    "contested": true
+  },
+  {
+    "name": "k_CD4_pro",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 2
+    },
+    "reason": "An effector-inflamed, Th1-competent phenotype can include somewhat stronger helper T-cell proliferative expansion after activation. This is still a generic T-cell proliferation rate rather than a primary tumour-axis marker, so the loading is weak.",
+    "contested": true
+  },
+  {
+    "name": "k_CD4_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_M1_phago",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_myCAF_prolif",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 5
+    },
+    "reason": "A myCAF-rich, TGFb/stiffness-driven scar is one setting where stromal fibroblasts are genuinely more activated and proliferative. I would not make this primary, because much of the histologic myCAF burden is better represented by recruitment, interconversion, niche size, and collagen persistence rather than an intrinsic mitotic-rate difference.",
+    "contested": false
+  },
+  {
+    "name": "k_iCAF_prolif",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion+": 5
+    },
+    "reason": "The inflammatory iCAF phenotype is a real between-tumour stromal state, and IL-1/IL-6-rich iCAF tumours can plausibly maintain a higher iCAF expansion rate. This is not primary because iCAF abundance and CXCL12 exclusion are usually more directly read out as cell-state fraction and secretion, not as a separately measurable proliferation constant.",
+    "contested": false
+  },
+  {
+    "name": "k_apCAF_prolif",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "apCAF-enriched tolerogenic tumours may have better maintenance of the apCAF compartment, but apCAFs are uncommon and I would not claim that their intrinsic proliferation rate is a dominant patient phenotype. Most variation should remain idiosyncratic or be carried by apCAF fraction/induction parameters.",
+    "contested": false
+  },
+  {
+    "name": "k_TGFb_Msec",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "weak",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 4
+    },
+    "reason": "A strongly M2/TAM-skewed suppressive myeloid compartment can include macrophages with higher TGFb output. I keep this weak because in PDAC the visually obvious high-TGFb fibrotic phenotype is usually driven more by myCAF/cancer/stromal biology than by a measurable per-M2 secretion-rate difference.",
+    "contested": false
+  },
+  {
+    "name": "k_Treg_CD8_exh",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "The parameter represents potency of Treg-mediated conversion of CD8 cells toward an exhausted reservoir under permissive IL-10/Treg conditions. That belongs most directly to a Treg-dominated tolerogenic phenotype, but it is a functional potency parameter rather than simply Treg abundance.",
+    "contested": false
+  },
+  {
+    "name": "TGFb_50_Teff",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "K_M1_phago",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_IL12_sec",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 5
+    },
+    "reason": "High antigenicity/priming patients are the ones with a cDC1/NK-rich, mature cross-presenting innate niche; IL-12-competent mature cDC1s are part of that biology. I would not make this primary because much of the axis should be cell abundance, antigen yield, and maturation/cross-presentation rather than per-cell IL-12 secretion alone.",
+    "contested": false
+  },
+  {
+    "name": "k_IL12_Msec",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 3,
+      "antigenicity_priming+": 1
+    },
+    "reason": "Macrophage IL-12 production is more compatible with a Th1/IFN\u03b3-inflamed, pro-inflammatory tumour than with a suppressive myeloid state. Because this is a per-cell secretion rate and the axis is mainly T-cell/CXCL9 centred, I would keep this only weak.",
+    "contested": false
+  },
+  {
+    "name": "k_CXCL12_sec_iCAF",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion+": 5
+    },
+    "reason": "This is a defining iCAF exclusion mechanism in PDAC: inflammatory CAF-rich tumours are the ones with high CXCL12/SDF-1 output and CXCR4-mediated immune exclusion. Here the causal link is direct enough to justify a primary positive loading.",
+    "contested": false
+  },
+  {
+    "name": "CXCL12_50_Texcl",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_cell_clear",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "N_div_base",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 2
+    },
+    "reason": "More immunogenic, better-primed tumours may show somewhat greater TCR-driven clonal expansion, but this parameter is close to a generic T-cell division-destiny setting rather than a PDAC phenotype-specific mediator.",
+    "contested": true
+  },
+  {
+    "name": "N_div_costim",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 2
+    },
+    "reason": "Priming-competent, mature-DC-rich patients should tend to have better costimulatory expansion, but patient variation in costimulation is only a minor part of the broader antigenicity/priming axis.",
+    "contested": true
+  },
+  {
+    "name": "alpha_PD1_costim",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 2
+    },
+    "reason": "Checkpoint-restrained tumours are the setting where PD-1 more effectively attenuates CD28 costimulation and where relief of that brake can matter clinically. It is not primary because ligand expression, chronic stimulation, and exhausted-pool size carry much of the axis.",
+    "contested": true
+  },
+  {
+    "name": "CD137_50",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_CD137_latch_on",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "tls_organization+": 1
+    },
+    "reason": "A better organized TLA/TLS niche could make CD137 agonist exposure more likely to commit local CD8 cells to a durable activated program, but this is a treatment-specific kinetic parameter and the causal link is modest.",
+    "contested": true
+  },
+  {
+    "name": "k_CD137_latch_off",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "tls_organization-": 1
+    },
+    "reason": "Well organized intratumoral lymphoid niches may better sustain the CD137-activated state after drug washout, corresponding to slower latch decay. The link is plausible but not strong enough for more than weak loading.",
+    "contested": true
+  },
+  {
+    "name": "k_IL2_cons",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "IL2_50",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "Q_nCD8_thym",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_mAPC_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming-": 1
+    },
+    "reason": "Priming-competent cDC1-rich patients may have a microenvironment that supports longer-lived mature APCs in tumour/LN, but mature APC death is fairly generic and should mostly remain idiosyncratic.",
+    "contested": true
+  },
+  {
+    "name": "k_NO_sec",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 5
+    },
+    "reason": "NO production from MDSCs is one of the named suppressive effector programs in the suppressive-myeloid axis, so high-axis tumours are expected to have stronger NO-mediated suppression if this per-cell secretion parameter varies.",
+    "contested": false
+  },
+  {
+    "name": "k_ArgI_sec",
+    "loadings": [
+      {
+        "axis": "suppressive_myeloid",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 5
+    },
+    "reason": "Arginase output from MDSCs and M2 macrophages is a defining effector of the suppressive-myeloid phenotype, but the overall phenotype also depends strongly on recruitment, polarization, and niche size.",
+    "contested": false
+  },
+  {
+    "name": "ArgI_50_Teff",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "NO_50_Teff",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "ArgI_50_Treg",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance-": 1
+    },
+    "reason": "This is an effective threshold for arginase-amplified Treg expansion/conversion. A Treg-tolerant tumour phenotype can plausibly have Tregs/Th cells more readily pushed into the Treg program, so the ArgI level needed for half-maximal amplification is lower. I keep this weak because the suppressive-myeloid axis mainly changes ArgI supply, not this sensitivity.",
+    "contested": true
+  },
+  {
+    "name": "k_IFNg_Tsec",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "weak",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 4
+    },
+    "reason": "A CD8/Th1-inflamed tumour is the setting where intratumoral CD8 cells are more often activated, Tc1-polarized and IFN-gamma competent. I would not make this a strong loading because much of the IFN-gamma variation seen in tissue is cell number and localization, not proven per-cell secretion.",
+    "contested": false
+  },
+  {
+    "name": "k_vas_growth",
+    "loadings": [
+      {
+        "axis": "growth_angiogenesis",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "growth_angiogenesis+": 5
+    },
+    "reason": "This is a tumour vascular expansion rate. Patients on the angiogenic-growth axis are the ones whose tumours are more effectively supported by VEGF-responsive vasculature, so higher vascular growth responsiveness is a plausible contributor. I keep it secondary rather than primary because much of the phenotype can come from tumour size and VEGF source abundance rather than this kinetic rate itself.",
+    "contested": false
+  },
+  {
+    "name": "k_vas_decay",
+    "loadings": [
+      {
+        "axis": "growth_angiogenesis",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "4/5"
+      },
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "weak",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "growth_angiogenesis-": 4,
+      "mycaf_desmoplasia+": 4
+    },
+    "reason": "A strongly angiogenic tumour should tend to have less effective vascular regression or inhibition, giving a negative loading on the growth/angiogenesis axis. Dense myCAF/collagen-rich desmoplasia can compress and destabilize vessels, but that is only a minor patient-phenotype effect on this intrinsic decay parameter, so I make it weak.",
+    "contested": false
+  },
+  {
+    "name": "K_C2_recruit",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_vas_Msec",
+    "loadings": [
+      {
+        "axis": "growth_angiogenesis",
+        "sign": "+",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "growth_angiogenesis+": 3,
+      "suppressive_myeloid+": 2
+    },
+    "reason": "M2-like macrophages can participate in an angiogenic VEGF programme, so angiogenic-growth-high tumours may have somewhat higher per-TAM angiogenic-factor output. I make this weak because the larger between-patient signal is usually the number of M2 macrophages, not a conserved per-cell secretion rate.",
+    "contested": false
+  },
+  {
+    "name": "IL12_50",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid+": 1
+    },
+    "reason": "A heavily suppressive TAM/MDSC state is often harder to repolarize toward M1 biology; clinically I would allow a small tendency toward needing more IL-12 for M2-to-M1 conversion.",
+    "contested": true
+  },
+  {
+    "name": "IL6_50_MDSC",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid-": 1
+    },
+    "reason": "This is an effective IL-6 sensitivity for MDSC recruitment. MDSC-rich suppressive-myeloid tumours can be represented partly by greater responsiveness to IL-6/STAT3 recruitment signals, i.e. a lower EC50, not only by higher IL-6 abundance.",
+    "contested": true
+  },
+  {
+    "name": "IL6_50_M2",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "suppressive_myeloid-": 1
+    },
+    "reason": "This is the IL-6 threshold for M2 polarization. A TAM/M2-skewed suppressive-myeloid phenotype plausibly has myeloid cells more easily polarized by IL-6, corresponding to a lower EC50.",
+    "contested": true
+  },
+  {
+    "name": "k_vas_myCAF_sec",
+    "loadings": [
+      {
+        "axis": "growth_angiogenesis",
+        "sign": "+",
+        "strength": "weak",
+        "support": "5/5"
+      },
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "weak",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 4,
+      "growth_angiogenesis+": 5
+    },
+    "reason": "Activated myCAF-rich desmoplastic stroma and angiogenic tumours can plausibly have more VEGF-producing fibroblastic stroma. I keep both weak because, on slides, the reproducible patient-level feature is myCAF/collagen abundance; per-cell VEGF secretion by myCAFs is not something we directly measure routinely.",
+    "contested": false
+  },
+  {
+    "name": "k_GVAX_clearance",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_GMCSF_prod",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_GMCSF_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_APC_recruit_ID",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 2
+    },
+    "reason": "Although this is in the vaccine injection-site module, it reflects host APC recruitment competence to an immunizing stimulus. Patients high on antigenicity/priming are defined by a DC-rich innate niche capable of capture and priming, so recruitment can be higher.",
+    "contested": true
+  },
+  {
+    "name": "k_APC_mature_ID",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 3
+    },
+    "reason": "High antigenicity/priming patients are not just antigen-rich; they have DC programs that mature and present antigen efficiently. That can reasonably raise APC maturation competence, even at a vaccine site.",
+    "contested": false
+  },
+  {
+    "name": "EC50_P1_mature",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming-": 2
+    },
+    "reason": "This is an effective antigen threshold for APC maturation. Better priming competence means less antigen is needed to drive maturation, so the EC50 is lower.",
+    "contested": true
+  },
+  {
+    "name": "k_APC_mig_ID_LN",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 3
+    },
+    "reason": "Migration of mature APCs to lymph node is a component of successful priming. A high antigenicity/priming phenotype should have more effective CCR7-like trafficking from the immunization site to draining LN.",
+    "contested": false
+  },
+  {
+    "name": "K_APC_mig",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "y_Ag_per_cell",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_P1_deg_ID",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_GVAX_present",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 3
+    },
+    "reason": "This parameter maps vaccine antigen into the shared endosomal/pMHC pool. The antigenicity/priming axis explicitly includes efficient antigen capture, processing, pMHC generation, and clone priming, so the uptake/presentation rate should increase.",
+    "contested": false
+  },
+  {
+    "name": "k_Cy_clear",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_Cy_Treg_deplete",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "Cy_50_Treg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_Cy_eff_decay",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "Emax_Cy_Treg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_T_activation_per_APC",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 2
+    },
+    "reason": "This is the per-mature-APC naive T-cell activation efficiency. Patients on the antigenicity/priming axis have better antigen capture, pMHC generation, DC licensing, and clone engagement, so a higher per-APC priming rate is biologically plausible, though much of that phenotype is carried by antigen and DC-state variables rather than this single rate.",
+    "contested": true
+  },
+  {
+    "name": "f_epitope_spread_CD8",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 5
+    },
+    "reason": "This is a vaccine-driven broadening of the tumour-specific CD8 repertoire. Patients high on antigenicity/priming are the ones in whom antigen yield, cross-presentation competence and clone breadth move together, so the maximum CD8 epitope-spreading capacity should be higher.",
+    "contested": false
+  },
+  {
+    "name": "f_epitope_spread_CD4",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 5
+    },
+    "reason": "This parameter is directly a maximum fold-broadening of the tumour-specific CD4 helper repertoire under whole-cell vaccine antigen. A high antigenicity/priming phenotype supports broader antigen recognition and stronger priming competence.",
+    "contested": false
+  },
+  {
+    "name": "f_help_indep",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "weak",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 4
+    },
+    "reason": "The help-independent floor is described as innate DAMP/IL-12 licensing of cDC1 cross-priming. That is partly higher in an antigenicity/priming-high, cDC1/NK-rich innate niche, but the per-APC licensing floor is still a kinetic/functional parameter rather than mainly a cell-number phenotype.",
+    "contested": false
+  },
+  {
+    "name": "Th_50_help",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "Th_50_div",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "v_T_search_volume",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "-",
+        "strength": "weak",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia-": 5
+    },
+    "reason": "Dense collagen and stiff myCAF-rich stroma can physically constrain intratumoral T-cell motility and scanning, so the tissue volume searched per T cell would tend to be lower. I keep this weak because much of the desmoplastic effect is represented elsewhere as exclusion/mechanics rather than a change in intrinsic T-cell kinetics.",
+    "contested": false
+  },
+  {
+    "name": "p_T_kill_per_contact",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5,
+      "suppressive_myeloid-": 1
+    },
+    "reason": "The effector-inflamed axis explicitly includes competent contact killing, so cytotoxic probability per tumor-cell contact should rise with that phenotype. Myeloid NO/arginase-rich suppression can blunt degranulation and killing quality, but I treat that as a weaker modifier because much myeloid suppression is represented elsewhere.",
+    "contested": false
+  },
+  {
+    "name": "k_CD8_basal_exh",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 5
+    },
+    "reason": "This is the rate at which chronically stimulated intratumoral CD8 cells enter the progenitor-exhausted reservoir. A high exhaustion/checkpoint phenotype is defined by chronically stimulated, PD-L1-associated exhausted T-cell states, so the exhaustion induction rate should be higher.",
+    "contested": false
+  },
+  {
+    "name": "K_C_exh",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "-",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint-": 5
+    },
+    "reason": "If this threshold varies biologically, tumours with a chronic exhausted-checkpoint phenotype would need fewer cancer cells/less tumour burden to drive exhaustion. I would keep this weak because it is more of a model scale parameter than something seen on slides.",
+    "contested": false
+  },
+  {
+    "name": "q_nCD8_LN_in",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "q_nCD8_P_out",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "q_CD8_P_in",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "q_Treg_P_in",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_APC_recruit0",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "CD28_CD8X_50",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed-": 1
+    },
+    "reason": "This is an effective co-stimulation threshold for T-cell killing. In effector-inflamed tumours with better functional T-cell synapses, less CD28/CD80/CD86 signal should be needed for half-maximal killing.",
+    "contested": true
+  },
+  {
+    "name": "k_APC_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_nCD8_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_nTreg_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_CCL5_sec",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "Cancer-cell CCL5 secretion is a direct upstream driver of CCR5-dependent Treg recruitment. The Treg/apCAF tolerance axis is defined in part by strong CCR5 recruitment, so CCL5 production should be higher in high-axis patients.",
+    "contested": false
+  },
+  {
+    "name": "k_CCL5_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "CCL5_50_Treg",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance-": 1
+    },
+    "reason": "This half-maximal CCL5 concentration is an effective sensitivity for CCR5-mediated Treg recruitment, not just a pure ligand constant. Strong CCR5-recruiting tolerance phenotypes should respond at lower CCL5.",
+    "contested": true
+  },
+  {
+    "name": "k_CCR5_Treg_rec",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "This is the tumour recruitment rate for Tregs through the CCL5/CCR5 pathway. Strong CCR5-mediated Treg homing is central to the Treg/apCAF tolerance axis, so the rate increases with that phenotype.",
+    "contested": false
+  },
+  {
+    "name": "k_CD8_exh_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_CCL5_sec_iCAF",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "weak",
+        "support": "5/5"
+      },
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "weak",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5,
+      "icaf_chemokine_exclusion+": 5
+    },
+    "reason": "This is a per-iCAF inflammatory chemokine secretion capacity. An IL-1/IL-6 iCAF-programmed tumour is a plausible setting for higher CCL5 output per iCAF; the link to the Treg/CCR5 axis is real but less direct because this parameter is an iCAF source term, not Treg recruitment itself.",
+    "contested": false
+  },
+  {
+    "name": "k_iCAF_to_myCAF",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 4,
+      "icaf_chemokine_exclusion-": 2
+    },
+    "reason": "A TGFb-rich desmoplastic fibroblast program can modestly bias CAF plasticity toward the myCAF state. I keep this weak because the explicit TGFb Hill term and CAF abundances already carry most patient variation; the maximal transition rate is not itself a molecular binding constant, but it should not be made the main desmoplasia dial.",
+    "contested": false
+  },
+  {
+    "name": "k_myCAF_to_iCAF",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion+": 4,
+      "mycaf_desmoplasia-": 2
+    },
+    "reason": "An inflammatory IL-1/STAT3 CAF program can modestly favor conversion toward iCAF. The loading is weak because IL-1/IL-6 signals and subtype-cap parameters, not this maximum transition rate alone, should carry most of the phenotype.",
+    "contested": false
+  },
+  {
+    "name": "IL6_50_iCAF",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion-": 3
+    },
+    "reason": "A lower EC50 means fibroblasts are more easily maintained in the IL-6/LIF-JAK-STAT inflammatory CAF program. This is plausible for iCAF-high tumours, but receptor sensitivity is not something I would infer strongly from routine PDAC tissue.",
+    "contested": false
+  },
+  {
+    "name": "f_IL6_iCAF",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion+": 5
+    },
+    "reason": "A stronger gp130/JAK/STAT autocrine reinforcement of the iCAF state is part of an IL-6-driven iCAF inflammatory phenotype, but I keep it secondary because much between-patient variation should come from iCAF abundance and ligand levels rather than this kinetic gain.",
+    "contested": false
+  },
+  {
+    "name": "k_apCAF_Treg",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "This parameter is the maximum tolerogenic Th-to-Treg conversion rate mediated by apCAF antigen presentation, which is a defining mechanism of the Treg/apCAF tolerance axis.",
+    "contested": false
+  },
+  {
+    "name": "k_P1_up_apCAF",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5
+    },
+    "reason": "Higher apCAF-tolerogenic biology can include more efficient antigen capture/presentation by apCAFs. I keep the loading weak because much of the axis should be carried by apCAF abundance and Treg conversion capacity, while per-cell antigen uptake is closer to a cell-biological rate.",
+    "contested": false
+  },
+  {
+    "name": "k_stroma_support",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 2
+    },
+    "reason": "This is a lumped effective multiplier for how much CAF-rich stroma supports tumour carrying capacity. A myCAF-rich desmoplastic architecture is the main patient phenotype that would raise this aggregate support term.",
+    "contested": true
+  },
+  {
+    "name": "k_stroma_myCAF",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_stroma_iCAF",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_stroma_apCAF",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "f_stroma_max",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      },
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 5,
+      "icaf_chemokine_exclusion+": 3
+    },
+    "reason": "This is the total CAF-to-cancer carrying-capacity budget. A myCAF-rich desmoplastic scar is the clearest biological reason for a high total stromal budget; iCAF-rich inflammatory stroma can also increase the total CAF burden, but is less specifically about total stromal mass than the desmoplasia axis.",
+    "contested": false
+  },
+  {
+    "name": "f_apCAF_of_total",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance+": 5,
+      "mycaf_desmoplasia-": 1
+    },
+    "reason": "This stick-breaking parameter is directly the apCAF share of the CAF budget, so it belongs strongly to the apCAF/Treg tolerance phenotype. A strongly myCAF-rich desmoplastic phenotype tends to leave a smaller apCAF fraction, but that inverse relation should be weak rather than forced.",
+    "contested": false
+  },
+  {
+    "name": "f_iCAF_of_non_apCAF",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      },
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion+": 5,
+      "mycaf_desmoplasia-": 5
+    },
+    "reason": "This is the iCAF share among non-apCAF CAFs. High iCAF chemokine-exclusion tumours should have a larger value, while myCAF-desmoplastic tumours tend to allocate that same non-apCAF compartment away from iCAFs and toward myCAFs.",
+    "contested": false
+  },
+  {
+    "name": "k_CXCL12_sec_cancer",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion+": 5
+    },
+    "reason": "Although this is a cancer-cell source rather than an iCAF source, tumour-autonomous CXCL12 expression is part of the CXCL12/CXCR4 exclusion phenotype. It is not a physical constant, so a positive loading on chemokine exclusion is justified.",
+    "contested": false
+  },
+  {
+    "name": "k_Th_pro_tumor",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5
+    },
+    "reason": "Local Th expansion capacity is part of an effector-inflamed TME, but I keep it secondary because observed patient differences are usually dominated by T-cell abundance and trafficking rather than conserved proliferation kinetics.",
+    "contested": false
+  },
+  {
+    "name": "rho_Th_max",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5
+    },
+    "reason": "This parameter is the carrying capacity for local Th cells. The effector-inflamed axis includes larger effector niches, making a higher Th niche capacity a direct positive correlate.",
+    "contested": false
+  },
+  {
+    "name": "k_CD8_T_pro",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5
+    },
+    "reason": "Higher local CD8 proliferation is part of a CD8/Th1-inflamed tumour, but the loading is not primary because much of the patient variation in CD8 comes from infiltration and niche size rather than per-cell division rate.",
+    "contested": false
+  },
+  {
+    "name": "rho_CD8_max",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5,
+      "tls_organization+": 2
+    },
+    "reason": "The CD8 carrying capacity should be higher in effector-inflamed tumours with larger T-cell niches. TLS organization may weakly increase the apparent CD8 niche capacity, but specific TLA sequestration/release parameters would carry most of that biology.",
+    "contested": false
+  },
+  {
+    "name": "k_CD8_T_vac_pro",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 2,
+      "tls_organization+": 2
+    },
+    "reason": "This treatment-gated proliferation increment depends on antigen-driven epitope spreading and on vaccine-induced lymphoid aggregate/TLS-like sites that support Ki67+ CD8 expansion. It is not loaded just because it is anchored to k_CD8_T_pro.",
+    "contested": true
+  },
+  {
+    "name": "k_Th_seed",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 3
+    },
+    "reason": "This is an effective baseline CD4 immunosurveillance seeding floor. Patients with an inflamed T-cell trafficking phenotype should have more constitutive Th entry/seeding, though this is a lumped source rather than a clean trafficking mechanism.",
+    "contested": false
+  },
+  {
+    "name": "rho_pex_max",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 5,
+      "tls_organization+": 1
+    },
+    "reason": "This is the niche capacity for the progenitor-exhausted CD8 reservoir, a core feature of checkpoint-responsive exhausted tumours. TLS-like niches can support stem-like/progenitor exhausted cells, but that link is weaker here.",
+    "contested": false
+  },
+  {
+    "name": "k_pex_diff",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "+",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 3
+    },
+    "reason": "Faster Tpex-to-terminal exhausted differentiation can contribute to a more terminally exhausted checkpoint phenotype, but much of the between-patient difference should come from chronic stimulation, PD-L1, and reservoir size rather than this lineage-rate constant alone.",
+    "contested": false
+  },
+  {
+    "name": "k_pex_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_pex_reflux",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "rho_Thexh_max",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 3
+    },
+    "reason": "This is a reservoir/niche capacity for exhausted CD4 T cells, so patients in the T-cell-present-but-exhausted phenotype can plausibly sustain larger exhausted pools. I keep it secondary because the axis is more CD8/Tpex-checkpoint dominated and this parameter is a CD4 analog/cap rather than the main driver.",
+    "contested": false
+  },
+  {
+    "name": "k_Th_reflux",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "K_apCAF_Treg",
+    "loadings": [
+      {
+        "axis": "treg_apcaf_tolerance",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance-": 3
+    },
+    "reason": "A more tolerogenic apCAF niche should reach half-maximal Th-to-Treg conversion with fewer apCAFs, so the half-maximal apCAF count is lower in high-tolerance patients. I keep this secondary because much of the phenotype should be carried by apCAF/Treg abundance, recruitment, and expansion rather than this saturation constant alone.",
+    "contested": false
+  },
+  {
+    "name": "P1_50_apCAF",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance-": 2
+    },
+    "reason": "This is a collapsed antigen threshold for apCAF-mediated Treg induction. A strongly tolerogenic apCAF phenotype should present or use antigen more efficiently, lowering the effective EC50.",
+    "contested": true
+  },
+  {
+    "name": "f_nTreg",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "treg_apcaf_tolerance-": 2
+    },
+    "reason": "A Treg/apCAF-tolerant tumour with appreciable local Th-to-Treg and apCAF-driven induced Treg biology would tend to have a smaller natural-Treg fraction, but this is only a minor tendency because recruited natural Tregs can also contribute to the same histologic phenotype.",
+    "contested": true
+  },
+  {
+    "name": "vol_qPSCcell",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "vol_iCAFcell",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "vol_myCAFcell",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "vol_apCAFcell",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_CXCL12_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_IL6_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "d_crit_APC",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_IL1_sec",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion+": 5
+    },
+    "reason": "Tumour-cell IL-1\u03b1 secretion is an upstream causal driver of the iCAF programme, which then produces IL-6/CXCL12-mediated inflammatory exclusion. A high iCAF-exclusion patient is therefore reasonably represented by higher per-cancer-cell IL-1\u03b1 production.",
+    "contested": false
+  },
+  {
+    "name": "k_IL1_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "IL1_50",
+    "loadings": [
+      {
+        "axis": "icaf_chemokine_exclusion",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "icaf_chemokine_exclusion-": 3
+    },
+    "reason": "Lower IL-1 EC50 means PSC/CAF states respond more readily to tumour-derived IL-1 and shift toward the iCAF programme. I make this weak because patient-to-patient iCAF abundance is more likely dominated by cytokine source strength and cell numbers than by a large change in the conserved response curve.",
+    "contested": false
+  },
+  {
+    "name": "n_IL1",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "TGFb_50_IL1R1",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia-": 2,
+      "icaf_chemokine_exclusion+": 1
+    },
+    "reason": "This effective EC50 controls TGFb repression of IL-1R1. A TGFb-dominant myCAF/desmoplastic phenotype implies more sensitive SMAD-mediated IL-1R1 downregulation, while an iCAF-dominant phenotype tends to resist that antagonism.",
+    "contested": true
+  },
+  {
+    "name": "Emax_IL1R1",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 2,
+      "icaf_chemokine_exclusion-": 1
+    },
+    "reason": "The maximal IL-1R1 repression is part of the TGFb-versus-IL-1 CAF lineage switch. Strong myCAF/TGFb desmoplasia implies stronger maximal antagonism of IL-1 signaling, whereas persistent iCAF inflammation implies weaker antagonism.",
+    "contested": true
+  },
+  {
+    "name": "TGFb_50_CAF_act",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "-",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia-": 3,
+      "icaf_chemokine_exclusion+": 1
+    },
+    "reason": "A lower TGF\u03b2 EC50 for PSC activation/interconversion would make fibroblasts more readily enter the myCAF, collagen-producing desmoplastic state. This is only a weak loading because the major between-patient desmoplasia variation is expected to come from myCAF abundance and active TGF\u03b2 availability, not large shifts in this response threshold.",
+    "contested": false
+  },
+  {
+    "name": "TGFb_50_col_sec",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia-": 3
+    },
+    "reason": "Lower TGF\u03b2 EC50 for collagen secretion is consistent with a fibrotic myCAF programme that deposits collagen at lower bioactive TGF\u03b2 levels. I keep this weak because collagen burden should mostly track myCAF number, TGF\u03b2 amount, and ECM turnover rather than a strongly patient-specific secretion EC50.",
+    "contested": false
+  },
+  {
+    "name": "k_cDC1_Ag_transfer",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 4
+    },
+    "reason": "This rate represents antigen handoff/cross-licensing from migratory DCs to LN cDC1, a direct component of priming competence. High antigenicity/priming patients are cDC1/NK-rich with better antigen capture and cross-presentation, so higher transfer competence is plausible, though not the sole determinant.",
+    "contested": false
+  },
+  {
+    "name": "p1_50",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming-": 3
+    },
+    "reason": "A lower effective epitope threshold is consistent with higher-quality, more immunogenic tumour antigen recognition. I mark it weak because antigenicity is more directly represented by antigen yield, pMHC abundance, clone breadth, and cDC1 biology than by large patient-level shifts in the activation threshold.",
+    "contested": false
+  },
+  {
+    "name": "p1_II_50",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming-": 3
+    },
+    "reason": "Lower MHC-II antigen threshold would support more efficient tumour-antigen-dependent CD4 priming in immunogenic patients. This is weak because most between-patient variation in priming should come from antigen load and APC abundance/function, not this collapsed presentation EC50 alone.",
+    "contested": false
+  },
+  {
+    "name": "f_active_TGFb",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 5
+    },
+    "reason": "The parameter is explicitly the bioactive fraction of secreted TGF\u03b2, and desmoplastic myCAF-rich PDAC with stiff collagen and integrin/MMP-mediated latent TGF\u03b2 activation is exactly the biology of the myCAF-desmoplasia axis. High-axis patients should have higher active TGF\u03b2 fraction.",
+    "contested": false
+  },
+  {
+    "name": "Ve_T",
+    "loadings": [
+      {
+        "axis": "mycaf_desmoplasia",
+        "sign": "-",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia-": 5
+    },
+    "reason": "A myCAF-rich desmoplastic tumour has more extracellular matrix and stromal space per cancer cell, so the intracellular/cellular volume fraction of the tumour tends to be lower. I would not make this primary because collagen fraction and pore/stiffness variables carry much of the desmoplasia biology directly.",
+    "contested": false
+  },
+  {
+    "name": "k_Th_basal_exh",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 5
+    },
+    "reason": "This is a baseline chronic-stimulation route into the exhausted Th pool, so patients whose tumours are chronically stimulated and checkpoint restrained could have a higher effective tendency toward exhaustion. I keep it weak because reservoir size, antigen load, and PD-L1 abundance usually vary more than the intrinsic conversion kinetics.",
+    "contested": false
+  },
+  {
+    "name": "k_TGFb_Th_exh",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 2,
+      "exhaustion_checkpoint+": 1
+    },
+    "reason": "The rate represents the TGFb-driven route into CD4 exhaustion. A myCAF/TGFb-rich desmoplastic niche should increase this effective route, while exhausted-checkpoint-high tumours have a weaker additional tendency toward larger exhausted T-cell reservoirs.",
+    "contested": true
+  },
+  {
+    "name": "TGFb_50_Th_exh",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_NK_rec",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 5
+    },
+    "reason": "The antigenicity/priming axis is defined to include the cDC1/NK-rich innate niche. A higher tumour NK recruitment rate is a direct way for that between-patient NK-rich phenotype to appear, whereas CXCL12 or vascular effects are already separate model modifiers.",
+    "contested": false
+  },
+  {
+    "name": "k_NK_death",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_NK_kill",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 2
+    },
+    "reason": "Per-NK tumour killing is not the main definition of antigenicity/priming, but an NK-competent innate niche should have a minor tendency toward higher sustained NK cytotoxic function.",
+    "contested": true
+  },
+  {
+    "name": "K_NK_C",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "mycaf_desmoplasia+": 1
+    },
+    "reason": "Higher K_NK_C means poorer effective NK:tumour contact. Dense collagen and tumour-nest separation in desmoplastic PDAC can weakly worsen this contact efficiency.",
+    "contested": true
+  },
+  {
+    "name": "k_IFNg_NK_sec",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 2
+    },
+    "reason": "NK IFNg secretion is part of the IL-12/NK/cDC1 innate priming loop. Patients with an NK/cDC1-rich priming-competent niche should tend to have higher effective per-NK IFNg output.",
+    "contested": true
+  },
+  {
+    "name": "IL10_50_NK",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "TGFb_50_NK",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "IL12_50_NK",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming-": 1
+    },
+    "reason": "A priming-competent NK/cDC1 niche plausibly includes somewhat greater NK responsiveness to IL-12, represented as a lower IL-12 EC50, but this should be minor because IL-12 abundance and NK numbers are modeled elsewhere.",
+    "contested": true
+  },
+  {
+    "name": "q_NK_P_in",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "NK_P_steady",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_XCL1_NK",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 3
+    },
+    "reason": "XCL1 secretion by NK cells is part of the NK-to-cDC1 cross-priming loop. I would not make it the only driver of the axis, but patients with the NK/cDC1 priming niche should tend to have more XCL1-producing NK biology.",
+    "contested": false
+  },
+  {
+    "name": "k_XCL1_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "XCL1_50_cDC1",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming-": 1
+    },
+    "reason": "A cDC1/NK-rich priming-competent niche may have somewhat more effective cDC1 chemotactic responsiveness to XCL1, represented by a lower effective EC50. This is only weak because ligand production and cell abundance carry most of the phenotype.",
+    "contested": true
+  },
+  {
+    "name": "Emax_XCL1",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 5
+    },
+    "reason": "The NK\u2192XCL1\u2192cDC1 recruitment loop is part of the cDC1/NK priming niche. I only make this weak because most patient variation in that niche should be represented by NK/cDC1 abundance rather than a large change in the XCL1 response law itself.",
+    "contested": false
+  },
+  {
+    "name": "k_CXCL9_sec",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5
+    },
+    "reason": "Effector-inflamed tumours often have an IFN-stimulated CXCL9/10-producing malignant, myeloid, and DC program, so the effective induced production rate may trend upward. This is weak because much of the CXCL9 difference should come from more IFN\u03b3-producing cells, not necessarily higher per-cell secretion.",
+    "contested": false
+  },
+  {
+    "name": "k_CXCL9_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "IFNg_50_CXCL9",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed-": 2
+    },
+    "reason": "This EC50 captures IFNg sensitivity of CXCL9 induction. In CXCL9/CXCR3-inflamed tumours, the IFN-response program should tend to activate CXCL9 production at lower IFNg concentrations.",
+    "contested": true
+  },
+  {
+    "name": "IFNg_50_ind",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint-": 2
+    },
+    "reason": "Checkpoint-exhausted, adaptive-resistance tumours often show PD-L1 induction at relatively low IFN\u03b3 exposure, so the induction EC50 may be modestly lower.",
+    "contested": true
+  },
+  {
+    "name": "PD1_50",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint-": 5
+    },
+    "reason": "This is a functional checkpoint inhibition threshold rather than a binding constant. In a checkpoint-restrained exhausted phenotype, T cells may require less PD1:PDL1 complex density for functional inhibition, so the half-inhibitory density tends lower; I keep this weak because much of the phenotype should be carried by ligand/receptor abundance and exhausted-cell pools instead.",
+    "contested": false
+  },
+  {
+    "name": "n_PD1",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "CXCL9_50_Trec",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed-": 5
+    },
+    "reason": "The note defines this as an effective bulk-referenced recruitment EC50 that absorbs local presentation and geometry, not a fixed CXCR3 biochemical affinity. Better-organized CXCL9/CXCR3 trafficking should need less bulk CXCL9 for recruitment, giving a lower effective EC50.",
+    "contested": false
+  },
+  {
+    "name": "k_CXCR3_rec",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5
+    },
+    "reason": "This is the CD8 CXCR3 recruitment capacity itself. A genuinely CD8/Th1-inflamed PDAC, the kind with CXCL9/CXCR3 trafficking visible as intratumoral T-cell entry rather than only stromal rim staining, should have a higher value.",
+    "contested": false
+  },
+  {
+    "name": "k_CXCR3_NK_rec",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      },
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "weak",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5,
+      "antigenicity_priming+": 5
+    },
+    "reason": "The main biologic link is the CXCL9/CXCR3 inflamed programme, which can also bring in NK cells. I give only a weak antigenicity/priming loading because NK-rich innate niches travel with good cross-priming in some tumours, but this parameter is specifically a CXCR3 recruitment coefficient, not antigen yield.",
+    "contested": false
+  },
+  {
+    "name": "k_CXCR3_Th_rec",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5
+    },
+    "reason": "This parameter is specifically the CXCR3-dependent Th1 recruitment coefficient, so patients with a CXCL9/CXCR3 T-cell-inflamed trafficking phenotype should have higher values.",
+    "contested": false
+  },
+  {
+    "name": "k_CXCL13_sec",
+    "loadings": [
+      {
+        "axis": "tls_organization",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "tls_organization+": 5
+    },
+    "reason": "CXCL13 production by organizer/mature DC populations is part of a TLS/TLA-forming phenotype. I do not make it primary because this particular parameter is vaccine-depot DC secretion, not a direct measurement of baseline intratumoral TLS.",
+    "contested": false
+  },
+  {
+    "name": "k_CXCL13_ff",
+    "loadings": [
+      {
+        "axis": "tls_organization",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "tls_organization+": 5
+    },
+    "reason": "Feed-forward CXCL13 from TLA-resident lymphocytes is exactly the sort of self-sustaining lymphoid-neogenesis biology seen in organized TLS/TLA-positive tumours.",
+    "contested": false
+  },
+  {
+    "name": "k_CXCL13_deg",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "tls_organization-": 1
+    },
+    "reason": "Nominal chemokine degradation is partly an effective clearance/retention term. TLS-organized tissue with FDC-like stromal retention would tend to have lower effective CXCL13 loss, but this is a minor tendency rather than a core mechanistic axis parameter.",
+    "contested": true
+  },
+  {
+    "name": "CXCL13_50_TLA",
+    "loadings": [
+      {
+        "axis": "tls_organization",
+        "sign": "-",
+        "strength": "primary",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "tls_organization-": 4
+    },
+    "reason": "This is explicitly a phenomenological threshold for forming a TLA from the internal CXCL13 signal. TLS-prone patients should require less CXCL13 signal to nucleate the niche.",
+    "contested": false
+  },
+  {
+    "name": "k_TLA_form",
+    "loadings": [
+      {
+        "axis": "tls_organization",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "tls_organization+": 5
+    },
+    "reason": "This is the intrinsic rate at which the CXCL13 signal is converted into a lymphoid aggregate/niche. TLS/TLA-positive patients should sit high on this axis.",
+    "contested": false
+  },
+  {
+    "name": "k_TLA_decay",
+    "loadings": [
+      {
+        "axis": "tls_organization",
+        "sign": "-",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "tls_organization-": 5
+    },
+    "reason": "More organized TLS/TLA-positive tumours tend to maintain aggregates better, but niche dissolution kinetics are still comparatively conserved, so this is not the dominant source of variation.",
+    "contested": false
+  },
+  {
+    "name": "k_TLA_seq",
+    "loadings": [
+      {
+        "axis": "tls_organization",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "tls_organization+": 5
+    },
+    "reason": "The parameter describes sequestration of intratumoral CD8 cells into the lymphoid aggregate. CD8 trapping/residence is a defining feature of the TLS/TLA organization axis.",
+    "contested": false
+  },
+  {
+    "name": "k_TLA_release",
+    "loadings": [
+      {
+        "axis": "tls_organization",
+        "sign": "+",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "tls_organization+": 3
+    },
+    "reason": "The TLS axis includes not only trapping but also release of activated cells from organized niches. This return-to-bulk rate is only one route of that trafficking, so the loading is weak.",
+    "contested": false
+  },
+  {
+    "name": "k_CD137_act",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "tls_organization+": 1
+    },
+    "reason": "CD137 activation here occurs within TLA-resident CD8 cells. Better organized TLS/TLA niches plausibly support stronger local activation, but drug-driven 4-1BB pharmacodynamics should remain mostly idiosyncratic.",
+    "contested": true
+  },
+  {
+    "name": "k_CD137_deact",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "tls_organization-": 1
+    },
+    "reason": "More organized TLS/TLA niches would tend to sustain activated CD8 states longer, corresponding to a lower effective deactivation rate; this is a weak effective-parameter link.",
+    "contested": true
+  },
+  {
+    "name": "k_CD137_reinvig",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 1
+    },
+    "reason": "Among exhausted, checkpoint-restrained tumours, the Tpex compartment is more likely to be pharmacologically reinvigorable; I keep this weak because the parameter is a drug-response rate rather than baseline reservoir size.",
+    "contested": true
+  },
+  {
+    "name": "f_CD137_func",
+    "loadings": [],
+    "n": 5,
+    "votes": {},
+    "reason": "",
+    "contested": false
+  },
+  {
+    "name": "k_CD137_prolif",
+    "loadings": [],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 1
+    },
+    "reason": "A Tpex-rich checkpoint-responsive phenotype may have somewhat greater CD137-driven proliferative competence, but this is not as directly phenotypic as the exhausted reservoir itself.",
+    "contested": true
+  },
+  {
+    "name": "f_act_base",
+    "loadings": [
+      {
+        "axis": "tls_organization",
+        "sign": "+",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "tls_organization+": 3
+    },
+    "reason": "A TLS/TLA-rich tumour may have a slightly higher baseline activation state among resident CD8 cells, including CD137 positivity. I keep this weak because the parameter is mostly a treatment-module activation dial, not a robust histologic patient feature.",
+    "contested": false
+  },
+  {
+    "name": "k_TLA_egress",
+    "loadings": [
+      {
+        "axis": "tls_organization",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "tls_organization+": 5
+    },
+    "reason": "This is the rate at which activated within-TLA CD8 cells leave for the neoplastic vicinity, matching the TLS axis description of organized niches that activate and release CD8 near tumour nests.",
+    "contested": false
+  },
+  {
+    "name": "phi_vic_kill",
+    "loadings": [
+      {
+        "axis": "effector_t_inflamed",
+        "sign": "+",
+        "strength": "primary",
+        "support": "5/5"
+      },
+      {
+        "axis": "tls_organization",
+        "sign": "+",
+        "strength": "weak",
+        "support": "3/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "effector_t_inflamed+": 5,
+      "tls_organization+": 3
+    },
+    "reason": "Per-cell killing quality belongs with an effector-inflamed, cytotoxic T-cell-competent phenotype. I do not tie it primarily to TLS formation because TLS affects where cells reside and egress; this parameter is the cytotoxic quality of the effector cell once present.",
+    "contested": false
+  },
+  {
+    "name": "k_P1_deg",
+    "loadings": [
+      {
+        "axis": "antigenicity_priming",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "4/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "antigenicity_priming+": 4
+    },
+    "reason": "This antigen-processing step contributes to epitope and pMHC generation. In highly antigenic, priming-competent patients, processing/presentation competence can move upward, though antigen amount and APC abundance likely dominate over this kinetic rate.",
+    "contested": false
+  },
+  {
+    "name": "APC_PDL1_base",
+    "loadings": [
+      {
+        "axis": "exhaustion_checkpoint",
+        "sign": "+",
+        "strength": "secondary",
+        "support": "5/5"
+      }
+    ],
+    "n": 5,
+    "votes": {
+      "exhaustion_checkpoint+": 5
+    },
+    "reason": "PD-L1 expression on APCs varies appreciably between tumours and is part of the checkpoint-restrained, chronically stimulated phenotype. I keep it secondary because this is APC baseline PD-L1, not the whole tumour-cell PD-L1/exhaustion programme.",
+    "contested": false
+  }
+]

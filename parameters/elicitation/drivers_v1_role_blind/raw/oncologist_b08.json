@@ -1,0 +1,207 @@
+{
+  "assignments": [
+    {
+      "name": "k_pex_reflux",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "rho_Thexh_max",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the niche capacity for the exhausted CD4 reservoir; patients on the checkpoint/exhaustion axis are the ones with T cells present in larger exhausted reservoirs rather than simply absent."
+    },
+    {
+      "name": "k_Th_reflux",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_apCAF_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A lower apCAF count needed for half-maximal Treg induction is a plausible component of an apCAF/Treg-tolerant tumour, but abundance and recruitment are likely more important than this saturation constant."
+    },
+    {
+      "name": "P1_50_apCAF",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "In apCAF-dominated tolerance, tolerogenic antigen presentation can induce Tregs at lower antigen levels, so the antigen EC50 for apCAF-driven Treg induction would tend to be lower."
+    },
+    {
+      "name": "f_nTreg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_qPSCcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_iCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_myCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_apCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CXCL12_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "d_crit_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL1_sec",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Tumour-derived IL-1 is an upstream driver of the inflammatory iCAF programme; high iCAF/CXCL12-exclusion patients would tend to have higher per-cell IL-1 production."
+    },
+    {
+      "name": "k_IL1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL1_50",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Greater fibroblast sensitivity to IL-1 would favour the IL-1/IL-6 iCAF state, so high iCAF-exclusion tumours tend toward a lower IL-1 EC50."
+    },
+    {
+      "name": "n_IL1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_IL1R1",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A myCAF/TGF\u03b2-dominant scar is consistent with stronger TGF\u03b2-mediated repression of IL-1R1; lower EC50 means TGF\u03b2 antagonizes the iCAF programme more readily."
+    },
+    {
+      "name": "Emax_IL1R1",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Higher maximal IL-1R1 repression by TGF\u03b2 pushes CAF biology away from inflammatory iCAF and toward the myCAF/desmoplastic state."
+    },
+    {
+      "name": "TGFb_50_CAF_act",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower TGF\u03b2 EC50 for PSC activation and iCAF-to-myCAF conversion makes the same TGF\u03b2 exposure more myCAF-forming, fitting a desmoplastic myCAF-rich phenotype."
+    },
+    {
+      "name": "TGFb_50_col_sec",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "In a collagen-rich myCAF scar, myCAFs may respond to lower bioactive TGF\u03b2 concentrations with collagen secretion; the main phenotype is still driven by myCAF burden and TGF\u03b2 amount, so this is not primary."
+    },
+    {
+      "name": "k_cDC1_Ag_transfer",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a direct priming-competence parameter: antigen handoff to cDC1 and cross-licensing are central to the cDC1/NK-rich, well-primed antigenic phenotype."
+    },
+    {
+      "name": "p1_50",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "More immunogenic, better-primed tumours tend to have more effective pMHC/TCR recognition, so less epitope density is needed for half-maximal T-cell activation."
+    },
+    {
+      "name": "p1_II_50",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "High antigenicity/priming includes more effective antigen processing and helper priming, so the endosomal antigen threshold for MHC-II-gated Th activation tends to be lower."
+    },
+    {
+      "name": "f_active_TGFb",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Bioactive TGF\u03b2 fraction is a core feature of the desmoplastic myCAF scar, where integrin- and matrix-mediated latent TGF\u03b2 activation is high."
+    }
+  ]
+}

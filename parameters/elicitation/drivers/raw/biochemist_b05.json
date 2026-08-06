@@ -1,0 +1,170 @@
+{
+  "assignments": [
+    {
+      "name": "NO_50_Teff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "ArgI_50_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_Tsec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A high effector/Th1-inflamed tumour can plausibly have CD8 cells with a more IFN\u03b3-competent activation program. I keep this weak because most IFN\u03b3 variation should come from CD8 abundance and stimulation state, not from a per-cell secretion constant."
+    },
+    {
+      "name": "k_vas_growth",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the direct rate for VEGF-driven expansion of the tumour vascular carrying-capacity term, so it is a natural main knob for a VEGF-supported angiogenic growth phenotype."
+    },
+    {
+      "name": "k_vas_decay",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "+"
+        },
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "Vascular regression can be biased upward in a stiff, collagen-rich desmoplastic scar through vessel compression, and biased downward in tumours with stable angiogenic vascular support. Both links are indirect, so I make them weak."
+    },
+    {
+      "name": "K_C2_recruit",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_Msec",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "If this per-M2 secretion rate varies biologically, the plausible patient-level tendency is a more pro-angiogenic VEGF-secreting TAM program in angiogenesis-supported tumours. I do not load it on suppressive myeloid, since that axis mainly changes M2/MDSC abundance and suppressive mediators rather than VEGF per cell."
+    },
+    {
+      "name": "IL12_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL6_50_MDSC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL6_50_M2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_myCAF_sec",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a VEGF secretion rate feeding the angiogenic support module. The source being myCAF-rich is mostly handled by myCAF abundance, so the per-cell secretion-rate loading is only weak."
+    },
+    {
+      "name": "k_GVAX_clearance",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GMCSF_prod",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GMCSF_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_recruit_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mature_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "EC50_P1_mature",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mig_ID_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_APC_mig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "y_Ag_per_cell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_P1_deg_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GVAX_present",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This lumped vaccine-antigen uptake/presentation term feeds the shared endosomal pMHC pool. The antigenicity/priming axis explicitly includes pMHC generation and priming competence, so unresolved host presentation efficiency can reasonably move with it."
+    },
+    {
+      "name": "k_Cy_clear",
+      "loadings": [],
+      "reason": "No loading despite the patient-trait role: cyclophosphamide clearance is a host PK/drug-metabolism trait, and none of the fixed axes represents hepatic activation/clearance or systemic pharmacokinetics."
+    },
+    {
+      "name": "k_Cy_Treg_deplete",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Cy_50_Treg",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

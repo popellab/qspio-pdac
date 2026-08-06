@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_myCAF_prolif",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_prolif",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_prolif",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Msec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_CD8_exh",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This maximum CD8 exhaustion transition rate compresses Treg contact, local IL-10 biology, chronic antigen exposure, and spatial mixing into one effective tumor-compartment rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Teff",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_M1_phago",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The macrophage:cancer association coefficient stands in for unresolved macrophage-cancer colocalization and contact geometry in a well-mixed tumor compartment.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL12_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL12_Msec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_sec_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CXCL12_50_Texcl",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The provenance anchors this as the CXCL12-CXCR4 binding affinity rather than as a fitted patient-specific immune-exclusion phenotype.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_cell_clear",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "One clearance parameter is used for dead cancer cells and many immune and stromal cell loss or exhaustion processes, so its variability is mainly unresolved biology bundled into a single rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_div_base",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_div_costim",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "alpha_PD1_costim",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "This is a maximal fractional suppression of CD28 costimulation by PD-1, so it is genuinely bounded between 0 and 1 but otherwise remains an ordinary biological effect size.",
+      "bound_risk": ""
+    },
+    {
+      "name": "CD137_50",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This maps bulk tumor urelumab concentration to TLA-local CD137 activation, absorbing unmodeled TLA exposure, receptor clustering, and local pharmacology.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_latch_on",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The latch-on rate belongs to an artificial exposure-memory state introduced to preserve post-dose TLA activation rather than to a directly measured patient-varying process.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_latch_off",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The latch-off rate is the decay of the model's artificial durable-activation latch, so varying it widely would mostly vary a numerical construct rather than a physical patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL2_cons",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL2_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Q_nCD8_thym",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Thymic output and naive CD8 reserve vary substantially across the older and often frail PDAC patients seen clinically, largely with age and immune fitness.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_mAPC_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NO_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_ArgI_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "ArgI_50_Teff",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

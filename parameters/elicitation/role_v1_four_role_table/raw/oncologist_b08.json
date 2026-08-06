@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_pex_reflux",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Thexh_max",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This is not a geometric packing ceiling; it is an effective exhausted-CD4 niche capacity absorbing unresolved tumour immune architecture.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_reflux",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_apCAF_Treg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "P1_50_apCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_nTreg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_qPSCcell",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "Single-cell volume is a geometric cell-size assumption rather than a patient-level PDAC trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_iCAFcell",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "Single-cell volume is a geometric cell-size assumption rather than a patient-level PDAC trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_myCAFcell",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "Single-cell volume is a geometric cell-size assumption rather than a patient-level PDAC trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_apCAFcell",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "Single-cell volume is a geometric cell-size assumption rather than a patient-level PDAC trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_deg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_deg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_crit_APC",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "The pore diameter at which an APC arrests is mainly a cell-size/deformability geometry threshold, not a broad clinical patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL1_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL1_deg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL1_50",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_IL1",
+      "role": "other",
+      "confidence": "high",
+      "reason": "Use omega near 0, or at most 0.1, because a Hill coefficient is a model response-shape assumption rather than a between-patient trait, and the table has no explicit model-shape category.",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_IL1R1",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_IL1R1",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_CAF_act",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_col_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_cDC1_Ag_transfer",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This bimolecular cross-licensing rate stands in for unresolved LN spatial contact, antigen handoff, and DC activation structure, which are exactly the kinds of vaccine-response bottlenecks I see vary across patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "p1_50",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "p1_II_50",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This MHC-II antigen gate is an effective collapsed mapping from internalized antigen to displayed pMHC-II and T-cell priming, so it absorbs antigen-processing and presentation structure not resolved in the model.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_active_TGFb",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The active TGF\u03b2 fraction is a lumped desmoplasia-, integrin-, and MMP-dependent activation term, and those stromal activation states vary markedly across PDAC tumours.",
+      "bound_risk": ""
+    }
+  ]
+}

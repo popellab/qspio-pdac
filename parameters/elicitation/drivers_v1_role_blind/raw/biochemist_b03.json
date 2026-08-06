@@ -1,0 +1,201 @@
+{
+  "assignments": [
+    {
+      "name": "rho_Mac_max",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a stromal/macrophage niche ceiling rather than a molecular constant. If it varies between patients, the defensible phenotype link is a myeloid-permissive TAM-rich tumour microenvironment, but it is only a weak loading because the parameter is intended mainly as a non-binding packing cap and TAM abundance is mostly set by recruitment, death, and polarization."
+    },
+    {
+      "name": "k_Treg_act",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A higher Treg-tolerance phenotype can plausibly include more efficient Treg priming/activation, but this is a generic lymph-node activation rate rather than the main local apCAF/Treg mechanisms, so only a weak positive loading is warranted."
+    },
+    {
+      "name": "CCL2_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_Th2Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_M2pol",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mig",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Migratory mature DC delivery to the draining node is part of priming competence. I keep the loading weak because much of the antigenicity/priming axis should be carried by antigen yield, DC abundance, maturation, and presentation rather than by changing a fairly generic APC migration rate."
+    },
+    {
+      "name": "EC50_GMCSF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "r_PDL1_IFNg",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is an inducible PD-L1 expression capacity, not a binding constant. PD-L1-positive, chronically stimulated checkpoint-restrained tumours are plausibly enriched for stronger IFNg-inducible PD-L1 upregulation, so a positive checkpoint-axis loading is justified."
+    },
+    {
+      "name": "k_IFNg_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_response",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is explicitly a spatial-averaging proxy, not an IFNg receptor EC50. Better TIL-rich, Th1-inflamed tumours can have more macrophages within the local IFNg signaling radius per unit bulk IFNg, but this is an indirect geometry/colocalization effect, so the loading is weak."
+    },
+    {
+      "name": "k_IL2_sec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-cell IL-2 production can reflect T-cell functional fitness and expansion competence in an inflamed effector phenotype. It is still a cellular secretion-rate parameter with literature anchoring, so I would not make it a strong patient-axis trait."
+    },
+    {
+      "name": "k_IL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "w_IL2_help",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A helper-rich inflamed T-cell phenotype can plausibly have more effective CD4 paracrine support for CD8 expansion. The parameter is a lumped niche weight rather than a direct abundance variable, so only a weak positive loading is appropriate."
+    },
+    {
+      "name": "kappa_IL2_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Treg-dominated tolerance can include more CD25-high IL-2 capture per Treg and stronger IL-2 deprivation of effectors. This is a per-cell uptake weight, not simply Treg abundance, so the evidence supports only a weak loading."
+    },
+    {
+      "name": "V_niche",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL10_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "M2-like TAM-rich suppressive myeloid tumours are defined partly by IL-10-mediated suppression, and this parameter is the per-M2 IL-10 output. It is a functional polarization/secretion trait, not a chemical constant."
+    },
+    {
+      "name": "k_IL10_sec_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Treg-dominated tolerance can plausibly involve higher suppressive cytokine output from Tregs. I keep this weak because the axis is more directly about Treg/apCAF abundance, recruitment, and conversion than about a well-established per-cell IL-10 secretion-rate difference."
+    },
+    {
+      "name": "k_IL10_sec_MDSC",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "MDSC-rich suppressive-myeloid tumours are specifically associated with IL-10/TGFb/ArgI/NO suppressive programs, so higher per-MDSC IL-10 secretion is a reasonable positive phenotype-linked loading."
+    },
+    {
+      "name": "k_IL10_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_M2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD4_pro",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "An effector-inflamed, Th1-competent phenotype can include somewhat stronger helper T-cell proliferative expansion after activation. This is still a generic T-cell proliferation rate rather than a primary tumour-axis marker, so the loading is weak."
+    },
+    {
+      "name": "k_CD4_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_M1_phago",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

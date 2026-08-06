@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "VEGF_50",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This is an effective bulk VEGF threshold for vascular carrying-capacity growth, absorbing receptor biology, vascular geometry, and local VEGF gradients rather than a directly observed patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_baseline",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Baseline tumoral TGF-beta is a tissue-level abundance tied to the very heterogeneous stromal and immunosuppressive phenotype that differs markedly between PDAC resections.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL2_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C1_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Although named fractional, this is an additive amplification coefficient in 1+Emax*H, so values above 1 would mean more than a doubling of the TGFb-driven conversion rate, not an invalid probability.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MDSC_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note explicitly says this is not a realized tissue density but a recruitment-rate numerator calibrated through pore exclusion and maturation drain, so its variability is model coarseness rather than directly seen cDC1 density.",
+      "bound_risk": ""
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note explicitly says this is not a realized tissue density but a recruitment-rate numerator calibrated through pore exclusion and maturation drain, so its variability is model coarseness rather than directly seen cDC2 density.",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "HMGB1_50",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is a numerical half-flux gate for a DAMP proxy, deliberately recentered to keep the maturation OR-gate in dynamic range rather than a measured HMGB1 tissue quantity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is a numerical half-flux gate for the GVAX depot DAMP proxy, anchored to the operating death flux so the gate remains responsive rather than to patient tissue biology.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_reinvig",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_APC",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A bulk TGF-beta EC50 for suppressing APC maturation in tumor absorbs local bioactive TGF-beta gradients and DC-state biology rather than a directly measured between-patient tissue trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Mac_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

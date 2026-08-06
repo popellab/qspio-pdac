@@ -1,0 +1,189 @@
+{
+  "assignments": [
+    {
+      "name": "k_myCAF_prolif",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a subtype-specific expansion rate for myofibroblastic CAFs. A myCAF-rich desmoplastic programme can plausibly include greater local myCAF self-renewal, but abundance is also controlled by activation, niche size, and death, so I would not make it primary."
+    },
+    {
+      "name": "k_iCAF_prolif",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the proliferation rate of iCAFs. Patients with an IL-1/IL-6 inflammatory iCAF programme can reasonably have higher iCAF expansion, though the phenotype is also driven by differentiation and chemokine secretion rather than proliferation alone."
+    },
+    {
+      "name": "k_apCAF_prolif",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "apCAF self-renewal contributes to an apCAF-rich tolerogenic niche. It is not the only determinant of that axis, but higher apCAF proliferation is a plausible patient-level feature of apCAF/Treg tolerance."
+    },
+    {
+      "name": "k_TGFb_Msec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is per-M2-macrophage TGF\u03b2 secretion. A suppressive TAM programme may include somewhat higher TGF\u03b2 output, but the axis is mainly about MDSC/TAM abundance, IL-10, arginase, and NO, so the loading should be weak."
+    },
+    {
+      "name": "k_Treg_CD8_exh",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter represents potency of Treg-mediated conversion of CD8 cells toward an exhausted reservoir under permissive IL-10/Treg conditions. That belongs most directly to a Treg-dominated tolerogenic phenotype, but it is a functional potency parameter rather than simply Treg abundance."
+    },
+    {
+      "name": "TGFb_50_Teff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_M1_phago",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL12_sec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-mature-cDC1 IL-12 production is part of a competent cDC1/NK priming niche. It is a cellular activation/output parameter, not a receptor constant, so a positive association with antigenicity/priming is defensible but not dominant over cDC1 abundance and maturation."
+    },
+    {
+      "name": "k_IL12_Msec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Macrophage IL-12 production is more compatible with a Th1/IFN\u03b3-inflamed, pro-inflammatory tumour than with a suppressive myeloid state. Because this is a per-cell secretion rate and the axis is mainly T-cell/CXCL9 centred, I would keep this only weak."
+    },
+    {
+      "name": "k_CXCL12_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is exactly the per-iCAF CXCL12/SDF-1 secretion rate driving CXCR4-mediated exclusion. Variation in this parameter is directly tied to the iCAF chemokine-exclusion phenotype."
+    },
+    {
+      "name": "CXCL12_50_Texcl",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_cell_clear",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "N_div_base",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "N_div_costim",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "alpha_PD1_costim",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CD137_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_latch_on",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_latch_off",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL2_cons",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL2_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Q_nCD8_thym",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_mAPC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NO_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "NO output from MDSCs is one of the defining effector mechanisms of the suppressive-myeloid axis. Higher values mean more NO-mediated suppression per MDSC."
+    },
+    {
+      "name": "k_ArgI_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Arginase production by MDSCs/M2 macrophages is a defining suppressive-myeloid mechanism. A high suppressive-myeloid phenotype should have greater ArgI output."
+    },
+    {
+      "name": "ArgI_50_Teff",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

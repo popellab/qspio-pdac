@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_CD8_exh_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_sec_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_to_myCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_to_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_iCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This EC50 is an effective JAK/STAT3 ligand sensitivity because IL-6 is explicitly being used as a proxy for LIF and unresolved fibroblast signaling context.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_IL6_iCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The feedback amplitude is an effective fold factor for a collapsed IL-6/LIF/JAK-STAT autocrine loop rather than a directly measured patient-level maximum effect.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_up_apCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_support",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This global multiplier maps unresolved stromal architecture and CAF support into tumor carrying capacity, so it is a lumped effective scale.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_myCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is an effective subtype weight for unresolved myCAF structural support of tumor carrying capacity, not a direct material or cellular rate constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_iCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is an effective subtype weight for unresolved iCAF contribution to tumor carrying capacity rather than a bounded fraction or mechanistic rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_apCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is an effective subtype weight for unresolved apCAF contribution to tumor carrying capacity rather than a directly measurable biological constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_stroma_max",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The maximum CAF:cancer budget represents stromal abundance, which is observed in PDAC tumor tissue to vary strongly across patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_apCAF_of_total",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "This is a CAF subtype share and must stay in (0,1), but the pack does not establish unusually large between-patient spread beyond the default rubric.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_iCAF_of_non_apCAF",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "This stick-breaking subtype share must stay in (0,1), but the pack does not establish unusually large between-patient spread beyond the default rubric.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_sec_cancer",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_pro_tumor",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Th_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "This is a local T-cell carrying-capacity density, so the warrant is geometric packing rather than an ordinary biological rate spread.",
+      "bound_risk": "Upper bounded by physical tumor cellular packing/tissue cellularity rather than 1; the median 5e6 cells/mL with omega 0.35 is far below plausible packing ceilings."
+    },
+    {
+      "name": "k_CD8_T_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_CD8_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "This is a maximum intratumoral CD8 density used as a carrying capacity, so the warrant is a packing ceiling.",
+      "bound_risk": "Upper bounded by physical tumor cellular packing/tissue cellularity rather than 1; the median 5e6 cells/mL with omega 0.35 is far below plausible packing ceilings."
+    },
+    {
+      "name": "k_CD8_T_vac_pro",
+      "role": "default",
+      "bounds": "other_bound",
+      "confidence": "medium",
+      "reason": "It is still a biological proliferation-rate increment, but its formulation says the vaccine increment is bounded as a fraction of intrinsic in-situ CD8 proliferation capacity.",
+      "bound_risk": "Conceptually bounded by the intrinsic constitutive in-situ proliferation capacity, approximately k_CD8_T_pro; no exceedance fraction is provided."
+    },
+    {
+      "name": "k_Th_seed",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This seeding density-rate is an effective floor for unresolved baseline CD4 TIL supply and model bistability rather than a directly measured patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_pex_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "This is a niche carrying-capacity density for the Tpex reservoir, so its width is warranted by a geometric capacity limit.",
+      "bound_risk": "Upper bounded by physical tumor cellular packing/tissue cellularity rather than 1; the median 1e7 cells/mL with omega 0.35 is far below plausible packing ceilings."
+    },
+    {
+      "name": "k_pex_diff",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_pex_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

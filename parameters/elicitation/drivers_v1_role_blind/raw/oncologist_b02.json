@@ -1,0 +1,213 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "VEGF_50",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "In the angiogenic clinical phenotype, tumour expansion is often supported by VEGF-responsive vasculature; a lower VEGF half-maximal concentration is one minor way that phenotype can appear. I keep this weak because VEGF production and vascular growth rates are more direct carriers of the axis than this EC50."
+    },
+    {
+      "name": "k_CD8_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "A myCAF-rich desmoplastic PDAC is usually a TGF\u03b2-high, mechanically activated fibroblast state. Per-myCAF TGF\u03b2 output can rise with that activated myCAF program, although much of the phenotype is carried by myCAF abundance and collagen rather than this per-cell secretion parameter."
+    },
+    {
+      "name": "TGFb_baseline",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High myCAF/desmoplastic patients are defined clinically by high bioactive TGF\u03b2 and stromal TGF\u03b2 feedback. A higher baseline tumour TGF\u03b2 level is therefore a direct expression of this axis."
+    },
+    {
+      "name": "k_CCL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_C1_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter directly controls Th-to-Treg conversion, one of the defining mechanisms of the Treg/apCAF tolerance axis. Patients with that tolerant phenotype plausibly have higher conversion capacity."
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Arginase-driven amplification of Th-to-Treg conversion is a myeloid suppressive mechanism. In MDSC/TAM-rich, arginase-high tumours, this maximal arginase effect is a direct part of the suppressive programme."
+    },
+    {
+      "name": "k_MDSC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis explicitly includes a cDC1/NK-rich innate niche. A higher tumour cDC1 recruitment target is a direct way to encode that cross-presenting DC-rich phenotype."
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A broadly APC-rich priming-competent tumour may have somewhat more cDC2 recruitment as well, but the axis is much more specifically cDC1/NK/cross-presentation, so this is only a weak tendency."
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Better priming competence can include a larger resident cDC1 pool in the draining-node side of the system, but this LN homeostatic density is not usually the dominant patient-level driver."
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "cDC1 maturation and cross-presentation are central to the antigenicity/priming phenotype. High-axis patients should have more competent cDC1 maturation for a given DAMP/IL-12 stimulus."
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "cDC2 maturation contributes to the broader priming environment, particularly CD4 help, but it is less defining than the cDC1 cross-presenting arm."
+    },
+    {
+      "name": "HMGB1_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_reinvig",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the maximal anti-PD-1 reinvigoration rate of the progenitor-exhausted CD8 reservoir. High checkpoint/exhaustion patients are precisely the group with T cells present and a rescuable exhausted compartment."
+    },
+    {
+      "name": "TGFb_50_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The iCAF inflammatory/exclusion phenotype is IL-1/IL-6 driven, and iCAFs are the main IL-6 source. I assign secondary rather than primary because the axis is also strongly carried by iCAF abundance and CXCL12-mediated exclusion."
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Some inflammatory PDAC cancers are tumour-cell IL-6 producers that help sustain an iCAF/IL-6 milieu, but this is a minor contributor compared with iCAF-derived IL-6."
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "TAM-rich suppressive tumours can contribute myeloid IL-6, which supports MDSC recruitment and myeloid skewing. The loading is weak because the axis is more directly reflected by myeloid abundance, IL-10, arginase, and NO."
+    },
+    {
+      "name": "k_Mac_death",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_pex_reflux",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Thexh_max",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This is a tumour immune-cell reservoir density, and exhausted/helper T-cell abundance in PDAC tumours varies substantially between patients rather than being a geometric packing constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_reflux",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_apCAF_Treg",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A whole-tumour apCAF count for half-maximal tolerogenic conversion absorbs tumour size, CAF spatial mixing, and local contact structure into one effective threshold.",
+      "bound_risk": ""
+    },
+    {
+      "name": "P1_50_apCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_nTreg",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is a true fraction of Tregs arising naturally rather than by induction, but there is no specific warrant for unusually broad between-patient variability.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_qPSCcell",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A stellate-cell volume is a cellular geometric quantity, not a patient-level immune infiltration trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_iCAFcell",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A CAF-subtype cell volume is a cellular geometric quantity, not a patient-level behavioural parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_myCAFcell",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A CAF-subtype cell volume is a cellular geometric quantity, not a patient-level behavioural parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_apCAFcell",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A CAF-subtype cell volume is a cellular geometric quantity, not a patient-level behavioural parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_crit_APC",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "The APC arrest threshold is a geometric pore/cell-deformability scale, not a patient trait.",
+      "bound_risk": "Bounded by physical APC/nuclear size and deformability rather than by 1; omega 0.35 around 2.1 micrometer does not create a unit-interval issue."
+    },
+    {
+      "name": "k_IL1_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL1_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL1_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_IL1",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A Hill coefficient is a response-shape choice, and varying it broadly would imply different IL-1 response mechanisms across patients rather than different patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_IL1R1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_IL1R1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_CAF_act",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_col_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_cDC1_Ag_transfer",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A bulk bimolecular antigen-handoff rate collapses LN spatial encounter, DC contact, and transfer biology into one effective number.",
+      "bound_risk": ""
+    },
+    {
+      "name": "p1_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "p1_II_50",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note explicitly says the MHC-II loading and display geometry is collapsed to a QSS gate, making this an effective antigen threshold rather than a directly measured patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_active_TGFb",
+      "role": "lumped",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "The bioactive TGFb fraction is a true fraction, and in this model it absorbs unresolved latent-TGFb activation by integrins, MMPs, and matrix mechanics.",
+      "bound_risk": ""
+    }
+  ]
+}

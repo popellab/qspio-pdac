@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "rho_Mac_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "This is a finite macrophage stromal-niche density ceiling rather than a measured patient-level macrophage abundance.",
+      "bound_risk": "Bounded above by physical cellular/stromal packing capacity for TAMs; with median 1e7 cell/mL, omega 0.35 gives negligible mass above even a conservative ~1e8 cell/mL packing ceiling."
+    },
+    {
+      "name": "k_Treg_act",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CCL2_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Th2Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_M2pol",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mig",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "EC50_GMCSF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "r_PDL1_IFNg",
+      "role": "default",
+      "bounds": "other_bound",
+      "confidence": "medium",
+      "reason": "The IFNg inducibility fold is a regulatory response magnitude, not a clinical patient trait, but it should not fall below no induction.",
+      "bound_risk": "Bounded below by 1 for a fold increase; at median 6 and omega 0.35, about 1.5e-7 of lognormal draws fall below 1."
+    },
+    {
+      "name": "k_IFNg_deg",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A simple IFNg degradation half-life is being used as a molecular clearance property rather than a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_response",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note explicitly says this slope bundles IFNg diffusion length, TIL spatial distribution, and local macrophage density into a bulk spatial-coverage proxy.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL2_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL2_deg",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A first-order IL-2 degradation rate is primarily a cytokine half-life property, not something clinically observed to differ by patient.",
+      "bound_risk": ""
+    },
+    {
+      "name": "w_IL2_help",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This paracrine helper weight compresses unresolved IL-2 niche geometry and CD4-versus-CD8 secretion differences into one algebraic supply factor.",
+      "bound_risk": ""
+    },
+    {
+      "name": "kappa_IL2_Treg",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This uptake weight compresses Treg CD25-high competition and local IL-2 restriction into a single effective demand multiplier.",
+      "bound_risk": ""
+    },
+    {
+      "name": "V_niche",
+      "role": "lumped",
+      "bounds": "other_bound",
+      "confidence": "medium",
+      "reason": "A single IL-2 priming-niche clearance volume stands in for unresolved local diffusion-consumption microgeometry rather than a patient-measured volume.",
+      "bound_risk": "Bounded above by the lymph-node compartment volume and by the meaning of a local niche; median 4.19e-6 mL is so far below V_LN (~1.1 mL) that omega 0.35 gives effectively zero mass above that compartment ceiling."
+    },
+    {
+      "name": "k_IL10_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL10_sec_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL10_sec_MDSC",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL10_deg",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The provenance describes this as effective tumor-tissue IL-10 clearance lumping proteolysis and local IL-10R-mediated uptake, not a pure molecular half-life.",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_M2",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_APC",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD4_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD4_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_M1_phago",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

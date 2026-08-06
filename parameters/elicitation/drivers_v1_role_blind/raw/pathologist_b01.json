@@ -1,0 +1,147 @@
+{
+  "assignments": [
+    {
+      "name": "k_PSC_to_apCAF",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a lineage-entry rate into the apCAF compartment. A patient biology genuinely enriched for apCAF-associated tolerogenic stroma would be expected to have a higher apCAF-generating tendency, but I would not make it primary because the note describes a low constitutive process and apCAF abundance is also controlled by niche size, proliferation, and survival."
+    },
+    {
+      "name": "phi_col_ref",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "phi_col_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "rho_collagen",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "d_pore_ref",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_pore",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "d_crit_T",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "E_ref",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_stiff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "E_50_Texh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_Texh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "E_50_fib",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_fib",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_col_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_MMP_M2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "phi_cross_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_stiff_niche",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is explicitly the CAF population capacity sustained by a stiff ECM niche. A myCAF-rich, collagen-heavy, mechanically stiff desmoplastic scar is the patient phenotype for which this stiffness-supported fibroblast niche should be larger."
+    },
+    {
+      "name": "k_qpsc_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_iCAF_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_myCAF_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_apCAF_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "R50_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CAF_encounter",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CAF_const",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_Csec",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the per-cancer-cell secretion rate of VEGF/angiogenic factor. The growth_angiogenesis axis is specifically the bulky, VEGF-supported vascular tumour phenotype, so higher cancer-cell angiogenic output is a direct driver of that axis."
+    }
+  ]
+}

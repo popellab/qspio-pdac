@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "rho_Mac_max",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This is not a pure geometric packing limit; in PDAC it is an effective TAM niche/stromal-access ceiling standing in for unresolved macrophage habitats that vary with desmoplasia.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_act",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CCL2_50",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Th2Treg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_M2pol",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mig",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "EC50_GMCSF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "r_PDL1_IFNg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_deg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_response",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The provenance explicitly defines this as a spatial-averaging proxy bundling IFNg diffusion range, TIL spatial distribution, and local macrophage density, so it should carry extra between-patient structural variation.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL2_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL2_deg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "w_IL2_help",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This weight compresses CD4/CD8 secretion differences and local paracrine priming-niche topology into one effective term, so patient-to-patient priming architecture is routed through it.",
+      "bound_risk": ""
+    },
+    {
+      "name": "kappa_IL2_Treg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "V_niche",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL10_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL10_sec_Treg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL10_sec_MDSC",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL10_deg",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This is an effective tumor-tissue clearance term bundling proteolysis, receptor-mediated uptake, pH, and stromal milieu rather than a molecule-only half-life, so it should absorb unresolved TME variation.",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_M2",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_APC",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL10_50_Treg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD4_pro",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD4_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_M1_phago",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

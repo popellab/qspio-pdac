@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_pex_reflux",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Thexh_max",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This is not a geometric packing ceiling but a lumped exhausted-CD4 niche capacity, and lymphocyte/exhaustion niches vary markedly from one PDAC specimen to another.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_reflux",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_apCAF_Treg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "P1_50_apCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_nTreg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": "Valid range is [0,1]; at omega 0.35, about 0.004% of patients exceed 1.0."
+    },
+    {
+      "name": "vol_qPSCcell",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "A single-cell PSC volume is a cell-geometry assumption rather than a patient-level tumour trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_iCAFcell",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "A single-cell iCAF volume is a cell-geometry assumption rather than a patient-level tumour trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_myCAFcell",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "A single-cell myCAF volume is a cell-geometry assumption rather than a patient-level tumour trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_apCAFcell",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "A single-cell apCAF volume is a cell-geometry assumption rather than a patient-level tumour trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_deg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_deg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_crit_APC",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "The critical pore size for APC arrest is set mainly by cell size/deformability geometry, not by a patient-specific tissue abundance.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL1_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL1_deg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL1_50",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_IL1",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "A Hill coefficient is a response-shape/mechanism parameter, not a between-patient PDAC tissue trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_IL1R1",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_IL1R1",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_CAF_act",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_col_sec",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_cDC1_Ag_transfer",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This bimolecular antigen-handoff rate is a collapsed effective parameter for unresolved LN contact geometry and DC licensing structure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "p1_50",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "p1_II_50",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The note explicitly says this is an open-factor QSS collapse of MHC-II loading/display geometry, so it is an effective unresolved-structure parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_active_TGFb",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The active fraction of latent TGF\u03b2 is a lumped activation term driven by integrins/MMPs and desmoplastic mechanics, which vary substantially across PDAC stroma.",
+      "bound_risk": ""
+    }
+  ]
+}

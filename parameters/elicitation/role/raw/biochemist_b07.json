@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_CD8_exh_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_sec_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_to_myCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_to_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_iCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is not a clean IL-6 receptor EC50; it is an effective JAK/STAT3 ligand threshold using IL-6 as a proxy for unresolved LIF/gp130 signalling.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_IL6_iCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The fold-enhancement collapses the unresolved autocrine JAK/STAT3 feedback loop into one efficacy multiplier rather than representing a directly measured patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_up_apCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_support",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This global multiplier stands in for unresolved ways in which CAFs and ECM alter tumour carrying capacity, not for a directly measured molecular rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_myCAF",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The subtype contribution weight is a calibrated modelling allocation of stromal support, with the observed stromal burden routed through f_stroma_max rather than through this per-subtype coefficient.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_iCAF",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The subtype contribution weight is a calibrated modelling allocation of stromal support, with the observed stromal burden routed through f_stroma_max rather than through this per-subtype coefficient.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_apCAF",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The subtype contribution weight is a calibrated modelling allocation of stromal support, with the observed stromal burden routed through f_stroma_max rather than through this per-subtype coefficient.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_stroma_max",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The maximum CAF:cancer budget represents the clinically observed stromal cellularity burden of a patient tumour, which varies substantially across PDAC specimens.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_apCAF_of_total",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "This is a stick-breaking share of the CAF budget, so it is genuinely constrained to lie between 0 and 1 even though I am not using subtype-share data as a wide patient-trait warrant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_iCAF_of_non_apCAF",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "This is a stick-breaking share of the non-apCAF CAF budget, so it is genuinely constrained to lie between 0 and 1 even though I am not using subtype-share data as a wide patient-trait warrant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_sec_cancer",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_pro_tumor",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Th_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "This is a local T-cell carrying-capacity density, so its tightness is warranted by tissue/cell-packing geometry rather than by clinical patient-trait variation.",
+      "bound_risk": "Bounded above by physical cellular packing in tumour tissue, roughly of order 1e9 cells/mL; omega=0.35 at median 5e6 cells/mL puts negligible mass above that ceiling."
+    },
+    {
+      "name": "k_CD8_T_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_CD8_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "This is a local CD8 carrying-capacity density, so its tightness is warranted by tissue/cell-packing geometry rather than by clinical patient-trait variation.",
+      "bound_risk": "Bounded above by physical cellular packing in tumour tissue, roughly of order 1e9 cells/mL; omega=0.35 at median 5e6 cells/mL puts negligible mass above that ceiling."
+    },
+    {
+      "name": "k_CD8_T_vac_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_seed",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This cancer-gated seeding floor was introduced to prevent an in-tumour Th collapse fixed point, so between-patient variability should not be assigned as though it were a measured biological trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_pex_max",
+      "role": "packing_limit",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "This is a niche carrying-capacity density for an intratumoral CD8 reservoir, so the relevant warrant is a packing/niche ceiling rather than patient-to-patient molecular variability.",
+      "bound_risk": "Bounded above by physical cellular packing in tumour tissue, roughly of order 1e9 cells/mL; omega=0.35 at median 1e7 cells/mL puts negligible mass above that ceiling."
+    },
+    {
+      "name": "k_pex_diff",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_pex_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

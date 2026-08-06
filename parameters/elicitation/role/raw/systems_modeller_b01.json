@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_PSC_to_apCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_ref",
+      "role": "lumped",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "This reference collagen fraction is an effective histology/scaffold normalization anchor that absorbs ECM convention and downstream calibration-domain structure rather than a directly varying material property.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_max",
+      "role": "packing_limit",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is explicitly a physical packing ceiling for fibrillar collagen volume fraction.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_collagen",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "It is being used as a collagen scaffold mass-to-volume conversion that should not carry patient fibrosis variability, which is routed through the companion collagen-fraction anchor.",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_pore_ref",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A single effective pore size at the reference collagen fraction collapses unresolved ECM architecture, channels, and fiber-bundle gaps into one bulk parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_pore",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The pore Hill coefficient is a response-shape/gating sharpness parameter, not a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_crit_T",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The critical pore diameter is tied to T-cell nuclear/cell deformability geometry rather than broad patient-to-patient biology.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_ref",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This sets the tissue-stiffness scale, and PDAC stiffness/desmoplasia is clinically observed to vary substantially across tumours.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_stiff",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The collagen-stiffness power-law exponent is an empirical equation-shape parameter, not a different patient phenotype.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_50_Texh",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The half-maximal bulk stiffness for T-cell exhaustion absorbs cell-scale mechanosensing, PD-L1 induction, and spatial stiffness heterogeneity not resolved by the model.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_Texh",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The stiffness-exhaustion Hill coefficient controls the mathematical response shape and should not vary as if patients had different mechanisms.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_50_fib",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The fibroblast mechanotransduction EC50 maps heterogeneous matrix mechanics onto a single bulk stiffness threshold.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_fib",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The fibroblast stiffness Hill coefficient is a numerical response-shape parameter rather than a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_col_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MMP_M2",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The per-M2 collagen degradation rate collapses enzyme production, matrix accessibility, and in vivo-versus-assay degradation context into one effective coefficient.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_cross_50",
+      "role": "lumped",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "The collagen fraction for half MMP susceptibility is an effective threshold for unresolved LOX crosslinking and collagen maturation structure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_stiff_niche",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "It represents the patient-specific desmoplastic CAF niche capacity, and stromal/CAF burden in PDAC is clinically heterogeneous.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_qpsc_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "R50_Treg",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A bulk Treg:Teff ratio for 50% suppression stands in for unresolved spatial colocalization, contact rates, and suppressive mechanisms in the tumour.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CAF_encounter",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The resident-PSC encounter rate collapses tumour expansion geometry and spatial sampling of pancreatic stroma into one effective recruitment coefficient.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CAF_const",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_Csec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_Cy_eff_decay",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This decay is a lumped durable pharmacodynamic memory for cyclophosphamide-induced Treg reconstitution blockade, not a molecular decay constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_Cy_Treg",
+      "role": "other",
+      "confidence": "high",
+      "reason": "Use a bounded/logit prior, or about omega 0.1 if forced onto the current log scale, because a fractional maximum effect has a hard ceiling that the table does not represent.",
+      "bound_risk": "Valid range [0,1]; at omega=0.35, 26% of patients exceed 1.0."
+    },
+    {
+      "name": "k_T_activation_per_APC",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_epitope_spread_CD8",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This is a lumped vaccine-driven repertoire-broadening factor absorbing unresolved antigen, HLA, and T-cell repertoire structure across patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_epitope_spread_CD4",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This is a lumped vaccine-driven repertoire-broadening factor absorbing unresolved antigen, HLA, and helper repertoire structure across patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_help_indep",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Th_50_help",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Th_50_div",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "v_T_search_volume",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The searched tumor volume is an effective motility/contact-geometry parameter that absorbs unresolved stromal exclusion and tumor architecture.",
+      "bound_risk": ""
+    },
+    {
+      "name": "p_T_kill_per_contact",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": "Valid range [0,1]; at omega=0.35, 1% of patients exceed 1.0."
+    },
+    {
+      "name": "k_CD8_basal_exh",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_C_exh",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "A cancer-cell-count threshold for exhaustion is a lumped surrogate for unresolved antigenicity, stimulation history, and spatial contact structure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_nCD8_LN_in",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_nCD8_P_out",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_CD8_P_in",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_Treg_P_in",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_recruit0",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CD28_CD8X_50",
+      "role": "material_constant",
+      "confidence": "medium",
+      "reason": "The half-maximal CD28/CD80-CD86 costimulation density is essentially a receptor-ligand/synaptic potency rather than a patient tissue trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_nCD8_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_nTreg_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_sec",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_deg",
+      "role": "material_constant",
+      "confidence": "medium",
+      "reason": "A chemokine degradation half-life is primarily a molecular turnover property rather than a patient-level tumor trait in the absence of explicit tumor-tissue variability data.",
+      "bound_risk": ""
+    },
+    {
+      "name": "CCL5_50_Treg",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "The CCR5-CCL5 half-maximal potency is anchored to receptor-ligand affinity, which is fixed by the molecular pair rather than by the patient.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCR5_Treg_rec",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This CCR5-dependent tumor recruitment rate is an effective homing parameter absorbing unresolved chemokine gradients, vascular access, and tissue geometry.",
+      "bound_risk": ""
+    }
+  ]
+}

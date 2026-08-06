@@ -1,0 +1,199 @@
+{
+  "assignments": [
+    {
+      "name": "NO_50_Teff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "ArgI_50_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_Tsec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "A genuinely Th1/CD8-inflamed PDAC has more functional effector-quality T cells, not just more cells; higher per-cell IFN\u03b3 secretion is part of that biology."
+    },
+    {
+      "name": "k_vas_growth",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the VEGF-driven vascular expansion rate. Patients on the angiogenic/bulky-growth end of the spectrum are the ones in whom VEGF signaling more effectively supports vascular carrying capacity."
+    },
+    {
+      "name": "k_vas_decay",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "secondary",
+          "sign": "-"
+        },
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Angiogenesis-high tumours maintain vascular support, so intrinsic vascular loss should tend lower. Dense myCAF/desmoplastic tumours can compress and destabilize vessels, but that is a smaller and more indirect contribution to this intrinsic decay term."
+    },
+    {
+      "name": "K_C2_recruit",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_Msec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "M2-like TAM-rich tumours often include a pro-angiogenic macrophage program, so per-M2 VEGF production can track the suppressive myeloid phenotype, but most of the phenotype is cell abundance and polarization rather than this per-cell secretion constant."
+    },
+    {
+      "name": "IL12_50",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A heavily suppressive TAM/MDSC state is often harder to repolarize toward M1 biology; clinically I would allow a small tendency toward needing more IL-12 for M2-to-M1 conversion."
+    },
+    {
+      "name": "IL6_50_MDSC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL6_50_M2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_myCAF_sec",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        },
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Activated myCAF-rich scars are a plausible source of higher per-cell VEGF output. A VEGF-supported angiogenic growth phenotype may also select for higher stromal VEGF production, but less specifically than the myCAF/desmoplasia axis."
+    },
+    {
+      "name": "k_GVAX_clearance",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GMCSF_prod",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GMCSF_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_recruit_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mature_ID",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High antigenicity/priming patients are not just antigen-rich; they have DC programs that mature and present antigen efficiently. That can reasonably raise APC maturation competence, even at a vaccine site."
+    },
+    {
+      "name": "EC50_P1_mature",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "In a priming-competent patient, less antigen should be needed to drive APC maturation and productive presentation, so the antigen EC50 moves downward."
+    },
+    {
+      "name": "k_APC_mig_ID_LN",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Effective priming includes mature DC trafficking to lymph nodes. I keep this weak because the parameter is for the intradermal GVAX route and cDC2 migration, not purely the tumour cDC1 niche."
+    },
+    {
+      "name": "K_APC_mig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "y_Ag_per_cell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_P1_deg_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GVAX_present",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter represents vaccine-antigen uptake into the shared endosomal/pMHC machinery; patients with a stronger antigen-capture and cross-presentation phenotype should tend higher."
+    },
+    {
+      "name": "k_Cy_clear",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Cy_Treg_deplete",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Cy_50_Treg",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

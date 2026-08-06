@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_CXCR3_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the patient-level gain on CXCL9/CXCR3-driven CD8 entry; high effector-inflamed tumours are the ones with competent CXCR3 trafficking into tumour."
+    },
+    {
+      "name": "k_CXCR3_NK_rec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "NK-rich, cDC1/NK-priming phenotypes should have higher NK recruitment capacity; the IFNg/CXCL9 inflamed program also tends to support CXCR3-mediated NK entry."
+    },
+    {
+      "name": "k_CXCR3_Th_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the CXCR3-dependent Th1 recruitment gain, a direct component of the CD8/Th1-inflamed trafficking phenotype."
+    },
+    {
+      "name": "k_CXCL13_sec",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Higher TLS/TLA-organizing tendency plausibly comes with stronger CXCL13 production by activated organizer myeloid/DC populations, though this depot-DC vaccine source is not the whole phenotype."
+    },
+    {
+      "name": "k_CXCL13_ff",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Feed-forward CXCL13 from TLA-resident CD8 is part of maintaining organized lymphoid aggregates in TLS-high patients."
+    },
+    {
+      "name": "k_CXCL13_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CXCL13_50_TLA",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Patients prone to TLS/TLA formation should require less CXCL13 signal to nucleate the niche, so the effective half-maximal threshold is lower."
+    },
+    {
+      "name": "k_TLA_form",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the formation rate of the lymphoid aggregate niche, directly matching the TLS/TLA-organized phenotype."
+    },
+    {
+      "name": "k_TLA_decay",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Durable TLS/TLA-positive tumours should have less rapid niche regression, although turnover is not usually the dominant clinical descriptor."
+    },
+    {
+      "name": "k_TLA_seq",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High TLS organization means CD8 cells are more efficiently trapped/resident within organized lymphoid aggregates."
+    },
+    {
+      "name": "k_TLA_release",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_act",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_deact",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_reinvig",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Among exhausted, checkpoint-restrained tumours, the Tpex compartment is more likely to be pharmacologically reinvigorable; I keep this weak because the parameter is a drug-response rate rather than baseline reservoir size."
+    },
+    {
+      "name": "f_CD137_func",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_prolif",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A Tpex-rich checkpoint-responsive phenotype may have somewhat greater CD137-driven proliferative competence, but this is not as directly phenotypic as the exhausted reservoir itself."
+    },
+    {
+      "name": "f_act_base",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TLA_egress",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The TLS/TLA axis explicitly includes organized niches that release activated CD8 cells toward tumour nests; this parameter is that egress process."
+    },
+    {
+      "name": "phi_vic_kill",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-cell killing quality of egressed CD8 effectors should be higher in patients with a genuinely cytotoxic, effector-inflamed tumour immune state."
+    },
+    {
+      "name": "k_P1_deg",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This processing step contributes to epitope generation and pMHC production; high antigenicity/priming patients should tend to process and present antigen more efficiently."
+    },
+    {
+      "name": "APC_PDL1_base",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Higher APC PD-L1 tone fits the PD-L1-positive, chronically stimulated checkpoint-restrained phenotype, though IFNg induction and tumour-cell PD-L1 carry much of that biology separately."
+    }
+  ]
+}

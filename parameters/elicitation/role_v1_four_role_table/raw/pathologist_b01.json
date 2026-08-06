@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_PSC_to_apCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_ref",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This histologic collagen anchor is where the model deliberately places between-patient fibrosis/desmoplasia variation because the companion collagen density is treated as a material conversion.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_max",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "This is a physical packing ceiling for fibrillar collagen volume fraction, not a patient-specific biological tendency.",
+      "bound_risk": "Valid range 0\u20131; at omega 0.35, 2% of patients exceed 1.0."
+    },
+    {
+      "name": "rho_collagen",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "This is a collagen scaffold mass-to-volume conversion convention, not a tumour-specific patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_pore_ref",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This is an effective pore-size parameter absorbing unresolved matrix architecture and channel geometry that vary substantially between PDAC specimens.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_pore",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "The pore-exclusion Hill coefficient is a response-shape/model-form parameter, not a between-patient tissue trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_crit_T",
+      "role": "packing_limit",
+      "confidence": "high",
+      "reason": "The critical migration diameter is set mainly by T-cell nuclear/cell geometry rather than by the individual patient's tumour biology.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_ref",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This stiffness anchor is an effective mechanical tissue parameter, and PDAC stiffness/desmoplasia is clinically very heterogeneous across resections.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_stiff",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "The collagen-stiffness power-law exponent is a constitutive response-shape parameter, not a patient-level variable.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_50_Texh",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_Texh",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "The stiffness-exhaustion Hill coefficient is a response-shape parameter, not a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_50_fib",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_fib",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "The fibroblast mechanotransduction Hill coefficient is a response-shape parameter, not a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_col_deg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MMP_M2",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This is a lumped effective macrophage-mediated collagen degradation rate absorbing MMP expression, matrix access, and crosslinking effects not explicitly resolved in the model.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_cross_50",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_stiff_niche",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This is a lumped effective CAF niche capacity standing in for unresolved fibrotic architecture and scar persistence that differ markedly between PDAC tumours.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_qpsc_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "R50_Treg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CAF_encounter",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This is a lumped effective rate for how expanding tumour samples resident pancreatic stroma, a spatial process not explicitly represented in the model.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CAF_const",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_Csec",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

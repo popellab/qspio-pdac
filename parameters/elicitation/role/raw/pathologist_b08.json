@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_pex_reflux",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Thexh_max",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This Th_exh cap was introduced as a reservoir throttle to remove a model bistability rather than as a tissue packing limit I could recognize on slides.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_reflux",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_apCAF_Treg",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A whole-tumor apCAF count for half-maximal Treg induction is an effective stand-in for unresolved local CAF-T-cell contact, antigen display, and spatial mixing.",
+      "bound_risk": ""
+    },
+    {
+      "name": "P1_50_apCAF",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This antigen EC50 for apCAF-driven tolerance collapses antigen handling, display, and local cell contact into one effective threshold.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_nTreg",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is a true fraction of Tregs arising by one route versus another, so the support is (0,1) even though I would not widen it as an observed patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_qPSCcell",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Single-cell volume is a geometric cell-size quantity, not a patient-level tumour phenotype warranting broad variation.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_iCAFcell",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "CAF subtype cell volume is a geometric morphology scale rather than a between-patient histologic trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_myCAFcell",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "myCAF cell volume is a cell-size geometry parameter, not the desmoplastic abundance that varies dramatically between PDAC cases.",
+      "bound_risk": ""
+    },
+    {
+      "name": "vol_apCAFcell",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "apCAF cell volume is a geometric cell-size parameter rather than a directly observed patient-varying tissue feature.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_crit_APC",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A critical pore diameter for dendritic-cell arrest is a cell-geometry/deformability threshold, not a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL1_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL1_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL1_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_IL1",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A Hill coefficient is a response-shape gate; broad patient variation would imply different IL-1 response mechanisms rather than ordinary between-patient heterogeneity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_IL1R1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_IL1R1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_CAF_act",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_col_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_cDC1_Ag_transfer",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The bimolecular antigen-transfer constant represents unresolved lymph-node contact geometry and migratory-to-resident DC handoff biology in one effective rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "p1_50",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A single epitope threshold for T-cell activation collapses TCR affinity, pMHC display, and repertoire structure that the model does not resolve.",
+      "bound_risk": ""
+    },
+    {
+      "name": "p1_II_50",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note explicitly makes this an open-factor mapping from surface pMHC-II thresholds to a collapsed endosomal antigen QSS gate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_active_TGFb",
+      "role": "lumped",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "The active TGF\u03b2 fraction is a true fraction, and here it also absorbs unresolved latent activation by integrins, MMPs, mechanics, and assay conversion from total to bioactive TGF\u03b2.",
+      "bound_risk": ""
+    }
+  ]
+}

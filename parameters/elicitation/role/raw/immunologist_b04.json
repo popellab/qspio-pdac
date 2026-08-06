@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_myCAF_prolif",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_prolif",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_prolif",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Msec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_CD8_exh",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This is an effective Treg-to-CD8 exhaustion conversion rate that collapses contact, antigen persistence, cytokine suppression, and spatial proximity into one tumor-level transition.",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_Teff",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_M1_phago",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The M1:C half-saturation coefficient is a well-mixed surrogate for macrophage-cancer contact and spatial colocalization in tumor tissue rather than a directly conserved molecular constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL12_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL12_Msec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CXCL12_sec_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "CXCL12_50_Texcl",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Although anchored to CXCR4-CXCL12 affinity, the model uses a bulk tumor CXCL12 EC50 to stand in for stromal gradients and local exclusion geometry.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_cell_clear",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "One clearance parameter is reused for dead cancer cells and many immune and stromal cell loss or transition processes, so it mainly absorbs unresolved turnover structure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_div_base",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_div_costim",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "alpha_PD1_costim",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is explicitly a maximal fractional suppression of CD28 costimulation, so the logit bounded margin is appropriate even though the between-patient role remains default.",
+      "bound_risk": ""
+    },
+    {
+      "name": "CD137_50",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This is an effective tumor-concentration EC50 for 4-1BB agonist-driven TLA state conversion, absorbing local antibody exposure, receptor clustering, and Fc/cellular context.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_latch_on",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The latch-on rate belongs to a phenomenological exposure-memory variable introduced to preserve urelumab activation after PK washout, not to a directly measured patient biology process.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD137_latch_off",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The latch-off rate controls decay of the same model-specific CD137 memory gate rather than a physical concentration or conserved cellular kinetic constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL2_cons",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL2_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Q_nCD8_thym",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Naive CD8 thymic output varies markedly between people with age and thymic involution, making it a systemic patient trait rather than a local per-cell tumor kinetic rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_mAPC_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_NO_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_ArgI_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "ArgI_50_Teff",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "An ArgI concentration EC50 for T-cell suppression collapses enzyme activity, arginine availability, media or tissue context, and downstream T-cell dysfunction into one effective knob.",
+      "bound_risk": ""
+    }
+  ]
+}

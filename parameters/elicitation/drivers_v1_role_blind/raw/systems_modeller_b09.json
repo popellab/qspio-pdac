@@ -1,0 +1,224 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is an effective tumour intracellular/cellular volume fraction. In a myCAF-rich desmoplastic PDAC, more of the tumour volume is collagenous/interstitial stroma rather than cancer-cell intracellular volume, so the volume-rule cell fraction should tend to be lower."
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the baseline conversion rate of tumour Th cells into an exhausted pool under chronic tumour stimulation. Patients high on the exhaustion/checkpoint axis are specifically those with chronically stimulated, restrained T cells and larger exhausted reservoirs."
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        },
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "The rate represents the TGFb-driven route into CD4 exhaustion. A myCAF/TGFb-rich desmoplastic niche should increase this effective route, while exhausted-checkpoint-high tumours have a weaker additional tendency toward larger exhausted T-cell reservoirs."
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis explicitly includes an NK-rich innate niche linked to cDC1 recruitment and cross-priming, so baseline NK recruitment to tumour should rise with this phenotype."
+    },
+    {
+      "name": "k_NK_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-NK tumour killing is not the main definition of antigenicity/priming, but an NK-competent innate niche should have a minor tendency toward higher sustained NK cytotoxic function."
+    },
+    {
+      "name": "K_NK_C",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "NK IFNg secretion is part of the IL-12/NK/cDC1 innate priming loop. Patients with an NK/cDC1-rich priming-competent niche should tend to have higher effective per-NK IFNg output."
+    },
+    {
+      "name": "IL10_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A priming-competent NK/cDC1 niche plausibly includes somewhat greater NK responsiveness to IL-12, represented as a lower IL-12 EC50, but this should be minor because IL-12 abundance and NK numbers are modeled elsewhere."
+    },
+    {
+      "name": "q_NK_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_XCL1_NK",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "NK-derived XCL1 is a direct mechanism for recruiting XCR1+ cDC1s and sustaining the NK-cDC1 cross-priming loop that defines the antigenicity/priming axis."
+    },
+    {
+      "name": "k_XCL1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "A cDC1/NK-rich priming-competent niche may have somewhat more effective cDC1 chemotactic responsiveness to XCL1, represented by a lower effective EC50. This is only weak because ligand production and cell abundance carry most of the phenotype."
+    },
+    {
+      "name": "Emax_XCL1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the maximal XCL1-driven amplification of cDC1 recruitment, a central mechanistic component of the NK\u2192XCL1\u2192cDC1 arm of the antigenicity/priming phenotype."
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "CXCL9/10 production is a direct driver and marker of the IFNg/CXCR3 inflamed T-cell trafficking program. Effector-inflamed patients should have higher effective IFNg-induced CXCL9 secretion capacity."
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This EC50 captures IFNg sensitivity of CXCL9 induction. In CXCL9/CXCR3-inflamed tumours, the IFN-response program should tend to activate CXCL9 production at lower IFNg concentrations."
+    },
+    {
+      "name": "IFNg_50_ind",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Lower IFNg EC50 for PD-L1 induction makes tumours more readily PD-L1-positive under chronic IFNg exposure, matching the checkpoint-restrained phenotype."
+    },
+    {
+      "name": "PD1_50",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "PD1_50 is the synaptic PD1:PDL1/PDL2 complex density needed for half-maximal T-cell inhibition. Checkpoint-sensitive, exhausted patients should require less complex formation for inhibition, so the threshold is lower."
+    },
+    {
+      "name": "n_PD1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is an effective bulk-referenced EC50 for CXCR3-mediated recruitment, absorbing unresolved local chemokine presentation and gradient geometry. In CXCL9/CXCR3-inflamed tumours, recruitment should be efficient at lower bulk CXCL9, so the effective EC50 is lower."
+    }
+  ]
+}

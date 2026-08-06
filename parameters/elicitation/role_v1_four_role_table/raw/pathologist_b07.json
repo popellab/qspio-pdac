@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_CD8_exh_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL5_sec_iCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_to_myCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_to_iCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_iCAF",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This EC50 is for IL-6 used as a surrogate for an unresolved LIF/gp130/JAK-STAT autocrine signal, so hidden ligand and receptor biology is being absorbed into one effective parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_IL6_iCAF",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "The maximum IL-6/LIF feedback strength is a lumped effective gain on an unresolved JAK/STAT3 fibroblast-state circuit rather than a directly measured patient-invariant constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_Treg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_up_apCAF",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_support",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This global stromal support multiplier stands in for unresolved paracrine, vascular and architectural support from PDAC stroma, which differs substantially from case to case.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_myCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_iCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stroma_apCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_stroma_max",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The CAF-to-cancer capacity budget represents stromal abundance/desmoplasia, a PDAC tissue trait that is plainly highly variable across resections.",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_apCAF_of_total",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": "Valid range is 0-1; at omega 0.35 about 2.4e-9% of lognormal draws are above 1."
+    },
+    {
+      "name": "f_iCAF_of_non_apCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": "Valid range is 0-1; at omega 0.35 about 0.00085% of lognormal draws are above 1."
+    },
+    {
+      "name": "k_CXCL12_sec_cancer",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_pro_tumor",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Th_max",
+      "role": "packing_limit",
+      "confidence": "medium",
+      "reason": "This is a local Th density ceiling for proliferation, so its width should be governed more by cell-density packing/niche geometry than by the observed Th density spread itself.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_T_pro",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_CD8_max",
+      "role": "packing_limit",
+      "confidence": "medium",
+      "reason": "This is a CD8 density carrying-capacity ceiling, so I would not use the large between-case spread in realised CD8 infiltration as its omega.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_T_vac_pro",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "The vaccine-gated in-situ CD8 proliferation increment lumps TLA formation, antigen re-encounter and local expansion into one treatment-response parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_seed",
+      "role": "high",
+      "confidence": "high",
+      "reason": "This seeding floor is an effective catch-all for unresolved baseline CD4 recruitment and survival processes that the model otherwise does not represent.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_pex_max",
+      "role": "packing_limit",
+      "confidence": "medium",
+      "reason": "This is written as a reservoir density cap, so I treat it as a niche-packing ceiling rather than as the realised patient-to-patient abundance of exhausted CD8 cells.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_pex_diff",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_pex_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

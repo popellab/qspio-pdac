@@ -1,0 +1,195 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "VEGF_50",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is a coarse tissue-level angiogenic responsiveness term rather than a VEGF binding constant. In a VEGF-supported, rapidly expanding tumour phenotype, less VEGF would be needed to drive vascular carrying-capacity growth, so the half-maximal concentration tends lower."
+    },
+    {
+      "name": "k_CD8_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High myCAF-desmoplastic tumours have an activated myofibroblastic program with high TGFb output. I treat this as only secondary because much of the phenotype should be carried by myCAF abundance and active TGFb state, not by a per-cell secretion constant alone."
+    },
+    {
+      "name": "TGFb_baseline",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is explicitly a patient-level baseline tissue TGFb trait, and the myCAF/desmoplasia axis is the phenotype with high bioactive TGFb and fibrotic TGFb feedback."
+    },
+    {
+      "name": "k_CCL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_C1_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The tolerance axis explicitly includes strong Th-to-Treg conversion. I do not make it primary because TGFb, arginase, and apCAF gates also carry much of that biology in the model."
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is the functional potency of arginase in amplifying TGFb-driven Treg induction. It is not the arginase level itself, so the loading is weak, but it belongs most naturally with an ArgI/NO-rich suppressive myeloid phenotype."
+    },
+    {
+      "name": "k_MDSC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis is defined to include a cDC1/NK-rich innate niche. This lumped recruitment-target density is a direct way the model represents higher tumour cDC1 availability for antigen capture and cross-presentation."
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "cDC1 maturation is part of the priming-competent, cross-presenting phenotype. I keep it secondary because DAMP, IL-12, IL-10, and TGFb gates already encode much of the patient-specific maturation environment."
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "cDC2 maturation can contribute to overall priming and CD4 help, but the axis is centered more on cDC1/NK cross-presentation, so this is only a weak tendency."
+    },
+    {
+      "name": "HMGB1_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_reinvig",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The derivation ties this rate to the rescuable progenitor-exhausted fraction. Patients high on the exhaustion/checkpoint axis have T cells present in exhausted reservoirs and are the subgroup in which checkpoint reinvigoration can operate."
+    },
+    {
+      "name": "TGFb_50_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The inflammatory iCAF axis is IL-1/IL-6-driven and iCAF-rich. Higher per-iCAF IL-6 output is plausible in that activated inflammatory stromal state, though iCAF abundance should carry much of the variation."
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "TAM-derived IL-6 is part of a suppressive myeloid inflammatory milieu, but this is a per-cell secretion rate rather than TAM abundance or MDSC recruitment, so the patient-axis component should be small."
+    },
+    {
+      "name": "k_Mac_death",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

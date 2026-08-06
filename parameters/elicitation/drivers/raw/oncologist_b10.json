@@ -1,0 +1,192 @@
+{
+  "assignments": [
+    {
+      "name": "k_CXCR3_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the CD8 recruitment capacity of the CXCL9/CXCR3 route. Patients with a genuinely T-cell-inflamed PDAC phenotype tend to have not just CXCL9 present, but permissive CXCR3-dependent trafficking into tumour; I would not make it primary because the ligand gate and vascular/exclusion terms already carry much of the phenotype."
+    },
+    {
+      "name": "k_CXCR3_NK_rec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        },
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "The NK-specific CXCR3 recruitment term is partly a lumped representation of an NK-rich innate niche, which belongs with the antigenicity/priming axis through the NK-cDC1 loop. There is also a smaller link to the IFNg/CXCL9 inflamed trafficking phenotype."
+    },
+    {
+      "name": "k_CXCR3_Th_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High Th1-inflamed tumours are the setting where CXCL9/CXCR3-dependent helper T-cell entry is biologically competent. The parameter is a trafficking capacity, so I load it on the inflamed axis rather than on stromal exclusion, which is already represented by the CXCL12 gate."
+    },
+    {
+      "name": "k_CXCL13_sec",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-mature-DC CXCL13 production is an organizer function for lymphoid neogenesis. TLS/TLA-positive patients plausibly have more CXCL13-competent organizer cells, although this vaccine-depot secretion parameter is not the whole TLS phenotype."
+    },
+    {
+      "name": "k_CXCL13_ff",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The CD8-driven CXCL13 feed-forward is exactly the sort of self-sustaining organization seen in TLS-positive tumours. Because it is a lumped switch-like term rather than a directly measured patient trait, I keep the loading substantial but not primary."
+    },
+    {
+      "name": "k_CXCL13_deg",
+      "loadings": [],
+      "reason": "Chemokine degradation/clearance is mainly a kinetic handling parameter here, not a clear patient phenotype axis; I would not correlate it with TLS simply because it appears in the same module."
+    },
+    {
+      "name": "CXCL13_50_TLA",
+      "loadings": [],
+      "reason": "This was explicitly assigned structural and is a phenomenological threshold on an internal CXCL13 signal, not a patient biological trait."
+    },
+    {
+      "name": "k_TLA_form",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the formation rate of the TLA/TLS niche. Patients high on the TLS organization axis are precisely those whose tumours can nucleate these lymphoid aggregates efficiently."
+    },
+    {
+      "name": "k_TLA_decay",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A TLS-organized tumour should have more durable lymphoid aggregates, so the regression/dissolution rate tends to be lower. I keep it secondary because persistence is only one component of the TLS phenotype."
+    },
+    {
+      "name": "k_TLA_seq",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter controls CD8 sequestration/residence in the TLA niche. The fixed TLS axis explicitly describes organized niches that trap CD8 cells near tumour nests, so this is a direct positive loading."
+    },
+    {
+      "name": "k_TLA_release",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Organized TLS/TLA niches do not merely retain lymphocytes; productive niches release activated CD8 cells back toward tumour areas. The parameter is a kinetic partitioning term, so I do not make it primary."
+    },
+    {
+      "name": "k_CD137_act",
+      "loadings": [],
+      "reason": "This is the maximal pharmacologic CD137/4-1BB activation-state conversion under urelumab exposure. I do not see a stable untreated patient axis that should drive this drug-response rate constant."
+    },
+    {
+      "name": "k_CD137_deact",
+      "loadings": [],
+      "reason": "Loss of the CD137 activation marker is a cell-state kinetic parameter in the treatment module. It is not clearly caused by any of the fixed patient axes."
+    },
+    {
+      "name": "k_CD137_reinvig",
+      "loadings": [],
+      "reason": "Although it acts on Tpex cells, this is the maximal urelumab/4-1BB-driven differentiation rate at full drug occupancy. The exhaustion axis determines whether a reservoir exists, not necessarily this pharmacodynamic rate constant."
+    },
+    {
+      "name": "f_CD137_func",
+      "loadings": [],
+      "reason": "The functional-versus-terminal fate split after CD137 stimulation is anchored to external Tpex biology and is not clearly a between-patient PDAC phenotype in this axis set."
+    },
+    {
+      "name": "k_CD137_prolif",
+      "loadings": [],
+      "reason": "This is a drug-gated CD137-driven Tpex proliferation rate. I would let patient axes affect the size and context of the Tpex pool, not this maximal agonist response parameter."
+    },
+    {
+      "name": "f_act_base",
+      "loadings": [],
+      "reason": "The baseline CD137 conversion drive is a small calibration term for no-urelumab arms. There is not enough causal basis to tie this narrow baseline to TLS or inflamed status."
+    },
+    {
+      "name": "k_TLA_egress",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This controls egress of activated TLA CD8 into the neoplastic vicinity. That maps directly to the TLS organization axis, which includes release of CD8 cells near tumour nests."
+    },
+    {
+      "name": "phi_vic_kill",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a per-cell killing-quality multiplier for the egressed vicinity CD8 pool. Patients with an effector-inflamed, Th1/CD8-competent tumour are the ones in whom such cells should have higher contact-killing quality."
+    },
+    {
+      "name": "k_P1_deg",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "In this model reaction, antigen P1 processing generates the epitope p1. The antigenicity/priming axis explicitly bundles antigen yield, pMHC generation, and priming competence, so higher processing rate fits that biology."
+    },
+    {
+      "name": "APC_PDL1_base",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a patient-trait parameter for baseline APC PD-L1 surface density. High checkpoint/exhaustion patients are the PD-L1-positive, chronically restrained subgroup, so higher APC PD-L1 belongs primarily on that axis."
+    }
+  ]
+}

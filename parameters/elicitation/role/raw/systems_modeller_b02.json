@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "VEGF_50",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is a bulk VEGF half-saturation for vascular carrying-capacity growth, so it absorbs unresolved VEGF gradients, receptor biology, and vascular spatial structure rather than being a directly measured patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_baseline",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A baseline tumor TGF\u03b2 level is a patient tumor biomarker/state variable, not a kinetic constant or numerical tuning parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL2_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C1_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is defined as a maximum fractional amplification, so the logit margin on (0,1) is appropriate even though the biological role itself does not warrant moving off default.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MDSC_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note says this is not a realized tissue density but an effective recruitment-target numerator whose mapping to observed cDC1 density is attenuated by pore exclusion and maturation drain.",
+      "bound_risk": ""
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The note says this is not a realized tissue density but an effective recruitment-target numerator whose mapping to observed cDC2 density is attenuated by pore exclusion and maturation drain.",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "HMGB1_50",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This half-max death-flux gate was deliberately centered on the operating killing flux to keep the DAMP/IL-12 gate responsive, so it is a numerical model-control parameter rather than a physical HMGB1 concentration threshold.",
+      "bound_risk": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This injection-depot half-max death-flux gate is anchored to the GVAX operating clearance flux to keep the depot maturation gate responsive, not to a measured patient-level biological threshold.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_reinvig",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_APC",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "A bulk TGF\u03b2 half-maximal concentration for APC maturation inhibition absorbs unresolved local TGF\u03b2 activation, gradients, and DC-contact microenvironment rather than representing a directly observed patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The coefficient pools IL-6 secretion over M1 and M2 TAMs and therefore absorbs unresolved macrophage activation-state composition within the tumor.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Mac_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "assignments": [
+    {
+      "name": "rho_Mac_max",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_act",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CCL2_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_Th2Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_M2pol",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "EC50_GMCSF",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "r_PDL1_IFNg",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High checkpoint/exhaustion patients are the adaptive-resistance subgroup: IFNg-exposed tumours and APCs upregulate PD-L1/PD-L2 and restrain present T cells. The fold-inducibility of PD-L1 is therefore a plausible substantial contributor, though not the only one because baseline ligand abundance and exhausted T-cell numbers also vary."
+    },
+    {
+      "name": "k_IFNg_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_response",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is not a receptor EC50; it is a lumped spatial-coverage proxy for how much of the M2 macrophage pool is close enough to IFNg-producing TILs to repolarize. Effector-inflamed tumours are more likely to have T cell-myeloid colocalization, but most patient variation should still come from TIL and macrophage numbers, so the loading is only weak."
+    },
+    {
+      "name": "k_IL2_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "w_IL2_help",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter lumps CD4-helper quality in the local IL-2 priming niche. Effector-inflamed patients tend to have better Th1 help and stronger local T-cell expansion, but per-cell IL-2 help is not the main source of between-patient immune-infiltration variation, so this is weak."
+    },
+    {
+      "name": "kappa_IL2_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "High Treg/apCAF-tolerant tumours can plausibly have a stronger CD25-high Treg IL-2 sink as part of their suppressive program. The dominant variation is still Treg abundance and induction rather than per-cell uptake weight, so this is weak."
+    },
+    {
+      "name": "V_niche",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL10_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "M2-like TAM-rich suppressive-myeloid tumours are the setting where macrophage IL-10 production is part of the suppressive program. I keep this weak because patient differences in TAM number and M1/M2 skew should dominate over per-cell secretion-rate differences."
+    },
+    {
+      "name": "k_IL10_sec_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "IL-10 secretion is a canonical suppressive Treg function, so Treg/apCAF-tolerant tumours could have somewhat higher per-Treg IL-10 output. The larger axis effect should come through Treg abundance, recruitment, and conversion, not this per-cell rate."
+    },
+    {
+      "name": "k_IL10_sec_MDSC",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "MDSC-derived IL-10 belongs to the suppressive-myeloid program together with ArgI and NO. The loading is weak because the main patient-level variation is expected to be MDSC burden and suppressive-cell composition rather than per-cell IL-10 secretion."
+    },
+    {
+      "name": "k_IL10_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_M2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD4_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD4_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_M1_phago",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

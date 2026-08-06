@@ -1,0 +1,181 @@
+{
+  "assignments": [
+    {
+      "name": "k_CXCR3_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the coefficient for CXCL9/CXCR3-dependent CD8 entry into tumour. A genuinely CD8/Th1-inflamed PDAC has CXCR3-competent trafficking machinery and permissive inflamed endothelium, so I would let this vary with the effector-inflamed axis, but not as a primary loading because the ligand gate and exclusion gates already carry much of the phenotype."
+    },
+    {
+      "name": "k_CXCR3_NK_rec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This lumped NK recruitment term plausibly absorbs the patient-level NK/cDC1-rich innate niche that accompanies better antigen capture and priming. I would not load it merely because it shares the CXCL9 equation; the justification is the NK-rich priming phenotype itself."
+    },
+    {
+      "name": "k_CXCR3_Th_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "CXCR3-dependent Th1 entry is part of the hot, CXCL9/CXCR3-trafficked T-cell phenotype. I keep this secondary rather than primary because much of the visible between-case difference in PDAC T-cell infiltration is ligand abundance, exclusion, and vascular access rather than this rate constant alone."
+    },
+    {
+      "name": "k_CXCL13_sec",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-APC CXCL13 output is a plausible patient-level TLS organizer tendency: the cases that make organized lymphoid aggregates are the ones in which CXCL13-producing organizer cells are biologically effective. It is not primary because this particular source is modeled as GVAX-depot mAPC rather than a directly observed baseline tumour feature."
+    },
+    {
+      "name": "k_CXCL13_ff",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This feed-forward term represents maintenance of the CXCL13/TLA niche by resident CD8 cells. That unresolved persistence loop is part of the TLS-organized phenotype seen as a large slide-to-slide difference in PDAC."
+    },
+    {
+      "name": "k_CXCL13_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CXCL13_50_TLA",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TLA_form",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the phenomenologic rate of forming the TLA/TLS niche. If a patient is high on the TLS organization axis, faster or more efficient lymphoid aggregate formation is the direct biological meaning of the axis."
+    },
+    {
+      "name": "k_TLA_decay",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "Well-organized TLS/TLA-positive tumours should tend to maintain those structures rather than rapidly lose them. I make this only weak because dissolution kinetics are not something we routinely measure on PDAC resection slides."
+    },
+    {
+      "name": "k_TLA_seq",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter controls sequestration of intratumoral CD8 into the TLA niche. High TLS organization explicitly means lymphoid niches that trap CD8 cells, so the causal link is direct."
+    },
+    {
+      "name": "k_TLA_release",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_act",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_deact",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_reinvig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_CD137_func",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_prolif",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_act_base",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Baseline CD137 activation within a TLA is at least a small reflection of whether the lymphoid aggregate is biologically active rather than just present. I keep this weak because the dominant variation here is treatment/submodel calibration, not a routinely separable patient trait."
+    },
+    {
+      "name": "k_TLA_egress",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The TLS axis includes organized niches that activate and release CD8 cells near tumour nests. Egress of activated within-TLA CD8 into the neoplastic vicinity is therefore a real component of that phenotype."
+    },
+    {
+      "name": "phi_vic_kill",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a lumped per-cell cytotoxic-quality multiplier for activated vicinity CD8. Hot effector-inflamed tumours tend to have more competent cytotoxic T cells, but this is therapy-specific and not something I would strongly correlate from H&E/IHC alone."
+    },
+    {
+      "name": "k_P1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "APC_PDL1_base",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This was marked as a patient trait, and baseline APC PD-L1 surface density belongs most directly to the checkpoint-restraint phenotype. PD-L1-positive immune/APC-rich interfaces are exactly the cases where T cells are present but restrained rather than simply absent."
+    }
+  ]
+}

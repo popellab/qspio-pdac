@@ -1,0 +1,183 @@
+{
+  "assignments": [
+    {
+      "name": "Ve_T",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is a patient-level tumour cellularity versus extracellular/ECM volume fraction. A myCAF-rich desmoplastic scar adds collagen and interstitial matrix, so high desmoplasia should lower the intracellular fraction of the tumour volume."
+    },
+    {
+      "name": "k_Th_basal_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is an effective rate for chronic-stimulation-driven helper T-cell exhaustion. Patients on the exhaustion/checkpoint axis are precisely those with chronically stimulated T cells and larger exhausted reservoirs, so the rate should be higher."
+    },
+    {
+      "name": "k_TGFb_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_Th_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_rec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This patient-trait parameter controls baseline tumour NK recruitment. The antigenicity/priming axis explicitly includes an NK- and cDC1-rich innate niche, so high patients should recruit more NK cells into tumour."
+    },
+    {
+      "name": "k_NK_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_NK_kill",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_NK_C",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This lumped contact/saturation coefficient can absorb unresolved tumour architecture. Dense desmoplastic matrix would make NK\u2013tumour cell contact less efficient, so more NK cells would be needed for half-maximal killing."
+    },
+    {
+      "name": "k_IFNg_NK_sec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL10_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL12_50_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "q_NK_P_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "NK_P_steady",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Peripheral NK abundance is not a tumour molecular constant, and the closest fixed axis is the antigenicity/priming axis because it includes an NK-rich innate niche. I keep this weak because circulating NK count is only indirectly tied to the tumour phenotype."
+    },
+    {
+      "name": "k_XCL1_NK",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_XCL1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "XCL1_50_cDC1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Emax_XCL1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is an effective gain for the NK\u2013XCL1\u2013cDC1 recruitment loop. A high antigenicity/priming phenotype includes a cDC1/NK-rich innate niche, so the maximal XCL1-driven cDC1 recruitment amplification should tend to be higher."
+    },
+    {
+      "name": "k_CXCL9_sec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This lumped secretion rate represents IFN\u03b3-induced CXCL9/10 source strength from tumour and myeloid/APC producers. Effector-inflamed tumours are characterized by strong CXCL9/CXCR3 trafficking, so the effective CXCL9 production capacity should be higher."
+    },
+    {
+      "name": "k_CXCL9_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_CXCL9",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IFNg_50_ind",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "PD1_50",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "PD1_50 is not a binding constant; it is the PD-1:ligand complex density needed for half-maximal T-cell inhibition. In checkpoint-restrained exhausted tumours, T cells should be inhibited at lower complex density, so this threshold tends to be lower."
+    },
+    {
+      "name": "n_PD1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CXCL9_50_Trec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is a lumped bulk-referenced chemotaxis EC50, absorbing local gradient presentation and CXCR3 recruitment efficiency. Effector-inflamed tumours with strong CXCL9/CXCR3 trafficking should need less bulk CXCL9 for recruitment, so the effective EC50 is lower."
+    }
+  ]
+}

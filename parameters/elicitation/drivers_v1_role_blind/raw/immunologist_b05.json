@@ -1,0 +1,158 @@
+{
+  "assignments": [
+    {
+      "name": "NO_50_Teff",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "ArgI_50_Treg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IFNg_Tsec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_growth",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is a tumour vascular expansion rate. Patients on the angiogenic-growth axis are the ones whose tumours are more effectively supported by VEGF-responsive vasculature, so higher vascular growth responsiveness is a plausible contributor. I keep it secondary rather than primary because much of the phenotype can come from tumour size and VEGF source abundance rather than this kinetic rate itself."
+    },
+    {
+      "name": "k_vas_decay",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "secondary",
+          "sign": "-"
+        },
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A strongly angiogenic tumour should tend to have less effective vascular regression or inhibition, giving a negative loading on the growth/angiogenesis axis. Dense myCAF/collagen-rich desmoplasia can compress and destabilize vessels, but that is only a minor patient-phenotype effect on this intrinsic decay parameter, so I make it weak."
+    },
+    {
+      "name": "K_C2_recruit",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_Msec",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "M2-like macrophages can participate in an angiogenic VEGF programme, so angiogenic-growth-high tumours may have somewhat higher per-TAM angiogenic-factor output. I make this weak because the larger between-patient signal is usually the number of M2 macrophages, not a conserved per-cell secretion rate."
+    },
+    {
+      "name": "IL12_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL6_50_MDSC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL6_50_M2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_vas_myCAF_sec",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "myCAFs can be a stromal VEGF source in angiogenic PDAC, so a high growth/angiogenesis state can weakly track with greater per-myCAF VEGF output. I do not load it on the myCAF-desmoplasia axis because that axis mainly changes myCAF abundance, collagen and mechanics, not necessarily VEGF secretion per myCAF."
+    },
+    {
+      "name": "k_GVAX_clearance",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GMCSF_prod",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GMCSF_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_recruit_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mature_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "EC50_P1_mature",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mig_ID_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_APC_mig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "y_Ag_per_cell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_P1_deg_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_GVAX_present",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Cy_clear",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Cy_Treg_deplete",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "Cy_50_Treg",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

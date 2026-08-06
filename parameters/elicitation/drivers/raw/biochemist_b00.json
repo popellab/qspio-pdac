@@ -1,0 +1,201 @@
+{
+  "assignments": [
+    {
+      "name": "k_Treg_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_pro_tumor",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the tumor-local expansion rate of an established Treg pool, so if it varies biologically the only plausible patient phenotype is the Treg-tolerant niche. I keep it weak because much of local Treg abundance should be carried by recruitment, conversion, and niche size rather than an intrinsic Treg cell-cycle constant."
+    },
+    {
+      "name": "rho_Treg_max",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Despite its name as a carrying capacity, the width pass treats it as a patient trait and the provenance says it is the operating intratumoral Treg density. A high Treg/apCAF-tolerant tumour directly corresponds to a larger local Treg niche."
+    },
+    {
+      "name": "q_Treg_T_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TGFb_Tsec",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CCL2_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Cancer-cell CCL2 secretion is a plausible upstream driver of monocyte/MDSC recruitment in myeloid-rich PDAC. I make this weak because the width role is default and the model already has separate recruitment and cytokine gates for the myeloid phenotype."
+    },
+    {
+      "name": "k_MDSC_rec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is explicitly the recruitment rate for MDSCs into the tumour, and its note identifies the high-myeloid-infiltration phenotype. High suppressive-myeloid patients should have higher recruitment."
+    },
+    {
+      "name": "k_Mac_rec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the tumour macrophage recruitment rate. A TAM-rich suppressive-myeloid tumour is exactly the patient-level phenotype that would raise this parameter."
+    },
+    {
+      "name": "k_M2_pol",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_M1_pol",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_C_CD8_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_stiff_CD8_exh",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_C1_growth",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the intrinsic viable cancer growth rate fitted to clinical PDAC growth. High growth/angiogenesis patients are defined by rapidly expanding, bulky disease, so higher values belong on that axis."
+    },
+    {
+      "name": "K_initial",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "initial_tumour_diameter",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Pre-treatment tumour diameter is an observable patient trait; bulky presentation is part of the growth/angiogenesis axis definition."
+    },
+    {
+      "name": "N_IL2_CD4",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "N_IL2_CD8",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_CD8_clones",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The number of tumour-specific CD8 clones is clone breadth. High antigenicity/priming patients are defined as more immunogenic, with broader antigen-specific T-cell repertoires and better cross-priming."
+    },
+    {
+      "name": "n_CD4_clones",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the model's CD4 clone-breadth parameter and also enters conventional Th priming. I assign it to antigenicity/priming rather than to tolerance, because clone breadth is explicitly part of that axis and the Treg use of this same parameter is a model sharing choice."
+    },
+    {
+      "name": "phi_col_50_Kmax",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_col_myCAF_sec",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-myCAF collagen secretion can contribute to the fibrotic, collagen-rich desmoplastic phenotype. I keep the loading weak because the dominant patient variation in desmoplasia should come from myCAF abundance, TGFb, and collagen state variables rather than a per-cell secretion ceiling."
+    },
+    {
+      "name": "f_col_basal",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_PSC_to_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "A PSC population that more readily adopts the myCAF fate under TGFb is a plausible component of a myCAF-rich desmoplastic scar. The loading is weak because the TGFb gate itself and downstream myCAF/stiffness feedbacks carry most of the phenotype."
+    },
+    {
+      "name": "k_PSC_to_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the IL-1-driven qPSC-to-iCAF activation rate, so a patient with IL-1/IL-6-driven iCAF-rich chemokine-excluding stroma could have a higher value. I keep it weak because much of that phenotype is represented by IL-1, IL-6 feedback, and iCAF abundance rather than the rate constant alone."
+    }
+  ]
+}

@@ -1,0 +1,236 @@
+{
+  "assignments": [
+    {
+      "name": "k_Treg_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_pro_tumor",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the tumor-local Treg expansion rate, so variation in a Treg-tolerant phenotype with strong local Treg expansion should mainly raise it."
+    },
+    {
+      "name": "rho_Treg_max",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the effective niche ceiling that sets the operating intratumoral Treg density; a Treg/apCAF-tolerant tumour should have a larger Treg-supporting niche."
+    },
+    {
+      "name": "q_Treg_T_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TGFb_Tsec",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-Treg TGFb secretion is a suppressive Treg function, but most variation in TGFb burden should come from Treg abundance and myCAF/cancer sources rather than this per-cell rate."
+    },
+    {
+      "name": "k_CCL2_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Cancer-cell CCL2 output is a plausible tumour-intrinsic driver of monocyte/MDSC recruitment in myeloid-rich PDAC, though it is only one component of the suppressive-myeloid phenotype."
+    },
+    {
+      "name": "k_MDSC_rec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the effective maximal MDSC recruitment rate into tumour; high suppressive-myeloid patients are specifically MDSC-rich."
+    },
+    {
+      "name": "k_Mac_rec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "A TAM-rich suppressive-myeloid phenotype should increase macrophage recruitment capacity, but M2 skew and suppressive function are handled by other mechanisms."
+    },
+    {
+      "name": "k_M2_pol",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High suppressive-myeloid tumours are TAMs skewed toward M2-like IL-10-producing states, so the effective M1-to-M2 polarization ceiling tends upward."
+    },
+    {
+      "name": "k_M1_pol",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "M2-dominated, suppressive-myeloid tumours can be less permissive to M2-to-M1 repolarization, but much of that phenotype is mediated by cytokine state variables rather than this ceiling rate."
+    },
+    {
+      "name": "k_C_CD8_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the PD-L1/cancer-contact exhaustion rate into the progenitor-exhausted CD8 reservoir, matching the checkpoint-restrained, chronically stimulated phenotype."
+    },
+    {
+      "name": "k_stiff_CD8_exh",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is an effective strength of stiffness-driven CD8 exhaustion; myCAF-rich desmoplastic tumours with stiff collagen matrix should have more of this mechano-exhaustion tendency."
+    },
+    {
+      "name": "k_C1_growth",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the intrinsic viable cancer growth rate in the Gompertz term, so bulky rapidly expanding PDAC should load positively on the growth/angiogenesis axis."
+    },
+    {
+      "name": "K_initial",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "initial_tumour_diameter",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Pretreatment diameter directly represents the bulky-presentation part of the growth/angiogenesis phenotype."
+    },
+    {
+      "name": "N_IL2_CD4",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "N_IL2_CD8",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "n_CD8_clones",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter is tumour-specific CD8 clone breadth, which is explicitly part of the immunogenic antigenicity/priming phenotype."
+    },
+    {
+      "name": "n_CD4_clones",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        },
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "CD4 clone breadth belongs to the antigenicity/priming axis, while this model also uses the same CD4 clone pool for self-antigen/Treg activation, giving a secondary tolerogenic component."
+    },
+    {
+      "name": "phi_col_50_Kmax",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_col_myCAF_sec",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the maximal collagen secretion rate per myCAF, a core mechanistic driver of the collagen-rich desmoplastic scar."
+    },
+    {
+      "name": "f_col_basal",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_PSC_to_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the TGFb-driven qPSC-to-myCAF activation rate, directly controlling formation of the myCAF-rich desmoplastic compartment."
+    },
+    {
+      "name": "k_PSC_to_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the IL-1-driven qPSC-to-iCAF activation rate, directly controlling the iCAF-rich inflammatory stroma that produces CXCL12/IL-6-mediated exclusion."
+    }
+  ]
+}

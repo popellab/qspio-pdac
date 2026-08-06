@@ -1,0 +1,2782 @@
+[
+  {
+    "name": "APC0_cDC1_LN",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "APC0_cDC2_LN",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "APC_PDL1_base",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "PD-L1 expression on tumour-associated immune cells is one of the more visibly heterogeneous IHC features across PDAC specimens, so a per-APC baseline expression level should vary more than default.",
+    "bound_risk": ""
+  },
+  {
+    "name": "ArgI_50_Teff",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "ArgI_50_Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "CCL2_50",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "CCL5_50_Treg",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "material_constant": 3
+    },
+    "consensus": true,
+    "reason": "The CCR5-CCL5 half-maximal potency is anchored to receptor-ligand affinity, which is fixed by the molecular pair rather than by the patient.",
+    "bound_risk": ""
+  },
+  {
+    "name": "CD137_50",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "material_constant": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "This is a half-maximal concentration for urelumab engagement of 4-1BB, so it should mainly reflect drug-target binding pharmacology rather than patient biology.",
+    "bound_risk": ""
+  },
+  {
+    "name": "CD28_CD8X_50",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "CXCL12_50_Texcl",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "material_constant": 3
+    },
+    "consensus": true,
+    "reason": "This is anchored to the CXCL12-CXCR4 binding affinity, which is chemistry of the ligand-receptor pair rather than a patient-specific PDAC tissue feature.",
+    "bound_risk": ""
+  },
+  {
+    "name": "CXCL13_50_TLA",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is explicitly a phenomenological threshold on an internal CXCL13 signal because the FDC-like organizer compartment is not modeled.",
+    "bound_risk": ""
+  },
+  {
+    "name": "CXCL9_50_Trec",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "The provenance explicitly says this is an effective bulk-referenced EC50 that absorbs an unmeasured bulk-to-local chemokine enrichment factor and unresolved presentation geometry.",
+    "bound_risk": ""
+  },
+  {
+    "name": "Cy_50_Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "EC50_GMCSF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "EC50_P1_mature",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "E_50_Texh",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "E_50_fib",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "E_ref",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This stiffness scale represents the patient's mechanical stromal phenotype, which in PDAC spans soft, less desmoplastic tumors to very stiff fibrotic lesions.",
+    "bound_risk": ""
+  },
+  {
+    "name": "Emax_ArgI_Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "Emax_Cy_Treg",
+    "role": "other",
+    "n": 3,
+    "votes": {
+      "other": 3
+    },
+    "consensus": true,
+    "reason": "Use a bounded distribution, for example a logit-normal with logit-scale SD about 1, because this is a true fractional maximum and the log-normal role table cannot represent a hard ceiling at complete Treg-proliferation suppression.",
+    "bound_risk": "Valid range [0,1]; at omega=0.35, 26% of patients exceed 1.0."
+  },
+  {
+    "name": "Emax_IL1R1",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "Emax_XCL1",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "HMGB1_50",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This death-flux half-maximal parameter is a lumped DAMP proxy standing in for HMGB1 release, clearance, tumour volume geometry, and receptor sensing rather than a directly measured tissue constant.",
+    "bound_risk": ""
+  },
+  {
+    "name": "HMGB1_50_ID",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This depot death-flux half-maximal parameter is a lumped injection-site DAMP proxy absorbing release, clearance, depot geometry, and sensing that the model does not resolve.",
+    "bound_risk": ""
+  },
+  {
+    "name": "IFNg_50_CXCL9",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IFNg_50_ind",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL10_50_APC",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL10_50_M2",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL10_50_NK",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL10_50_Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL12_50",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL12_50_NK",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL1_50",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL2_50",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL6_50_M2",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL6_50_MDSC",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "IL6_50_iCAF",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "high": 2
+    },
+    "consensus": true,
+    "reason": "Because IL-6 is being used as a surrogate for the LIF/gp130/JAK/STAT3 axis, this EC50 is an effective sensitivity for unresolved CAF-signaling differences rather than a clean ligand-receptor constant.",
+    "bound_risk": ""
+  },
+  {
+    "name": "K_APC_mig",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "K_C2_recruit",
+    "role": "other",
+    "n": 3,
+    "votes": {
+      "other": 3
+    },
+    "consensus": true,
+    "reason": "I would give this essentially no between-patient variability, or at most a very tight numerical-switch omega, because it is a structural near-eradication gate inherited from a repurposed model term rather than a patient tumour trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "K_C_exh",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "A tumour-cell count threshold for exhaustion is a lumped surrogate for antigen load, chronic stimulation, and spatial tumour-immune contact that the model does not resolve.",
+    "bound_risk": ""
+  },
+  {
+    "name": "K_M1_phago",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This macrophage:cancer half-effect ratio is an effective contact/phagocytosis parameter absorbing unresolved spatial mixing and cellular interaction structure.",
+    "bound_risk": ""
+  },
+  {
+    "name": "K_NK_C",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 2,
+      "default": 1
+    },
+    "consensus": true,
+    "reason": "This NK:tumor saturation coefficient is an effective contact/accessibility term that absorbs unresolved spatial mixing and target engagement differences across tumors.",
+    "bound_risk": ""
+  },
+  {
+    "name": "K_apCAF_Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "K_stiff_niche",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is a lumped effective CAF niche capacity standing in for unresolved fibrotic architecture and scar persistence that differ markedly between PDAC tumours.",
+    "bound_risk": ""
+  },
+  {
+    "name": "NK_P_steady",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "NO_50_Teff",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "N_div_base",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "N_div_costim",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "P1_50_apCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "PD1_50",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "Q_nCD8_thym",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "Thymic naive-CD8 output is a systemic immune-reserve trait that varies markedly across adult patients, especially with age and frailty.",
+    "bound_risk": ""
+  },
+  {
+    "name": "R50_Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "TGFb_50_APC",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "TGFb_50_CAF_act",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "TGFb_50_IL1R1",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "TGFb_50_M2pol",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "TGFb_50_NK",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "TGFb_50_Teff",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "TGFb_50_Th2Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "TGFb_50_Th_exh",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "TGFb_50_col_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "TGFb_baseline",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "default": 1,
+      "high": 2
+    },
+    "consensus": true,
+    "reason": "A tumour-tissue TGF-beta baseline is an expression-program readout tied to the desmoplastic/TGF-beta axis, which is markedly heterogeneous across PDAC resections.",
+    "bound_risk": ""
+  },
+  {
+    "name": "Th_50_div",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "Th_50_help",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "VEGF_50",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "V_niche",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 1,
+      "default": 1,
+      "high": 1
+    },
+    "consensus": false,
+    "reason": "The single-niche clearance volume is set geometrically from the IL-2 diffusion-consumption length as a sphere, rather than being a patient trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "Ve_T",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "XCL1_50_cDC1",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "alpha_PD1_costim",
+    "role": "other",
+    "n": 3,
+    "votes": {
+      "other": 3
+    },
+    "consensus": true,
+    "reason": "Use omega about 0.2 or a logit-scale random effect because this is a bounded fractional Emax, not a material constant or packing limit, and default lognormal variability samples impossible values above complete suppression.",
+    "bound_risk": "Valid range is 0<alpha<1; at omega=0.35, 2% of patients exceed 1.0."
+  },
+  {
+    "name": "cDC1_recruit_target_T",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is an effective tumour recruitment-density numerator for cDC1 infiltration, and cDC1 abundance in PDAC tissue is a highly heterogeneous immune-feature from case to case.",
+    "bound_risk": ""
+  },
+  {
+    "name": "cDC2_recruit_target_T",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is an effective tumour recruitment-density numerator for cDC2 infiltration, and dendritic-cell content in PDAC tissue varies substantially between patients.",
+    "bound_risk": ""
+  },
+  {
+    "name": "d_crit_APC",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 3
+    },
+    "consensus": true,
+    "reason": "The pore diameter at which an APC arrests is mainly a cell-size/deformability geometry threshold, not a broad clinical patient trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "d_crit_T",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 3
+    },
+    "consensus": true,
+    "reason": "The critical migration diameter is set mainly by T-cell nuclear/cell geometry rather than by the individual patient's tumour biology.",
+    "bound_risk": ""
+  },
+  {
+    "name": "d_pore_ref",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 2,
+      "default": 1
+    },
+    "consensus": true,
+    "reason": "This is an effective pore-size parameter absorbing unresolved matrix architecture and channel geometry that vary substantially between PDAC specimens.",
+    "bound_risk": ""
+  },
+  {
+    "name": "f_CD137_func",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "f_IL6_iCAF",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "default": 1,
+      "high": 2
+    },
+    "consensus": true,
+    "reason": "The maximum IL-6/LIF feedback strength is a lumped effective gain on an unresolved JAK/STAT3 fibroblast-state circuit rather than a directly measured patient-invariant constant.",
+    "bound_risk": ""
+  },
+  {
+    "name": "f_act_base",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "f_active_TGFb",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "The active TGF\u03b2 fraction is a lumped desmoplasia-, integrin-, and MMP-dependent activation term, and those stromal activation states vary markedly across PDAC tumours.",
+    "bound_risk": ""
+  },
+  {
+    "name": "f_apCAF_of_total",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": "Valid range is 0-1; at omega 0.35 about 2.4e-9% of lognormal draws are above 1."
+  },
+  {
+    "name": "f_epitope_spread_CD4",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This fold-broadening factor is a lumped vaccine-response parameter absorbing antigen repertoire, HLA restriction, MHC-II presentation breadth, and helper-clone availability.",
+    "bound_risk": ""
+  },
+  {
+    "name": "f_epitope_spread_CD8",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This fold-broadening factor is a lumped vaccine-response parameter absorbing antigen repertoire, HLA restriction, cross-presentation, and clonal availability rather than a directly fixed cellular constant.",
+    "bound_risk": ""
+  },
+  {
+    "name": "f_help_indep",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "f_iCAF_of_non_apCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": "Valid range is 0-1; at omega 0.35 about 0.00085% of lognormal draws are above 1."
+  },
+  {
+    "name": "f_nTreg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": "Valid range is [0,1]; at omega 0.35, about 0.004% of patients exceed 1.0."
+  },
+  {
+    "name": "f_stroma_max",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "The maximum CAF:cancer ratio represents tumor stromal burden, which is a clinically variable tissue phenotype in PDAC rather than a fixed cellular constant.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_APC_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_APC_mat_cDC1",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_APC_mat_cDC2",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_APC_mature_ID",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_APC_mig",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_APC_mig_ID_LN",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_APC_recruit0",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_APC_recruit_ID",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_ArgI_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_C1_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CAF_const",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CAF_encounter",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This spatial encounter rate lumps tumor expansion geometry, local pancreatic stellate-cell availability, and invasion pattern that the model does not resolve.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CCL2_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CCL5_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CCL5_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CCL5_sec_iCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CCR5_Treg_rec",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This recruitment coefficient is an effective homing parameter absorbing CCR5 expression, endothelial access, chemokine gradients, and other unresolved determinants of Treg-rich versus Treg-poor tumours.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD137_act",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD137_deact",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD137_latch_off",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "The CD137 latch-off rate is a lumped durability parameter for an unresolved post-drug activation program rather than a directly observed patient-level rate.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD137_latch_on",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "The latch-on rate is an artificial effective parameter for a durable TLA activation program and absorbs unresolved exposure-history and tissue-state structure.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD137_prolif",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD137_reinvig",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD4_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD4_pro",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD8_T_pro",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD8_T_vac_pro",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "default": 1,
+      "high": 2
+    },
+    "consensus": true,
+    "reason": "This vaccine-gated CD8 proliferation increment is an effective treatment-response parameter that absorbs unresolved TLA formation, antigen recognition, and patient-to-patient immune responsiveness.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD8_basal_exh",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD8_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD8_exh_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CD8_pro",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCL12_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCL12_sec_cancer",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCL12_sec_iCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCL13_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCL13_ff",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "default": 1,
+      "high": 2
+    },
+    "consensus": true,
+    "reason": "The CD8 feed-forward CXCL13 source is a coarse TLA-sustaining surrogate for unresolved lymphoid-organizer biology rather than a directly measured per-cell secretion constant.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCL13_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCL9_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCL9_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCR3_NK_rec",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This null-source NK recruitment constant is a pending-submodel placeholder that absorbs unresolved NK supply, endothelial entry, and tissue retention rather than a simple per-cell trafficking coefficient.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCR3_Th_rec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_CXCR3_rec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Cy_Treg_deplete",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Cy_clear",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Cy_eff_decay",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is an indirect PD-memory rate standing in for marrow recovery, immune reconstitution, and cyclophosphamide pharmacodynamic persistence that I expect to differ markedly across patients.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_GMCSF_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_GMCSF_prod",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "other": 1,
+      "material_constant": 2
+    },
+    "consensus": true,
+    "reason": "GM-CSF production per GVAX cell is primarily a property of the engineered vaccine product, not of the recipient's pancreatic tumour tissue.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_GVAX_clearance",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_GVAX_present",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IFNg_NK_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IFNg_Tsec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IFNg_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IFNg_response",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "The provenance explicitly defines this as a spatial-averaging proxy bundling IFNg diffusion range, TIL spatial distribution, and local macrophage density, so it should carry extra between-patient structural variation.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL10_deg",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is an effective tumor-tissue clearance term bundling proteolysis, receptor-mediated uptake, pH, and stromal milieu rather than a molecule-only half-life, so it should absorb unresolved TME variation.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL10_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL10_sec_MDSC",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL10_sec_Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL12_Msec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL12_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL1_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL1_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL2_cons",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL2_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL2_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL6_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL6_sec_C",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL6_sec_TAM",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_IL6_sec_iCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_M1_phago",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_MDSC_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_MMP_M2",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is a lumped effective macrophage-mediated collagen degradation rate absorbing MMP expression, matrix access, and crosslinking effects not explicitly resolved in the model.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Mac_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_NK_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_NK_kill",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_NK_rec",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "Tumour NK recruitment is a lumped trafficking parameter absorbing vascular access, endothelial adhesion, and chemokine-gradient structure not resolved, and NK infiltrates are visibly heterogeneous in PDAC.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_NO_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_P1_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_P1_deg_ID",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_P1_up_apCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_PSC_to_apCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_TGFb_Msec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_TGFb_Th_exh",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_TGFb_sec_myCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_TLA_decay",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "default": 1,
+      "high": 2
+    },
+    "consensus": true,
+    "reason": "TLA regression is an effective turnover parameter for an unresolved multicellular structure rather than a single-cell biochemical rate.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_TLA_egress",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "default": 1,
+      "high": 2
+    },
+    "consensus": true,
+    "reason": "Egress from a TLA into the neoplastic vicinity is a spatially lumped trafficking-and-retention phenotype that depends on lymphoid aggregate organization not otherwise resolved.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_TLA_form",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "TLA formation is a lumped lymphoid-neogenesis process, and in PDAC tissue the presence and maturity of these aggregates are highly heterogeneous across patients.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_TLA_release",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_TLA_seq",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This sequestration rate carries patient-level variation in TLA architecture and CD8 partitioning because the companion TLA area fraction is pinned rather than varied.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_T_activation_per_APC",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Th_basal_exh",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Th_pro_tumor",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Th_reflux",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Th_seed",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "The Th seeding term is a lumped immunosurveillance floor for unresolved CD4 T-cell entry mechanisms, and baseline T-cell infiltration is one of the most variable clinical features in PDAC.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Th_to_Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Treg_CD8_exh",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is a lumped functional rate for Treg-driven CD8 exhaustion that stands in for unresolved suppressive contacts and mediators rather than a simple molecular rate constant.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_Treg_act",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_XCL1_NK",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_XCL1_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_apCAF_Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_apCAF_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_apCAF_prolif",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_cDC1_Ag_transfer",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This bimolecular cross-licensing rate stands in for unresolved LN spatial contact, antigen handoff, and DC activation structure, which are exactly the kinds of vaccine-response bottlenecks I see vary across patients.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_cell_clear",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This single clearance parameter is reused for dead cancer cells and multiple immune/stromal cell losses, so it is a lumped effective turnover term for heterogeneous tumour biology.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_col_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_iCAF_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_iCAF_prolif",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_iCAF_to_myCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_mAPC_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_myCAF_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_myCAF_prolif",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_myCAF_to_iCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_nCD8_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_nTreg_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_pex_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_pex_diff",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_pex_reflux",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_qpsc_death",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_reinvig",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_stroma_apCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_stroma_iCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_stroma_myCAF",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "high": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_stroma_support",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This global stromal support multiplier stands in for unresolved paracrine, vascular and architectural support from PDAC stroma, which differs substantially from case to case.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_vas_Csec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_vas_Msec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_vas_decay",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This vascular regression coefficient is an effective term for vessel pruning, collapse and stromal compression rather than a directly conserved cellular rate, and those vascular features differ markedly across PDAC specimens.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_vas_deg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "material_constant": 1,
+      "default": 2
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_vas_growth",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is an effective tumour angiogenesis rate, and in PDAC the vascular phenotype and stromal vessel compression vary enough across patients that I would not treat it as an ordinary per-cell constant.",
+    "bound_risk": ""
+  },
+  {
+    "name": "k_vas_myCAF_sec",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "kappa_IL2_Treg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "high": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "n_IL1",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "material_constant": 2,
+      "other": 1
+    },
+    "consensus": true,
+    "reason": "A Hill coefficient is a response-shape/mechanism parameter, so varying it by patient would imply different cooperativity mechanisms rather than different patients.",
+    "bound_risk": ""
+  },
+  {
+    "name": "n_PD1",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "material_constant": 3
+    },
+    "consensus": true,
+    "reason": "The PD-1 Hill coefficient is an assumed response-shape exponent, not a patient tissue trait, and varying it widely would imply different checkpoint response mechanisms between patients.",
+    "bound_risk": ""
+  },
+  {
+    "name": "n_Texh",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "material_constant": 2,
+      "other": 1
+    },
+    "consensus": true,
+    "reason": "The Hill coefficient specifies the response shape for stiffness-mediated exhaustion rather than patient heterogeneity.",
+    "bound_risk": ""
+  },
+  {
+    "name": "n_fib",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "material_constant": 2,
+      "other": 1
+    },
+    "consensus": true,
+    "reason": "The Hill coefficient specifies the fibroblast mechanotransduction response shape rather than a patient trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "n_pore",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "material_constant": 2,
+      "other": 1
+    },
+    "consensus": true,
+    "reason": "The pore-exclusion Hill coefficient is a response-shape/model-form parameter, not a between-patient tissue trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "n_stiff",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "material_constant": 2,
+      "other": 1
+    },
+    "consensus": true,
+    "reason": "The collagen-stiffness power-law exponent is a constitutive response-shape parameter, not a patient-level variable.",
+    "bound_risk": ""
+  },
+  {
+    "name": "p1_50",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "p1_II_50",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This MHC-II antigen gate is an effective collapsed mapping from internalized antigen to displayed pMHC-II and T-cell priming, so it absorbs antigen-processing and presentation structure not resolved in the model.",
+    "bound_risk": ""
+  },
+  {
+    "name": "p_T_kill_per_contact",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 2,
+      "other": 1
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": "Valid range [0,1]; at omega=0.35, 1% of patients exceed 1.0."
+  },
+  {
+    "name": "phi_col_max",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 3
+    },
+    "consensus": true,
+    "reason": "This is a physical packing ceiling for fibrillar collagen volume fraction, not a patient-specific biological tendency.",
+    "bound_risk": "Valid range is 0\u20131; at omega=0.35 about 2% of patients exceed 1.0."
+  },
+  {
+    "name": "phi_col_ref",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This histologic collagen anchor is where the model deliberately places between-patient fibrosis/desmoplasia variation because the companion collagen density is treated as a material conversion.",
+    "bound_risk": ""
+  },
+  {
+    "name": "phi_cross_50",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "phi_vic_kill",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This killing-quality multiplier absorbs antigen recognition, effector fitness, contact geometry, and local suppression for the vicinity CD8 pool, all of which vary markedly across PDAC tumors.",
+    "bound_risk": ""
+  },
+  {
+    "name": "q_CD8_P_in",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "q_NK_P_in",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "q_Treg_P_in",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "q_nCD8_LN_in",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "q_nCD8_P_out",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "r_PDL1_IFNg",
+    "role": "default",
+    "n": 3,
+    "votes": {
+      "default": 3
+    },
+    "consensus": true,
+    "reason": "",
+    "bound_risk": ""
+  },
+  {
+    "name": "rho_CD8_max",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 3
+    },
+    "consensus": true,
+    "reason": "This is a maximum intratumoral CD8 density used as a carrying-capacity denominator, so the intended variability is closer to a packing or niche-density ceiling than to a biological rate.",
+    "bound_risk": ""
+  },
+  {
+    "name": "rho_Mac_max",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is not a pure geometric packing limit; in PDAC it is an effective TAM niche/stromal-access ceiling standing in for unresolved macrophage habitats that vary with desmoplasia.",
+    "bound_risk": ""
+  },
+  {
+    "name": "rho_Th_max",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 3
+    },
+    "consensus": true,
+    "reason": "This is a local Th density ceiling for proliferation, so its width should be governed more by cell-density packing/niche geometry than by the observed Th density spread itself.",
+    "bound_risk": ""
+  },
+  {
+    "name": "rho_Thexh_max",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This is not a geometric packing ceiling but a lumped exhausted-CD4 niche capacity, and lymphocyte/exhaustion niches vary markedly from one PDAC specimen to another.",
+    "bound_risk": ""
+  },
+  {
+    "name": "rho_collagen",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "material_constant": 3
+    },
+    "consensus": true,
+    "reason": "Collagen scaffold mass-to-volume conversion is treated as a material/convention constant rather than a patient trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "rho_pex_max",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 3
+    },
+    "consensus": true,
+    "reason": "The Tpex reservoir cap is implemented as a maximum cell density per tumor volume, so its spread should be closer to a packing-limit prior than a free biological trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "v_T_search_volume",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "The per-T-cell tumour search volume is an effective spatial-contact parameter standing in for motility, confinement, and unresolved intratumoral architecture.",
+    "bound_risk": ""
+  },
+  {
+    "name": "vol_apCAFcell",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 3
+    },
+    "consensus": true,
+    "reason": "A single-cell apCAF volume is a cell-geometry assumption rather than a patient-level tumour trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "vol_iCAFcell",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 3
+    },
+    "consensus": true,
+    "reason": "A single-cell iCAF volume is a cell-geometry assumption rather than a patient-level tumour trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "vol_myCAFcell",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 3
+    },
+    "consensus": true,
+    "reason": "A single-cell myCAF volume is a cell-geometry assumption rather than a patient-level tumour trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "vol_qPSCcell",
+    "role": "packing_limit",
+    "n": 3,
+    "votes": {
+      "packing_limit": 3
+    },
+    "consensus": true,
+    "reason": "A single-cell volume is a geometric conversion tied to cell size rather than a patient-level biological trait.",
+    "bound_risk": ""
+  },
+  {
+    "name": "w_IL2_help",
+    "role": "high",
+    "n": 3,
+    "votes": {
+      "high": 3
+    },
+    "consensus": true,
+    "reason": "This weight compresses CD4/CD8 secretion differences and local paracrine priming-niche topology into one effective term, so patient-to-patient priming architecture is routed through it.",
+    "bound_risk": ""
+  },
+  {
+    "name": "y_Ag_per_cell",
+    "role": "material_constant",
+    "n": 3,
+    "votes": {
+      "other": 1,
+      "material_constant": 2
+    },
+    "consensus": true,
+    "reason": "Antigen yield per killed GVAX cell is a fixed vaccine-cell payload parameter rather than a between-patient PDAC tissue feature.",
+    "bound_risk": ""
+  }
+]

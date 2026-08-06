@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_Treg_pro",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Treg_pro_tumor",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_Treg_max",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Although implemented as a cap, this parameter is being used as the operating tumoral Treg density, and Treg-rich versus Treg-poor PDAC specimens differ substantially between patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "q_Treg_T_in",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This effective tumour-entry coefficient collapses vascular access, adhesion, chemotaxis, and spatial exclusion into one transport number rather than representing a directly measured cell-intrinsic rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_Tsec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL2_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MDSC_rec",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Tumour myeloid infiltration is one of the PDAC features that varies conspicuously from patient to patient, and this recruitment rate is the model handle for that phenotype.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Mac_rec",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Macrophage-rich versus macrophage-poor PDAC is readily seen on IHC across resections, and this recruitment rate sets that between-patient myeloid burden.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_M2_pol",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_M1_pol",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C_CD8_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_stiff_CD8_exh",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C1_growth",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Clinical PDAC growth rate and volume-doubling time differ substantially between patients rather than being a fixed material or assay constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_initial",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "initial_tumour_diameter",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Pretreatment tumour size is an overt clinical patient characteristic and varies widely across PDAC patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_IL2_CD4",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "N_IL2_CD8",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_CD8_clones",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_CD4_clones",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_50_Kmax",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is a numerical half-effect location deliberately set outside the attainable collagen-volume-fraction range, not a patient-varying tissue measurement.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_col_myCAF_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "f_col_basal",
+      "role": "default",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is a genuine fraction of collagen secretion that is TGFb-independent, so its support is 0 to 1 even if the biological role remains default.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_PSC_to_myCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_PSC_to_iCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

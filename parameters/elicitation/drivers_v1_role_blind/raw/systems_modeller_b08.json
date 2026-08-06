@@ -1,0 +1,228 @@
+{
+  "assignments": [
+    {
+      "name": "k_pex_reflux",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "rho_Thexh_max",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is an effective niche capacity for the exhausted CD4 reservoir. Patients high on the exhaustion/checkpoint axis are the ones with larger exhausted T-cell reservoirs, although this particular cap is partly a model-stabilizing ceiling rather than a pure biological abundance parameter."
+    },
+    {
+      "name": "k_Th_reflux",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "K_apCAF_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "The half-max apCAF count is an effective contact/saturation threshold for tolerogenic Th-to-Treg induction. In apCAF/Treg-tolerant tumours, fewer apCAFs should be needed to drive this program, so the effective K is lower."
+    },
+    {
+      "name": "P1_50_apCAF",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is a collapsed antigen threshold for apCAF-mediated Treg induction. A strongly tolerogenic apCAF phenotype should present or use antigen more efficiently, lowering the effective EC50."
+    },
+    {
+      "name": "f_nTreg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "The high-tolerance axis emphasizes induced/local Treg generation through apCAF and Th-to-Treg mechanisms, so the naturally occurring Treg fraction would tend to be lower. This is only weak because the axis can also include recruited natural Tregs."
+    },
+    {
+      "name": "vol_qPSCcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_iCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_myCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "vol_apCAFcell",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CXCL12_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "d_crit_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL1_sec",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Tumour-derived IL-1 is the upstream driver of the iCAF inflammatory program. Patients high on the iCAF/chemokine-exclusion axis should have higher cancer-cell IL-1 production."
+    },
+    {
+      "name": "k_IL1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "IL1_50",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is an effective sensitivity of PSC/CAF conversion to IL-1. iCAF-rich inflammatory tumours can arise not only from more IL-1 but from fibroblasts requiring less IL-1 to enter the iCAF program."
+    },
+    {
+      "name": "n_IL1",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "TGFb_50_IL1R1",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        },
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "This effective EC50 controls TGFb repression of IL-1R1. A TGFb-dominant myCAF/desmoplastic phenotype implies more sensitive SMAD-mediated IL-1R1 downregulation, while an iCAF-dominant phenotype tends to resist that antagonism."
+    },
+    {
+      "name": "Emax_IL1R1",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        },
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "weak",
+          "sign": "-"
+        }
+      ],
+      "reason": "The maximal IL-1R1 repression is part of the TGFb-versus-IL-1 CAF lineage switch. Strong myCAF/TGFb desmoplasia implies stronger maximal antagonism of IL-1 signaling, whereas persistent iCAF inflammation implies weaker antagonism."
+    },
+    {
+      "name": "TGFb_50_CAF_act",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "-"
+        },
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This EC50 sets TGFb-driven PSC activation and iCAF-to-myCAF conversion. In myCAF-rich desmoplastic tumours the fibroblast lineage is effectively more TGFb-sensitive, while iCAF-rich tumours tend to be less readily converted by TGFb."
+    },
+    {
+      "name": "TGFb_50_col_sec",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is an effective TGFb sensitivity for collagen secretion by myCAFs. A desmoplastic, collagen-rich myCAF phenotype should need less bioactive TGFb to enhance collagen production."
+    },
+    {
+      "name": "k_cDC1_Ag_transfer",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The parameter represents migratory-DC to resident-cDC1 antigen handoff and cross-licensing. That is part of the cDC1-rich priming-competent biology in the antigenicity/priming axis."
+    },
+    {
+      "name": "p1_50",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is an effective MHC-I/T-cell activation threshold. More immunogenic, priming-competent patients tend to have better pMHC generation and higher-avidity clone engagement, so less epitope density is needed for activation."
+    },
+    {
+      "name": "p1_II_50",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This collapsed MHC-II antigen threshold is part antigen-processing geometry and part CD4 priming sensitivity. In antigenicity/priming-high patients, Th priming should require less internalized antigen."
+    },
+    {
+      "name": "f_active_TGFb",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Bioactive TGFb fraction is directly tied to integrin/MMP activation in stiff desmoplastic matrix. High myCAF/desmoplasia patients should therefore convert more latent TGFb into the active pool."
+    }
+  ]
+}

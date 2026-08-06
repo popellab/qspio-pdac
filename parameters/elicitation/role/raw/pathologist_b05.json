@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "NO_50_Teff",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "ArgI_50_Treg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IFNg_Tsec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_growth",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_decay",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_C2_recruit",
+      "role": "structural",
+      "bounds": "other_bound",
+      "confidence": "high",
+      "reason": "This is explicitly a near-zero tumour-present/post-eradication switch, not a measured tumour-size half-saturation constant.",
+      "bound_risk": "Valid only while K_C2_recruit remains far below C_total^2 for established tumours; using the model's ~1 \u00b5L initial tumour scale gives a ceiling around 10^12 cell^2, so omega 0.35 puts effectively 0% above it."
+    },
+    {
+      "name": "k_vas_Msec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL12_50",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_MDSC",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "IL6_50_M2",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_myCAF_sec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GVAX_clearance",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GMCSF_prod",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "GM-CSF production per GVAX cell is an attribute of the administered engineered-cell product rather than something varying on PDAC tumour sections from one patient to the next.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GMCSF_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_recruit_ID",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mature_ID",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "EC50_P1_mature",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "This antigen-dependent APC maturation EC50 is an effective bulk threshold for antigen sensing and processing at the vaccine site, not a patient tissue trait I have seen measured directly.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mig_ID_LN",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_APC_mig",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "y_Ag_per_cell",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Antigen yield per dying GVAX cell is primarily a property of the administered vaccine cell material, not a between-patient PDAC histologic feature.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_P1_deg_ID",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_GVAX_present",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This single uptake/presentation rate collapses vaccine antigen release, capture, processing, and entry into the shared endosomal pMHC pool.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Cy_clear",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Systemic cyclophosphamide clearance is a clinical pharmacokinetic trait that varies substantially across patients through metabolism and organ function.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Cy_Treg_deplete",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Cy_50_Treg",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The mg-scale cyclophosphamide half-effect parameter absorbs prodrug activation, exposure, and Treg pharmacodynamic sensitivity rather than representing a directly measured tissue EC50.",
+      "bound_risk": ""
+    }
+  ]
+}

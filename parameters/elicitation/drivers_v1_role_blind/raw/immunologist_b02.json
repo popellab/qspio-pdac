@@ -1,0 +1,177 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "VEGF_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "A myCAF-desmoplastic programme is the setting where myCAFs are TGF\u03b2-active, so per-myCAF TGF\u03b2 output can rise with that phenotype. I keep this secondary rather than primary because much of the patient-to-patient TGF\u03b2 difference should come from myCAF abundance and matrix state, not a changed secretion kinetic."
+    },
+    {
+      "name": "TGFb_baseline",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This parameter is a baseline tumour TGF\u03b2 level, and high mycaf_desmoplasia is explicitly the TGF\u03b2-high desmoplastic scar phenotype."
+    },
+    {
+      "name": "k_CCL2_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_C1_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The tolerance axis includes strong local Th-to-Treg conversion. This parameter is the intrinsic conversion rate, so it can track that biology, but only secondarily because TGF\u03b2, arginase and apCAF abundance already carry much of the phenotype."
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is specifically the strength of arginase-mediated amplification of Treg induction. Patients high on the suppressive-myeloid axis are the ArgI/MDSC-rich cases where that mechanism is most biologically expressed."
+    },
+    {
+      "name": "k_MDSC_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The antigenicity/priming axis explicitly includes a cDC1/NK-rich innate niche. This recruitment-target density is a number-setting parameter for tumour cDC1, so it should increase in those patients."
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "High antigenicity_priming includes competent cDC1 maturation and cross-presentation. I make this secondary because DC abundance, antigen yield and inflammatory gates should account for more variation than the maturation rate constant itself."
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "HMGB1_50",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_reinvig",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Checkpoint-high patients are the ones in whom PD-1 reinvigoration is biologically relevant, but most between-patient variation should be in PD-L1/Tpex reservoir size rather than the conserved reinvigoration kinetic, so only a weak positive loading is justified."
+    },
+    {
+      "name": "TGFb_50_APC",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The iCAF chemokine-exclusion axis is the IL-1/IL-6 inflammatory CAF state. Per-iCAF IL-6 secretion can increase with that programme, though iCAF abundance and CXCL12-mediated exclusion should explain much of the phenotype."
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Mac_death",
+      "loadings": [],
+      "reason": ""
+    }
+  ]
+}

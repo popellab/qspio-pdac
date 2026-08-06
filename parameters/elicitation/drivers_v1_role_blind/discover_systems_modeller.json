@@ -1,0 +1,129 @@
+{
+  "axes": [
+    {
+      "name": "tumour_growth_angiogenesis",
+      "description": "High patients present with bulky, rapidly expanding PDAC whose viable cancer compartment is strongly supported by VEGF-dependent vasculature.",
+      "example_parameters": [
+        "initial_tumour_diameter",
+        "k_C1_growth",
+        "k_C1_death (lower)",
+        "k_vas_Csec",
+        "k_vas_growth",
+        "k_vas_decay (lower)",
+        "VEGF_50 (lower)"
+      ]
+    },
+    {
+      "name": "mycaf_desmoplastic_matrix",
+      "description": "High patients have a myCAF-rich desmoplastic scar with high bioactive TGFb, collagen deposition, stiff mechanics, and small effective pores that exclude immune cells.",
+      "example_parameters": [
+        "f_stroma_max",
+        "k_PSC_to_myCAF",
+        "k_TGFb_sec_myCAF",
+        "f_active_TGFb",
+        "k_col_myCAF_sec",
+        "phi_col_ref",
+        "E_ref",
+        "d_pore_ref (lower; effective pore architecture)"
+      ]
+    },
+    {
+      "name": "inflammatory_icaf_chemokine_exclusion",
+      "description": "High patients have IL-1/IL-6-driven iCAF-rich inflammatory stroma that secretes CXCL12 and creates chemokine-mediated immune exclusion.",
+      "example_parameters": [
+        "f_iCAF_of_non_apCAF",
+        "k_PSC_to_iCAF",
+        "k_iCAF_prolif",
+        "k_IL1_sec",
+        "f_IL6_iCAF",
+        "k_IL6_sec_iCAF",
+        "k_CXCL12_sec_iCAF",
+        "CXCL12_50_Texcl (lower; effective bulk threshold)"
+      ]
+    },
+    {
+      "name": "suppressive_myeloid_infiltration",
+      "description": "High patients have MDSC- and TAM-rich tumors skewed toward M2-like IL-10, arginase, and NO-mediated suppression.",
+      "example_parameters": [
+        "k_CCL2_sec",
+        "k_MDSC_rec",
+        "k_Mac_rec",
+        "k_M2_pol",
+        "k_IL10_sec",
+        "k_IL10_sec_MDSC",
+        "k_ArgI_sec",
+        "k_NO_sec"
+      ]
+    },
+    {
+      "name": "treg_apcaf_tolerance",
+      "description": "High patients have Treg- and apCAF-dominated tolerance with strong CCR5 recruitment, local Treg expansion, Th-to-Treg conversion, and direct Treg-driven CD8 dysfunction.",
+      "example_parameters": [
+        "rho_Treg_max",
+        "k_Treg_pro_tumor",
+        "k_CCR5_Treg_rec",
+        "k_Th_to_Treg",
+        "TGFb_50_Th2Treg (lower)",
+        "f_apCAF_of_total",
+        "k_apCAF_Treg",
+        "k_Treg_CD8_exh"
+      ]
+    },
+    {
+      "name": "tumour_antigenicity_primability",
+      "description": "High patients have antigenic and HLA-presentable tumors with broader CD4/CD8 clonotype engagement and efficient pMHC generation after tumor or vaccine-cell death.",
+      "example_parameters": [
+        "n_CD8_clones",
+        "n_CD4_clones",
+        "y_Ag_per_cell",
+        "p1_50 (lower)",
+        "p1_II_50 (lower)",
+        "k_T_activation_per_APC",
+        "f_epitope_spread_CD8",
+        "f_epitope_spread_CD4"
+      ]
+    },
+    {
+      "name": "type1_cytotoxic_inflammation",
+      "description": "High patients are type-1 immune-inflamed with cDC1/NK cross-talk, CXCL9/CXCR3 recruitment, and a larger CD8 effector niche.",
+      "example_parameters": [
+        "cDC1_recruit_target_T",
+        "k_NK_rec",
+        "k_XCL1_NK",
+        "k_CXCL9_sec",
+        "CXCL9_50_Trec (lower; effective bulk threshold)",
+        "k_CXCR3_rec",
+        "rho_CD8_max",
+        "p_T_kill_per_contact"
+      ]
+    },
+    {
+      "name": "exhaustion_checkpoint_dependence",
+      "description": "High patients have PD-1/PD-L1-dependent exhausted but potentially reinvigorable T cells, especially when chronic antigen, stiffness, or tumor burden drives exhaustion.",
+      "example_parameters": [
+        "r_PDL1_IFNg",
+        "PD1_50 (lower)",
+        "k_CD8_basal_exh",
+        "k_C_CD8_exh",
+        "k_stiff_CD8_exh",
+        "E_50_Texh (lower)",
+        "rho_pex_max",
+        "k_reinvig"
+      ]
+    },
+    {
+      "name": "tertiary_lymphoid_organization",
+      "description": "High patients are TLS/TLA-positive with CXCL13-organized intratumoral lymphoid niches that trap, activate, and release CD8 cells near tumor nests.",
+      "example_parameters": [
+        "k_CXCL13_sec",
+        "k_CXCL13_ff",
+        "CXCL13_50_TLA (lower; phenomenological threshold)",
+        "k_TLA_form",
+        "k_TLA_decay (lower)",
+        "k_TLA_seq",
+        "k_TLA_release",
+        "k_TLA_egress"
+      ]
+    }
+  ]
+}

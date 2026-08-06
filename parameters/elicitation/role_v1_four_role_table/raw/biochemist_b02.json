@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "Clearance of a soluble angiogenic protein such as VEGF is a molecular turnover term rather than a patient-level tumour trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "VEGF_50",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This is an effective VEGF threshold for vascular carrying-capacity growth, lumping endothelial access, receptor state, and angiogenic response rather than a molecular affinity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_pro",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_baseline",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL2_deg",
+      "role": "material_constant",
+      "confidence": "high",
+      "reason": "CCL2 degradation is a soluble-chemokine turnover property, not a between-patient immune or stromal phenotype.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C1_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This amplifier collapses arginine depletion, T-cell metabolic stress, and Th-to-Treg plasticity into one pathway gain, so it is an unresolved effective parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MDSC_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "The tumour cDC1 recruitment target is an effective infiltration set-point absorbing unresolved chemokine traffic, vascular access, and local survival.",
+      "bound_risk": ""
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "The tumour cDC2 recruitment target is an effective infiltration set-point absorbing unresolved chemokine traffic, vascular access, and local survival.",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "HMGB1_50",
+      "role": "high",
+      "confidence": "high",
+      "reason": "A death-flux EC50 for a DAMP gate is a model-scale proxy lumping HMGB1 release, clearance, tumour volume, and DC sensing.",
+      "bound_risk": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "role": "high",
+      "confidence": "high",
+      "reason": "The depot HMGB1 death-flux threshold is a constructed effective gate that lumps GVAX-cell death, depot volume, HMGB1 handling, and local DC sensing.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_reinvig",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_APC",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Mac_death",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

@@ -1,0 +1,243 @@
+{
+  "assignments": [
+    {
+      "name": "k_Treg_pro",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_death",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_Treg_pro_tumor",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the tumour-local proliferative rate of Tregs, so it directly tracks the tolerant Treg-rich phenotype with local Treg expansion."
+    },
+    {
+      "name": "rho_Treg_max",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the carrying-capacity/niche density that sets the in-tumour Treg level; high Treg/apCAF-tolerant tumours plausibly have a larger Treg niche."
+    },
+    {
+      "name": "q_Treg_T_in",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TGFb_Tsec",
+      "loadings": [
+        {
+          "axis": "treg_apcaf_tolerance",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-Treg TGF\u03b2 secretion can be modestly higher in a more suppressive Treg-dominated tolerance state, but most variation in TGF\u03b2 burden is better represented by Treg abundance and myCAF biology rather than this per-cell rate."
+    },
+    {
+      "name": "k_CCL2_sec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Cancer-cell CCL2 production is a credible upstream driver of monocyte/MDSC/TAM-rich PDAC, though the full suppressive-myeloid phenotype also depends on recruitment capacity, vascular access, and polarization."
+    },
+    {
+      "name": "k_MDSC_rec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the intrinsic recruitment rate for MDSCs into tumour, matching the MDSC-rich arm of the suppressive-myeloid phenotype."
+    },
+    {
+      "name": "k_Mac_rec",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This controls macrophage entry into tumour, so high TAM-rich suppressive-myeloid patients should tend to have higher values."
+    },
+    {
+      "name": "k_M2_pol",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The high suppressive-myeloid phenotype is specifically skewed toward M2-like IL-10-producing macrophages, which is captured by a higher M1-to-M2 polarization ceiling."
+    },
+    {
+      "name": "k_M1_pol",
+      "loadings": [
+        {
+          "axis": "suppressive_myeloid",
+          "strength": "secondary",
+          "sign": "-"
+        }
+      ],
+      "reason": "A suppressive, M2-dominant myeloid programme should tend to have less effective M2-to-M1 repolarization, although cytokine-state variables also carry much of this biology."
+    },
+    {
+      "name": "k_C_CD8_exh",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the PD-L1/cancer-cell-driven conversion of intratumoral CD8 cells into the progenitor-exhausted reservoir, which is central to the checkpoint-restrained phenotype."
+    },
+    {
+      "name": "k_stiff_CD8_exh",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Dense myCAF/collagen stroma with stiff mechanics is the clinical setting where matrix-driven CD8 exhaustion is most relevant; the loading is secondary because the instantaneous stiffness state itself is handled elsewhere in the model."
+    },
+    {
+      "name": "k_C1_growth",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the intrinsic viable cancer growth rate, and high growth/angiogenesis patients are the bulky, rapidly expanding PDAC cases."
+    },
+    {
+      "name": "K_initial",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "initial_tumour_diameter",
+      "loadings": [
+        {
+          "axis": "growth_angiogenesis",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Pre-treatment tumour diameter is the direct presentation-level readout of the bulky tumour-burden component of the growth/angiogenesis axis."
+    },
+    {
+      "name": "N_IL2_CD4",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Greater IL-2-supported CD4 expansion can contribute to an inflamed helper-T-cell phenotype, but this is not the dominant determinant of tumour inflammation in PDAC."
+    },
+    {
+      "name": "N_IL2_CD8",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "Higher IL-2-supported CD8 division capacity can modestly track a CD8-inflamed, expansion-competent immune phenotype, while trafficking and niche parameters usually carry more of that axis."
+    },
+    {
+      "name": "n_CD8_clones",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The number of tumour-specific CD8 clones is a direct representation of antigenic breadth and priming potential in immunogenic PDAC."
+    },
+    {
+      "name": "n_CD4_clones",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "CD4 clone breadth can rise with antigenicity and priming competence, but this parameter also participates in self-antigen/Treg biology, so the loading is less clean than for CD8 tumour-specific clones."
+    },
+    {
+      "name": "phi_col_50_Kmax",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_col_myCAF_sec",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the collagen secretion rate by myCAFs, directly matching the myCAF-rich desmoplastic scar phenotype."
+    },
+    {
+      "name": "f_col_basal",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_PSC_to_myCAF",
+      "loadings": [
+        {
+          "axis": "mycaf_desmoplasia",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the TGF\u03b2-driven activation of quiescent stellate cells into myCAFs, a core mechanism of myCAF-rich desmoplasia."
+    },
+    {
+      "name": "k_PSC_to_iCAF",
+      "loadings": [
+        {
+          "axis": "icaf_chemokine_exclusion",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the IL-1/IL-6-amplified activation of stellate cells into iCAFs, directly matching the inflammatory CXCL12/chemokine-exclusion stromal programme."
+    }
+  ]
+}

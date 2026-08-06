@@ -1,0 +1,204 @@
+{
+  "assignments": [
+    {
+      "name": "k_PSC_to_apCAF",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is a constitutive PSC-to-apCAF transition rate, and rare apCAF abundance does not by itself make the per-cell transition kinetics a high-variability patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_ref",
+      "role": "patient_trait",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "This collagen fraction anchor is where the model routes between-patient histologic fibrosis/collagen-area variation once rho_collagen is treated as essentially fixed.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_col_max",
+      "role": "packing_limit",
+      "bounds": "unit_interval",
+      "confidence": "high",
+      "reason": "It is explicitly a physical packing ceiling for fibrillar collagen volume fraction, not a kinetic or behavioral parameter.",
+      "bound_risk": ""
+    },
+    {
+      "name": "rho_collagen",
+      "role": "material_constant",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "It is being used as a mass-to-volume conversion for collagen scaffold density rather than as a patient-specific fibrosis burden.",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_pore_ref",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The effective reference pore diameter collapses unresolved ECM architecture, channels, and fiber-bundle gaps into one bulk number.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_pore",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This Hill exponent sets the sharpness of the pore-exclusion gate, so varying it widely would change the exclusion mechanism rather than represent patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "d_crit_T",
+      "role": "packing_limit",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The critical pore diameter is a geometric migration threshold tied to T-cell nuclear/cell size.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_ref",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Tissue stiffness is a clinically and histologically variable tumour/stroma property across PDAC patients, even though this parameter is kPa-scaled.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_stiff",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The collagen-stiffness power exponent is a constitutive shape parameter for the mechanical law, not a patient-specific abundance or rate.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_50_Texh",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A bulk stiffness EC50 for T-cell exhaustion absorbs unresolved local stiffness gradients and chronic contact history at the tumour scale.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_Texh",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This Hill coefficient controls the response shape of stiffness-driven exhaustion rather than a patient-varying biological quantity.",
+      "bound_risk": ""
+    },
+    {
+      "name": "E_50_fib",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "A bulk stiffness EC50 for CAF mechanotransduction collapses local matrix heterogeneity and YAP/TAZ context into one effective threshold.",
+      "bound_risk": ""
+    },
+    {
+      "name": "n_fib",
+      "role": "structural",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This Hill coefficient is the numerical shape of the fibroblast mechanotransduction gate, not a patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_col_deg",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "Constitutive collagen turnover is a biological rate with no explicit tumour-tissue between-patient variability warrant beyond the default.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MMP_M2",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "The per-M2 collagen degradation rate is explicitly effective, combining MMP activity, contact geometry, mannose-receptor uptake, and in vivo shielding.",
+      "bound_risk": ""
+    },
+    {
+      "name": "phi_cross_50",
+      "role": "lumped",
+      "bounds": "unit_interval",
+      "confidence": "medium",
+      "reason": "This volume-fraction threshold represents an effective LOX/crosslinking shield that collapses collagen age, maturation, and spatial accessibility into one number.",
+      "bound_risk": ""
+    },
+    {
+      "name": "K_stiff_niche",
+      "role": "patient_trait",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "It is a CAF carrying-capacity term, and stromal cellularity/niche size is the kind of tumour tissue quantity that varies strongly between PDAC patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_qpsc_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is a cell death rate for quiescent PSCs, and the model gives no patient-level reason to vary that cellular kinetics unusually widely.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_iCAF_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is a CAF subtype death rate, which is cell-behaviour kinetics rather than a clinically observed high-variance patient trait.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_myCAF_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is myCAF death kinetics inferred from fibrosis recovery biology, not a measured between-patient tumour burden.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_apCAF_death",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This is an apCAF death rate, and rare apCAF abundance should not be confused with unusually variable per-cell death kinetics.",
+      "bound_risk": ""
+    },
+    {
+      "name": "R50_Treg",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "The Treg:Teff ratio for half suppression collapses contact geometry and multiple suppressive mechanisms into a single effective inhibition strength.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CAF_encounter",
+      "role": "lumped",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "This encounter term represents unresolved tumour expansion through pancreatic tissue and resident PSC geometry rather than a direct cellular rate constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CAF_const",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "medium",
+      "reason": "Resident PSC density is a biological cell-density parameter, but the note does not establish high between-patient tumour-tissue variability for this normal-tissue source density.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_vas_Csec",
+      "role": "default",
+      "bounds": "unbounded",
+      "confidence": "high",
+      "reason": "VEGF secretion per cancer cell is cellular behaviour, and no explicit between-patient tumour-tissue spread is given for the secretion kinetics.",
+      "bound_risk": ""
+    }
+  ]
+}

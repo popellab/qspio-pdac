@@ -1,0 +1,179 @@
+{
+  "assignments": [
+    {
+      "name": "k_vas_deg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "VEGF_50",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_pro",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CD8_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_TGFb_sec_myCAF",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "Per-myCAF TGF-beta output is an effective secretory phenotype that absorbs unresolved CAF activation and latent-matrix release, which varies substantially across PDAC tumors.",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_baseline",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "A tumor TGF-beta baseline is a tissue microenvironment trait tied to the highly variable desmoplastic and immunosuppressive state I see across PDAC patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_CCL2_deg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_C1_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Th_to_Treg",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "Emax_ArgI_Treg",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_MDSC_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "cDC1_recruit_target_T",
+      "role": "high",
+      "confidence": "high",
+      "reason": "Tumor cDC1 recruitment capacity is an immune-infiltration trait, and PDAC tumors range from almost immune-desert to meaningfully inflamed.",
+      "bound_risk": ""
+    },
+    {
+      "name": "cDC2_recruit_target_T",
+      "role": "high",
+      "confidence": "high",
+      "reason": "Tumor cDC2 recruitment capacity is an immune-infiltration trait, and myeloid/DC infiltration differs markedly from patient to patient in PDAC.",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC0_cDC1_LN",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "APC0_cDC2_LN",
+      "role": "default",
+      "confidence": "medium",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mat_cDC1",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_APC_mat_cDC2",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "HMGB1_50",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "This half-maximal death-flux threshold is a lumped DAMP proxy absorbing unresolved HMGB1 release, clearance, tumor scale, and APC access rather than a clean molecular constant.",
+      "bound_risk": ""
+    },
+    {
+      "name": "HMGB1_50_ID",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "The injection-site HMGB1 threshold is also a lumped depot DAMP-sensing proxy that absorbs unresolved release, clearance, and local APC exposure.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_reinvig",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "Anti-PD-1 reinvigoration is an effective clinical-response parameter tied to the variable progenitor-exhausted T-cell reservoir and checkpoint responsiveness across patients.",
+      "bound_risk": ""
+    },
+    {
+      "name": "TGFb_50_APC",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_iCAF",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "Per-iCAF IL-6 secretion is an effective inflammatory CAF phenotype, and the inflammatory stromal program varies widely across PDAC tumors.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_C",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "Cancer-cell IL-6 secretion is an effective tumor-intrinsic inflammatory phenotype that is not fully resolved by the cancer-cell count alone.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_IL6_sec_TAM",
+      "role": "high",
+      "confidence": "medium",
+      "reason": "TAM IL-6 secretion pools heterogeneous macrophage activation states, so it stands in for unresolved myeloid inflammatory structure that varies across tumors.",
+      "bound_risk": ""
+    },
+    {
+      "name": "k_Mac_death",
+      "role": "default",
+      "confidence": "high",
+      "reason": "",
+      "bound_risk": ""
+    }
+  ]
+}

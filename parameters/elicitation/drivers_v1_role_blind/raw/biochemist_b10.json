@@ -1,0 +1,197 @@
+{
+  "assignments": [
+    {
+      "name": "k_CXCR3_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the maximal CXCR3/CXCL9-driven CD8 entry coefficient, not a receptor binding constant. A CD8/Th1-inflamed tumour phenotype reasonably includes more permissive CXCR3-dependent effector trafficking."
+    },
+    {
+      "name": "k_CXCR3_NK_rec",
+      "loadings": [
+        {
+          "axis": "antigenicity_priming",
+          "strength": "secondary",
+          "sign": "+"
+        },
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "The NK recruitment capacity belongs partly to the cDC1/NK-rich innate priming niche, with a smaller contribution from the CXCL9/CXCR3 inflamed trafficking program."
+    },
+    {
+      "name": "k_CXCR3_Th_rec",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is the Th1 CXCR3 recruitment capacity, directly part of the CXCL9/CXCR3 T-cell-inflamed trafficking phenotype."
+    },
+    {
+      "name": "k_CXCL13_sec",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Per-organizer-cell CXCL13 output is a natural determinant of the CXCL13-organized TLA/TLS-forming phenotype, rather than a fixed chemical constant."
+    },
+    {
+      "name": "k_CXCL13_ff",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Feed-forward CXCL13 support from TLA-resident CD8 is part of maintaining organized lymphoid aggregates."
+    },
+    {
+      "name": "k_CXCL13_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "CXCL13_50_TLA",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "This is a phenomenological niche-formation threshold, not a real CXCL13 affinity. TLS-prone patients would need less model-internal CXCL13 signal to form a TLA."
+    },
+    {
+      "name": "k_TLA_form",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The rate of TLA niche formation is directly a propensity for CXCL13-organized lymphoid structure formation."
+    },
+    {
+      "name": "k_TLA_decay",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "-"
+        }
+      ],
+      "reason": "Patients with stable, organized intratumoral lymphoid niches should have slower modeled niche dissolution."
+    },
+    {
+      "name": "k_TLA_seq",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The axis explicitly includes trapping CD8 cells in the intratumoral lymphoid niche; this parameter is that sequestration rate."
+    },
+    {
+      "name": "k_TLA_release",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "The TLS/TLA phenotype includes organized release of CD8 cells back toward tumour nests, although this rate is less central than formation and sequestration."
+    },
+    {
+      "name": "k_CD137_act",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_deact",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_reinvig",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_CD137_func",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_CD137_prolif",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "f_act_base",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "k_TLA_egress",
+      "loadings": [
+        {
+          "axis": "tls_organization",
+          "strength": "primary",
+          "sign": "+"
+        }
+      ],
+      "reason": "This is egress of activated within-TLA CD8 into the neoplastic vicinity, matching the axis description of organized niches releasing activated CD8 near tumour nests."
+    },
+    {
+      "name": "phi_vic_kill",
+      "loadings": [
+        {
+          "axis": "effector_t_inflamed",
+          "strength": "secondary",
+          "sign": "+"
+        },
+        {
+          "axis": "tls_organization",
+          "strength": "weak",
+          "sign": "+"
+        }
+      ],
+      "reason": "The multiplier represents effector quality rather than a biochemical constant. Competent cytotoxic T-cell inflammation is the main reason for higher per-cell killing, with a smaller contribution from TLA-derived activated vicinity effectors."
+    },
+    {
+      "name": "k_P1_deg",
+      "loadings": [],
+      "reason": ""
+    },
+    {
+      "name": "APC_PDL1_base",
+      "loadings": [
+        {
+          "axis": "exhaustion_checkpoint",
+          "strength": "secondary",
+          "sign": "+"
+        }
+      ],
+      "reason": "Baseline APC PD-L1 surface expression is an expression-state parameter. A checkpoint-restrained, PD-L1-high phenotype should tend to have higher APC PD-L1 as well, though IFN-driven induction is handled separately in the model."
+    }
+  ]
+}
