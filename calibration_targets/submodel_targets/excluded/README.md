@@ -314,3 +314,34 @@ Wrong-scale source, and a slope the model cannot hold (moved 2026-08-05):
   antigen-load mapping, and only if the exhaustion term gains a Hill
   coefficient. The quantity that would actually identify `K_C_exh` is exhaustion
   fraction against tumour burden in cells, in a syngeneic tumour model.
+
+## `EC50_P1_mature_PDAC_deriv001.yaml`
+
+An assay concentration that is not the model's antigen scale (moved 2026-08-05)
+
+  The target reads a BMDC maturation dose-response against whole ovalbumin at
+  10 to 10000 ug/mL, converted to 226 to 225733 nM, and fits `EC50_P1_mature`
+  to it. The simulator applies that parameter to `V_ID.P1_GVAX / V_ID`, an
+  antigen species whose steady state `parameters_PDAC.m` records as about
+  0.009 nM. The two concentrations differ by roughly five orders of magnitude
+  and are not the same quantity: one is the bulk protein a dish was fed, the
+  other the model's free antigen in the injection depot.
+
+  The consequence is silent. The fitted posterior of 2197 nM leaves the
+  maturation Hill at 0.009 / (0.009 + 2197), about 4e-6, so GVAX-derived
+  antigen contributes nothing to APC maturation and the pathway proceeds
+  entirely through the GMCSF and baseline terms. That is the exact failure
+  `parameters_PDAC.m` records fixing on 2026-04-21, when the value was lowered
+  from 10 nM to 0.1 nM; the extraction reintroduced it four orders further out.
+  The Notes on that fix already marked the parameter a candidate for submodel
+  extraction, so the target was written in good faith against the wrong scale.
+
+  This was the only target fitting `EC50_P1_mature`, whose CSV prior returns to
+  the model's 0.1 nM with a log-scale sigma of 1.0. That value is an estimate in
+  the nanomolar-affinity range rather than a sourced measurement, so the
+  parameter is now prior-carried; the sigma keeps the Hill factor between about
+  0.011 and 0.39 across the prior, which leaves the pathway live in both tails.
+
+  Re-introduce it only with a dose-response measured against the same free
+  antigen concentration the model tracks, not against bulk protein fed to a
+  culture.
