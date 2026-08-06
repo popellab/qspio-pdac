@@ -82,6 +82,9 @@ from maple.core.prompt_builder import SubmodelTargetPromptBuilder
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
+from qsp_inference.targets.correlation import (  # noqa: E402
+    correlation_from_loadings,
+)
 from workflows.omega_prior import (  # noqa: E402
     OMEGA_GLOBAL_DEFAULT,
     ROLE_OMEGA,
@@ -97,18 +100,6 @@ TARGETS_DIR = REPO / "calibration_targets" / "submodel_targets"
 AXES_YAML = REPO / "parameters" / "omega_axes.yaml"
 OUT_DIR = REPO / "parameters" / "elicitation"
 
-# Loading magnitudes for the three strength bins. The squares are the share of a
-# patient's variation in that parameter attributable to the axis: primary 64%,
-# secondary 25%, weak 9%. Bins rather than free numbers because the elicitation
-# cannot support three significant figures and pretending otherwise invites a
-# reader to believe them.
-STRENGTH = {"primary": 0.8, "secondary": 0.5, "weak": 0.3}
-
-# Communality ceiling. Leaving at least 19% of each parameter's variance
-# idiosyncratic keeps the matrix strictly positive definite rather than merely
-# semidefinite, so a Cholesky of it cannot fail, and it encodes the claim that
-# no modelled parameter is fully determined by the axes.
-MAX_COMMUNALITY = 0.81
 
 # Where maple's context block splits. The broader network is what makes a
 # correlation judgement possible and what makes a role judgement longer without
@@ -843,28 +834,6 @@ def _modal_strength(values: list[str]) -> str:
 # --------------------------------------------------------------------------
 
 
-def build_matrix(names: list[str], loadings: dict[str, list[dict]], axes: list[str]):
-    """Corr = Lambda Lambda^T + diag(psi^2); positive definite by construction."""
-    lam = np.zeros((len(names), len(axes)))
-    aidx = {a: i for i, a in enumerate(axes)}
-    unknown = set()
-    for i, name in enumerate(names):
-        for ld in loadings.get(name, []):
-            if ld["axis"] not in aidx:
-                unknown.add(ld["axis"])
-                continue
-            sign = 1.0 if ld["sign"] == "+" else -1.0
-            lam[i, aidx[ld["axis"]]] = sign * STRENGTH[ld["strength"]]
-
-    comm = (lam**2).sum(axis=1)
-    over = comm > MAX_COMMUNALITY
-    if over.any():
-        lam[over] *= np.sqrt(MAX_COMMUNALITY / comm[over])[:, None]
-        comm = (lam**2).sum(axis=1)
-
-    corr = lam @ lam.T + np.diag(1.0 - comm)
-    np.fill_diagonal(corr, 1.0)
-    return corr, lam, sorted(unknown)
 
 
 # --------------------------------------------------------------------------
@@ -1079,7 +1048,7 @@ def task_matrix(args):
     names = [r["name"] for r in csv.DictReader(PRIORS_CSV.open())]
     loadings = {v["name"]: v["loadings"] for v in verdicts}
 
-    corr, lam, unknown = build_matrix(names, loadings, axes)
+    corr, lam, unknown = correlation_from_loadings(names, loadings, axes)
     if unknown:
         print(f"warning: dropped loadings on unlisted axes: {', '.join(unknown)}", file=sys.stderr)
 

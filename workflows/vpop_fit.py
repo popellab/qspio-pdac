@@ -74,9 +74,14 @@ Four of those assumptions are not visible in the posterior, so read them here:
   Seven further parameters are bounded by something that is not 1 (cell packing, a
   fold-increase floor, a compartment volume) and have no margin here at all; the
   CSV header records why each is immaterial where it currently sits.
-- ``L_R`` does two jobs: the epistemic correlation on ``mu``, and the
-  between-patient correlation in eq:crn. Only 66 of the 271 carry one at all,
-  so for the other 205 it asserts patients vary independently.
+- The two correlations are separate objects and neither stands in for the other.
+  eq:muprior takes the stage-1 copula's ``R``, which is epistemic: the same data
+  constrained these parameters jointly. eq:crn takes ``R_bp`` from the elicited
+  axis loadings, which is the between-patient claim: a patient high on an axis is
+  high in every parameter loading on it. 107 of the 271 carry a loading; the other
+  164 are independent, and say so. Until this split they shared one matrix, so 66
+  parameters carried an epistemic correlation into the patient cloud and 205
+  asserted independence by default.
 - ``f_apCAF_of_total`` and ``f_iCAF_of_non_apCAF`` are CSV ``Beta`` rows, refit
   as log-space normals by the loader, so their (0, 1) bound is not enforced.
 """
@@ -294,7 +299,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     _here = str(Path(__file__).resolve().parent)
     if _here not in sys.path:
         sys.path.insert(0, _here)
-    from omega_prior import build_omega_center
+    from omega_prior import build_omega_center, build_omega_corr
 
     targets, arm_of = load_targets(root)
     # A trajectory functional needs a time vector and branches on the data, so it
@@ -303,9 +308,14 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     dropped = sorted(set(targets) & NEEDS_TRAJECTORY - set(PRECOMPOSED))
     readouts = sorted(set(targets) - set(dropped))
 
-    # L_R and the parameter order come from the same PriorSpec the emulator's
-    # training pool was drawn from, so the surrogate is never evaluated off the
-    # correlation it learned. prior_cholesky refuses a reordering for that reason.
+    # The parameter order comes from the same PriorSpec the emulator's training
+    # pool was drawn from; prior_cholesky refuses a reordering because every
+    # matrix here is indexed by parameter and a permutation is silent.
+    #
+    # What this spec no longer supplies is eq:crn's correlation. Its R is
+    # epistemic -- the same data constrained these parameters jointly -- and that
+    # is a statement about what we know, not about how patients differ. It belongs
+    # on mu, where build_prior still uses it, and nowhere else.
     #
     # No vary_policy, matching campaign/make_pool.py. That is not an oversight to
     # tidy up: the policy pins by driving sigma to zero, and three of the four
@@ -319,7 +329,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
         derived_yaml=str(root / "parameters/derived_priors.yaml"),
         proposal_temperature=1.0,
     )
-    L_R, param_names = prior_cholesky(prior_spec)
+    _, param_names = prior_cholesky(prior_spec)
     P = len(param_names)
 
     # eq:crn's omega_0, one per parameter, in the same order as L_R. Every entry
@@ -337,6 +347,16 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     # not of how wide we think it is. Orthogonal to the role: phi_col_max keeps
     # its packing_limit width and changes only its margin.
     logit_mask = jnp.asarray([e.scale == "logit" for e in omega_prov])
+
+    # eq:crn's R, from the axis loadings in parameters/elicitation/drivers and the
+    # axes in parameters/omega_axes.yaml. This is the between-patient claim: a
+    # patient high on the desmoplasia axis is high in every parameter loading on
+    # it. 164 of the 271 load on nothing and so are independent, which is the
+    # honest default -- the previous code asserted independence for 205 of them
+    # while giving the other 66 an epistemic correlation in a between-patient
+    # slot, which is worse than either.
+    R_bp, bp_axes = build_omega_corr(list(param_names))
+    L_bp = np.linalg.cholesky(R_bp)
 
     table = scenario_table(targets, arm_of, readouts)
     arms = {arm: reorder_arm(load_arm(emulator_dir / f"emulator_{arm}.pt"), param_names)
@@ -371,7 +391,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     z = jnp.asarray(np.random.default_rng(crn_seed).standard_normal((n_cloud, P)))
 
     mech = Mechanism(
-        L_R=jnp.asarray(L_R), z=z, Z=Z, readouts=tuple(readouts),
+        L_R=jnp.asarray(L_bp), z=z, Z=Z, readouts=tuple(readouts),
         n_species=len(species), n_scenarios=table.n_scenarios,
         beta_species=jnp.zeros(0, dtype=int),   # n_beta = 0 to start, see notes
         g_fn=g_fn, h_fn=h_fn, extra_fn=extra_fn, extra_at=extra_at,
@@ -382,6 +402,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
                       table=table, param_names=param_names, species=species,
                       prior_spec=prior_spec, z_design=z_design,
                       omega_0=omega_0, omega_prov=omega_prov,
+                      R_bp=R_bp, bp_axes=bp_axes,
                       dropped=dropped, aux_order=aux_order,
                       log_R_0=log_R_0, sigma_R=sigma_R)
 
@@ -627,6 +648,9 @@ def build_prior(parts, mech, *, pinned: bool = False):
     pair = build_prior_pair(parts["prior_spec"], verbose=False)
     mu_0 = np.array([m.ppf(0.5) for m in pair.prior._marginals])
     sd_1 = np.array([m.std() for m in pair.prior._marginals])
+    # The stage-1 copula's correlation, and the one place it belongs: eq:muprior
+    # is epistemic, so "the same data constrained these jointly" is exactly the
+    # right claim here. eq:crn takes its own R from the axis loadings instead.
     L_R, _ = prior_cholesky(parts["prior_spec"])
 
     return PopulationPrior(

@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from qsp_inference.targets import OmegaEntry, write_provenance
+from qsp_inference.targets.correlation import correlation_from_loadings
 from qsp_inference.targets.omega import (
     build_omega_center as _build_omega_center,
     load_omega_overrides as _load_omega_overrides,
@@ -23,6 +24,9 @@ from qsp_inference.targets.omega import (
 )
 
 DEFAULT_SUBMODEL_TARGETS_DIR = "calibration_targets/submodel_targets"
+DEFAULT_AXES_YAML = Path(__file__).resolve().parents[1] / "parameters" / "omega_axes.yaml"
+DEFAULT_LOADINGS = (Path(__file__).resolve().parents[1] / "parameters" / "elicitation"
+                    / "drivers" / "loadings.json")
 
 __all__ = [
     "OMEGA_GLOBAL_DEFAULT",
@@ -33,6 +37,7 @@ __all__ = [
     "load_omega_overrides",
     "load_population_n",
     "build_omega_center",
+    "build_omega_corr",
     "write_provenance",
 ]
 
@@ -116,3 +121,36 @@ def build_omega_center(
         population_n=population_n,
         tau=tau,
     )
+
+
+def build_omega_corr(
+    param_names: list[str],
+    *,
+    axes_path: Path | str = DEFAULT_AXES_YAML,
+    loadings_path: Path | str = DEFAULT_LOADINGS,
+) -> tuple[np.ndarray, list[str]]:
+    """eq:crn's ``R``: pdac's axis loadings resolved into a correlation matrix.
+
+    Derived at call time from the two committed inputs rather than read from a
+    stored matrix. A 271x271 matrix is not reviewable in a diff and would drift
+    from the loadings that justify it; these two files are what a reader can
+    actually argue with.
+
+    A parameter with no loading is uncorrelated with everything, which is the
+    common case and not a failure: 164 of the 271 carry none.
+    """
+    import json
+
+    import yaml
+
+    axes = [a["name"] for a in yaml.safe_load(Path(axes_path).read_text())["axes"]]
+    records = json.loads(Path(loadings_path).read_text())
+    loadings = {r["name"]: r["loadings"] for r in records}
+    R, _, unknown = correlation_from_loadings(param_names, loadings, axes)
+    if unknown:
+        raise ValueError(
+            f"axis loadings name axes that {axes_path} does not declare: "
+            f"{unknown}. An undeclared axis is a typo, and dropping it silently "
+            f"would remove a correlation someone asserted."
+        )
+    return R, axes
