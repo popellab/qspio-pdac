@@ -140,22 +140,30 @@ def load_arm(path: Path) -> Arm:
                [t[3:] for t in targets], idx)
 
 
-def _r2(net, X, Y, idx, x_mu, x_sd, t_mu, t_sd, to, torch, space="species"):
-    """R^2 per species, in ``species`` space or in ``log`` space.
+def _score(net, X, Y, idx, x_mu, x_sd, t_mu, t_sd, to, torch, scale=None,
+           space="species"):
+    """Per-species scores on ``idx``, in ``species`` space or in ``log`` space.
 
     Species space is what the number appears to promise, but these targets span
-    orders of magnitude, so its ss_tot is dominated by the largest patients and a
-    handful of them decide the score. Log space is what the net optimises and
-    what ``h_r`` consumes, since h_r takes logs. Reporting one without the other
-    leaves no way to tell a genuinely bad surrogate from a few big outliers.
+    ~13 decades, so its ss_tot is set by the largest patients and a handful of
+    them decide the score. Log space is what the net optimises and what ``h_r``
+    consumes, since h_r takes logs.
+
+    ``shrinkage`` is ``sd(pred)/sd(true)``, and for this application it matters
+    more than either R^2. The fit never reads one patient: it compares cohort
+    statistics over a cloud, and emulator error averages out of a cohort median
+    by sqrt(N) while a regression's tendency to predict a narrower cloud than
+    truth does not average out at all. That bias lands directly on omega, which
+    is the quantity the population fit exists to estimate.
     """
     if not len(idx):
-        return None, None, None
+        return None
     with torch.no_grad():
         t = net(to((X[idx] - x_mu) / x_sd))[0].cpu().numpy() * t_sd + t_mu
     if space == "log":
-        floor = np.maximum(np.abs(Y[idx]).max(0), 1e-30) * 1e-12
-        pred, true = t, np.log(np.maximum(Y[idx], floor))
+        # The same floor training used, not a second one: scoring on targets the
+        # net was never fitted to would compare against a curve nobody trained.
+        pred, true = t, np.log(np.maximum(Y[idx], FLOOR_FRAC * scale))
     else:
         pred, true = np.exp(t), Y[idx]
     resid = pred - true
@@ -165,8 +173,15 @@ def _r2(net, X, Y, idx, x_mu, x_sd, t_mu, t_sd, to, torch, space="species"):
     # into a huge negative number that reads as catastrophic failure.
     scale_ref = np.maximum(np.abs(true).max(0), 1e-30)
     degenerate = ss_tot <= (1e-12 * len(true)) * scale_ref ** 2
-    return (np.where(degenerate, np.nan, 1.0 - ss_res / np.where(degenerate, 1.0, ss_tot)),
-            resid.std(0), degenerate)
+    sd_true = true.std(0)
+    return {
+        "r2": np.where(degenerate, np.nan,
+                       1.0 - ss_res / np.where(degenerate, 1.0, ss_tot)),
+        "resid_sd": resid.std(0),
+        "degenerate": degenerate,
+        "shrinkage": np.where(degenerate | (sd_true <= 0), np.nan,
+                              pred.std(0) / np.where(sd_true > 0, sd_true, 1.0)),
+    }
 
 
 def _status_scores(net, X, cls, idx, n_class, x_mu, x_sd, to, torch):
@@ -199,7 +214,8 @@ def _status_scores(net, X, cls, idx, n_class, x_mu, x_sd, to, torch):
 def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
           stop_on: str = "joint", *, lr: float = LR,
           weight_decay: float = WEIGHT_DECAY, dropout: float = DROPOUT,
-          hidden=HIDDEN, patience: int = PATIENCE, max_epochs: int = EPOCHS):
+          hidden=HIDDEN, patience: int = PATIENCE, max_epochs: int = EPOCHS,
+          subsample: float = 1.0):
     """Fit both heads. ``stop_on`` picks what early stopping watches.
 
     ``joint`` is the whole objective. ``species`` watches the MSE alone, which
@@ -250,6 +266,18 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
     n_test = int(TEST_FRAC * len(design))
     n_val = int(VAL_FRAC * len(design))
     test_i, val_i, tr_i = perm[:n_test], perm[n_test:n_test + n_val], perm[n_test + n_val:]
+
+    # Subsampling shrinks only the training set. val, test and the scoring block
+    # stay whole, so every point on the curve is scored against the same rows and
+    # the curve measures data volume rather than a moving evaluation. It cuts
+    # rows of every status together, which is what a smaller campaign would have
+    # produced -- dropping only the species rows would answer a question nobody
+    # can act on, since you cannot buy survivors without buying failures.
+    if subsample < 1.0:
+        if not 0.0 < subsample <= 1.0:
+            raise ValueError(f"subsample must be in (0, 1], got {subsample}")
+        keep = np.random.default_rng(SPLIT_SEED + 1000 + seed).permutation(len(tr_i))
+        tr_i = tr_i[keep[:max(1, int(subsample * len(tr_i)))]]
 
     # theta statistics over every training row: the trunk now sees all of them,
     # so standardising to the surviving corner would leave the rejected region
@@ -314,18 +342,24 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
 
     score_i = None if score_i is None else np.asarray(score_i, dtype=int)
     args = (net, X, Y, None, x_mu, x_sd, t_mu, t_sd, to, torch)
-    # R2 only over rows that have species; the status head is scored on all of
-    # them, which is the whole point of keeping the failures.
-    r2_split, sd_split, degen_split = _r2(*args[:3], test_i[has_y[test_i]], *args[4:])
-    r2_score, sd_score, degen_score = (
-        _r2(*args[:3], score_i[has_y[score_i]], *args[4:])
-        if score_i is not None and len(score_i) else (None, None, None))
+    # Scored only over rows that have species; the status head is scored on all
+    # of them, which is the whole point of keeping the failures.
+    sp_split = _score(*args[:3], test_i[has_y[test_i]], *args[4:], scale=scale)
+    sp_score = (_score(*args[:3], score_i[has_y[score_i]], *args[4:], scale=scale)
+                if score_i is not None and len(score_i) else None)
 
     # Same rows, same net, log space. Not a second model: a second reading of the
     # one that was fitted, in the units it was fitted in.
     log_i = (test_i[has_y[test_i]] if score_i is None or not len(score_i)
              else score_i[has_y[score_i]])
-    r2_log, _, degen_log = _r2(*args[:3], log_i, *args[4:], space="log")
+    lg = _score(*args[:3], log_i, *args[4:], scale=scale, space="log")
+
+    r2_split, degen_split = sp_split["r2"], sp_split["degenerate"]
+    sd_split = sp_split["resid_sd"]
+    r2_score = None if sp_score is None else sp_score["r2"]
+    sd_score = None if sp_score is None else sp_score["resid_sd"]
+    degen_score = None if sp_score is None else sp_score["degenerate"]
+    r2_log, degen_log = lg["r2"], lg["degenerate"]
 
     sargs = (net, X, cls, None, C, x_mu, x_sd, to, torch)
     cls_split = _status_scores(*sargs[:3], test_i, *sargs[4:])
@@ -349,8 +383,9 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
         "degenerate": degen_split if r2_score is None else degen_score,
         "r2_split": r2_split, "r2_score": r2_score,
         "r2_log": r2_log, "degenerate_log": degen_log,
+        "shrinkage_log": lg["shrinkage"], "resid_sd_log": lg["resid_sd"],
         "lr": lr, "weight_decay": weight_decay, "dropout": dropout,
-        "hidden": list(hidden), "patience": patience,
+        "hidden": list(hidden), "patience": patience, "subsample": subsample,
         "status": cls_split if cls_score is None else cls_score,
         "status_split": cls_split, "status_score": cls_score,
         "scored_on": "split of the design" if r2_score is None else "independent draw",
@@ -378,6 +413,9 @@ def main() -> None:
                     help="comma-separated trunk widths")
     ap.add_argument("--patience", type=int, default=PATIENCE)
     ap.add_argument("--max-epochs", type=int, default=EPOCHS)
+    ap.add_argument("--subsample", type=float, default=1.0,
+                    help="fraction of TRAINING rows to keep; val/test/scoring "
+                         "stay whole so the curve measures data volume")
     ap.add_argument("--tag", default=None,
                     help="label recorded in the report; identifies a sweep cell")
     args = ap.parse_args()
@@ -422,7 +460,8 @@ def main() -> None:
                        cls_weight=args.cls_weight, stop_on=args.stop_on,
                        lr=args.lr, weight_decay=args.weight_decay,
                        dropout=args.dropout, hidden=hidden,
-                       patience=args.patience, max_epochs=args.max_epochs)
+                       patience=args.patience, max_epochs=args.max_epochs,
+                       subsample=args.subsample)
         torch.save(
             {"state_dict": net.state_dict(), "hidden": list(HIDDEN),
              "param_names": params, "target_names": targets,
@@ -448,7 +487,7 @@ def main() -> None:
             "cls_weight": m["cls_weight"], "stop_on": m["stop_on"],
             "tag": args.tag, "seed": args.seed,
             **{k: m[k] for k in ("lr", "weight_decay", "dropout", "hidden",
-                                 "patience")},
+                                 "patience", "subsample")},
             # Log space is the sweep's ranking metric: species-space R2 is
             # decided by a few of the largest patients, so it moves for reasons
             # that have nothing to do with the configuration under test.
@@ -456,6 +495,12 @@ def main() -> None:
                               if (~m["degenerate_log"]).any() else None),
             "r2_log_frac_pos": (float(np.nanmean(m["r2_log"][~m["degenerate_log"]] > 0))
                                 if (~m["degenerate_log"]).any() else None),
+            # sd(pred)/sd(true) in log space. 1.0 is right; below 1 means the
+            # predicted cloud is narrower than the real one, which biases omega.
+            "shrinkage_median": (float(np.nanmedian(m["shrinkage_log"]))
+                                 if np.isfinite(m["shrinkage_log"]).any() else None),
+            "resid_sd_log_median": (float(np.nanmedian(m["resid_sd_log"]))
+                                    if np.isfinite(m["resid_sd_log"]).any() else None),
             "status_labels": arm_data.class_labels,
             "status": m["status"], "status_split": m["status_split"],
             "r2_split_median": (float(np.nanmedian(m["r2_split"][np.isfinite(m["r2_split"])]))
