@@ -215,7 +215,8 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
           stop_on: str = "joint", *, lr: float = LR,
           weight_decay: float = WEIGHT_DECAY, dropout: float = DROPOUT,
           hidden=HIDDEN, patience: int = PATIENCE, max_epochs: int = EPOCHS,
-          subsample: float = 1.0, species_weight: float = 1.0):
+          subsample: float = 1.0, species_weight: float = 1.0,
+          spread_weight: float = 0.0):
     """Fit both heads. ``stop_on`` picks what early stopping watches.
 
     ``joint`` is the whole objective. ``species`` watches the MSE alone, which
@@ -223,6 +224,13 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
     it flattens, the joint validation loss stops improving and PATIENCE fires
     while the species head is still descending. The CE stays in the gradient
     either way -- this chooses the stopping rule, not the objective.
+
+    ``spread_weight`` penalises predicting a narrower cloud than the truth.
+    Under MSE alone the optimum shrinks: sd(pred)/sd(true) lands at the
+    correlation, measured here at 0.91, and the population fit reads that
+    shortfall as omega. Post-hoc rescaling can only slide along the
+    error-against-spread frontier; a penalty during training can move it, if the
+    net has capacity left to satisfy both.
     """
     import torch
 
@@ -309,6 +317,28 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
     opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=weight_decay)
     ce = torch.nn.CrossEntropyLoss()
 
+    def _spread(y_hat, t, m, n):
+        """``mean_q [ log( sd(pred_q) / sd(true_q) ) ]^2`` over the masked rows.
+
+        Scale-free, so it reads the same in standardised units as in the log
+        species the shrinkage is measured in, and symmetric, so over-dispersing
+        costs what under-dispersing costs. Variances are mask-weighted rather
+        than indexed, for the same reason the MSE is.
+
+        A species with no spread in the batch has no ratio to match and is
+        dropped; keeping it would drive the penalty on noise.
+        """
+        w = m[:, None]
+        mu_h = (y_hat * w).sum(0) / n
+        mu_t = (t * w).sum(0) / n
+        v_h = (((y_hat - mu_h) ** 2) * w).sum(0) / n
+        v_t = (((t - mu_t) ** 2) * w).sum(0) / n
+        live = v_t > 1e-8
+        if not bool(live.any()):
+            return y_hat.sum() * 0.0
+        r = 0.5 * (torch.log(v_h[live] + 1e-12) - torch.log(v_t[live]))
+        return (r ** 2).mean()
+
     def loss(x, t, m, c):
         """MSE over rows that have species, plus CE over all of them.
 
@@ -316,15 +346,22 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
         contributes zero to the species term instead of a nan that would poison
         every weight in the trunk.
 
-        Returns ``(objective, mse, ce)``. Zeroing one weight leaves that head's
-        parameters without gradient, which is how ``--heads separate`` trains two
-        independent nets through one code path rather than a second one.
+        Returns ``(objective, mse, ce, spread)``. Zeroing one weight leaves that
+        head's parameters without gradient, which is how ``--heads separate``
+        trains two independent nets through one code path rather than a second
+        one.
         """
         y_hat, c_hat = net(x)
         n = m.sum()
-        mse = (((y_hat - t) ** 2).mean(1) * m).sum() / torch.clamp(n, min=1.0)
+        nc = torch.clamp(n, min=1.0)
+        mse = (((y_hat - t) ** 2).mean(1) * m).sum() / nc
         cel = ce(c_hat, c)
-        return species_weight * mse + cls_weight * cel, mse, cel
+        # Two rows cannot carry a variance ratio, and the species rows are only
+        # about a fifth of a batch, so the guard fires on real batches.
+        spread = (_spread(y_hat, t, m, nc) if spread_weight and n > 8
+                  else y_hat.sum() * 0.0)
+        obj = species_weight * mse + cls_weight * cel + spread_weight * spread
+        return obj, mse, cel, spread
 
     best, best_state, bad, epochs_run = np.inf, None, 0, 0
     for ep in range(max_epochs):
@@ -338,7 +375,10 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
             opt.step()
         net.eval()
         with torch.no_grad():
-            v_joint, v_mse, v_ce = (float(x) for x in loss(Xva, Tva, Mva, Cva))
+            v_joint, v_mse, v_ce, v_sp = (float(x) for x in loss(Xva, Tva, Mva, Cva))
+            # "species" watches the MSE alone even when the spread term is on:
+            # the two trade against each other, so a rule reading only one half
+            # would stop on whichever half happened to be improving.
             v = {"joint": v_joint, "species": v_mse, "status": v_ce}[stop_on]
         if v < best - 1e-6:
             best, bad = v, 0
@@ -382,7 +422,7 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
         "device": device, "epochs": epochs_run, "n_train": len(tr_i),
         "n_train_species": len(tr_y),
         "cls_weight": cls_weight, "species_weight": species_weight,
-        "stop_on": stop_on,
+        "spread_weight": spread_weight, "stop_on": stop_on,
         "n_val": len(val_i), "n_test": len(test_i),
         "n_score": 0 if score_i is None else len(score_i),
         "n_score_species": (0 if score_i is None
@@ -414,6 +454,10 @@ def main() -> None:
     ap.add_argument("--cls-weight", type=float, default=CLS_WEIGHT,
                     help="weight on the status head's cross-entropy; 0 trains "
                          "the species head alone")
+    ap.add_argument("--spread-weight", type=float, default=0.0,
+                    help="weight on [log sd(pred)/sd(true)]^2. MSE alone shrinks "
+                         "the predicted cloud to sd(true)*corr, and the "
+                         "population fit reads that shortfall as omega.")
     ap.add_argument("--heads", choices=("shared", "separate"), default="shared",
                     help="one trunk serving both heads, or two independent nets")
     ap.add_argument("--stop-on", choices=("joint", "species", "status"),
@@ -482,7 +526,10 @@ def main() -> None:
             # not fix that -- the stopping rule is the coupling -- so they are
             # separated too.
             net, m = train(arm_data, cls_weight=0.0, species_weight=1.0,
+                           spread_weight=args.spread_weight,
                            stop_on="species", **common)
+            # No spread term on the status net: it has no species head to
+            # disperse, and the term would be computed on an output nothing reads.
             snet, sm = train(arm_data, cls_weight=1.0, species_weight=0.0,
                              stop_on="status", **common)
             # Each net's other head never saw a gradient, so keep only the half
@@ -502,6 +549,7 @@ def main() -> None:
             m["epochs_status"] = sm["epochs"]
         else:
             net, m = train(arm_data, cls_weight=args.cls_weight,
+                           spread_weight=args.spread_weight,
                            stop_on=args.stop_on, **common)
             sd = net.state_dict()
             m["epochs_status"] = m["epochs"]
@@ -527,7 +575,8 @@ def main() -> None:
             "constant_targets": [targets[i] for i in np.flatnonzero(m["degenerate"])],
             "scored_on": m["scored_on"], "n_score": m["n_score"],
             "n_score_species": m["n_score_species"],
-            "cls_weight": m["cls_weight"], "stop_on": m["stop_on"],
+            "cls_weight": m["cls_weight"], "spread_weight": m["spread_weight"],
+            "stop_on": m["stop_on"],
             "heads": args.heads, "epochs_status": m["epochs_status"],
             "tag": args.tag, "seed": args.seed,
             **{k: m[k] for k in ("lr", "weight_decay", "dropout", "hidden",
