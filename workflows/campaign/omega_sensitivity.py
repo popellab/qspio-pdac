@@ -86,27 +86,56 @@ def main() -> None:
     beta = jnp.zeros(0)
     ro = list(mech.readouts)
 
-    def iqr_at(scale):
-        x = np.asarray(readout_cloud(mu_0, jnp.asarray(omega_0 * scale), beta,
-                                     mech, log_R=log_R), dtype=float)
+    def cloud_at(scale):
+        return np.asarray(readout_cloud(mu_0, jnp.asarray(omega_0 * scale), beta,
+                                        mech, log_R=log_R), dtype=float)
+
+    def iqr_on(x, mask):
+        """IQR per readout over ``mask``, which is COMMON across the scales.
+
+        A per-scale mask is what makes this measurement wrong. h_r takes logs of
+        ratios, so a patient whose species reaches zero goes non-finite, and
+        those are the extreme patients. Masking per scale therefore drops more of
+        the tail at wider omega and reports a narrower cloud for a wider
+        population -- every readout comes back with a negative derivative. z is
+        frozen, so patient i is the same patient at every scale and the masks can
+        simply be intersected.
+        """
         out = np.full(x.shape[1], np.nan)
         for j in range(x.shape[1]):
-            col = x[np.isfinite(x[:, j]), j]
-            if len(col) < 0.5 * x.shape[0]:
+            if mask[:, j].sum() < 200:
                 continue
+            col = x[mask[:, j], j]
             out[j] = np.percentile(col, 75) - np.percentile(col, 25)
         return out
 
+    base = cloud_at(1.0)
+    print(f"\nfinite fraction of the cloud, per scale on omega")
+    print(f"{'scale':>8}{'median over readouts':>24}{'min':>9}")
+    fin = {}
+    for scale in (1.0 - args.eps, 1.0 - args.eps2, 1.0,
+                  1.0 + args.eps2, 1.0 + args.eps):
+        x = base if scale == 1.0 else cloud_at(scale)
+        f = np.isfinite(x)
+        fin[round(scale, 6)] = (x, f)
+        print(f"{scale:>8.2f}{f.mean(0).mean():>24.3%}{f.mean(0).min():>9.1%}")
+    print("A fraction that falls as omega grows is not only a measurement "
+          "problem: the\nfit computes its cohort statistics on whoever is left.")
+
     rows = {}
     for eps in (args.eps, args.eps2):
-        hi, lo = iqr_at(1.0 + eps), iqr_at(1.0 - eps)
+        xh, fh = fin[round(1.0 + eps, 6)]
+        xl, fl = fin[round(1.0 - eps, 6)]
+        common = fh & fl & fin[1.0][1]
+        hi, lo = iqr_on(xh, common), iqr_on(xl, common)
         with np.errstate(divide="ignore", invalid="ignore"):
             s = ((np.log(hi) - np.log(lo))
                  / (np.log(1.0 + eps) - np.log(1.0 - eps)))
         s = np.where((hi > 0) & (lo > 0), s, np.nan)
         rows[eps] = s
         ok = np.isfinite(s)
-        print(f"\neps {eps:g}: {int(ok.sum())} of {len(ro)} readouts scored")
+        print(f"\neps {eps:g}: {int(ok.sum())} of {len(ro)} readouts scored on "
+              f"{int(common.all(1).sum())} patients finite at every scale")
         print(f"  d log IQR / d log omega   median {np.nanmedian(s):.3f}   "
               f"p10 {np.nanpercentile(s, 10):.3f}   p90 {np.nanpercentile(s, 90):.3f}")
 
