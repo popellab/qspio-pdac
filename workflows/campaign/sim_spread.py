@@ -130,6 +130,39 @@ def main() -> None:
     print(f"  median {np.median(shape):.2f}   "
           f"readouts below 1.5: {int((shape < 1.5).sum())} of {len(rows)}")
 
+    # The same emulator on theta the simulator accepted and theta it refused.
+    # No status head and no proxy: the pool records what actually happened. The
+    # species head saw only the accepted ones, so the refused block is what it
+    # does with no training signal, and the fit's cloud is mostly that block.
+    all_idx = np.array(sorted(set().union(*(set(f.index) for f in frames.values()))))
+    solved_mask = np.isin(all_idx, idx)
+    lt_all = jnp.asarray(np.log(any_df.loc[
+        all_idx, [f"param:{n}" for n in parts["param_names"]]].to_numpy(dtype=float)))
+    blk = []
+    for arm, t in parts["table"].scenarios:
+        y = arm_forward(arms[arm], lt_all)
+        o = {n: i for i, n in enumerate(arms[arm]["target_names"])}
+        blk.append(y[:, jnp.asarray([o[f"{s}@{t:g}"] for s in parts["species"]])])
+    aa = (jnp.asarray(parts["log_R_0"]),) if len(parts["aux_order"]) else (None,)
+    if mech.extra_at:
+        f2 = build_extra_fn(arms, parts["table"].scenarios, mech.extra_at)
+        aa = aa + ({(s, n): f2(lt_all, s, n) for s, n in mech.extra_at},)
+    A = np.asarray(mech.h_fn(jnp.stack(blk), *aa), dtype=float)
+    print(f"\nemulator readout IQR by what the SIMULATOR did with that theta")
+    print(f"  {int(solved_mask.sum())} solved in every arm, "
+          f"{int((~solved_mask).sum())} refused by at least one")
+    for label, sel in (("solved", solved_mask), ("refused", ~solved_mask)):
+        v = []
+        for j in range(A.shape[1]):
+            c = A[sel, j][np.isfinite(A[sel, j])]
+            if len(c) >= MIN_SCORED:
+                v.append(np.percentile(c, 75) - np.percentile(c, 25))
+        print(f"  {label:<8} median IQR {np.median(v):>8.3f}   "
+              f"p90 {np.percentile(v, 90):>8.3f}   n readouts {len(v)}")
+    lts = np.asarray(lt_all, dtype=float)
+    print(f"  sd log theta: solved {np.median(lts[solved_mask].std(0)):.3f}   "
+          f"refused {np.median(lts[~solved_mask].std(0)):.3f}")
+
     order = np.argsort(-iq_s)
     print(f"\n{'widest simulated readouts':<48}{'IQR sim':>9}{'IQR emu':>9}"
           f"{'shape':>8}{'n':>7}")
