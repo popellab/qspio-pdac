@@ -31,7 +31,10 @@ def main() -> None:
     ap.add_argument("--emulator-dir", type=Path, required=True)
     ap.add_argument("--train-dir", type=Path, default=None,
                     help="the emulator's own training pool, for the shell")
-    ap.add_argument("--gcorr-dir", type=Path, default=None)
+    ap.add_argument("--gcorr-dir", type=Path, default=None,
+                    help="eq:gcorr coefficients to apply")
+    ap.add_argument("--gcorr-pool", type=Path, default=None,
+                    help="the eq:gcorr pool, for its shell")
     ap.add_argument("--n-cloud", type=int, default=8192)
     args = ap.parse_args()
 
@@ -78,7 +81,7 @@ def main() -> None:
 
     if args.train_dir:
         for tag, d in (("emulator training pool", args.train_dir),
-                       ("eq:gcorr pool", args.gcorr_dir)):
+                       ("eq:gcorr pool", args.gcorr_pool)):
             if d is None:
                 continue
             g = sorted(Path(d).glob("train_*.parquet"))
