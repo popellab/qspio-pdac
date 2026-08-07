@@ -216,7 +216,7 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
           weight_decay: float = WEIGHT_DECAY, dropout: float = DROPOUT,
           hidden=HIDDEN, patience: int = PATIENCE, max_epochs: int = EPOCHS,
           subsample: float = 1.0, species_weight: float = 1.0,
-          spread_weight: float = 0.0):
+          spread_weight: float = 0.0, hr_L=None, hr_weight: float = 1.0):
     """Fit both heads. ``stop_on`` picks what early stopping watches.
 
     ``joint`` is the whole objective. ``species`` watches the MSE alone, which
@@ -229,8 +229,16 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
     Under MSE alone the optimum shrinks: sd(pred)/sd(true) lands at the
     correlation, measured here at 0.91, and the population fit reads that
     shortfall as omega. Post-hoc rescaling can only slide along the
-    error-against-spread frontier; a penalty during training can move it, if the
-    net has capacity left to satisfy both.
+    error-against-spread frontier and a penalty during training was meant to
+    move it. Measured not to: at weight 1 it adds more error variance than
+    predicted variance, at species and readout level both. Kept, defaulting off,
+    so the negative result stays reproducible.
+
+    ``hr_L`` is the Cholesky factor of the metric ``h_r`` induces on species
+    error, from ``hr_metric.py``. Under it the loss scores the differential error
+    a ratio propagates and discounts the common error a ratio cancels, which
+    plain MSE weights alike. ``hr_weight`` blends the two, since a species in no
+    readout is invisible to the metric and the corpus grows.
     """
     import torch
 
@@ -312,6 +320,15 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
     Xtr, Ttr, Mtr, Ctr = prep(tr_i)
     Xva, Tva, Mva, Cva = prep(val_i)
 
+    # Checked against this arm's own width, not assumed: the metric is indexed by
+    # target and a factor built for another arm has no symptom beyond a number.
+    L = None
+    if hr_L is not None:
+        if np.shape(hr_L) != (K, K):
+            raise ValueError(
+                f"hr_L is {np.shape(hr_L)}, expected {(K, K)} for this arm's targets")
+        L = to(np.asarray(hr_L, dtype=np.float32))
+
     torch.manual_seed(seed)
     net = _make_net(P, K, C, hidden=hidden, dropout=dropout).to(device)
     opt = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=weight_decay)
@@ -354,13 +371,19 @@ def train(arm: Arm, seed: int = 0, score_i=None, cls_weight: float = CLS_WEIGHT,
         y_hat, c_hat = net(x)
         n = m.sum()
         nc = torch.clamp(n, min=1.0)
-        mse = (((y_hat - t) ** 2).mean(1) * m).sum() / nc
+        d = y_hat - t
+        mse = ((d ** 2).mean(1) * m).sum() / nc
         cel = ce(c_hat, c)
         # Two rows cannot carry a variance ratio, and the species rows are only
         # about a fifth of a batch, so the guard fires on real batches.
         spread = (_spread(y_hat, t, m, nc) if spread_weight and n > 8
                   else y_hat.sum() * 0.0)
-        obj = species_weight * mse + cls_weight * cel + spread_weight * spread
+        # h_r's own metric on the same residual. Trace-normalised when it was
+        # built, so it sits at the scale of the MSE it is blended with.
+        species = mse if L is None else (
+            (1.0 - hr_weight) * mse
+            + hr_weight * (((d @ L) ** 2).mean(1) * m).sum() / nc)
+        obj = species_weight * species + cls_weight * cel + spread_weight * spread
         return obj, mse, cel, spread
 
     best, best_state, bad, epochs_run = np.inf, None, 0, 0
@@ -458,6 +481,12 @@ def main() -> None:
                     help="weight on [log sd(pred)/sd(true)]^2. MSE alone shrinks "
                          "the predicted cloud to sd(true)*corr, and the "
                          "population fit reads that shortfall as omega.")
+    ap.add_argument("--hr-metric", type=Path, default=None,
+                    help="hr_metric.npz. Scores the species residual under the "
+                         "metric h_r induces, so the differential error a ratio "
+                         "propagates outweighs the common error it cancels.")
+    ap.add_argument("--hr-weight", type=float, default=1.0,
+                    help="blend of the h_r metric against plain MSE, 0 to 1")
     ap.add_argument("--heads", choices=("shared", "separate"), default="shared",
                     help="one trunk serving both heads, or two independent nets")
     ap.add_argument("--stop-on", choices=("joint", "species", "status"),
@@ -477,6 +506,16 @@ def main() -> None:
                     help="label recorded in the report; identifies a sweep cell")
     args = ap.parse_args()
     hidden = tuple(int(h) for h in args.hidden.split(",") if h.strip())
+
+    # Opened once, not per arm. A missing key means the metric was built against
+    # a different arm set, which is worth failing on rather than training five
+    # nets under four of them.
+    hr_npz = None
+    if args.hr_metric:
+        if not 0.0 <= args.hr_weight <= 1.0:
+            raise SystemExit(f"--hr-weight must be in [0, 1], got {args.hr_weight}")
+        hr_npz = np.load(args.hr_metric)
+        print(f"h_r metric from {args.hr_metric} at weight {args.hr_weight}")
 
     import torch
 
@@ -513,6 +552,12 @@ def main() -> None:
                 f"{path}: pool_meta says n_design={n_design} but no row past it is "
                 f"present. The scoring block never ran, or the parquet is from an "
                 f"older pool.")
+        hr_L = None
+        if args.hr_metric:
+            # Keyed by arm and ordered by target, so it is looked up rather than
+            # positioned; a metric built against a different target list is the
+            # failure this indexing exists to make impossible.
+            hr_L = np.asarray(hr_npz[f"L_{arm}"], dtype=np.float64)
         common = dict(seed=args.seed, score_i=score_i, lr=args.lr,
                       weight_decay=args.weight_decay, dropout=args.dropout,
                       hidden=hidden, patience=args.patience,
@@ -527,6 +572,7 @@ def main() -> None:
             # separated too.
             net, m = train(arm_data, cls_weight=0.0, species_weight=1.0,
                            spread_weight=args.spread_weight,
+                           hr_L=hr_L, hr_weight=args.hr_weight,
                            stop_on="species", **common)
             # No spread term on the status net: it has no species head to
             # disperse, and the term would be computed on an output nothing reads.
@@ -550,6 +596,7 @@ def main() -> None:
         else:
             net, m = train(arm_data, cls_weight=args.cls_weight,
                            spread_weight=args.spread_weight,
+                           hr_L=hr_L, hr_weight=args.hr_weight,
                            stop_on=args.stop_on, **common)
             sd = net.state_dict()
             m["epochs_status"] = m["epochs"]
@@ -576,6 +623,8 @@ def main() -> None:
             "scored_on": m["scored_on"], "n_score": m["n_score"],
             "n_score_species": m["n_score_species"],
             "cls_weight": m["cls_weight"], "spread_weight": m["spread_weight"],
+            "hr_metric": None if not args.hr_metric else str(args.hr_metric),
+            "hr_weight": args.hr_weight if args.hr_metric else None,
             "stop_on": m["stop_on"],
             "heads": args.heads, "epochs_status": m["epochs_status"],
             "tag": args.tag, "seed": args.seed,
