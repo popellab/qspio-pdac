@@ -251,6 +251,12 @@ def reorder_arm(arm: Dict[str, Any], param_names) -> Dict[str, Any]:
     input order is alphabetical while the prior's is the CSV's. Permuting the
     standardisation and the first layer's columns is exact and leaves the rest of
     the network alone, which is cheaper and safer than retraining to fix an order.
+
+    Everything indexed by parameter moves together: both heads' first layers, the
+    input standardisation, and eq:gcorr's ``Gamma``. ``x_mu`` and ``x_sd`` are
+    shared by the two heads, so permuting one head's columns alone leaves the
+    other reading standardised inputs against unpermuted weights, at full shape
+    and with no symptom.
     """
     have = list(arm["param_names"])
     if have == list(param_names):
@@ -263,12 +269,21 @@ def reorder_arm(arm: Dict[str, Any], param_names) -> Dict[str, Any]:
         )
     at = {name: i for i, name in enumerate(have)}
     perm = np.array([at[name] for name in param_names])
-    weight, bias = arm["layers"][0]
+
+    def _permuted(layers):
+        weight, bias = layers[0]
+        return [(weight[:, perm], bias), *layers[1:]]
+
     out = dict(arm)
-    out["layers"] = [(weight[:, perm], bias), *arm["layers"][1:]]
+    out["layers"] = _permuted(arm["layers"])
+    out["status_layers"] = _permuted(arm["status_layers"])
     out["x_mu"] = arm["x_mu"][perm]
     out["x_sd"] = arm["x_sd"][perm]
     out["param_names"] = list(param_names)
+    if arm.get("gcorr") is not None:
+        from qsp_inference.vpop.gcorr import reorder_gcorr
+
+        out["gcorr"] = reorder_gcorr(arm["gcorr"], list(param_names))
     return out
 
 
