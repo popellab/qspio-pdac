@@ -109,6 +109,25 @@ def main() -> None:
             out[j] = np.percentile(col, 75) - np.percentile(col, 25)
         return out
 
+    # Where a negative derivative would come from, if there is one: the cloud in
+    # log theta, the species the emulator emits, or h_r's composition of them.
+    # Each is measured, because a sign that appears at one of the three is a
+    # different finding from a sign that appears at another.
+    from qsp_inference.vpop.predict import patient_cloud
+
+    print(f"{'scale':>8}{'sd log theta':>15}{'sd log species':>17}{'IQR readout':>14}")
+    for scale in (1.0 - args.eps, 1.0, 1.0 + args.eps):
+        vt = np.asarray(patient_cloud(mu_0, jnp.asarray(omega_0 * scale), mech),
+                        dtype=float)
+        sp = np.concatenate([
+            np.log(np.maximum(np.asarray(mech.g_fn(jnp.asarray(vt), k),
+                                         dtype=float), 1e-300))
+            for k in range(mech.n_scenarios)], axis=1)
+        rr = cloud_at(scale)
+        print(f"{scale:>8.2f}{np.median(vt.std(0)):>15.4f}"
+              f"{np.median(sp.std(0)):>17.4f}"
+              f"{np.nanmedian(np.nanpercentile(rr, 75, axis=0) - np.nanpercentile(rr, 25, axis=0)):>14.4f}")
+
     base = cloud_at(1.0)
     print(f"\nfinite fraction of the cloud, per scale on omega")
     print(f"{'scale':>8}{'median over readouts':>24}{'min':>9}")
