@@ -504,6 +504,13 @@ def main() -> None:
                          "stay whole so the curve measures data volume")
     ap.add_argument("--tag", default=None,
                     help="label recorded in the report; identifies a sweep cell")
+    ap.add_argument("--arms", default=None,
+                    help="comma-separated subset to train. The arms are "
+                         "independent -- separate nets, separate parquets, and "
+                         "h_r's cross-arm contrast is not expressible in a "
+                         "per-arm loss anyway -- so one job per arm is the same "
+                         "computation at a fifth of the wall clock. Each writes "
+                         "its own checkpoint and its own report shard.")
     args = ap.parse_args()
     hidden = tuple(int(h) for h in args.hidden.split(",") if h.strip())
 
@@ -532,7 +539,19 @@ def main() -> None:
               f"which the draft warns is optimistic. Point --pool-meta at the "
               f"pool's pool_meta.json, or rerun make_pool for a scoring block.")
     report = {}
-    for path in sorted(args.train_dir.glob("train_*.parquet")):
+    every = sorted(args.train_dir.glob("train_*.parquet"))
+    paths = every
+    if args.arms:
+        want = [a.strip() for a in args.arms.split(",") if a.strip()]
+        by_arm = {q.stem[len("train_"):]: q for q in every}
+        missing = [a for a in want if a not in by_arm]
+        if missing:
+            raise SystemExit(
+                f"--arms names {missing}, absent from {args.train_dir}. "
+                f"It holds {sorted(by_arm)}")
+        paths = [by_arm[a] for a in want]
+        print(f"training {len(paths)} of {len(every)} arms: {', '.join(want)}")
+    for path in paths:
         arm = path.stem[len("train_"):]
         print(f"\n=== {arm}")
         arm_data = load_arm(path)
@@ -686,7 +705,19 @@ def main() -> None:
         if report[arm]["constant_targets"]:
             print(f"  constant in this arm, unscorable: {report[arm]['constant_targets']}")
         print(f"  worst: {report[arm]['worst']}")
-    (args.out / "emulator_report.json").write_text(json.dumps(report, indent=2))
+        # Per arm, and written as each finishes. Concurrent jobs sharing an
+        # --out must not write one filename, and a shard apiece also means a
+        # crashed arm costs only itself.
+        (args.out / f"emulator_report_{arm}.json").write_text(
+            json.dumps({arm: report[arm]}, indent=2))
+
+    # The merged report only when this run covered the whole set, so it never
+    # claims to describe arms it did not train. Shards are the source otherwise.
+    if len(paths) == len(every):
+        (args.out / "emulator_report.json").write_text(json.dumps(report, indent=2))
+    else:
+        print(f"\nwrote {len(paths)} report shards; emulator_report.json is not "
+              f"written for a subset. Merge the shards or glob them.")
 
 
 if __name__ == "__main__":
