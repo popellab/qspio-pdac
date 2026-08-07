@@ -17,10 +17,11 @@ eq:gcorr at `lam=1000`. Shipped coefficients: `gcorr_final/`. Mean over three
 | lam=1000 | **0.0033** | **0.9533** | **0.9200** | **0.8683** |
 | lam=3000 | 0.0237 | 0.9273 | 0.8980 | 0.8640 |
 
-Implied parameter bias, first order, assuming `d log IQR / d log omega = 1`:
-median offset 8.2% -> 0.3% on mu, IQR shortfall 9.2% -> 4.7% on omega. The
-derivative is unverified and readouts that saturate make the true omega bias
-larger than the shortfall, so 4.7% is closer to a lower bound than an estimate.
+**The translation to parameter bias is withdrawn.** Every "omega is x% inflated"
+figure assumed `d log IQR / d log omega = 1`. Measured, it is about -4.8. See
+"The derivative, and what it found instead". The ratios above are unaffected:
+they compare emulator against simulator on the same patients. Only the
+conversion to a bias on mu and omega is unsupported.
 
 **Select `lam` on correlation, not on a spread ratio.** Correlation is
 scale-free, so no added variance moves it; it rose at `lam=1000` in three of
@@ -202,8 +203,40 @@ corpus grows. The metric specialises the emulator to the current 54.
 Baseline to beat for both: more data. The subsample curve was still climbing
 at 4x.
 
+## The derivative, and what it found instead
+
+`omega_sensitivity.py` scales the whole omega vector and differences log IQR, to
+replace the assumed `d log IQR / d log omega = 1`. Measured at the corrected
+weight-0.5 emulator, 8k and 20k clouds, two step sizes:
+
+```
+   scale   sd log theta   sd log species   IQR readout
+    0.90         0.3159          12.3622       17.1565
+    1.00         0.3510           9.9494       10.2066
+    1.10         0.3861           7.5333        5.2865
+```
+
+`s` is about -4.8, median over 54 readouts, negative for all of them.
+
+The theta cloud widens exactly as asked: 0.3510 * 0.9 = 0.3159 and * 1.1 =
+0.3861 to four figures, so `patient_cloud` and the scaling are right. Everything
+downstream moves the wrong way. Not a masking artifact -- the finite fraction is
+above 99.98% at every scale and RISES with omega -- and not an sd artifact, since
+the readout figure is an IQR.
+
+The absolute magnitude is the larger worry. A median readout IQR of 10.2 log
+units at phi_0 is a factor of 22,000 between the quartiles of the predicted
+cohort, which is not a population.
+
+Next check, and it is cheap: compose `h_r` on the REAL simulated species from the
+gcorr pool and read the absolute IQR. If the simulator also gives ~10 log units
+the problem is in the readout definitions or the prior centre; if it gives ~1 the
+emulator misbehaves in the cloud at phi_0, which is where the fit reads it and
+would matter more than anything else recorded here.
+
 ## Open
 
+- **The derivative above is unresolved and blocks every parameter-bias figure.**
 - `E_B` (eq:Ec) is unbuilt. The same solves that fitted eq:gcorr supply it.
 - The correction is fitted at phi_0 and its outer loop, governed by
   `||mu - mu_0||`, is unbuilt. `WIDTH_INFLATION` is 1.5.
