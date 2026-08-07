@@ -93,12 +93,21 @@ is too stiff. In the 2026-08-06 pilot the split was 338 rejected to 170 solver.
 ## 3. Reduce
 
 ```bash
+POOLS=$(python -c "from qsp_hpc.batch.hpc_job_manager import HPCJobManager
+print(HPCJobManager(verbose=False).config.simulation_pool_path)")
+
 MODULE=workflows.campaign.reduce_species \
-ARGS="--pool-root $SCRATCH/vpop/pool_2026-08 --tag vpop_2026_08 \
+ARGS="--pool-root $POOLS --tag vpop_2026_08 \
       --out $SCRATCH/vpop/train_2026-08 \
       --pool-meta $SCRATCH/vpop/pool_2026-08/pool_meta.json" \
   sbatch workflows/campaign/run.sbatch
 ```
+
+**`--pool-root` is not the pool dir.** The pool dir holds `theta.csv`, the inputs;
+`--pool-root` is where the simulator wrote its chunks, which is
+`simulation_pool_path` from the qsp-hpc-tools config and has nothing to do with
+`--pool-dir` from stage 2. Getting it wrong fails loudly (`no chunks under ...`),
+which is the one mercy here.
 
 `--pool-meta` makes it check the row count against `n_total` rather than infer it.
 A gap here means draws went missing, not that the pool was smaller.
