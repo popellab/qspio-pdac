@@ -5,23 +5,22 @@ Reads the reduced parquets of a ``make_gcorr_pool`` campaign, pushes the same
 theta through the emulator, and regresses the residual in the transform the net
 was trained in. Writes ``gcorr_<arm>.npz`` beside the checkpoints.
 
-The penalty is chosen, not set: ``Gamma`` is Q x P against a few hundred solves,
+The penalty is chosen, not set: ``Gamma`` is Q x P against a few thousand solves,
 so it is the dial between removing the level error alone and removing the part
-that varies across the cloud. The K-fold score is held-out residual variance
-after the correction over the same before it, so 1.0 says ``Gamma`` earned
-nothing over ``alpha``.
+that varies across the cloud.
 
-That score is on SPECIES, and the likelihood reads readouts. The two disagree.
-Species MSE picks 3000; readout-level correlation picks 1000, in three of three
-splits, at a better spread and a lower location bias. A readout is a ratio, so
-the common part of the species residual cancels in it and only the differential
-part propagates, which a criterion on the species total cannot see. Pass
-``--lam 1000`` for this corpus, and re-measure if the emulator changes.
+It is chosen on READOUT correlation, on patients held out of the fit. Two
+reasons it is not chosen on species residual variance, which is the obvious
+thing and what an earlier version did. A readout is a ratio, so the common part
+of the species residual cancels in it and only the differential part propagates,
+which a criterion on the species total cannot see; on this corpus the species
+criterion picks 3000 and the readout criterion picks 1000, at a better spread and
+a lower location bias. And correlation is scale-free, so no amount of added
+variance moves it -- where a spread ratio rewards the underpenalised end, at
+which ``Gamma`` fits noise and the noise reads as spread.
 
-Re-measure with correlation, not with a spread ratio. Correlation is scale-free,
-so no added variance moves it. A spread ratio is the opposite: at the
-underpenalised end ``Gamma`` fits noise, the noise reads as spread, and every
-criterion built on spread rewards it.
+The selected lam is refitted on every row, since the split exists to choose the
+penalty and not to hold anything back from the coefficients that ship.
 """
 from __future__ import annotations
 
@@ -32,11 +31,14 @@ from pathlib import Path
 
 import numpy as np
 
-LAMS = [1e-3, 1e-2, 1e-1, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1e3, 3e3, 1e4, 1e5]
+LAMS = [10.0, 30.0, 100.0, 300.0, 1e3, 3e3, 1e4, 3e4, 1e5]
 
 #: Matches ``train_emulator.FLOOR_FRAC``. The residual has to be defined against
 #: the target the net was fitted to, so the two move together or neither does.
 FLOOR_FRAC = 1e-9
+
+#: A readout scored on fewer patients than this is skipped, not trusted.
+MIN_SCORED = 200
 
 
 def main() -> None:
@@ -45,12 +47,11 @@ def main() -> None:
     ap.add_argument("--emulator-dir", type=Path, required=True)
     ap.add_argument("--train-dir", type=Path, required=True,
                     help="reduced parquets of the gcorr campaign")
-    ap.add_argument("--folds", type=int, default=5)
-    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--lam", type=float, default=None,
                     help="fix the penalty instead of selecting it")
-    ap.add_argument("--n-sub", type=int, default=None,
-                    help="fit on the first n solves only, to size the pool")
+    ap.add_argument("--select-frac", type=float, default=0.4,
+                    help="patients held out of the fit to choose lam on")
+    ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path, default=None,
                     help="where to write gcorr_<arm>.npz; defaults to --emulator-dir")
     ap.add_argument("--report", type=Path, default=None)
@@ -64,72 +65,131 @@ def main() -> None:
     import jax.numpy as jnp
     import pandas as pd
     import vpop_fit
+    from vpop_fit import build_mechanism, reorder_arm
 
-    from qsp_inference.vpop.emulator import arm_forward, load_arm
-    from qsp_inference.vpop.gcorr import fit_gcorr, gcorr_path, save_gcorr
+    from qsp_inference.vpop.emulator import arm_forward, build_extra_fn, load_arm
+    from qsp_inference.vpop.gcorr import fit_gcorr, save_gcorr
 
-    mech, parts = vpop_fit.build_mechanism(args.root, args.emulator_dir)
-    mu_0, _, _ = vpop_fit.plug_in(parts)
-    mu_0 = np.asarray(mu_0, dtype=float)
+    mech, parts = build_mechanism(args.root, args.emulator_dir)
+    mu_0 = np.asarray(vpop_fit.plug_in(parts)[0], dtype=float)
+    arm_names = list(parts["table"].arms())
     out_dir = args.out or args.emulator_dir
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    report = {}
-    for arm_name in parts["table"].arms():
-        # Unreordered: the correction is stored in the checkpoint's own parameter
-        # order, and reorder_arm permutes it with the net when the fit loads both.
+    frames, solved_all = {}, None
+    for arm in arm_names:
+        df = pd.read_parquet(
+            args.train_dir / f"train_{arm}.parquet").set_index("sample_index")
+        cols = [c for c in df.columns if c.startswith("sp:")]
+        ok = (df["status"] == 0).to_numpy() & np.isfinite(
+            df[cols].to_numpy(dtype=float)).all(axis=1)
+        good = set(df.index[ok])
+        solved_all = good if solved_all is None else (solved_all & good)
+        frames[arm] = df
+    joint = np.array(sorted(solved_all))
+    if len(joint) < 3 * MIN_SCORED:
+        raise SystemExit(
+            f"{len(joint)} patients solved in every arm. h_r contrasts arms, so "
+            f"the penalty cannot be chosen on a readout with fewer.")
+
+    rng = np.random.default_rng(args.seed)
+    sel = set(joint[rng.permutation(len(joint))[:int(args.select_frac * len(joint))]])
+    print(f"{len(joint)} solved in every arm; {len(sel)} held out to choose lam")
+
+    def prepare(arm_name, drop):
+        """``(log_theta, psi_hat, psi_sim)`` for one arm, minus ``drop``."""
         arm = load_arm(args.emulator_dir / f"emulator_{arm_name}.pt")
-        names = list(arm["param_names"])
-        targets = list(arm["target_names"])
-
-        df = pd.read_parquet(args.train_dir / f"train_{arm_name}.parquet")
-        df = df[df["status"] == 0]
-        cols = [f"sp:{t}" for t in targets]
-        missing = [c for c in cols if c not in df.columns]
-        if missing:
-            raise SystemExit(f"{arm_name}: parquet lacks {missing[:3]}")
-
-        Y = df[cols].to_numpy(dtype=float)
-        theta = df[[f"param:{n}" for n in names]].to_numpy(dtype=float)
-        ok = np.isfinite(Y).all(1) & (theta > 0).all(1)
-        Y, theta = Y[ok], theta[ok]
-        if args.n_sub:
-            Y, theta = Y[:args.n_sub], theta[:args.n_sub]
-        log_theta = np.log(theta)
-
+        names, targets = list(arm["param_names"]), list(arm["target_names"])
+        df = frames[arm_name]
+        keep = [i for i in df.index if i not in drop]
+        d = df.loc[keep]
+        d = d[d["status"] == 0]
+        Y = d[[f"sp:{t}" for t in targets]].to_numpy(dtype=float)
+        th = d[[f"param:{n}" for n in names]].to_numpy(dtype=float)
+        ok = np.isfinite(Y).all(1) & (th > 0).all(1)
+        Y, lt = Y[ok], np.log(th[ok])
         # The same floor training used, not a second one and not none. A tumour
         # eradicated at day 21 puts V_T.C1 twenty decades under it; un-floored
-        # those rows carry residuals of fifty log units, and alpha is a mean, so
-        # two percent of them move it by half a unit. The net was never fitted to
-        # that value and the correction may not be either.
+        # those rows carry residuals of fifty log units, and alpha is a mean.
         floor = FLOOR_FRAC * np.asarray(arm["scale"], dtype=float)
-        psi_sim = np.log(np.maximum(Y, floor[None, :]))
-        psi_hat = np.asarray(np.log(arm_forward(arm, jnp.asarray(log_theta))),
-                             dtype=float)
-        R = psi_hat - psi_sim
+        psi_hat = np.asarray(np.log(arm_forward(arm, jnp.asarray(lt))), dtype=float)
+        return arm, names, targets, lt, psi_hat, np.log(np.maximum(Y, floor[None, :]))
 
-        path = gcorr_path(log_theta, psi_hat, psi_sim, mu_0, LAMS,
-                          folds=args.folds, seed=args.seed)
-        best = int(np.nanargmin(path["score"]))
-        lam = args.lam if args.lam is not None else LAMS[best]
-        g = fit_gcorr(log_theta, psi_hat, psi_sim, mu_0, lam=lam,
+    log_R_0 = jnp.asarray(parts["log_R_0"]) if len(parts["aux_order"]) else None
+    ev = np.array(sorted(sel))
+    any_df = next(iter(frames.values()))
+    lt_ev = jnp.asarray(np.log(any_df.loc[
+        ev, [f"param:{n}" for n in parts["param_names"]]].to_numpy(dtype=float)))
+
+    def readout_corr(gcorrs):
+        """Median over readouts of corr(emulator, simulator) on the held-out set."""
+        arms = {}
+        for a in arm_names:
+            path = args.emulator_dir / f"emulator_{a}.pt"
+            arms[a] = reorder_arm(load_arm(path, gcorr=gcorrs[a]) if gcorrs
+                                  else load_arm(path), parts["param_names"])
+        block, sim = [], []
+        for arm, t in parts["table"].scenarios:
+            want = [f"sp:{s}@{t:g}" for s in parts["species"]]
+            sim.append(jnp.asarray(frames[arm].loc[ev, want].to_numpy(dtype=float)))
+            y = arm_forward(arms[arm], lt_ev)
+            order = {n: i for i, n in enumerate(arms[arm]["target_names"])}
+            block.append(y[:, jnp.asarray([order[f"{s}@{t:g}"] for s in parts["species"]])])
+        extra = None
+        if mech.extra_at:
+            fn = build_extra_fn(arms, parts["table"].scenarios, mech.extra_at)
+            extra = {(s, n): fn(lt_ev, s, n) for s, n in mech.extra_at}
+        a = (log_R_0,) if extra is None else (log_R_0, extra)
+        E = np.asarray(mech.h_fn(jnp.stack(block), *a), dtype=float)
+        S = np.asarray(mech.h_fn(jnp.stack(sim), *a), dtype=float)
+        out = []
+        for j in range(S.shape[1]):
+            m = np.isfinite(E[:, j]) & np.isfinite(S[:, j])
+            if m.sum() < MIN_SCORED or E[m, j].std() <= 0 or S[m, j].std() <= 0:
+                continue
+            out.append(np.corrcoef(E[m, j], S[m, j])[0, 1])
+        return float(np.nanmedian(out)), len(out)
+
+    lam = args.lam
+    path_report = None
+    if lam is None:
+        prep = {a: prepare(a, sel) for a in arm_names}
+        base, n_ro = readout_corr(None)
+        print(f"\nchoosing lam on {n_ro} readouts, {len(ev)} held-out patients")
+        print(f"{'lam':>9}{'readout corr':>15}")
+        print(f"{'none':>9}{base:>15.4f}")
+        path_report = {"lams": [], "corr": [], "uncorrected": base,
+                       "n_readouts": n_ro}
+        for cand in LAMS:
+            g = {a: fit_gcorr(prep[a][3], prep[a][4], prep[a][5], mu_0, lam=cand,
+                              param_names=prep[a][1], target_names=prep[a][2])
+                 for a in arm_names}
+            c, _ = readout_corr(g)
+            path_report["lams"].append(cand)
+            path_report["corr"].append(c)
+            print(f"{cand:>9g}{c:>15.4f}")
+        lam = LAMS[int(np.nanargmax(path_report["corr"]))]
+        print(f"\nselected lam={lam:g} "
+              f"({max(path_report['corr']):.4f} against {base:.4f} uncorrected)")
+
+    # Refit on every row: the split chose the penalty, and holding rows back from
+    # the shipped coefficients would buy nothing once it has.
+    report = {"lam": float(lam), "selection": path_report, "arms": {}}
+    print()
+    for arm_name in arm_names:
+        arm, names, targets, lt, psi_hat, psi_sim = prepare(arm_name, frozenset())
+        g = fit_gcorr(lt, psi_hat, psi_sim, mu_0, lam=lam,
                       param_names=names, target_names=targets)
         save_gcorr(out_dir / f"gcorr_{arm_name}.npz", g)
-
-        print(f"\n{arm_name}")
-        print(f"  {len(Y)} solves kept of {int(ok.size)}   "
-              f"residual sd {R.std(0).mean():.3f} (mean over {len(targets)} targets)")
-        print(f"  {'lam':>9}{'held-out score':>16}")
-        for lam_k, sc in zip(path["lams"], path["score"]):
-            mark = "  <-" if lam_k == lam else ""
-            print(f"  {lam_k:>9g}{sc:>16.4f}{mark}")
-        report[arm_name] = {"n_fit": int(len(Y)), "n_rows": int(ok.size),
-                            "lam": float(lam), "score": path["score"],
-                            "lams": path["lams"],
-                            "resid_sd_before": R.std(0).tolist(),
-                            "targets": targets}
+        R = psi_hat - psi_sim
+        print(f"{arm_name[:44]:<46}{len(lt):>6} solves  "
+              f"residual sd {R.std(0).mean():.3f}")
+        report["arms"][arm_name] = {
+            "n_fit": int(len(lt)), "resid_sd": R.std(0).tolist(),
+            "targets": targets}
 
     if args.report:
+        args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps(report, indent=2))
         print(f"\nwrote {args.report}")
 
