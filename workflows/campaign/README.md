@@ -6,11 +6,32 @@ stage runs from.
 
 ## What the pool is
 
-A row is a **patient**, not a draw of `mu`. The draft, under "Where g-hat is
-trained": the fit calls the emulator at `mu + D_omega L_R z`, so the values it is
-asked about have covariance about `Sigma_1 + Omega` and the design has to come
-from that law. Drawing from `Sigma_1` alone trains the surrogate on uncertainty in
-the population centre and never on the spread around it, then evaluates it on both.
+A row is a **patient**, not a draw of `mu`. The fit calls the emulator at
+`mu + D_omega L_R z`, so the design has to carry the patient spread and not only
+the uncertainty in the centre.
+
+It carries the centre as a **mixture over a few `mu`**, not as a draw per row.
+Drawing `mu` from the stage-1 prior per row, which this campaign did through
+`train_2026-08b`, gives a law of covariance `Sigma_1 + Omega`, and in 271
+dimensions that law holds no mass anywhere near `mu_0`, which is the one place
+the fit runs. `r^2 = sum_j z_j^2` has mean `P` and spread `sqrt(2P)`, so the draw
+concentrates on a shell at `sqrt(P) +- 0.71` and its interior is empty. Measured
+on `train_2026-08b`: pool rows at radius 16.43 (p10 15.45) against
+`sqrt(271) = 16.46`, and the fit's cloud at 6.50. Fourteen shell-widths apart,
+with every marginal in agreement and the centre matching to 0.002 sd.
+
+What that cost: the emulator's readout IQR at `phi_0` was about 10 log units
+against the simulator's 2.8, `d log IQR / d log omega` came out near -4.8 because
+widening `omega` moves the cloud *toward* the training shell, and every emulator
+quality figure measured on the eq:gcorr pool described a region the fit never
+visits.
+
+So `N_COMPONENTS` centres, with component 0 at `(mu_0, 1)` exactly. The operating
+point is then covered whatever the hedge does, and `--mu-scale` only controls how
+far the other centres reach. **Widening is not coverage here**: a wider single
+Gaussian moves the shell away from the evaluation point rather than filling
+anything in. If the sampler walks past the components, widen `--mu-scale` or add
+components; do not raise a width.
 
 The pool is `N_TOTAL` design rows (Sobol) followed by `N_SCORE` scoring rows (iid
 from the same law). `n_total` in `pool_meta.json` covers both, so `submit.py` and
