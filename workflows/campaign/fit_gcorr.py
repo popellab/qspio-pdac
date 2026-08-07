@@ -22,6 +22,10 @@ import numpy as np
 
 LAMS = [1e-3, 1e-2, 1e-1, 1.0, 3.0, 10.0, 30.0, 100.0, 300.0, 1e3, 3e3, 1e4, 1e5]
 
+#: Matches ``train_emulator.FLOOR_FRAC``. The residual has to be defined against
+#: the target the net was fitted to, so the two move together or neither does.
+FLOOR_FRAC = 1e-9
+
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
@@ -75,16 +79,19 @@ def main() -> None:
 
         Y = df[cols].to_numpy(dtype=float)
         theta = df[[f"param:{n}" for n in names]].to_numpy(dtype=float)
-        # A species at or below zero has no log, so it has no residual either.
-        # A tenth of a percent of rows, measured; dropped rather than floored,
-        # since a floor would enter the regression as a fabricated residual.
-        ok = np.isfinite(Y).all(1) & (Y > 0).all(1) & (theta > 0).all(1)
+        ok = np.isfinite(Y).all(1) & (theta > 0).all(1)
         Y, theta = Y[ok], theta[ok]
         if args.n_sub:
             Y, theta = Y[:args.n_sub], theta[:args.n_sub]
         log_theta = np.log(theta)
 
-        psi_sim = np.log(Y)
+        # The same floor training used, not a second one and not none. A tumour
+        # eradicated at day 21 puts V_T.C1 twenty decades under it; un-floored
+        # those rows carry residuals of fifty log units, and alpha is a mean, so
+        # two percent of them move it by half a unit. The net was never fitted to
+        # that value and the correction may not be either.
+        floor = FLOOR_FRAC * np.asarray(arm["scale"], dtype=float)
+        psi_sim = np.log(np.maximum(Y, floor[None, :]))
         psi_hat = np.asarray(np.log(arm_forward(arm, jnp.asarray(log_theta))),
                              dtype=float)
         R = psi_hat - psi_sim
