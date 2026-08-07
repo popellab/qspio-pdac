@@ -6,28 +6,40 @@ cloud at phi_0 unless stated.
 
 ## Result
 
-eq:gcorr at `lam=3000` is the only intervention tested that widens the predicted
-cloud while lowering its error. Shipped coefficients: `gcorr_fit_b/`.
+eq:gcorr at `lam=1000`. Shipped coefficients: `gcorr_final/`. Mean over three
+60/40 splits of the cloud pool:
 
-| | median bias | IQR ratio | sd ratio | residSD | corr |
-|---|---|---|---|---|---|
-| uncorrected | 0.099 | 0.900 | 0.866 | 1.008 | 0.861 |
-| alpha only | 0.022 | 0.893 | 0.872 | 1.007 | 0.861 |
-| alpha+Gamma lam=3000 | 0.009 | 0.939 | 0.907 | 1.002 | 0.864 |
+| | median bias | IQR ratio | sd ratio | corr |
+|---|---|---|---|---|
+| uncorrected | 0.0787 | 0.9077 | 0.8700 | 0.8620 |
+| alpha only | 0.0350 | 0.9173 | 0.8800 | 0.8617 |
+| lam=10 | -0.0150 | 1.0007 | 0.9540 | 0.8583 |
+| lam=1000 | **0.0033** | **0.9533** | **0.9200** | **0.8683** |
+| lam=3000 | 0.0237 | 0.9273 | 0.8980 | 0.8640 |
 
 Implied parameter bias, first order, assuming `d log IQR / d log omega = 1`:
-median offset 10.4% -> 0.9% on mu, IQR shortfall 10.0% -> 6.1% on omega. The
+median offset 8.2% -> 0.3% on mu, IQR shortfall 9.2% -> 4.7% on omega. The
 derivative is unverified and readouts that saturate make the true omega bias
-larger than the shortfall, so 6.1% is closer to a lower bound than an estimate.
+larger than the shortfall, so 4.7% is closer to a lower bound than an estimate.
+
+**Select `lam` on correlation, not on a spread ratio.** Correlation is
+scale-free, so no added variance moves it; it rose at `lam=1000` in three of
+three splits and fell at `lam=10` in three of three. Every spread-based
+criterion rewards the underpenalised end, where `Gamma` fits noise and the noise
+reads as spread. `fit_gcorr` still selects on species MSE, which picks 3000;
+pass `--lam 1000`.
 
 ## The floor on shrinkage
 
 `sd(pred)/sd(true) = corr` to within 0.003 in every arm and both regions:
 
-| region | residSD | species sd ratio | corr |
-|---|---|---|---|
-| cloud at phi_0 | 2.210 | 0.913 | 0.910 |
-| design scoring block | 2.499 | 0.873 | 0.870 |
+| region | species sd ratio | corr |
+|---|---|---|
+| cloud at phi_0 | 0.913 | 0.910 |
+| design scoring block | 0.873 | 0.870 |
+
+(The residual sd figures first recorded beside these, 2.21 and 2.50, were
+un-floored and are wrong. See the floor section.)
 
 That equality is the signature of a predictor for which no rescaling improves
 MSE. So no deterministic recalibration, in theta or in g-hat, can widen the
@@ -38,7 +50,29 @@ The emulator is **better** at the cloud than on the design block, which is
 wider. Every shrinkage figure quoted before 2026-08-07 was measured on the
 design scoring block, which the sampler does not visit.
 
-## Three failures with one cause
+## The floor
+
+Training fits `log(max(Y, 1e-9 * p75))`. A tumour eradicated by day 21 puts
+`V_T.C1` twenty decades under that floor, so un-floored those rows carry
+residuals of fifty log units.
+
+28 of 211 (arm, target) pairs have over 1% of training rows at the floor. Read
+un-floored they average a residual sd of 4.16 against 1.98 for the other 183, and
+`V_T.C1@21` reads 12.8 against 1.5 with them excluded. Mean over targets is 2.27
+un-floored and 1.32 floored, which is the whole of the mean-against-median gap.
+
+**The floor protects training; it was the diagnostics and `fit_gcorr` that
+skipped it.** `fit_gcorr` regressed un-floored residuals, so `alpha`, a plain
+mean, took roughly 0.44 of contamination on `V_T.C1@21` and the ridge spent its
+budget on values the net was never shown. Fixed; per-arm residual sd fell from
+2.38 / 1.65 / 2.30 / 2.38 / 2.35 to 1.35 / 1.37 / 1.39 / 1.40 / 1.41, and the
+readout-level optimum moved from `lam=3000` to `lam=1000`.
+
+Any residual compared against `_score`'s or `emulator_report.json`'s must use the
+same floor. Two of this session's wrong conclusions were a floored statistic set
+against an un-floored one.
+
+## Two failures with one cause
 
 Each targets a spread statistic; each is satisfiable by adding variance; each
 adds more error variance than predicted variance. Decomposition in squares,
@@ -46,14 +80,18 @@ since an independent added component raises both equally:
 
 | intervention | d(sd ratio^2) | d(residSD^2) |
 |---|---|---|
-| eq:gcorr lam=3000 | **+0.073** | **-0.012** |
-| eq:gcorr lam=1000 | +0.126 | +0.051 |
-| eq:gcorr lam=10 | +0.189 | +0.268 |
 | `--spread-weight 1` | +0.056 | +0.086 |
 | `--spread-weight 3` | +0.080 | +0.148 |
 
 Rule: a correction that widens the cloud and lowers the residual found
-something; one that widens the cloud and raises the residual invented it.
+something; one that widens the cloud and raises the residual invented it. The
+sharper form of the same test is correlation, which is scale-free and so cannot
+be moved by added variance at all. Prefer it. The decomposition above compares
+medians taken column by column, which are not necessarily the same readouts, so
+it ranks but does not prove.
+
+The eq:gcorr rows once carried here were measured before the floor fix and are
+superseded by the table at the top.
 
 eq:gcorr is safe because Gamma regresses the residual on theta and can only
 score by finding structure that is there. It widens the cloud as a consequence
@@ -69,14 +107,19 @@ improves 1.566 -> 1.557 while the cloud mean-over-targets degrades 2.210 ->
 
 ## Selection criteria that misled
 
-- **Species residual variance** picked `lam=3000` and scored Gamma at 0.97, i.e.
-  worth 2%. At readout level the same Gamma is worth 0.866 -> 0.907. A readout is
-  a ratio, so the common part of the species residual cancels and only the
-  differential part propagates. The species criterion happened to pick the right
-  `lam` for the wrong reason.
-- **Spread ratio alone** is gameable, see above. `residSD` and `corr` are not.
-- **`emulator_report.json`'s `resid_sd_log_median`** is floored and a median.
-  Not comparable to an un-floored mean over targets.
+- **Species residual variance** scores Gamma at 0.97, i.e. worth 2%, and picks
+  `lam=3000`. Readout-level correlation picks 1000. A readout is a ratio, so the
+  common part of the species residual cancels and only the differential part
+  propagates; a criterion on the species total cannot see that. It is what
+  `fit_gcorr` still selects on, so pass `--lam`.
+- **Spread ratio alone** is gameable by any added variance. Correlation is not,
+  being scale-free. `residSD` sits between: it rises under added variance, but it
+  also rises under correct un-shrinking, so it ranks rather than decides.
+- **`emulator_report.json`'s `resid_sd_log_median`** is floored and a median. Not
+  comparable to an un-floored mean over targets. The `--spread-weight` figures
+  quoted below (2.210 -> 2.223) are un-floored and so carry the same
+  contamination; the sign of that comparison was checked and holds, the magnitude
+  is not to be quoted.
 
 ## Sizing
 
@@ -109,23 +152,18 @@ why 54 became 39 and then 22. Mask patients per readout, not readouts.
 
 ## Next
 
-1. **The floored tail.** Species residual sd on the cloud is 2.21 as a mean over
-   targets and 1.22 as a median, so a minority of species dominates the loss.
-   Training floors at `log(max(Y, p75*1e-9))`, so those rows contribute residuals
-   against a censoring constant. Identify which species make up the tail before
-   assuming the floor causes it; then Huber in log space or a censored likelihood.
-2. **Weight the species loss by `h_r`'s Jacobian.** `L = || J (pred - true) ||^2`
+1. **Weight the species loss by `h_r`'s Jacobian.** `L = || J (pred - true) ||^2`
    with `J = dh_r/d log species` evaluated once at the cloud centre. A ratio's
    Jacobian row is a +1/-1 pattern, so this penalises the differential error that
    propagates and ignores the common error that cancels. Fixed linear weighting,
    no architecture change.
-3. Only if (2) pays: compose the loss through `h_r` itself. `SHIM_NAMES` is eight
+2. Only if (1) pays: compose the loss through `h_r` itself. `SHIM_NAMES` is eight
    numpy functions, so a torch-backed shim would run the corpus bodies in the
    training graph. The net still outputs species, so beta and `log_R` stay
    reachable. Cost is structural: `h_r` contrasts arms, so the five per-arm nets
    would train jointly and only rows solved in every arm contribute.
 
-Baseline to beat for all three: more data. The subsample curve was still climbing
+Baseline to beat for both: more data. The subsample curve was still climbing
 at 4x.
 
 ## Open

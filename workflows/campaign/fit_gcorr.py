@@ -10,6 +10,18 @@ so it is the dial between removing the level error alone and removing the part
 that varies across the cloud. The K-fold score is held-out residual variance
 after the correction over the same before it, so 1.0 says ``Gamma`` earned
 nothing over ``alpha``.
+
+That score is on SPECIES, and the likelihood reads readouts. The two disagree.
+Species MSE picks 3000; readout-level correlation picks 1000, in three of three
+splits, at a better spread and a lower location bias. A readout is a ratio, so
+the common part of the species residual cancels in it and only the differential
+part propagates, which a criterion on the species total cannot see. Pass
+``--lam 1000`` for this corpus, and re-measure if the emulator changes.
+
+Re-measure with correlation, not with a spread ratio. Correlation is scale-free,
+so no added variance moves it. A spread ratio is the opposite: at the
+underpenalised end ``Gamma`` fits noise, the noise reads as spread, and every
+criterion built on spread rewards it.
 """
 from __future__ import annotations
 
