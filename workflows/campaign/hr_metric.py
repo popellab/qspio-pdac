@@ -104,7 +104,6 @@ def main() -> None:
         return mech.h_fn(y, *a)[0]
 
     # Per patient, so the precomposed channel is that patient's own value.
-    Ms = {a: np.zeros((0, 0)) for a in arm_names}
     accum = np.zeros((S * Q, S * Q))
     n_ok = 0
     for i in range(len(idx)):
@@ -128,13 +127,27 @@ def main() -> None:
     for a in arm_names:
         arm = load_arm(args.emulator_dir / f"emulator_{a}.pt")
         targets = list(arm["target_names"])
-        pos = []
-        for t_name in targets:
+        # A precomposed target is not a species: it reaches h_r through extra_fn
+        # as log(extra), so its Jacobian entry is 1 against its own readout and 0
+        # against every species. It gets a unit diagonal rather than a row of
+        # accum, which has no column for it.
+        pos, pre = [], []
+        for j, t_name in enumerate(targets):
             sp, _, tm = t_name.rpartition("@")
+            if sp not in species:
+                pre.append(j)
+                continue
             k = next(k for k, (an, tt) in enumerate(scenarios)
                      if an == a and f"{tt:g}" == tm)
-            pos.append(k * Q + species.index(sp))
-        M = accum[np.ix_(pos, pos)]
+            pos.append((j, k * Q + species.index(sp)))
+        M = np.zeros((len(targets), len(targets)))
+        rows = [j for j, _ in pos]
+        M[np.ix_(rows, rows)] = accum[np.ix_([q for _, q in pos],
+                                             [q for _, q in pos])]
+        for j in pre:
+            M[j, j] = 1.0
+        if pre:
+            print(f"  {[targets[j] for j in pre]} precomposed, unit diagonal")
 
         # Standardised units: the trainer's residual is (log y - t_mu)/t_sd, so
         # the metric picks up t_sd on both sides.
@@ -142,15 +155,15 @@ def main() -> None:
         M = M * sd[:, None] * sd[None, :]
         # Trace-normalise so the metric loss sits at the scale of an MSE and the
         # blend weight means the same thing across arms.
-        M = M / max(np.trace(M) / len(pos), 1e-300)
-        M = (1.0 - args.ridge) * M + args.ridge * np.eye(len(pos))
+        M = M / max(np.trace(M) / len(targets), 1e-300)
+        M = (1.0 - args.ridge) * M + args.ridge * np.eye(len(targets))
         w, V = np.linalg.eigh(M)
         L = V @ np.diag(np.sqrt(np.maximum(w, 0.0)))
         out[a] = L
         meta[a] = {"targets": targets, "cond": float(w.max() / max(w.min(), 1e-30)),
                    "eig_min": float(w.min()), "eig_max": float(w.max()),
                    "frac_below_ridge": float((w <= args.ridge * 1.01).mean())}
-        print(f"{a[:44]:<46}{len(pos):>4} targets  cond {meta[a]['cond']:>9.1f}  "
+        print(f"{a[:44]:<46}{len(targets):>4} targets  cond {meta[a]['cond']:>9.1f}  "
               f"{meta[a]['frac_below_ridge']:>5.0%} at the ridge floor")
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
