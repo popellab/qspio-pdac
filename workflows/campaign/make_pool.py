@@ -60,23 +60,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from omega_prior import build_omega_center, build_omega_corr  # noqa: E402
 from vpop_fit import TAU_S  # noqa: E402
 
-# Campaign defaults. n_total is a power of two because Sobol's balance holds for
-# 2**m and a truncated sequence gives up most of what the sampler is for.
+# Campaign defaults. n_total is free: the patient half is iid, so nothing here
+# needs a power of two any more.
 N_TOTAL = 32768
 SEED = 2025
 Z_SEED = 8191   # the patient half of the design, independent of the mu half
 
-# Rows appended past the design, drawn iid from the same law, for scoring the
-# emulator. The draft: "Score the emulator on an independent draw from the same
-# law, not on a split of the design, since a low-discrepancy sequence leaves its
-# halves interleaved." A random split of a Sobol design holds out points that sit
-# BETWEEN training points, so it measures interpolation between near-neighbours
-# and reports an R2 the fit will not see.
-#
-# iid and not Sobol, for both halves. A second Sobol sequence would put scoring
-# row i within a whisker of design row i -- the coordinates pair at |corr| up to
-# 0.99 -- which is near-duplication and worse than the split it replaces. Low
-# discrepancy buys coverage for a design; a scoring set only has to be honest.
+# Rows appended past the design for scoring the emulator. Now that both halves
+# are iid a random split would serve equally, but a separately seeded block keeps
+# "held out" unambiguous for nothing, so it stays.
 N_SCORE = 4096
 SCORE_SEED = 4243
 
@@ -101,7 +93,9 @@ MU_SEED = 6151
 
 
 def build_spec(root: Path, n_total: int, seed: int) -> ThetaPoolSpec:
-    """The mu half of the design. No vary policy, no tempering, no restriction.
+    """The prior the design is built from, and its fingerprint.
+
+    No vary policy, no tempering, no restriction.
 
     Each omission is a decision. ``vary_policy`` pinned ~220 of 271 parameters,
     which is what stopped the emulator from ever seeing those directions move,
@@ -122,7 +116,7 @@ def build_spec(root: Path, n_total: int, seed: int) -> ThetaPoolSpec:
         prior=prior,
         seed=seed,
         n_total=n_total,
-        sampler="sobol",
+        sampler="iid",
         restriction_classifier_dir=None,
     )
 
@@ -192,30 +186,21 @@ def main() -> None:
     R_bp, bp_axes = build_omega_corr(names)
     L_bp = np.linalg.cholesky(R_bp)
 
-    # Sobol, then the rows PERMUTED. The permutation is the whole point. Two
-    # scrambled Sobol sequences are not independent of each other even at
-    # different seeds: scrambling randomises which value lands in each stratum but
-    # not the order the sequence walks them in, so pairing row i of one with row i
-    # of the other makes coordinate j of each nearly a monotone function of the
-    # other. Measured at 1024 x 271: mean |corr| 0.63, max 0.99, 201 of 271
-    # coordinates above 0.5. Sobol's guarantee is within one sequence across its
-    # dimensions and says nothing about two separately constructed ones.
-    #
-    # Pairing that way made the patient deviation correlate -0.83 with the mu draw,
-    # and the tight parameters came out NARROWER than the prior alone -- adding
-    # patient variation cannot do that, and it is the exact failure this pool
-    # exists to prevent.
-    #
-    # Permuting the rows leaves the point set untouched, so each half keeps its
-    # stratification, and turns the pairing into a random matching. The textbook
-    # alternative is one sequence over all 2P dimensions, the first P feeding the
-    # copula and the second P feeding this; that needs the latents injected into
-    # the prior rather than drawn inside it, so it is a change to qsp-inference.
-    from scipy.stats import norm, qmc
-
-    u = qmc.Sobol(d=P, scramble=True, seed=args.z_seed).random(args.n_total)
-    z = norm.ppf(np.clip(u, 1e-12, 1 - 1e-12))
-    z = z[np.random.default_rng(args.z_seed).permutation(args.n_total)]
+    # iid, not Sobol. Low discrepancy is asymptotic in N and exponential in the
+    # dimension, and at P = 271 the bound says nothing for any N that can be
+    # simulated; the effective dimension of the map is what would have to be
+    # small instead. Three things cost more than it returned. Two separately
+    # scrambled sequences are not independent of each other -- scrambling
+    # randomises which value lands in each stratum, not the order the sequence
+    # walks them -- so pairing them coordinate-wise reached |corr| 0.99 and made
+    # the patient deviation correlate -0.83 with the mu draw. n_total silently
+    # degraded to an unbalanced design at any size that was not a power of two,
+    # warning once on stderr and otherwise behaving normally. And the mixture
+    # finishes it: a component takes every K-th row, and an arbitrary subset of a
+    # low-discrepancy set is not one, so the property never reached the clouds
+    # that needed it. About 80% of the design is refused by the simulator on top
+    # of that, which restricts the point set and takes the guarantee with it.
+    z = np.random.default_rng(args.z_seed).standard_normal((args.n_total, P))
     if args.n_score:
         z = np.concatenate([
             z, np.random.default_rng(args.score_seed).standard_normal((args.n_score, P))])
@@ -260,7 +245,7 @@ def main() -> None:
         "n_params": P,
         "seed": args.seed,
         "z_seed": args.z_seed,
-        "sampler": spec.sampler,
+        "sampler": "iid",
         "proposal_temperature": spec.prior.proposal_temperature,
         "restricted": spec.is_restricted,
         "draw": "patients: K centres, component 0 at (mu_0, 1), then omega with "

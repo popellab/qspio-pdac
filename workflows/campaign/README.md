@@ -33,18 +33,21 @@ Gaussian moves the shell away from the evaluation point rather than filling
 anything in. If the sampler walks past the components, widen `--mu-scale` or add
 components; do not raise a width.
 
-The pool is `N_TOTAL` design rows (Sobol) followed by `N_SCORE` scoring rows (iid
-from the same law). `n_total` in `pool_meta.json` covers both, so `submit.py` and
-`reduce_species.py` need no special handling; `n_design` marks the boundary and is
-what `train_emulator` uses to score on the independent draw.
+The pool is `N_TOTAL` design rows followed by `N_SCORE` scoring rows, both iid.
+`n_total` in `pool_meta.json` covers both, so `submit.py` and `reduce_species.py`
+need no special handling; `n_design` marks the boundary and is what
+`train_emulator` uses to score on the independent draw.
 
-**`N_TOTAL` must be a power of two.** Sobol's balance property holds only at
-powers of two, and that property is the whole reason the design is Sobol rather
-than iid. At any other size scipy still returns points and still returns a pool,
-warning once on stderr and otherwise behaving normally, so nothing downstream
-fails and the degraded design reaches the emulator unremarked. 65536 and 32768
-are the sizes used; 73728 was submitted once by mistake and redrawn. `N_SCORE`
-is unconstrained because the scoring block is drawn iid.
+**Both halves are iid, and `N_TOTAL` is now unconstrained.** The design was
+scrambled Sobol through `pool_2026-08c`. Low discrepancy is asymptotic in `N` and
+exponential in the dimension, so at `P = 271` its bound says nothing for any `N`
+that can be simulated, and it cost three things it never repaid: two separately
+scrambled sequences are not independent of each other and paired at `|corr|` up
+to 0.99, any `N_TOTAL` that was not a power of two silently degraded to an
+unbalanced design behind a single stderr warning, and the mixture finished it,
+since a component takes every K-th row and an arbitrary subset of a
+low-discrepancy set is not one. About 80% of the design is refused by the
+simulator besides, which restricts the point set and takes the guarantee with it.
 
 Size `N_TOTAL` by what the species head needs, not by the pool. Rejected and
 failed rows train the trunk and the status head but have no species, so at the
@@ -76,10 +79,7 @@ OUT=$SCRATCH/vpop/pool_2026-08 N_TOTAL=65536 N_SCORE=8192 \
   sbatch workflows/campaign/make_pool.sbatch
 ```
 
-Check the job log for three things: the two commit lines, `design 65536
-scoring 8192`, and **no Sobol warning**. `UserWarning: The balance properties of
-Sobol' points require n to be a power of 2` means `N_TOTAL` was not one and the
-pool should be redrawn — it takes a minute, and it is the only sign you get.
+Check the job log for the two commit lines and `design 65536 scoring 8192`.
 
 Then check `pool_meta.json` carries `n_design`, `omega_0_sha` and `R_bp_sha` —
 the fingerprint covers omega and the correlation now, so a stale pool cannot pass
