@@ -150,14 +150,50 @@ why 54 became 39 and then 22. Mask patients per readout, not readouts.
 - `README.md` gave `--pool-root` as the theta pool dir. It is the simulator's
   output base, `simulation_pool_path` from the qsp-hpc-tools config.
 
+## The h_r metric: the one loss that worked
+
+`hr_metric.py` builds `E[J'J]` with `J = dh_r/d log species`, averaged over cloud
+patients, per arm, trace-normalised, with a ridge floor toward the identity.
+`train_emulator --hr-metric --hr-weight` scores the species residual under it.
+
+**Most of the emulator's output is invisible to `h_r`.** Eigenvalues at the ridge
+floor, i.e. directions no readout responds to: 13% / 97% / 67% / 65% / 97% across
+the arms. `parts["species"]` is every model state and the readouts name a
+handful, so the nets were spending most of their capacity on quantities the
+likelihood never reads.
+
+Mean of 3 seeds, 54 readouts, held out on the cloud:
+
+| hr_weight | corr | residSD | sd ratio | IQR ratio | median bias |
+|---|---|---|---|---|---|
+| 0 | 0.8587 | 1.0260 | 0.8950 | 0.9210 | 0.0613 |
+| 0.25 | 0.8740 | 1.0037 | 0.8917 | 0.9367 | 0.0333 |
+| 0.5 | **0.8753** | **0.9603** | 0.8963 | 0.9367 | 0.0303 |
+| 1.0 (1 seed) | 0.856 | 1.000 | 0.892 | 0.939 | 0.036 |
+
+With eq:gcorr at `lam=1000`, 3 seeds: `corr` 0.8670 -> 0.8797 and `residSD`
+1.0340 -> 0.9740 going from weight 0 to 0.5, at about 4.5 SE.
+
+**It is an accuracy win, not a spread win.** Spread is flat: 0.895 -> 0.896
+uncorrected, 0.931 -> 0.924 corrected. The metric and eq:gcorr are complementary,
+not substitutes. Raising `corr` still matters for omega, since `corr` is the
+ceiling on spread.
+
+Weight 1.0 falls below the uncorrected baseline: at 97% floored on two arms it
+abandons nearly every output direction. The curve is unimodal with a peak at 0.5.
+
+**Why this one worked and the spread penalty did not.** The spread penalty asked
+for a statistic, which the net satisfies by turning up the gain, amplifying
+signal and error alike. The metric asks for accuracy in a different inner
+product, which cannot be satisfied without predicting those directions better.
+Reweight what accuracy means; never target a moment.
+
+Untested: whether the 0.05 ridge preserves enough generality if the readout
+corpus grows. The metric specialises the emulator to the current 54.
+
 ## Next
 
-1. **Weight the species loss by `h_r`'s Jacobian.** `L = || J (pred - true) ||^2`
-   with `J = dh_r/d log species` evaluated once at the cloud centre. A ratio's
-   Jacobian row is a +1/-1 pattern, so this penalises the differential error that
-   propagates and ignores the common error that cancels. Fixed linear weighting,
-   no architecture change.
-2. Only if (1) pays: compose the loss through `h_r` itself. `SHIM_NAMES` is eight
+1. Compose the loss through `h_r` itself. `SHIM_NAMES` is eight
    numpy functions, so a torch-backed shim would run the corpus bodies in the
    training graph. The net still outputs species, so beta and `log_R` stay
    reachable. Cost is structural: `h_r` contrasts arms, so the five per-arm nets
