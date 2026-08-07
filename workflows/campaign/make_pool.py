@@ -13,14 +13,15 @@ solver tolerance and does not matter for the science, but it does mean two hosts
 drawing "the same" pool produce files that differ, so compare fingerprints and
 n_design rather than checksums.
 
-A row is a PATIENT, not a draw of ``mu``. The draft is explicit about this under
-"Where g-hat is trained": the fit calls the emulator at ``vartheta_i = mu +
-D_omega L_R z_i``, the ``mu`` part ranges over the stage-1 prior and the ``z_i``
-part spreads patients around it, so the values it is asked about have covariance
-about ``Sigma_1 + Omega`` and the design has to be drawn from that law. Drawing
-from ``Sigma_1`` alone -- which this script used to do -- trains the surrogate on
-the uncertainty in the population centre and never on the spread around it, then
-evaluates it on both.
+A row is a PATIENT, not a draw of ``mu``. The fit calls the emulator at
+``vartheta_i = mu + D_omega L_R z_i``, so the design has to carry the patient
+spread and not only the uncertainty in the centre.
+
+It carries the centre as a MIXTURE over a few ``mu``, not as a draw per row.
+Ranging ``mu`` over the stage-1 prior, which this script used to do, gives a law
+of covariance ``Sigma_1 + Omega`` whose mass sits nowhere near ``mu_0`` -- the
+prior's own centre is the one place a high-dimensional prior draw never lands --
+and ``mu_0`` is where the fit runs. See N_COMPONENTS.
 
 The margin and the correlation come from the same functions the fit uses
 (``apply_margins``, ``build_omega_corr``) rather than a copy. A pool drawn through
@@ -36,7 +37,6 @@ import argparse
 import hashlib
 import json
 import sys
-from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -53,7 +53,7 @@ import jax
 jax.config.update("jax_enable_x64", True)
 
 from qsp_inference.priors.inference_prior import PriorSpec, build_prior_pair
-from qsp_inference.priors.theta_pool import ThetaPoolSpec, get_theta_pool
+from qsp_inference.priors.theta_pool import ThetaPoolSpec
 from qsp_inference.vpop.predict import apply_margins
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -80,13 +80,24 @@ Z_SEED = 8191   # the patient half of the design, independent of the mu half
 N_SCORE = 4096
 SCORE_SEED = 4243
 
-# The draft asks for the design "widened to cover the flanks and to allow for s
-# making the population wider than omega_0". s ~ N(0, TAU_S) scales every width by
-# exp(s), so drawing at exp(2 TAU_S) puts the design at the +2sd population rather
-# than the median one. Widening the design is cheap and one-way: a surrogate asked
-# outside its training range fails silently, one asked inside a wider range is
-# merely less dense.
-WIDTH_FACTOR = float(np.exp(2.0 * TAU_S))
+# "Widening the design is cheap and one-way" is what this used to say, and it is
+# why the 2026-08b pool taught the emulator nothing about the region the fit
+# reads. Width is not coverage in 271 dimensions. ``r^2 = sum_j z_j^2`` has mean
+# P and spread ``sqrt(2P)``, so a Gaussian holds its mass on a shell at
+# ``sqrt(P) +- 0.71`` and leaves its own interior empty; widening moves that
+# shell outward, away from the evaluation point, rather than filling anything in.
+# Measured on 2026-08b: pool rows at radius 16.43, p10 15.45, against
+# ``sqrt(271) = 16.46``, and the fit's cloud at 6.50. Every marginal agreed. The
+# two measures did not overlap.
+#
+# So the design is a MIXTURE of narrow clouds rather than one wide one. Component
+# 0 is ``(mu_0, width 1)``, the point the fit runs at, and is therefore covered
+# exactly whatever the other components do. The rest hedge for where the sampler
+# takes mu, and for s: its prior is ``N(0, TAU_S)``, so the components sample
+# that prior rather than all sitting at its +2sd end.
+N_COMPONENTS = 32
+MU_SCALE = 0.25
+MU_SEED = 6151
 
 
 def build_spec(root: Path, n_total: int, seed: int) -> ThetaPoolSpec:
@@ -128,11 +139,13 @@ def main() -> None:
     ap.add_argument("--score-seed", type=int, default=SCORE_SEED)
     ap.add_argument("--z-seed", type=int, default=Z_SEED,
                     help="seed for the patient half of the design")
-    ap.add_argument("--width-factor", type=float, default=WIDTH_FACTOR,
-                    help="scale on omega_0, so the design covers a population "
-                         "wider than the median one (see WIDTH_FACTOR)")
-    ap.add_argument("--cache-dir", type=Path, default=None,
-                    help="theta pool cache; defaults to <out>/theta_pools")
+    ap.add_argument("--n-components", type=int, default=N_COMPONENTS,
+                    help="mixture components; component 0 is always (mu_0, 1)")
+    ap.add_argument("--mu-scale", type=float, default=MU_SCALE,
+                    help="displacement of the other centres, as a fraction of "
+                         "the prior spread. Tight on purpose: too wide is the "
+                         "failure this replaces, and the outer loop can widen it")
+    ap.add_argument("--mu-seed", type=int, default=MU_SEED)
     args = ap.parse_args()
 
     spec = build_spec(args.root, args.n_total, args.seed)
@@ -140,24 +153,38 @@ def main() -> None:
     P = len(names)
 
     args.out.mkdir(parents=True, exist_ok=True)
-    cache = args.cache_dir or (args.out / "theta_pools")
 
-    # The mu half: one draw of the population centre per row, from Sigma_1.
-    mu_pool = np.asarray(get_theta_pool(spec, cache_dir=cache))
-    if mu_pool.shape != (args.n_total, P):
-        raise RuntimeError(f"mu pool is {mu_pool.shape}, expected {(args.n_total, P)}")
-    if not np.isfinite(mu_pool).all() or (mu_pool <= 0).any():
-        raise RuntimeError("mu pool contains non-positive or non-finite values")
-    mu_rows = np.log(mu_pool)
+    # The mu half: K centres, assigned round-robin, NOT one draw per row from
+    # Sigma_1. See N_COMPONENTS above for why the per-row prior draw is the bug.
+    #
+    # The centres are part of the law, not of the sample, so the scoring block
+    # shares them and stays an independent draw: what makes it independent is its
+    # own z, which is drawn iid below.
+    from qsp_inference.vpop.assemble import prior_cholesky
 
-    # The scoring block's mu half: the same law, drawn iid.
-    if args.n_score:
-        score_spec = replace(spec, seed=args.score_seed,
-                             n_total=args.n_score, sampler="iid")
-        mu_score = np.asarray(get_theta_pool(score_spec, cache_dir=cache))
-        if not np.isfinite(mu_score).all() or (mu_score <= 0).any():
-            raise RuntimeError("scoring mu pool contains non-positive or non-finite values")
-        mu_rows = np.concatenate([mu_rows, np.log(mu_score)])
+    L_sig, chol_names = prior_cholesky(spec.prior)
+    if list(chol_names) != names:
+        raise RuntimeError(
+            "prior_cholesky returned a different parameter order than the prior; "
+            "every matrix here is indexed by parameter and a permutation is silent"
+        )
+    mu_0 = np.array([m.ppf(0.5)
+                     for m in build_prior_pair(spec.prior, verbose=False)
+                     .prior._marginals], dtype=float)
+
+    n_rows = args.n_total + args.n_score
+    mix = np.random.default_rng(args.mu_seed)
+    centres = (mu_0[None, :]
+               + args.mu_scale * (mix.standard_normal((args.n_components, P))
+                                  @ np.asarray(L_sig, dtype=float).T))
+    widths = np.exp(TAU_S * mix.standard_normal(args.n_components))
+    # The fit's own operating point, exactly, and first so it survives any
+    # later change to how the rest are drawn.
+    centres[0] = mu_0
+    widths[0] = 1.0
+    component = np.arange(n_rows) % args.n_components
+    mu_rows = centres[component]
+    width_of_row = widths[component]
 
     # The patient half: Omega, with the elicited between-patient correlation.
     omega_0, omega_prov = build_omega_center(names)
@@ -194,8 +221,11 @@ def main() -> None:
             z, np.random.default_rng(args.score_seed).standard_normal((args.n_score, P))])
     zL = z @ L_bp.T
 
+    # The width rides on zL rather than on omega, because it varies per row and
+    # apply_margins takes one omega for the pool. Same product either way, and it
+    # stays inside the logit branch's nonlinearity where it belongs.
     theta = np.asarray(np.exp(apply_margins(
-        mu_rows, omega_0 * args.width_factor, zL, logit_mask)))
+        mu_rows, omega_0, zL * width_of_row[:, None], logit_mask)))
 
     if theta.shape != (args.n_total + args.n_score, P):
         raise RuntimeError(f"pool is {theta.shape}, expected {(args.n_total + args.n_score, P)}")
@@ -233,8 +263,12 @@ def main() -> None:
         "sampler": spec.sampler,
         "proposal_temperature": spec.prior.proposal_temperature,
         "restricted": spec.is_restricted,
-        "draw": "patients: mu ~ Sigma_1, then omega with R_bp around each",
-        "width_factor": args.width_factor,
+        "draw": "patients: K centres, component 0 at (mu_0, 1), then omega with "
+                "R_bp around each",
+        "n_components": args.n_components,
+        "mu_scale": args.mu_scale,
+        "mu_seed": args.mu_seed,
+        "width_of_row": [float(w) for w in width_of_row],
         "omega_0_sha": hashlib.sha256(np.asarray(omega_0).tobytes()).hexdigest()[:16],
         "R_bp_sha": hashlib.sha256(np.asarray(R_bp).tobytes()).hexdigest()[:16],
         "bp_axes": bp_axes,
