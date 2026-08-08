@@ -460,7 +460,8 @@ def designs_of(specs, seed: int):
 
 def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
                   n_cloud_v: int = N_CLOUD_V, seed: int = BOOT_SEED,
-                  pool_dir: Optional[Path] = None, n_diff: int = N_DIFF):
+                  pool_dir: Optional[Path] = None, n_diff: int = N_DIFF,
+                  pool_width: float = 1.0, pool_meta: Optional[Path] = None):
     """eq:obs's fixed side: the rows, the blocks, ``V_B``, and ``T-hat``.
 
     ``V_B`` is ``V^boot_B`` alone unless ``pool_dir`` supplies the held-out
@@ -524,15 +525,14 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
         # against the sampling noise grows as the cloud tightens, from 0.55 at
         # c=1 to 19 at c=0.1, so this is not a detail of which rows to reuse.
         #
-        # The pool's widths are global multipliers, one scatter for all 271, so a
-        # per-parameter omega_0 has no exact row and the median stands in. That is
-        # a real approximation and it is bounded: it is exact on every parameter
-        # at the default and wrong on the 12 the role table moved, which are drawn
-        # at 0.35 rather than at their own width. E is therefore overstated on the
-        # 8 tight ones and understated on the 4 wide ones. Closing it means
-        # redrawing the pool per parameter, which is a simulation campaign.
-        pool_width = round(float(np.median(parts["omega_0"])) / 0.70, 2)
-        x_e, x_s, n_pool = pool_readouts(pool_dir, mech, parts, width=pool_width)
+        # ``width_of_row`` is a MULTIPLIER on the omega_0 vector, so 1.0 selects
+        # the mixture component drawn at exactly phi_0 -- the fit's own operating
+        # point, per parameter rather than at a global scalar. The old width pool
+        # stored absolute widths and had no such row, so a median stood in for all
+        # 271 and E was overstated on the tight parameters and understated on the
+        # wide ones. That approximation is gone; component 0 is the thing itself.
+        x_e, x_s, n_pool = pool_readouts(pool_dir, mech, parts, width=pool_width,
+                                         meta_path=pool_meta)
         diffs = statistic_diffs(x_e, x_s, plans, specs_by_cohort, refs, mech,
                                 n_cloud=mech.z.shape[0], n_draw=n_diff, rng=rng,
                                 designs=designs, mass_table=mass_table)
@@ -544,11 +544,8 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
         r = np.concatenate([np.sqrt(np.diag(np.asarray(e)))
                             / np.maximum(np.sqrt(np.diag(np.asarray(v))), 1e-300)
                             for e, v in zip(E, v_boot)])
-        n_off = int((np.asarray(parts["omega_0"])
-                     != np.median(parts["omega_0"])).sum())
-        print(f"  E_B from {n_pool} pool patients at width {pool_width} "
-              f"(global; {n_off} parameters carry a different omega_0), "
-              f"{n_diff} clouds")
+        print(f"  E_B from {n_pool} pool patients at width x{pool_width:g} "
+              f"of omega_0, {n_diff} clouds")
         print(f"  sqrt(E)/sqrt(V^boot) per row: median {np.median(r):.2f}  "
               f"p90 {np.percentile(r, 90):.2f}  max {r.max():.2f}")
         print(f"  V inflated by a median factor of "
@@ -568,7 +565,8 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
     return problem, cov, observed, specs, E_means
 
 
-def pool_readouts(pool_dir: Path, mech, parts, *, width: float):
+def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
+                  meta_path: Optional[Path] = None):
     """The width pool's readouts, ``(N, M)`` from the simulator and from the emulator.
 
     The same patients through both, which is what makes the difference the
@@ -586,7 +584,9 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float):
 
     from qsp_inference.vpop.emulator import arm_forward, load_arm
 
-    meta = json.loads((pool_dir / "pool_meta.json").read_text())
+    # pool_meta sits next to theta.csv, which is not where the reduced parquets
+    # land, so the path is explicit and only falls back to the pool dir.
+    meta = json.loads((meta_path or (pool_dir / "pool_meta.json")).read_text())
     width_of = np.asarray(meta["width_of_row"], dtype=float)
 
     frames, keep = {}, None
@@ -706,6 +706,12 @@ def main() -> None:
     ap.add_argument("--pool-dir", type=Path, default=None,
                     help="width pool for eq:Vsplit's E_B; defaults to "
                          "artifacts/width_pool")
+    ap.add_argument("--pool-width", type=float, default=1.0,
+                    help="which mixture component supplies E_B, as a multiplier "
+                         "on omega_0. 1.0 is the component drawn at phi_0.")
+    ap.add_argument("--pool-meta", type=Path, default=None,
+                    help="pool_meta.json for the E_B pool; defaults to the one "
+                         "beside the parquets, which is often not where it is")
     ap.add_argument("--no-E", action="store_true",
                     help="V = V^boot alone. Every error bar is then too small.")
     args = ap.parse_args()
@@ -774,6 +780,7 @@ def main() -> None:
         )
     problem, cov, observed, specs, E_means = build_problem(
         args.root, mech, parts, n_boot=args.n_boot, pool_dir=pool_dir,
+        pool_width=args.pool_width, pool_meta=args.pool_meta,
         n_diff=args.n_diff)
     scale = sum(s.is_scale for s in specs)
     assumed = sum(not s.convention_recorded for s in specs if s.stat == "quantile")
