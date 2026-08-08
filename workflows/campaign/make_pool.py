@@ -176,7 +176,17 @@ def main() -> None:
     # later change to how the rest are drawn.
     centres[0] = mu_0
     widths[0] = 1.0
+    # Half the scoring block sits at component 0. It is the block E_B is measured
+    # on and the block the held-out R2 is read from, and both of those questions
+    # are about the operating point rather than about the hedge. Cycling the whole
+    # tail through 32 components leaves 1/32 of it there: on pool_2026-08c that
+    # was 512 rows, 213 after attrition, against a 200-row floor.
     component = np.arange(n_rows) % args.n_components
+    if args.n_score:
+        tail = np.arange(args.n_total, n_rows)
+        half = args.n_total + args.n_score // 2
+        component[tail] = np.where(
+            tail < half, 0, tail % max(args.n_components - 1, 1) + 1)
     mu_rows = centres[component]
     width_of_row = widths[component]
 
