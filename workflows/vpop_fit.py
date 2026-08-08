@@ -447,7 +447,9 @@ def designs_of(specs, seed: int):
 
     out = {}
     for spec in specs:
-        if spec.stat in ("sd", "se"):
+        # iqr joins them: a logged IQR row is E[log IQR], which has no closed
+        # form and so needs the same frozen design the moment rows use.
+        if spec.stat in ("sd", "se") or (spec.stat == "iqr" and spec.log):
             digest = hashlib.sha256(spec.label.encode()).digest()[:4]
             key = jax.random.PRNGKey(seed ^ int.from_bytes(digest, "big"))
             out[spec.label] = bootstrap_design(key, spec.n, n_boot=N_DESIGN)
