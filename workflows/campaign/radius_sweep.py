@@ -31,10 +31,6 @@ def main() -> None:
     ap.add_argument("--emulator-dir", type=Path, required=True)
     ap.add_argument("--train-dir", type=Path, default=None,
                     help="the emulator's own training pool, for the shell")
-    ap.add_argument("--gcorr-dir", type=Path, default=None,
-                    help="eq:gcorr coefficients to apply")
-    ap.add_argument("--gcorr-pool", type=Path, default=None,
-                    help="the eq:gcorr pool, for its shell")
     ap.add_argument("--n-cloud", type=int, default=8192)
     args = ap.parse_args()
 
@@ -48,7 +44,7 @@ def main() -> None:
     import vpop_fit
     from vpop_fit import build_mechanism, reorder_arm
 
-    from qsp_inference.vpop.emulator import build_extra_fn, build_g_fn, load_arm
+    from qsp_inference.vpop.emulator import load_arm
 
     mech, parts = build_mechanism(args.root, args.emulator_dir,
                                   n_cloud=args.n_cloud)
@@ -58,17 +54,8 @@ def main() -> None:
     omega_0 = np.asarray(omega_0, dtype=float)
     log_R = jnp.asarray(parts["log_R_0"]) if len(parts["aux_order"]) else None
     arm_names = list(parts["table"].arms())
-    arms = {a: reorder_arm(
-        load_arm(args.emulator_dir / f"emulator_{a}.pt",
-                 gcorr=(args.gcorr_dir / f"gcorr_{a}.npz") if args.gcorr_dir
-                 else None), names) for a in arm_names}
-    if args.gcorr_dir:
-        table = parts["table"]
-        object.__setattr__(mech, "g_fn",
-                           build_g_fn(arms, table.scenarios, parts["species"]))
-        if mech.extra_at:
-            object.__setattr__(mech, "extra_fn",
-                               build_extra_fn(arms, table.scenarios, mech.extra_at))
+    arms = {a: reorder_arm(load_arm(args.emulator_dir / f"emulator_{a}.pt"),
+                           names) for a in arm_names}
 
     x_mu = np.asarray(arms[arm_names[0]]["x_mu"], dtype=float)
     x_sd = np.asarray(arms[arm_names[0]]["x_sd"], dtype=float)
@@ -80,10 +67,7 @@ def main() -> None:
         return np.sqrt((z ** 2).sum(1))
 
     if args.train_dir:
-        for tag, d in (("emulator training pool", args.train_dir),
-                       ("eq:gcorr pool", args.gcorr_pool)):
-            if d is None:
-                continue
+        for tag, d in (("emulator training pool", args.train_dir),):
             g = sorted(Path(d).glob("train_*.parquet"))
             if not g:
                 continue

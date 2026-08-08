@@ -28,7 +28,6 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--root", type=Path, required=True)
     ap.add_argument("--emulator-dir", type=Path, required=True)
-    ap.add_argument("--gcorr-dir", type=Path, default=None)
     ap.add_argument("--n-cloud", type=int, default=20000)
     ap.add_argument("--eps", type=float, default=0.1)
     ap.add_argument("--p-admit", type=float, default=0.5,
@@ -45,28 +44,14 @@ def main() -> None:
     import vpop_fit
     from vpop_fit import build_mechanism, reorder_arm
 
-    from qsp_inference.vpop.emulator import (arm_status_logprob, build_extra_fn,
-                                             build_g_fn, load_arm)
+    from qsp_inference.vpop.emulator import arm_status_logprob, load_arm
     from qsp_inference.vpop.predict import patient_cloud, readout_cloud
 
     mech, parts = build_mechanism(args.root, args.emulator_dir,
                                   n_cloud=args.n_cloud)
     arm_names = list(parts["table"].arms())
-    arms = {a: reorder_arm(
-        load_arm(args.emulator_dir / f"emulator_{a}.pt",
-                 gcorr=(args.gcorr_dir / f"gcorr_{a}.npz") if args.gcorr_dir
-                 else None),
-        parts["param_names"]) for a in arm_names}
-    if args.gcorr_dir:
-        # g_fn closes over its own arm dicts, so the correction has to be rebuilt
-        # into the closure rather than attached to these.
-        table = parts["table"]
-        object.__setattr__(mech, "g_fn",
-                           build_g_fn(arms, table.scenarios, parts["species"]))
-        if mech.extra_at:
-            object.__setattr__(mech, "extra_fn",
-                               build_extra_fn(arms, table.scenarios, mech.extra_at))
-        print(f"eq:gcorr applied from {args.gcorr_dir}")
+    arms = {a: reorder_arm(load_arm(args.emulator_dir / f"emulator_{a}.pt"),
+                           parts["param_names"]) for a in arm_names}
 
     mu_0, omega_0, _ = vpop_fit.plug_in(parts)
     mu_0 = jnp.asarray(mu_0)

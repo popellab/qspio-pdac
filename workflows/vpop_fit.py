@@ -253,7 +253,7 @@ def reorder_arm(arm: Dict[str, Any], param_names) -> Dict[str, Any]:
     the network alone, which is cheaper and safer than retraining to fix an order.
 
     Everything indexed by parameter moves together: both heads' first layers, the
-    input standardisation, and eq:gcorr's ``Gamma``. ``x_mu`` and ``x_sd`` are
+    input standardisation. ``x_mu`` and ``x_sd`` are
     shared by the two heads, so permuting one head's columns alone leaves the
     other reading standardised inputs against unpermuted weights, at full shape
     and with no symptom.
@@ -280,10 +280,6 @@ def reorder_arm(arm: Dict[str, Any], param_names) -> Dict[str, Any]:
     out["x_mu"] = arm["x_mu"][perm]
     out["x_sd"] = arm["x_sd"][perm]
     out["param_names"] = list(param_names)
-    if arm.get("gcorr") is not None:
-        from qsp_inference.vpop.gcorr import reorder_gcorr
-
-        out["gcorr"] = reorder_gcorr(arm["gcorr"], list(param_names))
     return out
 
 

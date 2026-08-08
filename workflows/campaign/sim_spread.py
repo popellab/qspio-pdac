@@ -6,8 +6,8 @@ IQR near ten log units -- a factor of 20,000 between the quartiles -- and that i
 FALLS as omega widens. Screening to the patients the status head admits does not
 change either fact.
 
-The pool that fitted eq:gcorr holds real simulated species for patients drawn at
-phi_0 and solved in every arm. Composing h_r on those, and on the emulator's
+The training pool holds real simulated species for patients drawn at phi_0 and
+solved in every arm. Composing h_r on those, and on the emulator's
 prediction for the same patients, separates the two possible causes: a surrogate
 misbehaving where the fit reads it, or a cloud that really is this wide.
 
@@ -32,7 +32,6 @@ def main() -> None:
     ap.add_argument("--root", type=Path, required=True)
     ap.add_argument("--emulator-dir", type=Path, required=True)
     ap.add_argument("--train-dir", type=Path, required=True)
-    ap.add_argument("--gcorr-dir", type=Path, default=None)
     args = ap.parse_args()
 
     sys.path.insert(0, str(args.root))
@@ -63,11 +62,8 @@ def main() -> None:
     idx = np.array(sorted(solved))
     print(f"{len(idx)} patients solved in every arm, drawn at phi_0")
 
-    arms = {a: reorder_arm(
-        load_arm(args.emulator_dir / f"emulator_{a}.pt",
-                 gcorr=(args.gcorr_dir / f"gcorr_{a}.npz") if args.gcorr_dir
-                 else None),
-        parts["param_names"]) for a in arm_names}
+    arms = {a: reorder_arm(load_arm(args.emulator_dir / f"emulator_{a}.pt"),
+                           parts["param_names"]) for a in arm_names}
     any_df = next(iter(frames.values()))
     lt = jnp.asarray(np.log(any_df.loc[
         idx, [f"param:{n}" for n in parts["param_names"]]].to_numpy(dtype=float)))
