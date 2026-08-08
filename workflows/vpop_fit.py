@@ -917,9 +917,16 @@ def main() -> None:
     ap.add_argument("--root", type=Path, default=Path.cwd())
     ap.add_argument("--emulator-dir", type=Path, default=None)
     ap.add_argument("--stage",
-                    choices=("mechanism", "problem", "identify", "map",
-                             "pinned", "nuts"),
+                    choices=("mechanism", "problem", "identify", "map", "nuts"),
                     default="mechanism")
+    # Which model, orthogonal to how far to run it. As a stage this could only
+    # ever reach the MAP, and a point estimate cannot answer what the pinned arm
+    # is for: whether mu had to move further than its prior allows once the
+    # discrepancy has nowhere to hide is a statement about spread.
+    ap.add_argument("--pin", action="store_true",
+                    help="eq:disc off: a = b = 0 and log R fixed, mu and s free. "
+                         "The falsifiable baseline. Real assay bias then lands "
+                         "on mu, so this diagnoses and does not ship.")
     ap.add_argument("--map-steps", type=int, default=800)
     ap.add_argument("--map-lr", type=float, default=5e-2)
     ap.add_argument("--warmup", type=int, default=500,
@@ -1088,7 +1095,10 @@ def main() -> None:
             row_jacobians, z_cost)
         from qsp_inference.vpop.width import dbar_absorption, width_gate
 
-        prior_id, _ = build_prior(parts, mech)
+        # Honours --pin: the conditioning of the pinned model is a different
+        # question from the conditioning of the full one, and reporting the full
+        # one beside a pinned fit would describe a model nobody ran.
+        prior_id, _ = build_prior(parts, mech, pinned=args.pin)
         z_cols = list(parts["z_design"].columns)
         t0 = time.time()
         lines, site_names, blocks = conditioning_report(
@@ -1109,10 +1119,9 @@ def main() -> None:
     from qsp_inference.vpop.fit import population_model
     from qsp_inference.vpop.recovery import map_estimate
 
-    pinned = args.stage == "pinned"
-    prior, sd_1 = build_prior(parts, mech, pinned=pinned)
-    if pinned:
-        print("\nPINNED baseline: a = b = 0, u = 0, log R fixed. Free: mu and s.")
+    prior, sd_1 = build_prior(parts, mech, pinned=args.pin)
+    if args.pin:
+        print("\nPINNED baseline: a = b = 0, log R fixed. Free: mu, s and u.")
         print("  eq:disc is off, so a mismatch has nowhere to hide. Real assay")
         print("  bias therefore lands on mu: this diagnoses, it does not ship.")
     print(f"\nMAP: {args.map_steps} Adam steps at lr {args.map_lr}, "
@@ -1140,12 +1149,16 @@ def main() -> None:
     # a soaks up a mechanism error and the answer looks fine.
     a, b = np.asarray(hat["a"]), np.asarray(hat["b"])
     cols = list(parts["z_design"].columns)
-    print(f"\n  a (gamma = Z a, log units), prior sd {prior.sigma_a}:")
-    for j in np.argsort(-np.abs(a))[:5]:
-        print(f"    {cols[j][:44]:<44} {a[j]:+6.2f}  = {np.exp(a[j]):5.2f}x")
-    print(f"  b (log kappa = Z b), prior sd {prior.sigma_b}:")
-    for j in np.argsort(-np.abs(b))[:3]:
-        print(f"    {cols[j][:44]:<44} {b[j]:+6.2f}")
+    if args.pin:
+        print("\n  a = b = 0, pinned. Whatever the corpus disagrees with the "
+              "model about is in the mu shift above and in omega below.")
+    else:
+        print(f"\n  a (gamma = Z a, log units), prior sd {prior.sigma_a}:")
+        for j in np.argsort(-np.abs(a))[:5]:
+            print(f"    {cols[j][:44]:<44} {a[j]:+6.2f}  = {np.exp(a[j]):5.2f}x")
+        print(f"  b (log kappa = Z b), prior sd {prior.sigma_b}:")
+        for j in np.argsort(-np.abs(b))[:3]:
+            print(f"    {cols[j][:44]:<44} {b[j]:+6.2f}")
     om = np.asarray(hat["omega"])
     om0 = np.asarray(parts["omega_0"])
     print(f"\n  omega: median {np.median(om):.3f} against omega_0 median "
