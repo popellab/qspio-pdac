@@ -1,0 +1,28 @@
+# The corpus's shape, and any rubric constant this project moves.
+#
+# Defaults live in workflows/vpop_fit.py and are printed at the top of every run
+# with their meaning, so nothing here is required to reproduce them. This file
+# exists so that a DIFFERENT corpus can use the same driver: the shape below is
+# the only project knowledge the fit needs, and none of it is a modelling choice.
+arms:
+  baseline_no_treatment: baseline_no_treatment
+  clinical_progression: clinical_progression
+  gvax_neoadjuvant: gvax_neoadjuvant_zheng2022
+  gvax_nivo_neoadjuvant: gvax_nivo_neoadjuvant_zheng2022
+  gvax_nivo_urelumab_neoadjuvant: gvax_nivo_urelumab_neoadjuvant_heumann2023
+
+# Readouts the reduce already composed. tumor_doubling_time reads a
+# patient-dependent last timepoint, so no fixed readout time expresses it and
+# h_r cannot compose it.
+precomposed:
+  tumor_doubling_time_PDAC_deriv001: tumor_doubling_time
+
+# Printed numbers that are not evidence. Kiryu2021 reports median densities only;
+# this interval was constructed in the target itself by assuming CV = 1.0 and
+# reading percentiles off a lognormal, so fitting it would return the assumption
+# to omega as if a study had measured it. The median row is real and is kept.
+excluded_rows:
+  - [treg_fraction_baseline_PDAC_deriv001, ci95_lo]
+  - [treg_fraction_baseline_PDAC_deriv001, ci95_hi]
+
+# constants: {}   # every rubric number is at its default for this project

@@ -100,7 +100,10 @@ import yaml
 
 # The five arms, and the calibration-target directory each is fit from. They
 # differ: the directory is the trial arm, the pool tag carries the source.
-ARM_OF_DIR = {
+# Corpus shape. Defaults are this project's; a root overrides them in
+# vpop_config.yaml, which is what lets a different corpus use this driver
+# unchanged. Nothing here is a modelling choice.
+DEFAULT_ARM_OF_DIR = {
     "baseline_no_treatment": "baseline_no_treatment",
     "clinical_progression": "clinical_progression",
     "gvax_neoadjuvant": "gvax_neoadjuvant_zheng2022",
@@ -111,7 +114,7 @@ ARM_OF_DIR = {
 # Readouts the reduce already composed, and the emitted column each one is. They
 # bypass the observable body: tumor_doubling_time reads a patient-dependent last
 # timepoint, so no fixed readout time expresses it and h_r cannot compose it.
-PRECOMPOSED = {"tumor_doubling_time_PDAC_deriv001": "tumor_doubling_time"}
+DEFAULT_PRECOMPOSED = {"tumor_doubling_time_PDAC_deriv001": "tumor_doubling_time"}
 
 # eq:crn's omega_0 is not a constant here: it is one number per parameter, read
 # from the role table in workflows/omega_prior.py and the deviations in
@@ -160,7 +163,7 @@ N_BETA = 0            # |S|. eq:betaprior centres beta, so a lone free species
 # Printed numbers that are not evidence, dropped by name rather than by widening
 # SUPPORTED_STATS until nothing raises. row_specs refuses an entry matching no
 # statistic, so a corpus edit cannot quietly re-admit one of these.
-EXCLUDED_ROWS = (
+DEFAULT_EXCLUDED_ROWS = (
     # Kiryu2021 reports median densities only. This interval was constructed in
     # the target itself, by assuming CV = 1.0 and reading percentiles off a
     # lognormal, so fitting it would return the assumption to omega as if a study
@@ -170,7 +173,82 @@ EXCLUDED_ROWS = (
 )
 
 
-def load_targets(root: Path) -> tuple[Dict[str, Dict[str, Any]], Dict[str, str]]:
+
+# The rubric constants, in one place because every one of them is asserted. None
+# was derived from data and none is estimated. A root may override any of them in
+# vpop_config.yaml; whichever value is in force is printed before the fit runs,
+# with where it came from, so an assumption cannot sit unread in a module.
+RUBRIC = {
+    "N_CLOUD": N_CLOUD, "CRN_SEED": CRN_SEED, "N_BOOT": N_BOOT,
+    "N_CLOUD_V": N_CLOUD_V, "BOOT_SEED": BOOT_SEED, "N_DESIGN": N_DESIGN,
+    "N_DIFF": N_DIFF, "TAU_S": TAU_S, "TAU_U": TAU_U, "SIGMA_A": SIGMA_A,
+    "SIGMA_B": SIGMA_B, "TAU_BETA": TAU_BETA, "N_BETA": N_BETA,
+}
+
+#: What each rubric constant asserts, printed beside it. A number with no stated
+#: meaning is the thing this dictionary exists to prevent.
+RUBRIC_MEANS = {
+    "N_CLOUD": "patients per cloud, eq:crn",
+    "CRN_SEED": "z is drawn once and frozen",
+    "N_BOOT": "resamples behind V^boot, eq:V",
+    "N_CLOUD_V": "V's own cloud, larger than the fit's",
+    "BOOT_SEED": "V is frozen, so its draw is too",
+    "N_DESIGN": "replicates in a moment row's frozen bootstrap design",
+    "N_DIFF": "clouds behind E_B, eq:Ec",
+    "TAU_S": "eq:omegaassumed, the global level of the spreads",
+    "TAU_U": "eq:omegaassumed, the pattern across parameters",
+    "SIGMA_A": "eq:abprior, additive discrepancy per Z column",
+    "SIGMA_B": "eq:abprior, multiplicative",
+    "TAU_BETA": "eq:betaprior, fixed rather than estimated",
+    "N_BETA": "|S|; 0 runs at the no-mechanism-discrepancy point",
+}
+
+
+def _K(parts) -> dict:
+    """The rubric in force for this run. Read off ``parts``, never off a module."""
+    return parts["config"]["constants"]
+
+
+def load_config(root: Path) -> dict:
+    """``vpop_config.yaml``: the corpus's shape, and any rubric it overrides.
+
+    Absent, the file's defaults stand and the run says so. Present, it may set
+    ``arms``, ``precomposed``, ``excluded_rows`` and any key of ``RUBRIC``.
+    """
+    path = Path(root) / "vpop_config.yaml"
+    raw = yaml.safe_load(path.read_text()) if path.exists() else {}
+    raw = raw or {}
+    unknown = set(raw.get("constants", {})) - set(RUBRIC)
+    if unknown:
+        raise SystemExit(
+            f"{path} sets constants this fit has no name for: {sorted(unknown)}. "
+            f"Known: {sorted(RUBRIC)}")
+    cfg = {
+        "path": path if path.exists() else None,
+        "arms": raw.get("arms") or dict(DEFAULT_ARM_OF_DIR),
+        "precomposed": raw.get("precomposed") or dict(DEFAULT_PRECOMPOSED),
+        "excluded_rows": tuple(tuple(x) for x in raw.get("excluded_rows", ()))
+                         or DEFAULT_EXCLUDED_ROWS,
+        "constants": {**RUBRIC, **(raw.get("constants") or {})},
+        "overridden": sorted(raw.get("constants", {})),
+    }
+    return cfg
+
+
+def print_config(cfg: dict) -> None:
+    """Every asserted number, and whether this root moved it."""
+    src = cfg["path"] or "module defaults (no vpop_config.yaml at the root)"
+    print(f"config         {src}")
+    print(f"  arms             {len(cfg['arms'])}  {sorted(cfg['arms'].values())}")
+    print(f"  precomposed      {cfg['precomposed'] or 'none'}")
+    print(f"  excluded rows    {len(cfg['excluded_rows'])}")
+    print(f"  rubric (every number below is asserted, not fitted):")
+    for k, v in cfg["constants"].items():
+        mark = "  <- this root" if k in cfg["overridden"] else ""
+        print(f"    {k:<12} {str(v):<12} {RUBRIC_MEANS.get(k, '')}{mark}")
+
+
+def load_targets(root: Path, arm_of_dir: Dict[str, str]) -> tuple[Dict[str, Dict[str, Any]], Dict[str, str]]:
     """The live targets, and the arm each one reads.
 
     Keyed by target id rather than by file, since ``row_specs`` and ``build_Z``
@@ -178,7 +256,7 @@ def load_targets(root: Path) -> tuple[Dict[str, Dict[str, Any]], Dict[str, str]]
     """
     targets: Dict[str, Dict[str, Any]] = {}
     arm_of: Dict[str, str] = {}
-    for directory, arm in ARM_OF_DIR.items():
+    for directory, arm in arm_of_dir.items():
         pattern = str(root / "calibration_targets" / directory / "**" / "*.yaml")
         for path in sorted(glob.glob(pattern, recursive=True)):
             if "/excluded/" in path:
@@ -383,11 +461,13 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     from omega_prior import build_omega_center, build_omega_corr
 
     inputs = resolve_inputs(root)
-    targets, arm_of = load_targets(root)
+    cfg = load_config(root)
+    K = cfg["constants"]
+    targets, arm_of = load_targets(root, cfg["arms"])
     # A trajectory functional needs a time vector and branches on the data, so it
     # cannot run under tracing. Dropped rather than approximated, and named, since
     # a readout that silently stops being fit is the failure this has to not have.
-    dropped = sorted(set(targets) & NEEDS_TRAJECTORY - set(PRECOMPOSED))
+    dropped = sorted(set(targets) & NEEDS_TRAJECTORY - set(cfg["precomposed"]))
     readouts = sorted(set(targets) - set(dropped))
 
     # The parameter order comes from the same PriorSpec the emulator's training
@@ -444,8 +524,17 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     L_bp = np.linalg.cholesky(R_bp)
 
     table = scenario_table(targets, arm_of, readouts)
-    arms = {arm: reorder_arm(load_arm(emulator_dir / f"emulator_{arm}.pt"), param_names)
-            for arm in table.arms()}
+    # Named here rather than surfacing as a FileNotFoundError from inside torch,
+    # and all of them at once. The arm set comes from the corpus, so which
+    # checkpoints a root needs is not knowable until the targets are read.
+    want = {arm: emulator_dir / f"emulator_{arm}.pt" for arm in table.arms()}
+    absent = sorted(str(v) for v in want.values() if not v.exists())
+    if absent:
+        raise SystemExit(
+            f"{emulator_dir} is missing {len(absent)} of {len(want)} emulator "
+            f"checkpoints this corpus needs:\n  " + "\n  ".join(absent))
+    arms = {arm: reorder_arm(load_arm(path), param_names)
+            for arm, path in want.items()}
 
     obs = load_observables(root)
     # The emulator's targets are "species@time"; mapping a scenario onto its
@@ -455,7 +544,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     aux_order, log_R_0, sigma_R = auxiliary_prior(root, targets, readouts)
 
     g_fn = build_g_fn(arms, table.scenarios, species)
-    pre = {r: n for r, n in PRECOMPOSED.items() if r in readouts}
+    pre = {r: n for r, n in cfg["precomposed"].items() if r in readouts}
     h_fn = build_h_fn(targets, readouts, species, obs.observables,
                       aux_order=aux_order, scenario_of=table.scenario_of,
                       precomposed=pre)
@@ -486,7 +575,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
                       emulator_dir=Path(emulator_dir),
                       table=table, param_names=param_names, species=species,
                       prior_spec=prior_spec, z_design=z_design,
-                      inputs=inputs,
+                      inputs=inputs, config=cfg,
                       omega_0=omega_0, omega_prov=omega_prov,
                       R_bp=R_bp, bp_axes=bp_axes,
                       dropped=dropped, aux_order=aux_order,
@@ -510,7 +599,7 @@ def plug_in(parts):
     return mu_0, omega, log_R
 
 
-def designs_of(specs, seed: int):
+def designs_of(specs, seed: int, n_design: int = N_DESIGN):
     """A frozen bootstrap design per moment row, keyed off the row's own label.
 
     sha256 and not hash(): Python salts string hashes per process, which would
@@ -527,7 +616,7 @@ def designs_of(specs, seed: int):
         if spec.stat in ("sd", "se") or (spec.stat == "iqr" and spec.log):
             digest = hashlib.sha256(spec.label.encode()).digest()[:4]
             key = jax.random.PRNGKey(seed ^ int.from_bytes(digest, "big"))
-            out[spec.label] = bootstrap_design(key, spec.n, n_boot=N_DESIGN)
+            out[spec.label] = bootstrap_design(key, spec.n, n_boot=n_design)
     return out
 
 
@@ -557,7 +646,7 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
     fit = {r: parts["targets"][r] for r in parts["readouts"]}
     n_of = {c.cohort_id: c.n_c for c in registry.cohorts}
 
-    specs = row_specs(fit, n_of, exclude=EXCLUDED_ROWS)
+    specs = row_specs(fit, n_of, exclude=parts["config"]["excluded_rows"])
     specs_by_cohort = by_cohort(specs)
     # The registry declares every cohort the corpus knows; a fit uses fewer.
     plans = restrict_plans(block_draw_plan(registry, fit), set(specs_by_cohort))
@@ -586,7 +675,7 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
     v_boot = [bootstrap_V(p, rows_fn, rng, n_boot=n_boot, n_cloud=x.shape[0])
               for p in plans]
 
-    designs = designs_of(specs, seed)
+    designs = designs_of(specs, seed, parts["config"]["constants"]["N_DESIGN"])
     mass_table = quantile_mass_table(specs_by_cohort, mech.z.shape[0])
 
     E = E_means = None
@@ -793,11 +882,11 @@ def build_prior(parts, mech, *, pinned: bool = False):
         # off and tau_omega_measured decides nothing. submodel_priors.yaml has no
         # population block for it to read even once the draft's nine are declared.
         measured=(),
-        tau_s=TAU_S, tau_u=TAU_U,
-        sigma_a=SIGMA_A, sigma_b=SIGMA_B,
-        tau_beta=TAU_BETA,
+        tau_s=_K(parts)["TAU_S"], tau_u=_K(parts)["TAU_U"],
+        sigma_a=_K(parts)["SIGMA_A"], sigma_b=_K(parts)["SIGMA_B"],
+        tau_beta=_K(parts)["TAU_BETA"],
         dim_z=int(mech.Z.shape[1]),
-        n_beta=N_BETA,
+        n_beta=_K(parts)["N_BETA"],
         log_R_0=jnp.asarray(parts["log_R_0"]),
         sigma_R=jnp.asarray(parts["sigma_R"]),
         # u is not pinned by the diagnostic arm: tau_u already says how far the
@@ -842,6 +931,7 @@ def main() -> None:
     emulator_dir = args.emulator_dir or args.root / "artifacts/emulator"
     print_inputs(args.root, resolve_inputs(args.root),
                  emulator_dir=emulator_dir, pool_dir=args.pool_dir)
+    print_config(load_config(args.root))
     mech, parts = build_mechanism(args.root, emulator_dir, n_cloud=args.n_cloud)
 
     print(f"targets        {len(parts['targets'])}")
