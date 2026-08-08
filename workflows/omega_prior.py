@@ -157,7 +157,7 @@ def build_omega_corr(
     return R, axes
 
 
-def elicitation_report(names, prov, root: Path) -> list[str]:
+def elicitation_report(names, prov, votes_path: Path) -> list[str]:
     """What the omega roles rest on, per parameter, as lines to print.
 
     ``omega_priors.csv`` records only deviations, so a parameter absent from it
@@ -177,7 +177,7 @@ def elicitation_report(names, prov, root: Path) -> list[str]:
       being settled by fallthrough, and they should be named;
     - any parameter whose elicited role disagrees with the role in force.
     """
-    votes_path = root / "parameters/elicitation/role/votes.json"
+    votes_path = Path(votes_path)
     lines = [f"omega roles     {len(names)} parameters"]
     by_role: dict[str, int] = {}
     for e in prov:

@@ -283,6 +283,76 @@ def reorder_arm(arm: Dict[str, Any], param_names) -> Dict[str, Any]:
     return out
 
 
+# Every file the fit reads, resolved against --root. One list, so the whole
+# dependency surface is visible before anything is built and a missing input is
+# named rather than silently replaced by a default.
+#
+#   (attribute, path relative to root, required)
+#
+# The omega inputs are here because they used to be absolute paths inside this
+# checkout: build_mechanism called build_omega_center/build_omega_corr with no
+# path argument, so a different --root got THIS project's roles and loadings for
+# parameter names it did not contain, and every parameter fell through to the
+# 0.35 global default with R_bp = I. Nothing said so.
+ROOT_INPUTS = (
+    ("priors_csv", "parameters/pdac_priors.csv", True),
+    ("submodel_priors", "notes/calibration/submodel_priors.yaml", True),
+    ("derived_priors", "parameters/derived_priors.yaml", True),
+    ("omega_roles", "parameters/omega_priors.csv", True),
+    ("omega_axes", "parameters/omega_axes.yaml", True),
+    ("omega_loadings", "parameters/elicitation/drivers/loadings.json", True),
+    ("omega_votes", "parameters/elicitation/role/votes.json", False),
+    ("auxiliary_config", "auxiliary_config.yaml", True),
+    ("observables", "core/generated/observables.py", True),
+    ("cohorts", "calibration_targets/cohorts.yaml", True),
+)
+
+
+class Inputs(dict):
+    """Resolved paths, reachable as attributes so a typo fails at the lookup."""
+
+    def __getattr__(self, k):
+        try:
+            return self[k]
+        except KeyError:
+            raise AttributeError(k) from None
+
+
+def resolve_inputs(root: Path) -> Inputs:
+    """Resolve every root-relative input and refuse the run if one is missing.
+
+    All of them at once: finding the second missing file only after fixing the
+    first is what makes a corpus tedious to stand up.
+    """
+    out, missing = Inputs(), []
+    for name, rel, required in ROOT_INPUTS:
+        path = Path(root) / rel
+        out[name] = path
+        if required and not path.exists():
+            missing.append(rel)
+    if missing:
+        raise SystemExit(
+            f"{root} is missing {len(missing)} required input(s):\n  "
+            + "\n  ".join(missing)
+            + f"\n\nA fit reads only these {len(ROOT_INPUTS)} files plus the "
+              f"target YAMLs, the emulator directory and the E_B pool. None of "
+              f"them falls back to a default."
+        )
+    return out
+
+
+def print_inputs(root: Path, inputs: Inputs, *, emulator_dir=None, pool_dir=None):
+    """The dependency surface, before anything is built."""
+    print(f"root           {Path(root).resolve()}")
+    for name, rel, required in ROOT_INPUTS:
+        mark = "" if inputs[name].exists() else "   MISSING (optional)"
+        print(f"  {name:<18} {rel}{mark}")
+    if emulator_dir is not None:
+        print(f"  {'emulator':<18} {emulator_dir}")
+    print(f"  {'E_B pool':<18} {pool_dir if pool_dir else 'NONE -- V = V^boot, error bars too small'}")
+
+
+
 def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
                     crn_seed: int = CRN_SEED):
     """eq:crn through eq:readout, assembled. Returns the mechanism and its parts.
@@ -304,14 +374,15 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     from qsp_inference.vpop.readouts import NEEDS_TRAJECTORY
 
     # Sibling module, and this file is run both as a script (sys.path[0] is
-    # workflows/) and imported by campaign/make_gcorr_pool.py, which puts
-    # workflows/ on the path itself. Named here so either entry point resolves it.
+    # workflows/) and imported by the campaign scripts, which put workflows/ on
+    # the path themselves. Named here so either entry point resolves it.
     import sys
     _here = str(Path(__file__).resolve().parent)
     if _here not in sys.path:
         sys.path.insert(0, _here)
     from omega_prior import build_omega_center, build_omega_corr
 
+    inputs = resolve_inputs(root)
     targets, arm_of = load_targets(root)
     # A trajectory functional needs a time vector and branches on the data, so it
     # cannot run under tracing. Dropped rather than approximated, and named, since
@@ -335,9 +406,9 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     # pool never moved. Adding it to one side only is worse, since the emulator
     # and the prior would then disagree about which directions exist at all.
     prior_spec = PriorSpec(
-        priors_csv=str(root / "parameters/pdac_priors.csv"),
-        submodel_priors_yaml=str(root / "notes/calibration/submodel_priors.yaml"),
-        derived_yaml=str(root / "parameters/derived_priors.yaml"),
+        priors_csv=str(inputs.priors_csv),
+        submodel_priors_yaml=str(inputs.submodel_priors),
+        derived_yaml=str(inputs.derived_priors),
         proposal_temperature=1.0,
     )
     _, param_names = prior_cholesky(prior_spec)
@@ -350,7 +421,8 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     # measured. omega_prov is the resolved 271-row table, carried so the run can
     # write out what each parameter actually got; the short CSV records only the
     # deviations, and unaudited defaults are the failure mode there.
-    omega_0, omega_prov = build_omega_center(list(param_names))
+    omega_0, omega_prov = build_omega_center(
+        list(param_names), overrides_path=inputs.omega_roles)
 
     # Which margin each omega is a standard deviation on. A quantity bounded on
     # (0,1) cannot be given a lognormal margin at any width without putting
@@ -366,7 +438,9 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     # honest default -- the previous code asserted independence for 205 of them
     # while giving the other 66 an epistemic correlation in a between-patient
     # slot, which is worse than either.
-    R_bp, bp_axes = build_omega_corr(list(param_names))
+    R_bp, bp_axes = build_omega_corr(
+        list(param_names), axes_path=inputs.omega_axes,
+        loadings_path=inputs.omega_loadings)
     L_bp = np.linalg.cholesky(R_bp)
 
     table = scenario_table(targets, arm_of, readouts)
@@ -412,6 +486,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
                       emulator_dir=Path(emulator_dir),
                       table=table, param_names=param_names, species=species,
                       prior_spec=prior_spec, z_design=z_design,
+                      inputs=inputs,
                       omega_0=omega_0, omega_prov=omega_prov,
                       R_bp=R_bp, bp_axes=bp_axes,
                       dropped=dropped, aux_order=aux_order,
@@ -765,6 +840,8 @@ def main() -> None:
     jax.config.update("jax_enable_x64", True)
 
     emulator_dir = args.emulator_dir or args.root / "artifacts/emulator"
+    print_inputs(args.root, resolve_inputs(args.root),
+                 emulator_dir=emulator_dir, pool_dir=args.pool_dir)
     mech, parts = build_mechanism(args.root, emulator_dir, n_cloud=args.n_cloud)
 
     print(f"targets        {len(parts['targets'])}")
@@ -785,7 +862,8 @@ def main() -> None:
     from omega_prior import elicitation_report
 
     for line in elicitation_report(list(parts["param_names"]),
-                                   parts["omega_prov"], args.root):
+                                   parts["omega_prov"],
+                                   parts["inputs"].omega_votes):
         print(line)
     n_ax = int((np.abs(np.asarray(parts["R_bp"]) - np.eye(len(parts["param_names"])))
                 > 1e-12).any(axis=1).sum())
