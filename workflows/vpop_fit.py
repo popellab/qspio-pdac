@@ -936,6 +936,10 @@ def main() -> None:
                     help="NUTS's metric. laplace computes G = prior precision + "
                          "J'V^-1 J at the plug-in; the other two ask warmup to "
                          "learn it from the draws")
+    ap.add_argument("--adapt-mass", choices=("auto", "on", "off"), default="auto",
+                    help="whether warmup may re-estimate the Laplace metric. "
+                         "auto asks should_fix_mass, which compares numpyro's "
+                         "own estimation window against the dimension")
     ap.add_argument("--init", choices=("median", "sample", "uniform"),
                     default="median",
                     help="where the chains start. numpyro's own default is "
@@ -1202,23 +1206,27 @@ def main() -> None:
     # matrix computed instead, at the plug-in, from one forward-mode Jacobian.
     kw = {}
     if args.mass == "laplace":
-        from qsp_inference.vpop.mass import laplace_inverse_mass, should_fix_mass
+        from qsp_inference.vpop.mass import (
+            adaptation_window, laplace_inverse_mass, should_fix_mass)
 
         t0 = time.time()
         inv_mass = laplace_inverse_mass(prior, problem, cov.chol)
         sites = next(iter(inv_mass))
         dim = int(next(iter(inv_mass.values())).shape[0])
-        # Freezing it is not the safe default: numpyro's last adaptation window
-        # re-estimates from scratch and throws the computed metric away, which is
-        # right when the warmup can support the estimate and wrong when it
-        # cannot. The rule decides which estimator is better, per run.
-        fixed = should_fix_mass(dim, args.warmup)
+        # Freezing it is not the safe default: numpyro's adaptation re-estimates
+        # from scratch and throws the computed metric away, which is right when
+        # the schedule can support the estimate and wrong when it cannot.
+        fixed = {"auto": should_fix_mass(dim, args.warmup),
+                 "on": False, "off": True}[args.adapt_mass]
         kw = dict(dense_mass=True, inverse_mass_matrix=inv_mass,
                   adapt_mass_matrix=not fixed)
+        window = adaptation_window(args.warmup)
         print(f"  metric: Laplace over {dim} coordinates in {time.time()-t0:.0f}s, "
               f"sites {list(sites)}")
         print(f"  adaptation {'OFF, the computed metric stands' if fixed else 'ON'}"
-              f" ({args.warmup} warmup draws against {dim} coordinates)")
+              f" ({args.adapt_mass}): numpyro's largest estimation window is "
+              f"{window} draws of the {args.warmup} warmup, against {dim} "
+              f"coordinates")
     elif args.mass == "dense":
         kw = dict(dense_mass=True)
     kernel = NUTS(population_model, max_tree_depth=args.max_tree_depth,
