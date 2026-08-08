@@ -1116,7 +1116,7 @@ def main() -> None:
         print(f"\n({time.time() - t0:.0f}s)")
         return
 
-    from qsp_inference.vpop.fit import population_model
+    from qsp_inference.vpop.fit import population_model, site_spec
     from qsp_inference.vpop.recovery import map_estimate
 
     prior, sd_1 = build_prior(parts, mech, pinned=args.pin)
@@ -1244,23 +1244,44 @@ def main() -> None:
         kw = dict(dense_mass=True)
     kernel = NUTS(population_model, max_tree_depth=args.max_tree_depth,
                   init_strategy=strategy, **kw)
-    # Off when the output is a file. The bar rewrites its line thousands of
-    # times, which a terminal collapses and a log does not.
+    # One chain at a time, in this loop rather than inside one MCMC, so the log
+    # says something between "NUTS:" and the summary. The progress bar is off
+    # whenever stdout is a file -- it rewrites its line thousands of times, which
+    # a terminal collapses and a log does not -- and a cluster job then emitted
+    # NOTHING for hours, with no way to tell a slow run from a wedged one. At
+    # four chains this reports at 25% granularity, with the divergences that
+    # chain found, which is the number that decides whether to wait or to kill it.
     import sys
 
-    mcmc = MCMC(kernel, num_warmup=args.warmup, num_samples=args.samples,
-                num_chains=args.chains, chain_method="sequential",
-                progress_bar=sys.stdout.isatty())
+    from numpyro.diagnostics import print_summary as print_diagnostics
+
+    bar = sys.stdout.isatty()
     t0 = time.time()
-    mcmc.run(jax.random.PRNGKey(args.seed), prior, problem, cov.chol, observed)
-    print(f"  {time.time() - t0:.0f}s")
-    mcmc.print_summary(exclude_deterministic=True)
+    per_chain = []
+    for c in range(args.chains):
+        mcmc = MCMC(kernel, num_warmup=args.warmup, num_samples=args.samples,
+                    num_chains=1, progress_bar=bar)
+        mcmc.run(jax.random.PRNGKey(args.seed + c), prior, problem, cov.chol,
+                 observed, extra_fields=("diverging",))
+        per_chain.append({k: np.asarray(v)
+                          for k, v in mcmc.get_samples().items()})
+        n_div = int(np.asarray(mcmc.get_extra_fields()["diverging"]).sum())
+        print(f"  chain {c + 1}/{args.chains}: {time.time() - t0:.0f}s "
+              f"cumulative, {n_div} divergences")
+
+    # (chains, draws, ...) for the diagnostics, which is what R-hat needs, and
+    # flattened for everything else.
+    by_chain = {k: np.stack([ch[k] for ch in per_chain]) for k in per_chain[0]}
+    latent = [nm for nm, _, _ in site_spec(prior, flat=False) if nm in by_chain]
+    print(f"  {time.time() - t0:.0f}s total")
+    print_diagnostics({k: by_chain[k] for k in latent}, prob=0.9,
+                      group_by_chain=True)
 
     # The draws, and everything needed to read them without this file: the labels,
     # and every prior width a component is scored against. A posterior sd means
     # nothing on its own -- what says whether a direction was determined is its
     # ratio to the prior sd -- so the prior travels with the draws.
-    draws = {k: np.asarray(v) for k, v in mcmc.get_samples().items()}
+    draws = {k: v.reshape(-1, *v.shape[2:]) for k, v in by_chain.items()}
     K = _K(parts)
     out = args.out or (args.root / "posterior_draws.npz")
     np.savez_compressed(
