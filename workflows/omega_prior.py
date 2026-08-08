@@ -11,6 +11,7 @@ module and notes/calibration/unit_panel_spread_design.md 6.1.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -154,3 +155,65 @@ def build_omega_corr(
             f"would remove a correlation someone asserted."
         )
     return R, axes
+
+
+def elicitation_report(names, prov, root: Path) -> list[str]:
+    """What the omega roles rest on, per parameter, as lines to print.
+
+    ``omega_priors.csv`` records only deviations, so a parameter absent from it
+    is indistinguishable in that file from one nobody considered. The elicitation
+    does distinguish them: ``role/votes.json`` carries a verdict, five persona
+    votes and a consensus flag for every parameter.
+
+    Three things are worth saying out loud before a fit, because none of them is
+    visible in the width the fit ends up using:
+
+    - how many parameters take the global default, and whether the elicitation
+      agreed that they should;
+    - the parameters where the personas did NOT reach consensus. ``votes.json``
+      still records a majority role, but ``elicit_omega`` withholds a split
+      verdict from ``candidates.csv`` on purpose, so it never reaches the CSV and
+      the parameter runs at the default. Those are unresolved judgement calls
+      being settled by fallthrough, and they should be named;
+    - any parameter whose elicited role disagrees with the role in force.
+    """
+    votes_path = root / "parameters/elicitation/role/votes.json"
+    lines = [f"omega roles     {len(names)} parameters"]
+    by_role: dict[str, int] = {}
+    for e in prov:
+        by_role[e.role] = by_role.get(e.role, 0) + 1
+    lines.append("  " + "  ".join(f"{k} {v}" for k, v in sorted(by_role.items())))
+
+    if not votes_path.exists():
+        lines.append(f"  NO ELICITATION at {votes_path}: every role above is a "
+                     f"rubric default nobody voted on")
+        return lines
+
+    votes = {v["name"]: v for v in json.loads(votes_path.read_text())}
+    missing = [n for n in names if n not in votes]
+    if missing:
+        lines.append(f"  {len(missing)} parameters carry no vote at all: "
+                     f"{missing[:6]}{' ...' if len(missing) > 6 else ''}")
+
+    split, disagree = [], []
+    for n, e in zip(names, prov):
+        v = votes.get(n)
+        if v is None:
+            continue
+        if not v.get("consensus"):
+            split.append((n, v.get("role"), e.role, v.get("votes")))
+        elif v.get("role") and v["role"] != e.role:
+            disagree.append((n, v["role"], e.role))
+
+    lines.append(f"  elicited, consensus reached   "
+                 f"{sum(1 for n in names if votes.get(n, {}).get('consensus'))}")
+    if split:
+        lines.append(f"  NO CONSENSUS, running at the role in force: {len(split)}")
+        for n, want, got, tally in split:
+            lines.append(f"    {n:<28} majority {want or '-':<18} in force {got:<18} {tally}")
+    if disagree:
+        lines.append(f"  ELICITED ROLE NOT IN FORCE: {len(disagree)} "
+                     f"(consensus reached and omega_priors.csv does not carry it)")
+        for n, want, got in disagree:
+            lines.append(f"    {n:<28} elicited {want:<18} in force {got}")
+    return lines

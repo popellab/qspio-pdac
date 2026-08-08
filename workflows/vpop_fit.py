@@ -780,6 +780,18 @@ def main() -> None:
     print(f"auxiliary      {list(parts['aux_order'])}")
     print(f"precomposed    {list(mech.extra_at)}")
 
+    # Named before anything is fitted. omega is what a virtual population is for,
+    # and a width nobody settled is not visible in the number the fit uses.
+    from omega_prior import elicitation_report
+
+    for line in elicitation_report(list(parts["param_names"]),
+                                   parts["omega_prov"], args.root):
+        print(line)
+    n_ax = int((np.abs(np.asarray(parts["R_bp"]) - np.eye(len(parts["param_names"])))
+                > 1e-12).any(axis=1).sum())
+    print(f"omega corr      {len(parts['bp_axes'])} axes, {n_ax} parameters load "
+          f"on one, {len(parts['param_names']) - n_ax} independent by default")
+
     # A forward evaluation at the prior centre, which is the cheapest thing that
     # exercises g_fn, h_fn and the scenario indexing together.
     import jax.numpy as jnp
