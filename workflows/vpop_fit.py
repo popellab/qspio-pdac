@@ -917,7 +917,8 @@ def main() -> None:
     ap.add_argument("--root", type=Path, default=Path.cwd())
     ap.add_argument("--emulator-dir", type=Path, default=None)
     ap.add_argument("--stage",
-                    choices=("mechanism", "problem", "map", "pinned", "nuts"),
+                    choices=("mechanism", "problem", "identify", "map",
+                             "pinned", "nuts"),
                     default="mechanism")
     ap.add_argument("--map-steps", type=int, default=800)
     ap.add_argument("--map-lr", type=float, default=5e-2)
@@ -930,6 +931,11 @@ def main() -> None:
                     help="every leapfrog step is a full emulator forward over "
                          "the cloud, so trajectory length is the dominant cost")
     ap.add_argument("--seed", type=int, default=0, help="NUTS seed")
+    ap.add_argument("--mass", choices=("laplace", "dense", "diag"),
+                    default="laplace",
+                    help="NUTS's metric. laplace computes G = prior precision + "
+                         "J'V^-1 J at the plug-in; the other two ask warmup to "
+                         "learn it from the draws")
     ap.add_argument("--init", choices=("median", "sample", "uniform"),
                     default="median",
                     help="where the chains start. numpyro's own default is "
@@ -1069,6 +1075,33 @@ def main() -> None:
 
     import time
 
+    if args.stage == "identify":
+        # What the rows determine, before a fit and without one. Every number
+        # here comes off the same whitened Jacobian at the plug-in, so the whole
+        # stage costs one forward-mode pass.
+        from qsp_inference.vpop.identifiability import (
+            conditioning_report, pivot_offsets, projection_report,
+            row_jacobians, z_cost)
+        from qsp_inference.vpop.width import dbar_absorption, width_gate
+
+        prior_id, _ = build_prior(parts, mech)
+        z_cols = list(parts["z_design"].columns)
+        t0 = time.time()
+        lines, site_names, blocks = conditioning_report(
+            prior_id, problem, cov.chol)
+        print("\n" + "\n".join(lines))
+        print("\n" + "\n".join(z_cost(site_names, blocks, z_cols)))
+        J = row_jacobians(prior_id, problem, cov.chol)
+        species = [parts["species"][int(i)] for i in np.asarray(mech.beta_species)]
+        print("\n" + "\n".join(projection_report(J, beta_names=species)))
+        print("\n" + "\n".join(pivot_offsets(prior_id, problem, cov.chol)))
+        print("\n" + "\n".join(width_gate(observed, prior_id, problem, cov.V)))
+        if E_means is not None:
+            _, lines = dbar_absorption(E_means, cov.chol, problem)
+            print("\n" + "\n".join(lines))
+        print(f"\n({time.time() - t0:.0f}s)")
+        return
+
     from qsp_inference.vpop.fit import population_model
     from qsp_inference.vpop.recovery import map_estimate
 
@@ -1161,8 +1194,35 @@ def main() -> None:
         print("  chains start near the prior median, so they are barely "
               "dispersed and R-hat is the weaker half of the diagnosis; read "
               "the divergence count and n_eff first")
+    # The metric. Adapting one is estimating a dim x dim covariance from the
+    # warmup draws, and this posterior has a handful of very sharply determined
+    # directions against a majority that return the prior; a metric learned from
+    # a few hundred draws in that geometry is close to arbitrary, and NUTS then
+    # spends its whole trajectory budget on it. The Laplace metric is the same
+    # matrix computed instead, at the plug-in, from one forward-mode Jacobian.
+    kw = {}
+    if args.mass == "laplace":
+        from qsp_inference.vpop.mass import laplace_inverse_mass, should_fix_mass
+
+        t0 = time.time()
+        inv_mass = laplace_inverse_mass(prior, problem, cov.chol)
+        sites = next(iter(inv_mass))
+        dim = int(next(iter(inv_mass.values())).shape[0])
+        # Freezing it is not the safe default: numpyro's last adaptation window
+        # re-estimates from scratch and throws the computed metric away, which is
+        # right when the warmup can support the estimate and wrong when it
+        # cannot. The rule decides which estimator is better, per run.
+        fixed = should_fix_mass(dim, args.warmup)
+        kw = dict(dense_mass=True, inverse_mass_matrix=inv_mass,
+                  adapt_mass_matrix=not fixed)
+        print(f"  metric: Laplace over {dim} coordinates in {time.time()-t0:.0f}s, "
+              f"sites {list(sites)}")
+        print(f"  adaptation {'OFF, the computed metric stands' if fixed else 'ON'}"
+              f" ({args.warmup} warmup draws against {dim} coordinates)")
+    elif args.mass == "dense":
+        kw = dict(dense_mass=True)
     kernel = NUTS(population_model, max_tree_depth=args.max_tree_depth,
-                  init_strategy=strategy)
+                  init_strategy=strategy, **kw)
     # Off when the output is a file. The bar rewrites its line thousands of
     # times, which a terminal collapses and a log does not.
     import sys
