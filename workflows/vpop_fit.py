@@ -223,15 +223,26 @@ def load_config(root: Path) -> dict:
         raise SystemExit(
             f"{path} sets constants this fit has no name for: {sorted(unknown)}. "
             f"Known: {sorted(RUBRIC)}")
+    # Declared-empty is not absent. A root that says `excluded_rows: []` means it
+    # excludes nothing; falling back to this project's list would hand it two
+    # pdac exclusions, and row_specs raises on an exclusion matching no row, so a
+    # foreign corpus could not be fitted at all. The same for `precomposed: {}`,
+    # which would otherwise print a pdac readout as this root's.
+    def _declared(key, default):
+        value = raw.get(key)
+        return default if key not in raw or value is None else value
+
     cfg = {
         "path": path if path.exists() else None,
-        "arms": raw.get("arms") or dict(DEFAULT_ARM_OF_DIR),
-        "precomposed": raw.get("precomposed") or dict(DEFAULT_PRECOMPOSED),
-        "excluded_rows": tuple(tuple(x) for x in raw.get("excluded_rows", ()))
-                         or DEFAULT_EXCLUDED_ROWS,
+        "arms": _declared("arms", dict(DEFAULT_ARM_OF_DIR)),
+        "precomposed": _declared("precomposed", dict(DEFAULT_PRECOMPOSED)),
+        "excluded_rows": tuple(tuple(x) for x in
+                               _declared("excluded_rows", DEFAULT_EXCLUDED_ROWS)),
         "constants": {**RUBRIC, **(raw.get("constants") or {})},
         "overridden": sorted(raw.get("constants", {})),
     }
+    if not cfg["arms"]:
+        raise SystemExit(f"{path} declares no arms; a fit reads targets per arm")
     return cfg
 
 
@@ -425,9 +436,13 @@ def print_inputs(root: Path, inputs: Inputs, *, emulator_dir=None, pool_dir=None
     for name, rel, required in ROOT_INPUTS:
         mark = "" if inputs[name].exists() else "   MISSING (optional)"
         print(f"  {name:<18} {rel}{mark}")
+    # The two artifacts, and only when a caller has one: make_pool reads this
+    # same manifest and has neither, so printing "E_B pool NONE" there would
+    # report a missing input to a script that does not take one.
     if emulator_dir is not None:
         print(f"  {'emulator':<18} {emulator_dir}")
-    print(f"  {'E_B pool':<18} {pool_dir if pool_dir else 'NONE -- V = V^boot, error bars too small'}")
+        print(f"  {'E_B pool':<18} "
+              f"{pool_dir if pool_dir else 'NONE -- V = V^boot, error bars too small'}")
 
 
 
@@ -902,10 +917,26 @@ def main() -> None:
     ap.add_argument("--root", type=Path, default=Path.cwd())
     ap.add_argument("--emulator-dir", type=Path, default=None)
     ap.add_argument("--stage",
-                    choices=("mechanism", "problem", "map", "pinned"),
+                    choices=("mechanism", "problem", "map", "pinned", "nuts"),
                     default="mechanism")
     ap.add_argument("--map-steps", type=int, default=800)
     ap.add_argument("--map-lr", type=float, default=5e-2)
+    ap.add_argument("--warmup", type=int, default=500,
+                    help="NUTS warmup draws")
+    ap.add_argument("--samples", type=int, default=500,
+                    help="NUTS post-warmup draws per chain")
+    ap.add_argument("--chains", type=int, default=2)
+    ap.add_argument("--max-tree-depth", type=int, default=8,
+                    help="every leapfrog step is a full emulator forward over "
+                         "the cloud, so trajectory length is the dominant cost")
+    ap.add_argument("--seed", type=int, default=0, help="NUTS seed")
+    ap.add_argument("--init", choices=("median", "sample", "uniform"),
+                    default="median",
+                    help="where the chains start. numpyro's own default is "
+                         "uniform, which is wrong for this model: see the "
+                         "comment at the nuts stage")
+    ap.add_argument("--out", type=Path, default=None,
+                    help="write the posterior draws here as .npz")
     ap.add_argument("--n-cloud", type=int, default=N_CLOUD)
     ap.add_argument("--n-boot", type=int, default=N_BOOT)
     ap.add_argument("--n-diff", type=int, default=N_DIFF)
@@ -1100,6 +1131,81 @@ def main() -> None:
     for k in np.argsort(-np.abs(u))[:5]:
         print(f"    {names[idx[k]][:44]:<44} {u[k]:+6.3f}  "
               f"= x{np.exp(u[k]):4.2f} on its width")
+
+    if args.stage != "nuts":
+        return
+
+    # The mode answers none of the questions the fit is for. Which directions the
+    # corpus determines, whether s and b_1 have split the width evidence or only
+    # traded it, and whether a width claim is a posterior or a prior draw are all
+    # statements about spread, and a point estimate has none.
+    import numpyro
+    from numpyro.infer import MCMC, NUTS
+
+    # NOT numpyro's default init. init_to_uniform puts every unconstrained
+    # coordinate in [-2, 2], which for this model is nowhere: tau_u is 0.085, so
+    # 2.0 is 23 prior sd out on every u_j at once. Measured on the toy corpus,
+    # the potential at such a point reaches 5e76 against 20 to 99 at the prior
+    # median, and a chain started there adapts its step size to 4e-24 and never
+    # moves -- with no divergence, because it never leaves either. The failure
+    # reads as a corpus that cannot be sampled rather than as a bad init.
+    from numpyro.infer.initialization import (
+        init_to_median, init_to_sample, init_to_uniform)
+
+    strategy = {"median": init_to_median, "sample": init_to_sample,
+                "uniform": init_to_uniform}[args.init]
+    numpyro.set_host_device_count(args.chains)
+    print(f"\nNUTS: {args.chains} chains, {args.warmup} warmup + {args.samples} "
+          f"draws, max tree depth {args.max_tree_depth}, init {args.init}")
+    if args.init == "median":
+        print("  chains start near the prior median, so they are barely "
+              "dispersed and R-hat is the weaker half of the diagnosis; read "
+              "the divergence count and n_eff first")
+    kernel = NUTS(population_model, max_tree_depth=args.max_tree_depth,
+                  init_strategy=strategy)
+    # Off when the output is a file. The bar rewrites its line thousands of
+    # times, which a terminal collapses and a log does not.
+    import sys
+
+    mcmc = MCMC(kernel, num_warmup=args.warmup, num_samples=args.samples,
+                num_chains=args.chains, chain_method="sequential",
+                progress_bar=sys.stdout.isatty())
+    t0 = time.time()
+    mcmc.run(jax.random.PRNGKey(args.seed), prior, problem, cov.chol, observed)
+    print(f"  {time.time() - t0:.0f}s")
+    mcmc.print_summary(exclude_deterministic=True)
+
+    # The draws, and everything needed to read them without this file: the labels,
+    # and every prior width a component is scored against. A posterior sd means
+    # nothing on its own -- what says whether a direction was determined is its
+    # ratio to the prior sd -- so the prior travels with the draws.
+    draws = {k: np.asarray(v) for k, v in mcmc.get_samples().items()}
+    K = _K(parts)
+    out = args.out or (args.root / "posterior_draws.npz")
+    np.savez_compressed(
+        out, param_names=np.array(names, dtype=object),
+        z_columns=np.array(cols, dtype=object),
+        aux_order=np.array(list(parts["aux_order"]), dtype=object),
+        assumed=np.asarray(list(prior.assumed)),
+        prior_mu_0=np.asarray(prior.mu_0), prior_sd_1=np.asarray(sd_1),
+        prior_omega_0=np.asarray(parts["omega_0"]),
+        prior_log_R_0=np.asarray(parts["log_R_0"]),
+        prior_sigma_R=np.asarray(parts["sigma_R"]),
+        prior_tau_s=K["TAU_S"], prior_tau_u=K["TAU_U"],
+        prior_sigma_a=K["SIGMA_A"], prior_sigma_b=K["SIGMA_B"],
+        **draws)
+    print(f"\n  {len(next(iter(draws.values())))} draws -> {out}")
+
+    # The pooling factor, which is the honest reading of a width claim: 1 means
+    # the row moved that parameter, 0 means the draw is the prior. Printed here
+    # rather than left to a downstream script, because a u_j at its prior sd
+    # looks exactly like an individuated width in every other summary.
+    if "u_raw" in draws:
+        pooled = 1.0 - draws["u_raw"].std(axis=0) / _K(parts)["TAU_U"]
+        print(f"\n  u pooling factor (1 = the corpus moved it, 0 = prior): "
+              f"median {np.median(pooled):.2f}  max {pooled.max():.2f}")
+        for k in np.argsort(-pooled)[:5]:
+            print(f"    {names[idx[k]][:44]:<44} {pooled[k]:5.2f}")
 
 
 if __name__ == "__main__":

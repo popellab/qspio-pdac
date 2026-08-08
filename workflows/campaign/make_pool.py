@@ -58,7 +58,7 @@ from qsp_inference.vpop.predict import apply_margins
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from omega_prior import build_omega_center, build_omega_corr  # noqa: E402
-from vpop_fit import TAU_S  # noqa: E402
+from vpop_fit import TAU_S, print_inputs, resolve_inputs  # noqa: E402
 
 # Campaign defaults. n_total is free: the patient half is iid, so nothing here
 # needs a power of two any more.
@@ -92,7 +92,7 @@ MU_SCALE = 0.25
 MU_SEED = 6151
 
 
-def build_spec(root: Path, n_total: int, seed: int) -> ThetaPoolSpec:
+def build_spec(inputs, n_total: int, seed: int) -> ThetaPoolSpec:
     """The prior the design is built from, and its fingerprint.
 
     No vary policy, no tempering, no restriction.
@@ -107,9 +107,9 @@ def build_spec(root: Path, n_total: int, seed: int) -> ThetaPoolSpec:
     the solver failures come back labelled, which is what eq:elig wants.
     """
     prior = PriorSpec(
-        priors_csv=str(root / "parameters/pdac_priors.csv"),
-        submodel_priors_yaml=str(root / "notes/calibration/submodel_priors.yaml"),
-        derived_yaml=str(root / "parameters/derived_priors.yaml"),
+        priors_csv=str(inputs.priors_csv),
+        submodel_priors_yaml=str(inputs.submodel_priors),
+        derived_yaml=str(inputs.derived_priors),
         proposal_temperature=1.0,
     )
     return ThetaPoolSpec(
@@ -142,7 +142,11 @@ def main() -> None:
     ap.add_argument("--mu-seed", type=int, default=MU_SEED)
     args = ap.parse_args()
 
-    spec = build_spec(args.root, args.n_total, args.seed)
+    # The same manifest the fit resolves, so the pool and the fit cannot read
+    # different files for the same thing.
+    inputs = resolve_inputs(args.root)
+    print_inputs(args.root, inputs)
+    spec = build_spec(inputs, args.n_total, args.seed)
     names = list(build_prior_pair(spec.prior, verbose=False).param_names)
     P = len(names)
 
@@ -191,9 +195,15 @@ def main() -> None:
     width_of_row = widths[component]
 
     # The patient half: Omega, with the elicited between-patient correlation.
-    omega_0, omega_prov = build_omega_center(names)
+    # Root-relative, like the fit's. Called with no path these read THIS
+    # checkout's role table and loadings whatever --root says, so a different
+    # corpus got 0.35 everywhere and R_bp = I while the fit got its own: the pool
+    # would then be drawn around a different cloud than the one it is read at.
+    omega_0, omega_prov = build_omega_center(names,
+                                             overrides_path=inputs.omega_roles)
     logit_mask = np.array([e.scale == "logit" for e in omega_prov])
-    R_bp, bp_axes = build_omega_corr(names)
+    R_bp, bp_axes = build_omega_corr(names, axes_path=inputs.omega_axes,
+                                     loadings_path=inputs.omega_loadings)
     L_bp = np.linalg.cholesky(R_bp)
 
     # iid, not Sobol. Low discrepancy is asymptotic in N and exponential in the

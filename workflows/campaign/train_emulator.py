@@ -39,7 +39,14 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from qsp_hpc.cpp.batch_runner import STATUS_LABELS
+try:
+    from qsp_hpc.cpp.batch_runner import STATUS_LABELS
+except ImportError:
+    # Report labels only, and the codes themselves come from the parquet either
+    # way. qsp_hpc owns the codes because it writes them, but training needs
+    # nothing else from it, so a corpus whose simulator is not the cluster runner
+    # is not blocked from training on its own rows by a naming table.
+    STATUS_LABELS: dict[int, str] = {}
 
 HIDDEN = (512, 512, 256)
 DROPOUT = 0.05
