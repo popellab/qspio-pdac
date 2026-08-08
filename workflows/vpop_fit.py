@@ -445,6 +445,48 @@ def print_inputs(root: Path, inputs: Inputs, *, emulator_dir=None, pool_dir=None
               f"{pool_dir if pool_dir else 'NONE -- V = V^boot, error bars too small'}")
 
 
+def _git_state(path: Path) -> str:
+    """``<sha>`` for a clean checkout, ``<sha>-dirty`` otherwise, else unknown."""
+    import subprocess
+
+    def _run(*cmd):
+        return subprocess.run(cmd, cwd=str(path), capture_output=True,
+                              text=True, timeout=10)
+
+    try:
+        head = _run("git", "rev-parse", "--short", "HEAD")
+        if head.returncode != 0:
+            return "unknown"
+        dirty = _run("git", "status", "--porcelain")
+        return head.stdout.strip() + ("-dirty" if dirty.stdout.strip() else "")
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def provenance(args, *, emulator_dir: Path,
+               pool_meta: Optional[Path]) -> Dict[str, Any]:
+    """What produced a posterior: the flags, the artifacts, the two checkouts.
+
+    Travels in the npz because the artifact directories are hand-typed and
+    date-stamped, so a draws file otherwise cannot say which emulator or which
+    pool made it. A dirty checkout is recorded as dirty rather than dropped.
+    """
+    import sys
+
+    import qsp_inference
+
+    return {
+        "argv": " ".join(sys.argv),
+        "flags": {k: (str(v) if isinstance(v, Path) else v)
+                  for k, v in sorted(vars(args).items())},
+        "emulator_dir": str(Path(emulator_dir).resolve()),
+        "pool_dir": str(args.pool_dir.resolve()) if args.pool_dir else None,
+        "pool_meta": str(Path(pool_meta).resolve()) if pool_meta else None,
+        "git_pdac_build": _git_state(Path(__file__).resolve().parents[1]),
+        "git_qsp_inference": _git_state(
+            Path(qsp_inference.__file__).resolve().parents[2]),
+    }
+
 
 def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
                     crn_seed: int = CRN_SEED):
@@ -1284,8 +1326,13 @@ def main() -> None:
     draws = {k: v.reshape(-1, *v.shape[2:]) for k, v in by_chain.items()}
     K = _K(parts)
     out = args.out or (args.root / "posterior_draws.npz")
+    prov = provenance(
+        args, emulator_dir=emulator_dir,
+        pool_meta=args.pool_meta or (args.pool_dir / "pool_meta.json"
+                                     if args.pool_dir else None))
     np.savez_compressed(
-        out, param_names=np.array(names, dtype=object),
+        out, provenance=np.array(json.dumps(prov, indent=2, default=str)),
+        param_names=np.array(names, dtype=object),
         z_columns=np.array(cols, dtype=object),
         aux_order=np.array(list(parts["aux_order"]), dtype=object),
         assumed=np.asarray(list(prior.assumed)),
@@ -1297,6 +1344,8 @@ def main() -> None:
         prior_sigma_a=K["SIGMA_A"], prior_sigma_b=K["SIGMA_B"],
         **draws)
     print(f"\n  {len(next(iter(draws.values())))} draws -> {out}")
+    print(f"  provenance: pdac-build {prov['git_pdac_build']}, "
+          f"qsp-inference {prov['git_qsp_inference']}")
 
     # The pooling factor, which is the honest reading of a width claim: 1 means
     # the row moved that parameter, 0 means the draw is the prior. Printed here
