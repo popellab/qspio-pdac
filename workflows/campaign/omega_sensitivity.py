@@ -42,8 +42,9 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=None)
     args = ap.parse_args()
 
-    sys.path.insert(0, str(args.root))
-    sys.path.insert(0, str(args.root / "workflows"))
+    # This file's own workflows/, not the corpus's. --root is a project root,
+    # which for any corpus but this one holds no vpop_fit to import.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import jax
 
     jax.config.update("jax_enable_x64", True)
