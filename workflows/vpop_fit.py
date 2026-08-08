@@ -583,7 +583,47 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
     # pool_meta sits next to theta.csv, which is not where the reduced parquets
     # land, so the path is explicit and only falls back to the pool dir.
     meta = json.loads((meta_path or (pool_dir / "pool_meta.json")).read_text())
+
+    # Refuse a pool drawn under the old contract. It also carries width_of_row,
+    # and it also has rows at 1.0, but there 1.0 was an ABSOLUTE omega and here it
+    # is a MULTIPLIER on the omega_0 vector -- so the old pool's 1.0 block is its
+    # widest, not the operating point, and selecting it silently gives an E_B for
+    # a cloud the fit never occupies. That pool also predates build_omega_corr and
+    # the logit margin, so its patients carry the epistemic correlation and its
+    # four bounded parameters sit outside their bound. Every one of those is
+    # invisible downstream, which is why this is a raise and not a warning.
+    missing = [k for k in ("n_components", "omega_0_sha", "R_bp_sha")
+               if k not in meta]
+    if missing:
+        raise SystemExit(
+            f"{pool_dir} was drawn before the mixture contract (no {missing}). "
+            f"Its width_of_row means absolute omega, not a multiple of omega_0, "
+            f"so --pool-width would select the wrong cloud. Redraw with "
+            f"campaign/make_pool.py."
+        )
+    for key, got in (("omega_0_sha", hashlib.sha256(
+                          np.asarray(parts["omega_0"]).tobytes()).hexdigest()[:16]),
+                     ("R_bp_sha", hashlib.sha256(
+                          np.asarray(parts["R_bp"]).tobytes()).hexdigest()[:16])):
+        if meta[key] != got:
+            raise SystemExit(
+                f"{pool_dir} was drawn under a different {key} ({meta[key]} "
+                f"against {got}). eq:crn's geometry moved since, so these "
+                f"patients are not the ones the fit draws."
+            )
     width_of = np.asarray(meta["width_of_row"], dtype=float)
+
+    # E_B measures the error on rows the net did NOT train on. The design block is
+    # rows [0, n_design); the scoring block is the tail, drawn iid from the same
+    # law. Without this the difference is a training residual and E_B is
+    # optimistic -- at 32 components the design supplies 8192 of component 0's
+    # rows against the scoring block's 512, so nearly all of it.
+    n_design = meta.get("n_design")
+    if n_design is None:
+        raise SystemExit(
+            f"{pool_dir} records no n_design, so E_B cannot be held out of the "
+            f"emulator's training set."
+        )
 
     frames, keep = {}, None
     for arm in parts["table"].arms():
@@ -595,10 +635,14 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
         keep = good if keep is None else (keep & good)
         frames[arm] = df
 
-    idx = np.array(sorted(i for i in keep if width_of[i] == width))
+    idx = np.array(sorted(i for i in keep
+                          if width_of[i] == width and i >= n_design))
     if len(idx) < 200:
-        raise SystemExit(f"only {len(idx)} patients solved in every arm at width "
-                         f"{width}; E_B would be noise")
+        raise SystemExit(
+            f"only {len(idx)} held-out patients solved in every arm at width "
+            f"x{width:g}; E_B would be noise. The scoring block is "
+            f"{meta['n_total'] - n_design} rows before attrition, of which "
+            f"1/{meta['n_components']} sit at this width.")
 
     # The parquet sorts its param columns; the prior uses the CSV's order, and
     # the emulator was reordered to match the prior, so the pool must be too.
