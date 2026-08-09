@@ -714,15 +714,28 @@ def plug_in(parts):
     """``(mu_0, omega_0, log_R_0)``: the no-discrepancy point eq:disc pivots on.
 
     The composite prior is fitted in the log domain, so a marginal's median is
-    already ``log theta`` and needs no further log.
+    already ``log theta`` and needs no further log. A BOUNDED parameter is the
+    exception: ``apply_margins`` reads its ``mu`` as a log-odds, so the median has
+    to move through :func:`logit_median_coords` exactly as ``build_prior`` and
+    ``make_pool`` move it. All three agree by construction now.
+
+    Returning the raw median here put the four bounded parameters at a different
+    median from the one the sampler uses: ``phi_col_max`` at 0.425 against 0.738.
+    Not only a diagnostic. :func:`build_problem` pivots ``c_r`` on this point and
+    builds ``V`` from its cloud, so eq:disc was centred, and every residual
+    standardised, at a point the fit never occupies.
     """
     import jax.numpy as jnp
 
+    from qsp_inference.vpop.predict import logit_median_coords
+
     marginals = parts["prior_pair"].prior._marginals
-    mu_0 = jnp.asarray(np.array([m.ppf(0.5) for m in marginals]))
+    mu_0 = np.array([m.ppf(0.5) for m in marginals])
+    logit_mask = np.array([e.scale == "logit" for e in parts["omega_prov"]])
+    mu_0, _ = logit_median_coords(mu_0, np.ones_like(mu_0), logit_mask)
     omega = jnp.asarray(parts["omega_0"])
     log_R = jnp.asarray(parts["log_R_0"]) if len(parts["aux_order"]) else None
-    return mu_0, omega, log_R
+    return jnp.asarray(mu_0), omega, log_R
 
 
 def designs_of(specs, seed: int, n_design: int = N_DESIGN):
