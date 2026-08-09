@@ -85,11 +85,28 @@ SCORE_SEED = 4243
 # So the design is a MIXTURE of narrow clouds rather than one wide one. Component
 # 0 is ``(mu_0, width 1)``, the point the fit runs at, and is therefore covered
 # exactly whatever the other components do. The rest hedge for where the sampler
-# takes mu, and for s: its prior is ``N(0, TAU_S)``, so the components sample
-# that prior rather than all sitting at its +2sd end.
+# takes mu, and for s.
 N_COMPONENTS = 32
 MU_SCALE = 0.25
 MU_SEED = 6151
+
+# The width hedge, and NOT the model's TAU_S, which is what this used to borrow.
+# The two answer different questions. TAU_S is the prior on s: what the fit
+# believes before it reads a row. This is how far the emulator has to stay
+# accurate while the sampler moves s, and a hedge that only covers its own prior
+# fails exactly when the corpus disagrees with that prior.
+#
+# On pdac the corpus does disagree. eq:ratio at the plug-in reports a mean
+# shortfall of -0.851 log units, so the width rows pull omega toward
+# exp(-0.851) = 0.43 of omega_0, which is 2.8 prior sd of s. Drawn at
+# TAU_S = 0.30 the 32 components spanned 0.59 to 1.61 on pool_2026-08c, so the
+# place the fit is being pulled toward sat outside the training set entirely.
+#
+# 0.50 spans roughly 0.42 to 2.4 over 32 draws, which covers it. Raising it
+# further is not free: the components ARE the training density, so a wider hedge
+# is a thinner one everywhere, and component 0 is the only width the fit is
+# guaranteed exactly.
+POOL_TAU_S = 0.50
 
 
 def build_spec(inputs, n_total: int, seed: int) -> ThetaPoolSpec:
@@ -139,6 +156,11 @@ def main() -> None:
                     help="displacement of the other centres, as a fraction of "
                          "the prior spread. Tight on purpose: too wide is the "
                          "failure this replaces, and the outer loop can widen it")
+    ap.add_argument("--pool-tau-s", type=float, default=POOL_TAU_S,
+                    help="log-sd of the components' width multipliers. Covers "
+                         "where the sampler can take s, which is NOT the same as "
+                         "s's own prior TAU_S: run --stage identify's width gate "
+                         "first and make sure this reaches the omega it asks for")
     ap.add_argument("--mu-seed", type=int, default=MU_SEED)
     args = ap.parse_args()
 
@@ -189,7 +211,7 @@ def main() -> None:
     centres = (mu_0[None, :]
                + args.mu_scale * (mix.standard_normal((args.n_components, P))
                                   @ np.asarray(L_sig, dtype=float).T))
-    widths = np.exp(TAU_S * mix.standard_normal(args.n_components))
+    widths = np.exp(args.pool_tau_s * mix.standard_normal(args.n_components))
     # The fit's own operating point, exactly, and first so it survives any
     # later change to how the rest are drawn.
     centres[0] = mu_0
@@ -280,8 +302,21 @@ def main() -> None:
                 "R_bp around each",
         "n_components": args.n_components,
         "mu_scale": args.mu_scale,
+        "pool_tau_s": args.pool_tau_s,
         "mu_seed": args.mu_seed,
         "width_of_row": [float(w) for w in width_of_row],
+        # mu_0 travels as a VECTOR, not as a hash, and the fit reads it as a
+        # distance. omega_0 and R_bp are hashed because they are elicited and
+        # change as a block; mu_0 is a stage-1 posterior and moves a little on
+        # every refit, so equality would fail constantly and be ignored, which is
+        # worse than not checking. What matters is whether a coordinate left the
+        # pool's coverage: pdac's k_PSC_to_iCAF moved 14 log units, 28 pool-sd,
+        # while the median parameter moved 0.03, and every hash here passed.
+        "mu_0": [float(m) for m in np.asarray(mu_0)],
+        # Per coordinate, the sd of log theta over the whole drawn pool: the
+        # hedge and the patient spread together, in the coordinate mu lives in.
+        # The denominator of that distance.
+        "coverage_sd": [float(s) for s in np.log(theta).std(axis=0)],
         "omega_0_sha": hashlib.sha256(np.asarray(omega_0).tobytes()).hexdigest()[:16],
         "R_bp_sha": hashlib.sha256(np.asarray(R_bp).tobytes()).hexdigest()[:16],
         "bp_axes": bp_axes,

@@ -753,10 +753,17 @@ def designs_of(specs, seed: int, n_design: int = N_DESIGN):
     return out
 
 
+#: How far mu_0 may move from the pool it was drawn at, per parameter, in sd of
+#: the pool's own spread at that coordinate. 1.0 is roughly "still inside the
+#: training cloud". The pdac failure that motivated it sat at 28.
+MU_DRIFT_MAX = 1.0
+
+
 def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
                   n_cloud_v: int = N_CLOUD_V, seed: int = BOOT_SEED,
                   pool_dir: Optional[Path] = None, n_diff: int = N_DIFF,
-                  pool_width: float = 1.0, pool_meta: Optional[Path] = None):
+                  pool_width: float = 1.0, pool_meta: Optional[Path] = None,
+                  mu_drift_max: float = MU_DRIFT_MAX):
     """eq:obs's fixed side: the rows, the blocks, ``V_B``, and ``T-hat``.
 
     ``V_B`` is ``V^boot_B`` alone unless ``pool_dir`` supplies the held-out
@@ -866,7 +873,8 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
 
 
 def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
-                  meta_path: Optional[Path] = None):
+                  meta_path: Optional[Path] = None,
+                  mu_drift_max: float = MU_DRIFT_MAX):
     """The width pool's readouts, ``(N, M)`` from the simulator and from the emulator.
 
     The same patients through both, which is what makes the difference the
@@ -915,6 +923,49 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
                 f"against {got}). eq:crn's geometry moved since, so these "
                 f"patients are not the ones the fit draws."
             )
+
+    # mu_0 is checked as a DISTANCE, not as a hash. It is a stage-1 posterior and
+    # moves a little on every refit, so equality would fail on runs that are
+    # perfectly fine and would be ignored within a week. What matters is whether a
+    # coordinate has left the region the emulator was trained over.
+    #
+    # This is the check that was missing. On pool_2026-08c both hashes above
+    # passed while k_PSC_to_iCAF sat 14 log units from the pool, 28 pool-sd, after
+    # the CAF prior was refitted. The emulator was then read 226 training sd
+    # off-support, returned species at 1e200, overflowed the derived sums in the
+    # observables, and put NaN in the Jacobian. Every symptom was three steps from
+    # its cause, and every existing guard passed.
+    if "mu_0" in meta and "coverage_sd" in meta:
+        mu_pool = np.asarray(meta["mu_0"], dtype=float)
+        cover = np.asarray(meta["coverage_sd"], dtype=float)
+        # plug_in, not a raw marginal median: it returns mu in the coordinate
+        # apply_margins reads, which for a bounded parameter is the logit rather
+        # than the log. make_pool records that same coordinate, so the two are
+        # comparable by construction and a margin change cannot read as drift.
+        mu_now = np.asarray(plug_in(parts)[0], dtype=float)
+        gap = np.abs(mu_now - mu_pool) / np.maximum(cover, 1e-12)
+        names_p = list(parts["param_names"])
+        worst = int(np.argmax(gap))
+        print(f"mu_0 against the pool   median {np.median(gap):.3f} pool-sd, "
+              f"max {gap[worst]:.1f} ({names_p[worst]}), "
+              f"{int((gap > 1).sum())} of {len(gap)} past 1")
+        bad = np.flatnonzero(gap > mu_drift_max)
+        if bad.size:
+            lines = "\n  ".join(
+                f"{names_p[i][:38]:<38} moved {mu_now[i] - mu_pool[i]:+8.3f} log, "
+                f"{gap[i]:7.1f} pool-sd"
+                for i in bad[np.argsort(-gap[bad])][:8])
+            raise SystemExit(
+                f"{bad.size} parameter(s) moved more than {mu_drift_max} "
+                f"pool-sd since {pool_dir} was drawn:\n  {lines}\n\n"
+                f"The emulator has no training rows there, and it does not "
+                f"decline to answer: it extrapolates, and what it returns "
+                f"overflows the arithmetic downstream rather than looking wrong. "
+                f"Redraw the pool, or raise --mu-drift-max if you have a reason."
+            )
+    else:
+        print(f"{pool_dir} predates the mu_0 record, so NOTHING checks that the "
+              f"prior has not moved since it was drawn. Redraw to get the check.")
     width_of = np.asarray(meta["width_of_row"], dtype=float)
 
     # E_B measures the error on rows the net did NOT train on. The design block is
@@ -1098,6 +1149,11 @@ def main() -> None:
                          "comment at the nuts stage")
     ap.add_argument("--out", type=Path, default=None,
                     help="write the posterior draws here as .npz")
+    ap.add_argument("--mu-drift-max", type=float, default=MU_DRIFT_MAX,
+                    help="refuse a pool whose mu_0 differs from the current "
+                         "prior by more than this many pool-sd on any "
+                         "parameter. The emulator extrapolates rather than "
+                         "declining, so this is a raise and not a warning")
     ap.add_argument("--n-cloud", type=int, default=N_CLOUD)
     ap.add_argument("--n-boot", type=int, default=N_BOOT)
     ap.add_argument("--n-diff", type=int, default=N_DIFF)
@@ -1211,7 +1267,7 @@ def main() -> None:
     problem, cov, observed, specs, E_means = build_problem(
         args.root, mech, parts, n_boot=args.n_boot, pool_dir=pool_dir,
         pool_width=args.pool_width, pool_meta=args.pool_meta,
-        n_diff=args.n_diff)
+        n_diff=args.n_diff, mu_drift_max=args.mu_drift_max)
     scale = sum(s.is_scale for s in specs)
     assumed = sum(not s.convention_recorded for s in specs if s.stat == "quantile")
     print(f"\nrows           {len(specs)}  ({scale} scale, {len(specs) - scale} location)")
