@@ -24,11 +24,17 @@ export NUMEXPR_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 REPO=${REPO:-/home/jeliaso2/qsp-projects/pdac-build}
 VENV=${VENV:-/home/jeliaso2/qsp-projects/.venv/hpc-qsp}
 OUT=${OUT:?set OUT}
-# N_TOTAL must be a power of two: Sobol is balanced only there, and scipy warns
-# once and carries on rather than failing, so an off-size pool looks fine. See
-# README "What the pool is". N_SCORE is iid and unconstrained.
+# Both halves are iid since the Sobol design was retired, so neither size is
+# constrained any more. Size N_TOTAL by what the SPECIES head needs: only rows
+# that solve carry species, which is about one in five. See README "What the
+# pool is".
 N_TOTAL=${N_TOTAL:-32768}
 N_SCORE=${N_SCORE:-4096}
+
+# The width hedge, and NOT the model's prior on s. Read the width gate from
+# --stage identify first: the pool has to reach the omega that gate asks for, or
+# the emulator extrapolates in exactly the direction the sampler is pulled.
+POOL_TAU_S=${POOL_TAU_S:-0.50}
 
 # qsp-inference is a dependency of both scripts here, and since the pool started
 # being drawn through the fit's own apply_margins and correlation, WHICH branch of
@@ -47,6 +53,7 @@ else
 fi
 
 cd "$REPO"
-echo "host $(hostname)  cpus ${SLURM_CPUS_PER_TASK:-?}  design $N_TOTAL  scoring $N_SCORE"
+echo "host $(hostname)  cpus ${SLURM_CPUS_PER_TASK:-?}  design $N_TOTAL  scoring $N_SCORE  pool_tau_s $POOL_TAU_S"
 time PYTHONPATH="$PYTHONPATH" "$VENV/bin/python" -m workflows.campaign.make_pool \
-  --root "$REPO" --out "$OUT" --n-total "$N_TOTAL" --n-score "$N_SCORE"
+  --root "$REPO" --out "$OUT" --n-total "$N_TOTAL" --n-score "$N_SCORE" \
+  --pool-tau-s "$POOL_TAU_S"
