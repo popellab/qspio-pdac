@@ -445,7 +445,7 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_660d69460d846e37:
-      content_hash: 7ab7ddd0706b799d18554b231b21b91626b5c1780c24010af184d1af79f9a9d4
+      content_hash: 7245dda3b1f4e1cbcaf638676faaac7086163a15dbe10c4cd618a14cb059ef95
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
@@ -456,7 +456,7 @@ metadata:
         prior_rows:
           TGFb_50_CAF_act: 6c5e321e39e1ea5a8f350705f6700fb78917d605a748ff1012c41c24cb03a525
           k_PSC_to_apCAF: c58dd4e6c0da28fb3161dc92290d87796ce74f4a2af523d8dcf27b761b821095
-          k_PSC_to_iCAF: ba142c37789153bb38f5eb61749d904455cc90785acb77b1fa4b6c6beca82c3d
+          k_PSC_to_iCAF: 1bf415217f91242a4211f5e65bf64cd7ae0edfcafa4f2cf735f01379d5bfdcc3
           k_PSC_to_myCAF: 1459512892dbfd254e7ac9a2615fa4add1e184dfdf039cc9b85b4ff55c36b095
           k_myCAF_prolif: d3b2ef038dd8444b7cc98aad42f0d6e63af71bc3847cd4dc87fba6ddbd38b41c
         submodel_config_slice: empty
@@ -1352,7 +1352,7 @@ metadata:
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
   grid_sidecar:
     file: submodel_priors.npz
-    sha256: 7d2a64f7ea254325d5f22597f2e5a4039407e952c18dbc7d1c7871a657bb5e52
+    sha256: 3ebd7244134cf7a79635ff01991bd97de3ab95b5649939dfe1fab19912e96b5e
     n_parameters: 176
     n_grid: 199
 parameters:
@@ -1360,7 +1360,7 @@ parameters:
   marginal:
     distribution: empirical_log
     median: 0.366725
-    cv: 1.217313
+    cv: 1.21731
     grid: submodel_priors.npz
     index: 0
   source_targets:
@@ -1386,7 +1386,7 @@ parameters:
 - name: CD28_CD8X_50
   marginal:
     distribution: empirical_log
-    median: 160.816139
+    median: 160.816
     cv: 0.796468
     grid: submodel_priors.npz
     index: 3
@@ -1395,7 +1395,7 @@ parameters:
 - name: CXCL12_50_Texcl
   marginal:
     distribution: empirical_log
-    median: 9.179431
+    median: 9.17943
     cv: 0.69105
     grid: submodel_priors.npz
     index: 4
@@ -1404,7 +1404,7 @@ parameters:
 - name: EC50_GMCSF
   marginal:
     distribution: empirical_log
-    median: 0.002996
+    median: 0.00299596
     cv: 0.630892
     grid: submodel_priors.npz
     index: 5
@@ -1413,7 +1413,7 @@ parameters:
 - name: E_50_Texh
   marginal:
     distribution: empirical_log
-    median: 4.975537
+    median: 4.97554
     cv: 0.654078
     grid: submodel_priors.npz
     index: 6
@@ -1424,7 +1424,7 @@ parameters:
 - name: E_50_fib
   marginal:
     distribution: empirical_log
-    median: 4.751012
+    median: 4.75101
     cv: 0.684821
     grid: submodel_priors.npz
     index: 7
@@ -1461,7 +1461,7 @@ parameters:
 - name: IFNg_50_CXCL9
   marginal:
     distribution: empirical_log
-    median: 0.006063
+    median: 0.00606328
     cv: 3.88651
     grid: submodel_priors.npz
     index: 11
@@ -1470,8 +1470,8 @@ parameters:
 - name: IFNg_50_ind
   marginal:
     distribution: empirical_log
-    median: 257.4505
-    cv: 1.173346
+    median: 257.451
+    cv: 1.17335
     grid: submodel_priors.npz
     index: 12
   source_targets:
@@ -1479,7 +1479,7 @@ parameters:
 - name: IL10_50_APC
   marginal:
     distribution: empirical_log
-    median: 310.552521
+    median: 310.553
     cv: 0.922635
     grid: submodel_priors.npz
     index: 13
@@ -1488,7 +1488,7 @@ parameters:
 - name: IL10_50_M2
   marginal:
     distribution: empirical_log
-    median: 7.237978
+    median: 7.23798
     cv: 0.583091
     grid: submodel_priors.npz
     index: 14
@@ -1497,8 +1497,8 @@ parameters:
 - name: IL10_50_NK
   marginal:
     distribution: empirical_log
-    median: 0.032996
-    cv: 3.113443
+    median: 0.0329961
+    cv: 3.11344
     grid: submodel_priors.npz
     index: 15
   source_targets:
@@ -1507,7 +1507,7 @@ parameters:
 - name: IL10_50_Treg
   marginal:
     distribution: empirical_log
-    median: 256.645523
+    median: 256.646
     cv: 0.852115
     grid: submodel_priors.npz
     index: 16
@@ -1516,7 +1516,7 @@ parameters:
 - name: IL12_50
   marginal:
     distribution: empirical_log
-    median: 14.634658
+    median: 14.6347
     cv: 0.768363
     grid: submodel_priors.npz
     index: 17
@@ -1525,7 +1525,7 @@ parameters:
 - name: IL12_50_NK
   marginal:
     distribution: empirical_log
-    median: 0.001769
+    median: 0.00176929
     cv: 0.750881
     grid: submodel_priors.npz
     index: 18
@@ -1534,7 +1534,7 @@ parameters:
 - name: IL1_50
   marginal:
     distribution: empirical_log
-    median: 0.007171
+    median: 0.00717134
     cv: 0.89195
     grid: submodel_priors.npz
     index: 19
@@ -1556,7 +1556,7 @@ parameters:
 - name: IL6_50_M2
   marginal:
     distribution: empirical_log
-    median: 0.01758
+    median: 0.0175803
     cv: 0.861666
     grid: submodel_priors.npz
     index: 21
@@ -1566,7 +1566,7 @@ parameters:
 - name: IL6_50_MDSC
   marginal:
     distribution: empirical_log
-    median: 0.016928
+    median: 0.0169281
     cv: 0.921082
     grid: submodel_priors.npz
     index: 22
@@ -1576,8 +1576,8 @@ parameters:
 - name: IL6_50_iCAF
   marginal:
     distribution: empirical_log
-    median: 0.032788
-    cv: 3.790868
+    median: 0.0327881
+    cv: 3.79087
     grid: submodel_priors.npz
     index: 23
   source_targets:
@@ -1585,7 +1585,7 @@ parameters:
 - name: K_APC_mig
   marginal:
     distribution: empirical_log
-    median: 63721.835938
+    median: 63721.8
     cv: 1.79814
     grid: submodel_priors.npz
     index: 24
@@ -1594,7 +1594,7 @@ parameters:
 - name: K_M1_phago
   marginal:
     distribution: empirical_log
-    median: 1.603409
+    median: 1.60341
     cv: 0.85811
     grid: submodel_priors.npz
     index: 25
@@ -1603,7 +1603,7 @@ parameters:
 - name: N_IL2_CD4
   marginal:
     distribution: empirical_log
-    median: 8.115128
+    median: 8.11513
     cv: 0.432378
     grid: submodel_priors.npz
     index: 26
@@ -1612,7 +1612,7 @@ parameters:
 - name: N_IL2_CD8
   marginal:
     distribution: empirical_log
-    median: 5.920545
+    median: 5.92054
     cv: 0.159086
     grid: submodel_priors.npz
     index: 27
@@ -1621,7 +1621,7 @@ parameters:
 - name: N_div_base
   marginal:
     distribution: empirical_log
-    median: 1.771601
+    median: 1.7716
     cv: 0.343743
     grid: submodel_priors.npz
     index: 28
@@ -1630,7 +1630,7 @@ parameters:
 - name: N_div_costim
   marginal:
     distribution: empirical_log
-    median: 2.823879
+    median: 2.82388
     cv: 0.445213
     grid: submodel_priors.npz
     index: 29
@@ -1639,8 +1639,8 @@ parameters:
 - name: PD1_50
   marginal:
     distribution: empirical_log
-    median: 20.234865
-    cv: 2.707858
+    median: 20.2349
+    cv: 2.70786
     grid: submodel_priors.npz
     index: 30
   source_targets:
@@ -1648,7 +1648,7 @@ parameters:
 - name: TGFb_50_APC
   marginal:
     distribution: empirical_log
-    median: 0.025064
+    median: 0.0250637
     cv: 0.868874
     grid: submodel_priors.npz
     index: 31
@@ -1658,8 +1658,8 @@ parameters:
 - name: TGFb_50_CAF_act
   marginal:
     distribution: empirical_log
-    median: 0.024673
-    cv: 0.665882
+    median: 0.0190822
+    cv: 0.674594
     grid: submodel_priors.npz
     index: 32
   source_targets:
@@ -1670,8 +1670,8 @@ parameters:
 - name: TGFb_50_IL1R1
   marginal:
     distribution: empirical_log
-    median: 0.064083
-    cv: 0.977243
+    median: 0.0575798
+    cv: 1.11559
     grid: submodel_priors.npz
     index: 33
   source_targets:
@@ -1679,7 +1679,7 @@ parameters:
 - name: TGFb_50_M2pol
   marginal:
     distribution: empirical_log
-    median: 0.075837
+    median: 0.0758368
     cv: 0.767729
     grid: submodel_priors.npz
     index: 34
@@ -1689,7 +1689,7 @@ parameters:
   marginal:
     distribution: empirical_log
     median: 0.166203
-    cv: 1.636353
+    cv: 1.63635
     grid: submodel_priors.npz
     index: 35
   source_targets:
@@ -1718,7 +1718,7 @@ parameters:
   marginal:
     distribution: empirical_log
     median: 0.15803
-    cv: 1.233389
+    cv: 1.23339
     grid: submodel_priors.npz
     index: 38
   source_targets:
@@ -1726,7 +1726,7 @@ parameters:
 - name: TGFb_50_col_sec
   marginal:
     distribution: empirical_log
-    median: 0.070358
+    median: 0.0703577
     cv: 0.801015
     grid: submodel_priors.npz
     index: 39
@@ -1735,7 +1735,7 @@ parameters:
 - name: VEGF_50
   marginal:
     distribution: empirical_log
-    median: 2016.5896
+    median: 2016.59
     cv: 0.494094
     grid: submodel_priors.npz
     index: 40
@@ -1744,7 +1744,7 @@ parameters:
 - name: V_niche
   marginal:
     distribution: empirical_log
-    median: 4e-06
+    median: 4.13246e-06
     cv: 0.766434
     grid: submodel_priors.npz
     index: 41
@@ -1762,7 +1762,7 @@ parameters:
 - name: XCL1_50_cDC1
   marginal:
     distribution: empirical_log
-    median: 6.109873
+    median: 6.10987
     cv: 0.780125
     grid: submodel_priors.npz
     index: 43
@@ -1771,7 +1771,7 @@ parameters:
 - name: d_crit_APC
   marginal:
     distribution: empirical_log
-    median: 2.218052
+    median: 2.21805
     cv: 0.277587
     grid: submodel_priors.npz
     index: 44
@@ -1780,7 +1780,7 @@ parameters:
 - name: d_crit_T
   marginal:
     distribution: empirical_log
-    median: 4.510221
+    median: 4.51022
     cv: 0.228055
     grid: submodel_priors.npz
     index: 45
@@ -1789,7 +1789,7 @@ parameters:
 - name: d_pore_ref
   marginal:
     distribution: empirical_log
-    median: 6.119981
+    median: 6.11998
     cv: 0.330504
     grid: submodel_priors.npz
     index: 46
@@ -1807,7 +1807,7 @@ parameters:
 - name: f_IL6_iCAF
   marginal:
     distribution: empirical_log
-    median: 1.596958
+    median: 1.59696
     cv: 0.599459
     grid: submodel_priors.npz
     index: 48
@@ -1835,7 +1835,7 @@ parameters:
 - name: f_stroma_max
   marginal:
     distribution: empirical_log
-    median: 1.365904
+    median: 1.3659
     cv: 0.883817
     grid: submodel_priors.npz
     index: 51
@@ -1853,7 +1853,7 @@ parameters:
 - name: k_APC_mat_cDC1
   marginal:
     distribution: empirical_log
-    median: 3.253898
+    median: 3.2539
     cv: 0.534942
     grid: submodel_priors.npz
     index: 53
@@ -1862,7 +1862,7 @@ parameters:
 - name: k_APC_mature_ID
   marginal:
     distribution: empirical_log
-    median: 2.792021
+    median: 2.79202
     cv: 0.819771
     grid: submodel_priors.npz
     index: 54
@@ -1871,7 +1871,7 @@ parameters:
 - name: k_APC_mig
   marginal:
     distribution: empirical_log
-    median: 2.213016
+    median: 2.21302
     cv: 0.641774
     grid: submodel_priors.npz
     index: 55
@@ -1880,8 +1880,8 @@ parameters:
 - name: k_APC_mig_ID_LN
   marginal:
     distribution: empirical_log
-    median: 3.120806
-    cv: 1.273596
+    median: 3.12081
+    cv: 1.2736
     grid: submodel_priors.npz
     index: 56
   source_targets:
@@ -1889,7 +1889,7 @@ parameters:
 - name: k_APC_recruit0
   marginal:
     distribution: empirical_log
-    median: 88.615776
+    median: 88.6158
     cv: 0.647256
     grid: submodel_priors.npz
     index: 57
@@ -1899,7 +1899,7 @@ parameters:
   marginal:
     distribution: empirical_log
     median: 142091.0
-    cv: 1.245096
+    cv: 1.2451
     grid: submodel_priors.npz
     index: 58
   source_targets:
@@ -1907,7 +1907,7 @@ parameters:
 - name: k_C1_death
   marginal:
     distribution: empirical_log
-    median: 0.005163
+    median: 0.0051629
     cv: 0.591245
     grid: submodel_priors.npz
     index: 59
@@ -1916,7 +1916,7 @@ parameters:
 - name: k_C1_growth
   marginal:
     distribution: empirical_log
-    median: 0.007126
+    median: 0.00712562
     cv: 0.583793
     grid: submodel_priors.npz
     index: 60
@@ -1925,7 +1925,7 @@ parameters:
 - name: k_CAF_const
   marginal:
     distribution: empirical_log
-    median: 274203.953125
+    median: 274204.0
     cv: 0.471346
     grid: submodel_priors.npz
     index: 61
@@ -1934,8 +1934,8 @@ parameters:
 - name: k_CAF_encounter
   marginal:
     distribution: empirical_log
-    median: 995369.875
-    cv: 1.386435
+    median: 995370.0
+    cv: 1.38644
     grid: submodel_priors.npz
     index: 62
   source_targets:
@@ -1943,7 +1943,7 @@ parameters:
 - name: k_CCL2_sec
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 1.4692e-10
     cv: 0.568738
     grid: submodel_priors.npz
     index: 63
@@ -1952,7 +1952,7 @@ parameters:
 - name: k_CCL5_sec_iCAF
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 5.79132e-10
     cv: 0.28581
     grid: submodel_priors.npz
     index: 64
@@ -1970,7 +1970,7 @@ parameters:
 - name: k_CD137_prolif
   marginal:
     distribution: empirical_log
-    median: 1.139912
+    median: 1.13991
     cv: 0.652047
     grid: submodel_priors.npz
     index: 66
@@ -1997,8 +1997,8 @@ parameters:
 - name: k_CD8_basal_exh
   marginal:
     distribution: empirical_log
-    median: 0.050073
-    cv: 1.273517
+    median: 0.0500732
+    cv: 1.27352
     grid: submodel_priors.npz
     index: 69
   source_targets:
@@ -2006,7 +2006,7 @@ parameters:
 - name: k_CD8_death
   marginal:
     distribution: empirical_log
-    median: 0.020352
+    median: 0.0203522
     cv: 0.509784
     grid: submodel_priors.npz
     index: 70
@@ -2027,7 +2027,7 @@ parameters:
 - name: k_CD8_pro
   marginal:
     distribution: empirical_log
-    median: 1.125274
+    median: 1.12527
     cv: 0.439478
     grid: submodel_priors.npz
     index: 72
@@ -2036,7 +2036,7 @@ parameters:
 - name: k_CXCL12_deg
   marginal:
     distribution: empirical_log
-    median: 1.708698
+    median: 1.7087
     cv: 0.505242
     grid: submodel_priors.npz
     index: 73
@@ -2047,7 +2047,7 @@ parameters:
 - name: k_CXCL12_sec_cancer
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 8.58914e-11
     cv: 0.616967
     grid: submodel_priors.npz
     index: 74
@@ -2057,7 +2057,7 @@ parameters:
 - name: k_CXCL12_sec_iCAF
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 2.54222e-10
     cv: 0.627603
     grid: submodel_priors.npz
     index: 75
@@ -2068,7 +2068,7 @@ parameters:
 - name: k_CXCL13_deg
   marginal:
     distribution: empirical_log
-    median: 15.320812
+    median: 15.3208
     cv: 0.433804
     grid: submodel_priors.npz
     index: 76
@@ -2077,8 +2077,8 @@ parameters:
 - name: k_CXCL13_ff
   marginal:
     distribution: empirical_log
-    median: 0.0
-    cv: 1.010224
+    median: 1.01047e-11
+    cv: 1.01022
     grid: submodel_priors.npz
     index: 77
   source_targets:
@@ -2086,7 +2086,7 @@ parameters:
 - name: k_CXCL13_sec
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 1.45116e-10
     cv: 0.755253
     grid: submodel_priors.npz
     index: 78
@@ -2095,7 +2095,7 @@ parameters:
 - name: k_CXCL9_sec
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 1.3884e-09
     cv: 0.689269
     grid: submodel_priors.npz
     index: 79
@@ -2104,7 +2104,7 @@ parameters:
 - name: k_C_CD8_exh
   marginal:
     distribution: empirical_log
-    median: 0.027473
+    median: 0.0274734
     cv: 0.445326
     grid: submodel_priors.npz
     index: 80
@@ -2113,7 +2113,7 @@ parameters:
 - name: k_Cy_clear
   marginal:
     distribution: empirical_log
-    median: 2.069803
+    median: 2.0698
     cv: 0.396025
     grid: submodel_priors.npz
     index: 81
@@ -2122,7 +2122,7 @@ parameters:
 - name: k_Cy_eff_decay
   marginal:
     distribution: empirical_log
-    median: 0.063714
+    median: 0.0637145
     cv: 0.599877
     grid: submodel_priors.npz
     index: 82
@@ -2131,7 +2131,7 @@ parameters:
 - name: k_GMCSF_deg
   marginal:
     distribution: empirical_log
-    median: 5.324493
+    median: 5.32449
     cv: 0.38439
     grid: submodel_priors.npz
     index: 83
@@ -2140,7 +2140,7 @@ parameters:
 - name: k_GMCSF_prod
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 1.04723e-08
     cv: 0.643839
     grid: submodel_priors.npz
     index: 84
@@ -2158,8 +2158,8 @@ parameters:
 - name: k_GVAX_present
   marginal:
     distribution: empirical_log
-    median: 7.742317
-    cv: 1.118581
+    median: 7.74232
+    cv: 1.11858
     grid: submodel_priors.npz
     index: 86
   source_targets:
@@ -2167,7 +2167,7 @@ parameters:
 - name: k_IFNg_Tsec
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 1.52618e-12
     cv: 0.427685
     grid: submodel_priors.npz
     index: 87
@@ -2176,7 +2176,7 @@ parameters:
 - name: k_IL10_deg
   marginal:
     distribution: empirical_log
-    median: 2.585421
+    median: 2.58542
     cv: 0.820854
     grid: submodel_priors.npz
     index: 88
@@ -2185,7 +2185,7 @@ parameters:
 - name: k_IL10_sec
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 7.17884e-12
     cv: 0.954907
     grid: submodel_priors.npz
     index: 89
@@ -2195,23 +2195,23 @@ parameters:
 - name: k_IL10_sec_MDSC
   marginal:
     distribution: empirical_log
-    median: 0.0
-    cv: 1.768956
+    median: 6.65198e-12
+    cv: 1.76896
     grid: submodel_priors.npz
     index: 90
   group: IL10_secretion_rates
 - name: k_IL10_sec_Treg
   marginal:
     distribution: empirical_log
-    median: 0.0
-    cv: 1.715532
+    median: 6.61979e-12
+    cv: 1.71553
     grid: submodel_priors.npz
     index: 91
   group: IL10_secretion_rates
 - name: k_IL12_sec
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 7.36627e-11
     cv: 0.502703
     grid: submodel_priors.npz
     index: 92
@@ -2220,7 +2220,7 @@ parameters:
 - name: k_IL1_deg
   marginal:
     distribution: empirical_log
-    median: 5.036619
+    median: 5.03662
     cv: 0.505557
     grid: submodel_priors.npz
     index: 93
@@ -2229,7 +2229,7 @@ parameters:
 - name: k_IL1_sec
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 1.32644e-10
     cv: 0.690915
     grid: submodel_priors.npz
     index: 94
@@ -2238,7 +2238,7 @@ parameters:
 - name: k_IL2_cons
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 2.87852e-11
     cv: 0.66029
     grid: submodel_priors.npz
     index: 95
@@ -2256,7 +2256,7 @@ parameters:
 - name: k_IL2_sec
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 2.24929e-11
     cv: 0.756436
     grid: submodel_priors.npz
     index: 97
@@ -2265,7 +2265,7 @@ parameters:
 - name: k_IL6_deg
   marginal:
     distribution: empirical_log
-    median: 9.182166
+    median: 9.18217
     cv: 0.47828
     grid: submodel_priors.npz
     index: 98
@@ -2274,24 +2274,24 @@ parameters:
 - name: k_IL6_sec_C
   marginal:
     distribution: empirical_log
-    median: 0.0
-    cv: 1.455511
+    median: 2.55717e-10
+    cv: 1.45551
     grid: submodel_priors.npz
     index: 99
   group: IL6_secretion_rates
 - name: k_IL6_sec_TAM
   marginal:
     distribution: empirical_log
-    median: 0.0
-    cv: 1.676085
+    median: 2.54778e-10
+    cv: 1.67608
     grid: submodel_priors.npz
     index: 100
   group: IL6_secretion_rates
 - name: k_IL6_sec_iCAF
   marginal:
     distribution: empirical_log
-    median: 0.0
-    cv: 1.008469
+    median: 3.00154e-10
+    cv: 1.00847
     grid: submodel_priors.npz
     index: 101
   source_targets:
@@ -2309,7 +2309,7 @@ parameters:
 - name: k_M1_pol
   marginal:
     distribution: empirical_log
-    median: 1.484524
+    median: 1.48452
     cv: 0.633563
     grid: submodel_priors.npz
     index: 103
@@ -2329,7 +2329,7 @@ parameters:
 - name: k_MDSC_death
   marginal:
     distribution: empirical_log
-    median: 0.024516
+    median: 0.0245157
     cv: 0.679509
     grid: submodel_priors.npz
     index: 105
@@ -2338,7 +2338,7 @@ parameters:
 - name: k_MDSC_rec
   marginal:
     distribution: empirical_log
-    median: 98645.332031
+    median: 98645.3
     cv: 0.664534
     grid: submodel_priors.npz
     index: 106
@@ -2347,8 +2347,8 @@ parameters:
 - name: k_MMP_M2
   marginal:
     distribution: empirical_log
-    median: 0.0
-    cv: 1.397271
+    median: 1.09082e-08
+    cv: 1.39727
     grid: submodel_priors.npz
     index: 107
   source_targets:
@@ -2356,7 +2356,7 @@ parameters:
 - name: k_Mac_death
   marginal:
     distribution: empirical_log
-    median: 0.052984
+    median: 0.0529841
     cv: 0.357855
     grid: submodel_priors.npz
     index: 108
@@ -2366,7 +2366,7 @@ parameters:
 - name: k_Mac_rec
   marginal:
     distribution: empirical_log
-    median: 852012.84375
+    median: 852013.0
     cv: 0.533597
     grid: submodel_priors.npz
     index: 109
@@ -2375,7 +2375,7 @@ parameters:
 - name: k_NK_kill
   marginal:
     distribution: empirical_log
-    median: 2.404212
+    median: 2.40421
     cv: 1.01497
     grid: submodel_priors.npz
     index: 110
@@ -2384,7 +2384,7 @@ parameters:
 - name: k_P1_deg
   marginal:
     distribution: empirical_log
-    median: 17.27148
+    median: 17.2715
     cv: 0.529264
     grid: submodel_priors.npz
     index: 111
@@ -2393,7 +2393,7 @@ parameters:
 - name: k_P1_deg_ID
   marginal:
     distribution: empirical_log
-    median: 11.149673
+    median: 11.1497
     cv: 0.71304
     grid: submodel_priors.npz
     index: 112
@@ -2402,8 +2402,8 @@ parameters:
 - name: k_PSC_to_apCAF
   marginal:
     distribution: empirical_log
-    median: 0.049666
-    cv: 0.024626
+    median: 0.0488749
+    cv: 0.0143729
     grid: submodel_priors.npz
     index: 113
   source_targets:
@@ -2411,8 +2411,8 @@ parameters:
 - name: k_PSC_to_iCAF
   marginal:
     distribution: empirical_log
-    median: 0.0
-    cv: 3.585647
+    median: 0.000170763
+    cv: 2.15986
     grid: submodel_priors.npz
     index: 114
   source_targets:
@@ -2420,8 +2420,8 @@ parameters:
 - name: k_PSC_to_myCAF
   marginal:
     distribution: empirical_log
-    median: 0.194163
-    cv: 0.253112
+    median: 0.185284
+    cv: 0.217112
     grid: submodel_priors.npz
     index: 115
   source_targets:
@@ -2433,7 +2433,7 @@ parameters:
   marginal:
     distribution: empirical_log
     median: 0.139209
-    cv: 1.042214
+    cv: 1.04221
     grid: submodel_priors.npz
     index: 116
   source_targets:
@@ -2441,7 +2441,7 @@ parameters:
 - name: k_TGFb_Tsec
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 2.71198e-12
     cv: 0.650371
     grid: submodel_priors.npz
     index: 117
@@ -2450,8 +2450,8 @@ parameters:
 - name: k_TGFb_sec_myCAF
   marginal:
     distribution: empirical_log
-    median: 0.0
-    cv: 1.167268
+    median: 2.32092e-08
+    cv: 1.16727
     grid: submodel_priors.npz
     index: 118
   source_targets:
@@ -2459,7 +2459,7 @@ parameters:
 - name: k_TLA_decay
   marginal:
     distribution: empirical_log
-    median: 0.062207
+    median: 0.0622072
     cv: 0.46705
     grid: submodel_priors.npz
     index: 119
@@ -2469,7 +2469,7 @@ parameters:
 - name: k_TLA_egress
   marginal:
     distribution: empirical_log
-    median: 0.056119
+    median: 0.0561193
     cv: 0.415415
     grid: submodel_priors.npz
     index: 120
@@ -2505,7 +2505,7 @@ parameters:
 - name: k_T_activation_per_APC
   marginal:
     distribution: empirical_log
-    median: 0.000317
+    median: 0.000316924
     cv: 0.899902
     grid: submodel_priors.npz
     index: 124
@@ -2532,7 +2532,7 @@ parameters:
 - name: k_Th_to_Treg
   marginal:
     distribution: empirical_log
-    median: 0.025429
+    median: 0.0254287
     cv: 0.838495
     grid: submodel_priors.npz
     index: 127
@@ -2541,8 +2541,8 @@ parameters:
 - name: k_Treg_CD8_exh
   marginal:
     distribution: empirical_log
-    median: 0.088291
-    cv: 1.302604
+    median: 0.0882914
+    cv: 1.3026
     grid: submodel_priors.npz
     index: 128
   source_targets:
@@ -2569,16 +2569,16 @@ parameters:
 - name: k_apCAF_death
   marginal:
     distribution: empirical_log
-    median: 0.023842
-    cv: 1.993648
+    median: 0.0238418
+    cv: 1.99365
     grid: submodel_priors.npz
     index: 131
   group: CAF_death_rates
 - name: k_apCAF_prolif
   marginal:
     distribution: empirical_log
-    median: 0.048485
-    cv: 1.745609
+    median: 0.0484846
+    cv: 1.74561
     grid: submodel_priors.npz
     index: 132
   source_targets:
@@ -2586,8 +2586,8 @@ parameters:
 - name: k_cDC1_Ag_transfer
   marginal:
     distribution: empirical_log
-    median: 0.0
-    cv: 1.032054
+    median: 4.73982e-07
+    cv: 1.03205
     grid: submodel_priors.npz
     index: 133
   source_targets:
@@ -2596,7 +2596,7 @@ parameters:
   marginal:
     distribution: empirical_log
     median: 0.103019
-    cv: 1.400333
+    cv: 1.40033
     grid: submodel_priors.npz
     index: 134
   source_targets:
@@ -2604,7 +2604,7 @@ parameters:
 - name: k_col_deg
   marginal:
     distribution: empirical_log
-    median: 0.004163
+    median: 0.00416318
     cv: 0.49872
     grid: submodel_priors.npz
     index: 135
@@ -2614,7 +2614,7 @@ parameters:
 - name: k_col_myCAF_sec
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 4.04237e-08
     cv: 0.667802
     grid: submodel_priors.npz
     index: 136
@@ -2623,8 +2623,8 @@ parameters:
 - name: k_iCAF_death
   marginal:
     distribution: empirical_log
-    median: 0.023765
-    cv: 2.182717
+    median: 0.0237649
+    cv: 2.18272
     grid: submodel_priors.npz
     index: 137
   group: CAF_death_rates
@@ -2641,8 +2641,8 @@ parameters:
 - name: k_iCAF_to_myCAF
   marginal:
     distribution: empirical_log
-    median: 0.099295
-    cv: 1.276005
+    median: 0.0992953
+    cv: 1.27601
     grid: submodel_priors.npz
     index: 139
   source_targets:
@@ -2662,7 +2662,7 @@ parameters:
 - name: k_myCAF_death
   marginal:
     distribution: empirical_log
-    median: 0.027221
+    median: 0.0272212
     cv: 0.945642
     grid: submodel_priors.npz
     index: 141
@@ -2695,7 +2695,7 @@ parameters:
 - name: k_nCD8_death
   marginal:
     distribution: empirical_log
-    median: 0.001076
+    median: 0.00107555
     cv: 0.747647
     grid: submodel_priors.npz
     index: 144
@@ -2705,7 +2705,7 @@ parameters:
 - name: k_nTreg_death
   marginal:
     distribution: empirical_log
-    median: 0.001178
+    median: 0.00117837
     cv: 0.757191
     grid: submodel_priors.npz
     index: 145
@@ -2715,7 +2715,7 @@ parameters:
 - name: k_pex_diff
   marginal:
     distribution: empirical_log
-    median: 0.097626
+    median: 0.0976258
     cv: 0.622422
     grid: submodel_priors.npz
     index: 146
@@ -2724,7 +2724,7 @@ parameters:
 - name: k_qpsc_death
   marginal:
     distribution: empirical_log
-    median: 0.014272
+    median: 0.0142723
     cv: 0.951719
     grid: submodel_priors.npz
     index: 147
@@ -2732,7 +2732,7 @@ parameters:
 - name: k_reinvig
   marginal:
     distribution: empirical_log
-    median: 0.064307
+    median: 0.0643069
     cv: 0.569912
     grid: submodel_priors.npz
     index: 148
@@ -2741,7 +2741,7 @@ parameters:
 - name: k_stiff_CD8_exh
   marginal:
     distribution: empirical_log
-    median: 0.054809
+    median: 0.0548086
     cv: 0.483168
     grid: submodel_priors.npz
     index: 149
@@ -2760,7 +2760,7 @@ parameters:
 - name: k_vas_Csec
   marginal:
     distribution: empirical_log
-    median: 0.002106
+    median: 0.00210634
     cv: 0.450379
     grid: submodel_priors.npz
     index: 151
@@ -2769,7 +2769,7 @@ parameters:
 - name: k_vas_decay
   marginal:
     distribution: empirical_log
-    median: 9.3e-05
+    median: 9.29435e-05
     cv: 0.974182
     grid: submodel_priors.npz
     index: 152
@@ -2787,7 +2787,7 @@ parameters:
 - name: k_vas_myCAF_sec
   marginal:
     distribution: empirical_log
-    median: 0.005096
+    median: 0.00509567
     cv: 0.526339
     grid: submodel_priors.npz
     index: 154
@@ -2796,7 +2796,7 @@ parameters:
 - name: n_CD4_clones
   marginal:
     distribution: empirical_log
-    median: 76.076412
+    median: 76.0764
     cv: 0.797572
     grid: submodel_priors.npz
     index: 155
@@ -2805,7 +2805,7 @@ parameters:
 - name: n_CD8_clones
   marginal:
     distribution: empirical_log
-    median: 11.047969
+    median: 11.048
     cv: 0.266853
     grid: submodel_priors.npz
     index: 156
@@ -2814,7 +2814,7 @@ parameters:
 - name: n_IL1
   marginal:
     distribution: empirical_log
-    median: 1.092528
+    median: 1.09253
     cv: 0.341926
     grid: submodel_priors.npz
     index: 157
@@ -2824,7 +2824,7 @@ parameters:
 - name: n_PD1
   marginal:
     distribution: empirical_log
-    median: 1.378287
+    median: 1.37829
     cv: 0.644807
     grid: submodel_priors.npz
     index: 158
@@ -2853,7 +2853,7 @@ parameters:
 - name: n_pore
   marginal:
     distribution: empirical_log
-    median: 3.601426
+    median: 3.60143
     cv: 0.201117
     grid: submodel_priors.npz
     index: 161
@@ -2872,7 +2872,7 @@ parameters:
 - name: phi_col_50_Kmax
   marginal:
     distribution: empirical_log
-    median: 1.559959
+    median: 1.55996
     cv: 0.414551
     grid: submodel_priors.npz
     index: 163
@@ -2890,7 +2890,7 @@ parameters:
 - name: phi_col_ref
   marginal:
     distribution: empirical_log
-    median: 0.035043
+    median: 0.0350432
     cv: 0.224244
     grid: submodel_priors.npz
     index: 165
@@ -2902,7 +2902,7 @@ parameters:
 - name: phi_vic_kill
   marginal:
     distribution: empirical_log
-    median: 2.061291
+    median: 2.06129
     cv: 0.591227
     grid: submodel_priors.npz
     index: 166
@@ -2929,7 +2929,7 @@ parameters:
 - name: q_Treg_T_in
   marginal:
     distribution: empirical_log
-    median: 8.5e-05
+    median: 8.52315e-05
     cv: 0.578564
     grid: submodel_priors.npz
     index: 169
@@ -2938,7 +2938,7 @@ parameters:
 - name: q_nCD8_LN_in
   marginal:
     distribution: empirical_log
-    median: 0.073001
+    median: 0.0730011
     cv: 0.496756
     grid: submodel_priors.npz
     index: 170
@@ -2947,7 +2947,7 @@ parameters:
 - name: q_nCD8_P_out
   marginal:
     distribution: empirical_log
-    median: 7.346589
+    median: 7.34659
     cv: 0.36827
     grid: submodel_priors.npz
     index: 171
@@ -2956,7 +2956,7 @@ parameters:
 - name: rho_CD8_max
   marginal:
     distribution: empirical_log
-    median: 14674939.0
+    median: 14674900.0
     cv: 0.541914
     grid: submodel_priors.npz
     index: 172
@@ -2965,7 +2965,7 @@ parameters:
 - name: rho_Th_max
   marginal:
     distribution: empirical_log
-    median: 8503204.5
+    median: 8503200.0
     cv: 0.693046
     grid: submodel_priors.npz
     index: 173
@@ -2983,7 +2983,7 @@ parameters:
 - name: y_Ag_per_cell
   marginal:
     distribution: empirical_log
-    median: 0.0
+    median: 5.03538e-10
     cv: 0.434111
     grid: submodel_priors.npz
     index: 175
@@ -4027,9 +4027,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.9021
-    - -0.9799
-    - 0.9957
+    - 0.8466
+    - -0.9948
+    - 0.9951
     - 0.0
     - 0.0
     - 0.0
@@ -5977,7 +5977,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.9021
+    - 0.8466
     - 0.0
     - 0.0
     - 0.0
@@ -6008,8 +6008,8 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - -0.8843
-    - 0.8993
+    - -0.8419
+    - 0.8434
     - 0.0
     - 0.0
     - 0.0
@@ -6043,7 +6043,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.9799
+    - -0.9948
     - 0.0
     - 0.0
     - 0.0
@@ -6073,9 +6073,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.8843
+    - -0.8419
     - 1.0
-    - -0.9823
+    - -0.9941
     - 0.0
     - 0.0
     - 0.0
@@ -6109,7 +6109,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.9957
+    - 0.9951
     - 0.0
     - 0.0
     - 0.0
@@ -6139,8 +6139,8 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.8993
-    - -0.9823
+    - 0.8434
+    - -0.9941
     - 1.0
     - 0.0
     - 0.0
