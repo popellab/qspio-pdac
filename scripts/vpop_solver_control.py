@@ -24,8 +24,8 @@ import pandas as pd
 sys.path.insert(0, ".")
 from workflows.run_vpop import load_cloud, select_observables, SCENARIOS, DEFAULT_CLASSIFIER, MODEL_VERSION
 from workflows.emulator import scenario_observable_map, newest_pool_hash
-from qsp_inference.vpop.weighting import fit_prevalence_weights
-from qsp_inference.vpop.diagnostics import self_target_control, perfect_model_null
+from qsp_inference.legacy.weighting import fit_prevalence_weights
+from qsp_inference.legacy.diagnostics import self_target_control, perfect_model_null
 
 scenarios = list(SCENARIOS)
 _anchor = os.environ.get("VPOP_ANCHOR") or newest_pool_hash("baseline_no_treatment", MODEL_VERSION)

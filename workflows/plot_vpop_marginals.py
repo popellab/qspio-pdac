@@ -27,7 +27,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from qsp_inference.vpop import fit_prevalence_weights
+from qsp_inference.legacy import fit_prevalence_weights
 from workflows.run_vpop import DEFAULT_CLASSIFIER, load_cloud, select_observables
 from workflows.run_config import DEFAULT_SCENARIOS as SCENARIOS
 

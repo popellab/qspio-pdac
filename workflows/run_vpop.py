@@ -33,7 +33,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from qsp_inference.vpop import (
+from qsp_inference.legacy import (
     duplicate_observables,
     fit_prevalence_weights,
     self_target_control,

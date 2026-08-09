@@ -158,7 +158,7 @@ def main() -> None:
     # The centres are part of the law, not of the sample, so the scoring block
     # shares them and stays an independent draw: what makes it independent is its
     # own z, which is drawn iid below.
-    from qsp_inference.vpop.assemble import prior_cholesky
+    from qsp_inference.vpop.mechanism import prior_cholesky
 
     L_sig, chol_names = prior_cholesky(spec.prior)
     if list(chol_names) != names:

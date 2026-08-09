@@ -58,7 +58,7 @@ def main() -> None:
     import vpop_fit
     from vpop_fit import build_mechanism, reorder_arm
 
-    from qsp_inference.vpop.emulator import arm_forward, build_extra_fn, load_arm
+    from qsp_inference.vpop.mechanism import arm_forward, build_extra_fn, load_arm
 
     mech, parts = build_mechanism(args.root, args.emulator_dir)
     arm_names = list(parts["table"].arms())

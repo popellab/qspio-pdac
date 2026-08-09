@@ -8,7 +8,7 @@ abundance/turnover, vascular tone, IL-2/Mac coupling, CAF/stroma, DC access).
 This script computes the **data Fisher** ``G`` those directions come from — once,
 offline, from the simulation pool. It does NOT form the eigenbasis: the directions
 are ranked in π's covariance metric (the active-subspace / prior-metric
-construction, :func:`qsp_inference.vpop.eigenbasis.prior_metric_eigenbasis`), and
+construction, :func:`qsp_inference.legacy.eigenbasis.prior_metric_eigenbasis`), and
 that metric is the runner's *live* anchored prior, not the wide proposal pool. So
 the runner builds the basis from ``G`` + its π at load time; keeping ``G`` (not a
 baked basis) in the artifact is what lets π set the population geometry (redesign
@@ -56,7 +56,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from qsp_inference.vpop.eigenbasis import (
+from qsp_inference.legacy.eigenbasis import (
     fit_local_jacobian,
     whiten_sensitivity_rows,
     sensitivity_gram,
