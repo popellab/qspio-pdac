@@ -100,12 +100,23 @@
 # deviations only. Their boundedness is recorded here and in
 # parameters/elicitation/role/votes.json (`bounds: unit_interval`), not in a row.
 #
-# A logit row also truncates eq:muprior. exp(mu) is a population median, and for a
-# bounded parameter it is bounded too, but eq:muprior is Gaussian on the log scale
-# and unbounded: it puts 15% of phi_col_max's mass, 13% of p_T_kill_per_contact's
-# and 10% of Emax_Cy_Treg's outside. vpop.fit rejects those draws with -inf on the
-# density, which makes the prior a truncated Gaussian rather than the Gaussian the
-# draft states. See the note on eq:muprior in docs/model-draft.tex.
+# A logit row also moves eq:muprior into a different coordinate. mu is the LOGIT
+# of the population median on these rows and its log on every other, so
+# sigmoid(mu) is inside (0,1) for every real mu and eq:muprior is the Gaussian the
+# draft states, untruncated. vpop.predict.logit_median_coords is what moves a
+# marginal stated on the log scale into that coordinate: the median is preserved
+# exactly and the spread carried by the delta method, d logit(m)/d log(m) =
+# 1/(1-m), so a median near the bound widens most. Both the fit and the emulator
+# pool call it, which is what keeps them in one coordinate.
+#
+# This replaced a rejection scheme, and the reason is worth keeping. Holding mu on
+# the log scale and rejecting exp(mu) >= 1 with -inf reads as free, since the
+# factor is piecewise constant and its gradient is zero, but the gradient is never
+# consulted: a leapfrog step into the excluded region gives infinite energy error
+# and NUTS discards the whole trajectory as divergent. These four put 33.7% of the
+# prior mass there jointly -- `any` over them, not the 15% phi_col_max carries
+# alone -- and the chain diverged on 275 of 300 draws. A bound the coordinate
+# cannot violate has no wall to hit. See eq:muprior in docs/model-draft.tex.
 #
 # role: patient_trait (0.70) | lumped (0.50) | default (0.35) | packing_limit (0.15)
 #       | material_constant (0.10) | structural (0.05)
