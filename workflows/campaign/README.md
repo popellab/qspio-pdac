@@ -1,8 +1,11 @@
-# Running the emulator campaign
+# Running the campaign, end to end
 
-Four stages. Each script documents itself; what was missing was the order, the
-arguments that have to agree between stages, and which branch of which repo each
-stage runs from.
+Five stages: four that build the emulator, and the fit that consumes it. Each
+script documents itself; what was missing was the order, the arguments that have
+to agree between stages, and which branch of which repo each stage runs from.
+
+Start at 1 for a new corpus. If the emulator and pool already exist and you only
+want to fit, go to [5](#5-fit) and check the "what has to agree" table first.
 
 ## What the pool is
 
@@ -159,3 +162,141 @@ the classes are far from even, and a head that called everything `rejected_too_s
 would post a good accuracy. A class the design does not determine should come back
 near chance, which is informative rather than broken -- solver failures partly are
 that, since stiffness is not a property of the patient.
+
+## 5. Fit
+
+The four stages above exist to produce two artifacts: an emulator and a pool.
+This stage is what consumes them, and it is the only one that reads the corpus.
+
+```bash
+V=$SCRATCH/vpop
+REPO=/path/to/pdac-build \
+VENV=/path/to/venv \
+QSPI=/path/to/qsp-inference \
+ARGS="--root . \
+      --emulator-dir $V/emulator_2026-08c \
+      --pool-dir $V/train_2026-08c \
+      --pool-meta $V/pool_2026-08c/pool_meta.json \
+      --stage nuts --pin --n-cloud 500 \
+      --warmup 500 --samples 500 --chains 4 \
+      --max-tree-depth 8 --adapt-mass off \
+      --out $V/post.npz" \
+  sbatch workflows/vpop_fit.sbatch
+```
+
+`REPO` and `VENV` have no defaults on purpose. `QSPI` is optional and shadows the
+venv's qsp-inference with a checkout; the job log prints both commits either way,
+and the posterior records them too, so a draws file can always be traced back to
+the code that made it.
+
+### What has to agree
+
+Four inputs, and nothing checks all of them for you:
+
+| flag | must match |
+|---|---|
+| `--root` | the checkout whose `parameters/` and `calibration_targets/` the pool was drawn from |
+| `--emulator-dir` | an emulator trained on THIS root's parameter set |
+| `--pool-dir` | the reduced parquets the emulator was trained on |
+| `--pool-meta` | `pool_meta.json`, which lives next to `theta.csv` and NOT next to the parquets |
+
+Two of these are guarded. The emulator carries its own `param_names` and the fit
+raises if the sets differ, and the pool carries `omega_0_sha` and `R_bp_sha` which
+are checked against the fit's own arrays. The margin is not covered by either
+hash, so a pool drawn under a different margin passes both and is wrong in a way
+nothing downstream shows. `apply_margins` is shared between the pool and the fit
+precisely so that cannot happen by accident; do not reimplement it on either side.
+
+`resolve_inputs` lists the ten root-relative files and refuses the run naming all
+the missing ones at once. None of them falls back to a default.
+
+### The stages
+
+`--stage` is a ladder. Each one runs everything before it and stops, so start low
+and climb; there is no reason to debug a mechanism error inside a NUTS run.
+
+- `mechanism` -- assemble eq:crn through eq:readout. Answers "does the corpus load
+  and does the emulator match this parameter set".
+- `problem` -- add the rows, the blocks, `V`, and `E_B`. Answers "is the pool
+  usable and how large is the emulator's error against the bootstrap sd". Read
+  `sqrt(E)/sqrt(V^boot)`: a median near 0.03 is fine, and `V inflated by a median
+  factor of 1.00` means most rows carry no emulator penalty.
+- `identify` -- the conditioning report, the row budget, the Z cost, the width
+  gate. Answers "what can this corpus determine at all", and it is worth running
+  once per corpus change. The row budget is the blunt one: 560 parameters against
+  138 rows is saturated, so most directions return the prior whatever the sampler
+  does.
+- `map` -- the posterior mode by Adam. A point estimate, so it cannot answer
+  anything about spread.
+- `nuts` -- the fit.
+
+### Which model
+
+`--pin` turns eq:disc off: `a = b = 0` and `log R` fixed, with `mu` and `s` free.
+It is the falsifiable baseline. With the discrepancy layer on, 18 free parameters
+can absorb most of a mismatch, so a good fit says little; with it off a mismatch
+has nowhere to hide and lands on `mu`, where it can be read. That also means the
+pinned arm diagnoses and does not ship.
+
+### Cost
+
+Per-gradient cost is linear in `--n-cloud` and the emulator forward pass is about
+84% of it, so the cloud is the only large knob. Measured on the pdac corpus at 138
+rows, 8 cores:
+
+| `--n-cloud` | ms/gradient |
+|---|---|
+| 2000 | 160 |
+| 1000 | 83 |
+| 500 | 42 |
+| 250 | 22 |
+
+`N_CLOUD` in `vpop_config.yaml` is 2000, which was chosen to keep Monte Carlo
+noise in `V` down and is not the same question as how large the fit's own cloud
+should be. Shrinking it is safe in the sense that eq:Vsplit folds the cloud error
+into `V`, so an affected row gets a wider error bar rather than a wrong one: at
+`--n-cloud 500` the median row's cloud noise is 5% of its bootstrap sd. What you
+lose is information on a few rows, not correctness.
+
+Multiply ms/gradient by the leapfrog steps per draw the run reports to size a job.
+Do that before submitting; a wall clock guessed from the last run is how a job
+lands on the queue limit.
+
+### Reading the output
+
+Four numbers, in this order.
+
+**Divergences**, reported per chain over the sampling draws only. Anything above a
+few percent means the geometry is wrong and nothing else in the output is worth
+reading. It is the number that catches the failure everything else disguises.
+
+**Leapfrog steps per draw, and the fraction at the depth cap.** These two only
+mean something together. A low step count with a high divergence rate is a chain
+dying immediately, not a well-conditioned one, and it looks identical to a fast
+fit in the wall clock. A high fraction at the cap means trajectories are ending on
+`--max-tree-depth` rather than on a U-turn, which is a metric problem rather than
+a budget one.
+
+**The pooling factor**, `1 - posterior sd(u_j) / tau_u`. Near 1 means the corpus
+moved that width; near 0 means the draw is the prior. A `u` at its prior sd looks
+exactly like an individuated width in every other summary, which is why this is
+printed rather than left to a downstream script.
+
+**Shrink**, posterior sd over prior sd, per component. The identify stage says how
+many directions should come back at the prior; if the posterior is far narrower
+than that everywhere, the chain is stuck rather than informative. The npz carries
+every prior width beside the draws so this can be computed without the fit.
+
+R-hat is the weaker half of the diagnosis here because `--init median` starts the
+chains barely dispersed. Read divergences and n_eff first.
+
+### Running it on a laptop
+
+The fit reads only the pool rows with `sample_index >= n_design`, which is the
+scoring block and 5.9% of the file. Subsetting to it takes 3.4G to about 216M and
+changes `E_B` not at all -- worth doing, because it makes the whole thing runnable
+locally for profiling. Keep `pool_meta.json` with it; the hashes and `n_design`
+still have to be read.
+
+A full fit is still a cluster job. At `--n-cloud 500` a four-chain run is hours,
+and it will use every core it can find.
