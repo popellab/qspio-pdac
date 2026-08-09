@@ -68,9 +68,11 @@ Four of those assumptions are not visible in the posterior, so read them here:
   at nearby numbers: one claims a clinician sees the variation, the other only
   that the model is too coarse to resolve it.
 - ``scale`` is the margin each ``omega`` is a standard deviation on, and is
-  orthogonal to the role. 16 parameters carry ``logit`` because they are bounded
-  on (0, 1) and no lognormal width keeps a patient inside that bound; the rest are
-  ``log``. ``mu`` stays on the log scale either way, so eq:muprior is untouched.
+  orthogonal to the role. Four parameters carry ``logit`` because they are bounded
+  on (0, 1) and no lognormal width keeps a patient inside that bound
+  (``phi_col_max``, ``alpha_PD1_costim``, ``Emax_Cy_Treg``,
+  ``p_T_kill_per_contact``); the other 267 are ``log``. ``mu`` stays on the log
+  scale either way, so eq:muprior is untouched.
   Seven further parameters are bounded by something that is not 1 (cell packing, a
   fold-increase floor, a compartment volume) and have no margin here at all; the
   CSV header records why each is immaterial where it currently sits.
@@ -500,13 +502,13 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     import jax.numpy as jnp
 
     from qsp_inference.priors.inference_prior import PriorSpec
-    from qsp_inference.vpop.assemble import prior_cholesky, scenario_table
-    from qsp_inference.vpop.design import build_Z
-    from qsp_inference.vpop.emulator import build_extra_fn, build_g_fn, load_arm
+    from qsp_inference.vpop.mechanism import prior_cholesky, scenario_table
+    from qsp_inference.vpop.mechanism import build_Z
+    from qsp_inference.vpop.mechanism import build_extra_fn, build_g_fn, load_arm
     from qsp_inference.vpop.predict import Mechanism
-    from qsp_inference.vpop.readouts import build_h_fn
+    from qsp_inference.vpop.mechanism import build_h_fn
 
-    from qsp_inference.vpop.readouts import NEEDS_TRAJECTORY
+    from qsp_inference.vpop.mechanism import NEEDS_TRAJECTORY
 
     # Sibling module, and this file is run both as a script (sys.path[0] is
     # workflows/) and imported by the campaign scripts, which put workflows/ on
@@ -548,7 +550,13 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
         derived_yaml=str(inputs.derived_priors),
         proposal_temperature=1.0,
     )
-    _, param_names = prior_cholesky(prior_spec)
+    # Built once and carried in parts. It reads three files and fits every
+    # marginal, and mu_0, sd_1 and L_R all come off this one object; rebuilding
+    # it per caller was four passes over the same files per run.
+    from qsp_inference.priors.inference_prior import build_prior_pair
+
+    prior_pair = build_prior_pair(prior_spec, verbose=False)
+    L_R_prior, param_names = prior_cholesky(prior_spec, pair=prior_pair)
     P = len(param_names)
 
     # eq:crn's omega_0, one per parameter, in the same order as L_R. Every entry
@@ -629,9 +637,10 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
         logit=logit_mask,
     )
     return mech, dict(targets=targets, arm_of=arm_of, readouts=readouts,
-                      emulator_dir=Path(emulator_dir),
+                      emulator_dir=Path(emulator_dir), arms=arms,
                       table=table, param_names=param_names, species=species,
                       prior_spec=prior_spec, z_design=z_design,
+                      prior_pair=prior_pair, L_R_prior=L_R_prior,
                       inputs=inputs, config=cfg,
                       omega_0=omega_0, omega_prov=omega_prov,
                       R_bp=R_bp, bp_axes=bp_axes,
@@ -647,10 +656,8 @@ def plug_in(parts):
     """
     import jax.numpy as jnp
 
-    from qsp_inference.priors.inference_prior import build_prior_pair
-
-    pair = build_prior_pair(parts["prior_spec"], verbose=False)
-    mu_0 = jnp.asarray(np.array([m.ppf(0.5) for m in pair.prior._marginals]))
+    marginals = parts["prior_pair"].prior._marginals
+    mu_0 = jnp.asarray(np.array([m.ppf(0.5) for m in marginals]))
     omega = jnp.asarray(parts["omega_0"])
     log_R = jnp.asarray(parts["log_R_0"]) if len(parts["aux_order"]) else None
     return mu_0, omega, log_R
@@ -664,7 +671,7 @@ def designs_of(specs, seed: int, n_design: int = N_DESIGN):
     """
     import jax
 
-    from qsp_inference.vpop.statistics import bootstrap_design
+    from qsp_inference.vpop.rows import bootstrap_design
 
     out = {}
     for spec in specs:
@@ -692,11 +699,11 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
 
     from maple.core.calibration.cohort import load_cohorts
 
-    from qsp_inference.vpop.covariance import assemble_V, bootstrap_V
+    from qsp_inference.vpop.blocks import assemble_V, bootstrap_V
     from qsp_inference.vpop.fit import Problem
     from qsp_inference.vpop.predict import quantile_mass_table, readout_cloud, \
         reference_levels
-    from qsp_inference.vpop.resampling import block_draw_plan, restrict_plans
+    from qsp_inference.vpop.blocks import block_draw_plan, restrict_plans
     from qsp_inference.vpop.rows import by_cohort, hard_rows_fn, row_specs
 
     registry = load_cohorts(root / "calibration_targets/cohorts.yaml")
@@ -737,7 +744,7 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
 
     E = E_means = None
     if pool_dir is not None:
-        from qsp_inference.vpop.covariance import emulator_E, statistic_diffs
+        from qsp_inference.vpop.blocks import emulator_E, statistic_diffs
 
         # The width the pool must be drawn at is the one V is frozen at. A pool
         # at prior width would understate E several-fold: the surrogate's error
@@ -801,7 +808,7 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
     import jax.numpy as jnp
     import pandas as pd
 
-    from qsp_inference.vpop.emulator import arm_forward, load_arm
+    from qsp_inference.vpop.mechanism import arm_forward
 
     # pool_meta sits next to theta.csv, which is not where the reduced parquets
     # land, so the path is explicit and only falls back to the pool dir.
@@ -876,8 +883,9 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
     log_theta = jnp.asarray(
         np.log(any_df.loc[idx, p_cols].to_numpy(dtype=float))[:, perm])
 
-    arms = {a: reorder_arm(load_arm(parts["emulator_dir"] / f"emulator_{a}.pt"),
-                           parts["param_names"]) for a in parts["table"].arms()}
+    # The same checkpoints build_mechanism already loaded and permuted. Reloading
+    # them from disk gave a second copy that could differ only by a bug.
+    arms = parts["arms"]
 
     sim, emu = [], []
     for arm, t in parts["table"].scenarios:
@@ -893,7 +901,7 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
     # One extra channel, shared, so the precomposed rows carry no difference.
     extra = None
     if mech.extra_at:
-        from qsp_inference.vpop.emulator import build_extra_fn
+        from qsp_inference.vpop.mechanism import build_extra_fn
         fn = build_extra_fn(arms, parts["table"].scenarios, mech.extra_at)
         extra = {(s, n): fn(log_theta, s, n) for s, n in mech.extra_at}
 
@@ -919,15 +927,12 @@ def build_prior(parts, mech, *, pinned: bool = False):
     """
     import jax.numpy as jnp
 
-    from qsp_inference.priors.inference_prior import build_prior_pair
-    from qsp_inference.vpop.assemble import prior_cholesky
     from qsp_inference.vpop.fit import PopulationPrior
-
     from qsp_inference.vpop.predict import logit_median_coords
 
-    pair = build_prior_pair(parts["prior_spec"], verbose=False)
-    mu_0 = np.array([m.ppf(0.5) for m in pair.prior._marginals])
-    sd_1 = np.array([m.std() for m in pair.prior._marginals])
+    marginals = parts["prior_pair"].prior._marginals
+    mu_0 = np.array([m.ppf(0.5) for m in marginals])
+    sd_1 = np.array([m.std() for m in marginals])
     # A logit-margin parameter's mu is the logit of its median, not the log, so
     # the marginal moves here. Doing it once, in the shared helper, is what keeps
     # the pool and the fit in one coordinate.
@@ -935,7 +940,7 @@ def build_prior(parts, mech, *, pinned: bool = False):
     # The stage-1 copula's correlation, and the one place it belongs: eq:muprior
     # is epistemic, so "the same data constrained these jointly" is exactly the
     # right claim here. eq:crn takes its own R from the axis loadings instead.
-    L_R, _ = prior_cholesky(parts["prior_spec"])
+    L_R = parts["L_R_prior"]
 
     return PopulationPrior(
         mu_0=jnp.asarray(mu_0),
@@ -963,7 +968,11 @@ def main() -> None:
     # of the file, and argparse would reflow them into unreadable help text.
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("--root", type=Path, default=Path.cwd())
-    ap.add_argument("--emulator-dir", type=Path, default=None)
+    ap.add_argument("--emulator-dir", type=Path, required=True,
+                    help="directory of emulator_<arm>.pt, trained on THIS root's "
+                         "parameter set. Required: the date-stamped directories "
+                         "sit side by side and the param_names guard cannot tell "
+                         "two of them apart, so a default silently picks one.")
     ap.add_argument("--stage",
                     choices=("mechanism", "problem", "identify", "map", "nuts"),
                     default="mechanism")
@@ -1010,8 +1019,9 @@ def main() -> None:
     ap.add_argument("--n-boot", type=int, default=N_BOOT)
     ap.add_argument("--n-diff", type=int, default=N_DIFF)
     ap.add_argument("--pool-dir", type=Path, default=None,
-                    help="width pool for eq:Vsplit's E_B; defaults to "
-                         "artifacts/width_pool")
+                    help="the pool eq:Vsplit's E_B is measured on. Required "
+                         "unless --no-E; no default, for the same reason as "
+                         "--emulator-dir.")
     ap.add_argument("--pool-width", type=float, default=1.0,
                     help="which mixture component supplies E_B, as a multiplier "
                          "on omega_0. 1.0 is the component drawn at phi_0.")
@@ -1028,7 +1038,7 @@ def main() -> None:
 
     jax.config.update("jax_enable_x64", True)
 
-    emulator_dir = args.emulator_dir or args.root / "artifacts/emulator"
+    emulator_dir = args.emulator_dir
     print_inputs(args.root, resolve_inputs(args.root),
                  emulator_dir=emulator_dir, pool_dir=args.pool_dir)
     print_config(load_config(args.root))
@@ -1064,13 +1074,9 @@ def main() -> None:
     # exercises g_fn, h_fn and the scenario indexing together.
     import jax.numpy as jnp
 
-    from qsp_inference.priors.inference_prior import build_prior_pair
     from qsp_inference.vpop.predict import readout_cloud
 
-    pair = build_prior_pair(parts["prior_spec"], verbose=False)
-    mu_0 = jnp.asarray(np.array([m.ppf(0.5) for m in pair.prior._marginals]))
-    omega = jnp.asarray(parts["omega_0"])
-    log_R = jnp.asarray(parts["log_R_0"]) if len(parts["aux_order"]) else None
+    mu_0, omega, log_R = plug_in(parts)
     x = readout_cloud(mu_0, omega, jnp.zeros(0), mech, log_R=log_R)
     finite = np.isfinite(np.asarray(x))
     print(f"\nreadout cloud  {tuple(x.shape)}  finite {finite.mean():.1%}")
@@ -1091,15 +1097,16 @@ def main() -> None:
     if args.stage == "mechanism":
         return
 
-    pool_dir = args.pool_dir or args.root / "artifacts/width_pool"
-    if args.no_E:
-        pool_dir = None
-    elif not pool_dir.exists():
+    pool_dir = None if args.no_E else args.pool_dir
+    if pool_dir is None and not args.no_E:
         raise SystemExit(
-            f"{pool_dir} missing, so eq:Vsplit's E_B cannot be built and every "
-            f"error bar would be too small. Fetch the width pool, or pass --no-E "
-            f"to proceed with V^boot alone and know that you have."
+            "--pool-dir is required from --stage problem on: without it "
+            "eq:Vsplit's E_B cannot be built and every error bar is too small. "
+            "Pass the reduced parquets the emulator was trained on, or --no-E to "
+            "proceed with V^boot alone and know that you have."
         )
+    if pool_dir is not None and not pool_dir.exists():
+        raise SystemExit(f"{pool_dir} does not exist")
     problem, cov, observed, specs, E_means = build_problem(
         args.root, mech, parts, n_boot=args.n_boot, pool_dir=pool_dir,
         pool_width=args.pool_width, pool_meta=args.pool_meta,
@@ -1142,10 +1149,9 @@ def main() -> None:
         # What the rows determine, before a fit and without one. Every number
         # here comes off the same whitened Jacobian at the plug-in, so the whole
         # stage costs one forward-mode pass.
-        from qsp_inference.vpop.identifiability import (
-            conditioning_report, pivot_offsets, projection_report,
-            row_jacobians, z_cost)
-        from qsp_inference.vpop.width import dbar_absorption, width_gate
+        from qsp_inference.vpop.reports import (
+            conditioning_report, dbar_absorption, pivot_offsets,
+            projection_report, row_jacobians, width_gate, z_cost)
 
         # Honours --pin: the conditioning of the pinned model is a different
         # question from the conditioning of the full one, and reporting the full
@@ -1169,7 +1175,7 @@ def main() -> None:
         return
 
     from qsp_inference.vpop.fit import population_model, site_spec
-    from qsp_inference.vpop.recovery import map_estimate
+    from qsp_inference.vpop.reports import map_estimate
 
     prior, sd_1 = build_prior(parts, mech, pinned=args.pin)
     if args.pin:
@@ -1225,11 +1231,16 @@ def main() -> None:
     u = np.asarray(hat["u_raw"])
     u = u - u.mean()                       # as build_omega centres it
     idx = list(prior.assumed)
-    print(f"  s {float(hat['s']):+.3f} (prior sd {TAU_S}), so the level moved "
+    # _K(parts) and not the module globals: a root may override either in
+    # vpop_config.yaml, and the prior above was built from the overridden value.
+    # Dividing by the module's number instead prints a pooling statistic against
+    # a tau the fit never used.
+    tau_s, tau_u = _K(parts)["TAU_S"], _K(parts)["TAU_U"]
+    print(f"  s {float(hat['s']):+.3f} (prior sd {tau_s}), so the level moved "
           f"x{np.exp(float(hat['s'])):.2f}")
-    print(f"  u at the mode, in units of tau_u = {TAU_U}: median "
-          f"{np.median(np.abs(u)) / TAU_U:.2f}, max {np.abs(u).max() / TAU_U:.2f}, "
-          f"past 1 {int((np.abs(u) > TAU_U).sum())} of {len(u)}")
+    print(f"  u at the mode, in units of tau_u = {tau_u}: median "
+          f"{np.median(np.abs(u)) / tau_u:.2f}, max {np.abs(u).max() / tau_u:.2f}, "
+          f"past 1 {int((np.abs(u) > tau_u).sum())} of {len(u)}")
     for k in np.argsort(-np.abs(u))[:5]:
         print(f"    {names[idx[k]][:44]:<44} {u[k]:+6.3f}  "
               f"= x{np.exp(u[k]):4.2f} on its width")
@@ -1271,7 +1282,7 @@ def main() -> None:
     # matrix computed instead, at the plug-in, from one forward-mode Jacobian.
     kw = {}
     if args.mass == "laplace":
-        from qsp_inference.vpop.mass import (
+        from qsp_inference.vpop.reports import (
             adaptation_window, laplace_inverse_mass, should_fix_mass)
 
         # Where to linearise. The plug-in is free but it is not where the chain
@@ -1279,7 +1290,7 @@ def main() -> None:
         # conditioning, which NUTS pays for in trajectory length on every draw.
         at = None
         if args.mass_at == "map":
-            from qsp_inference.vpop.recovery import map_estimate
+            from qsp_inference.vpop.reports import map_estimate
 
             t_map = time.time()
             at, f_map = map_estimate(population_model,
@@ -1345,7 +1356,7 @@ def main() -> None:
     # (chains, draws, ...) for the diagnostics, which is what R-hat needs, and
     # flattened for everything else.
     by_chain = {k: np.stack([ch[k] for ch in per_chain]) for k in per_chain[0]}
-    latent = [nm for nm, _, _ in site_spec(prior, flat=False) if nm in by_chain]
+    latent = [nm for nm, _, _ in site_spec(prior) if nm in by_chain]
     print(f"  {time.time() - t0:.0f}s total")
     print_diagnostics({k: by_chain[k] for k in latent}, prob=0.9,
                       group_by_chain=True)
