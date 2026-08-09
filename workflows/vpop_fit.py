@@ -946,10 +946,6 @@ def build_prior(parts, mech, *, pinned: bool = False):
         mu_0=jnp.asarray(mu_0),
         L_sigma_1=jnp.asarray(sd_1[:, None] * np.asarray(L_R)),
         omega_0=jnp.asarray(parts["omega_0"]),
-        # Stated rather than defaulted: no width is measured, so eq:omegameas is
-        # off and tau_omega_measured decides nothing. submodel_priors.yaml has no
-        # population block for it to read even once the draft's nine are declared.
-        measured=(),
         tau_s=_K(parts)["TAU_S"], tau_u=_K(parts)["TAU_U"],
         sigma_a=_K(parts)["SIGMA_A"], sigma_b=_K(parts)["SIGMA_B"],
         tau_beta=_K(parts)["TAU_BETA"],
@@ -1230,7 +1226,6 @@ def main() -> None:
     # there is. Either way a width claim needs the parameter to appear here.
     u = np.asarray(hat["u_raw"])
     u = u - u.mean()                       # as build_omega centres it
-    idx = list(prior.assumed)
     # _K(parts) and not the module globals: a root may override either in
     # vpop_config.yaml, and the prior above was built from the overridden value.
     # Dividing by the module's number instead prints a pooling statistic against
@@ -1242,7 +1237,7 @@ def main() -> None:
           f"{np.median(np.abs(u)) / tau_u:.2f}, max {np.abs(u).max() / tau_u:.2f}, "
           f"past 1 {int((np.abs(u) > tau_u).sum())} of {len(u)}")
     for k in np.argsort(-np.abs(u))[:5]:
-        print(f"    {names[idx[k]][:44]:<44} {u[k]:+6.3f}  "
+        print(f"    {names[k][:44]:<44} {u[k]:+6.3f}  "
               f"= x{np.exp(u[k]):4.2f} on its width")
 
     if args.stage != "nuts":
@@ -1377,7 +1372,6 @@ def main() -> None:
         param_names=np.array(names, dtype=object),
         z_columns=np.array(cols, dtype=object),
         aux_order=np.array(list(parts["aux_order"]), dtype=object),
-        assumed=np.asarray(list(prior.assumed)),
         prior_mu_0=np.asarray(prior.mu_0), prior_sd_1=np.asarray(sd_1),
         prior_omega_0=np.asarray(parts["omega_0"]),
         prior_log_R_0=np.asarray(parts["log_R_0"]),
@@ -1398,7 +1392,7 @@ def main() -> None:
         print(f"\n  u pooling factor (1 = the corpus moved it, 0 = prior): "
               f"median {np.median(pooled):.2f}  max {pooled.max():.2f}")
         for k in np.argsort(-pooled)[:5]:
-            print(f"    {names[idx[k]][:44]:<44} {pooled[k]:5.2f}")
+            print(f"    {names[k][:44]:<44} {pooled[k]:5.2f}")
 
 
 if __name__ == "__main__":
