@@ -90,9 +90,11 @@ Four of those assumptions are not visible in the posterior, so read them here:
 from __future__ import annotations
 
 import argparse
+import collections
 import glob
 import hashlib
 import json
+import os
 from dataclasses import replace
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -134,29 +136,89 @@ BOOT_SEED = 90210     # V is frozen, so its draw is too
 N_DESIGN = 400        # replicates in a moment row's frozen bootstrap design
 N_DIFF = 200          # clouds behind E_B, eq:Ec
 
-# The draft's constants. Every one is a rubric number: none was derived from
-# data, and none is estimated. They are listed together and passed explicitly so
-# that a PopulationPrior default can never decide one of them, and so the set of
-# things this fit assumes can be read in one place.
+# The draft's constants. None is estimated: each is asserted here and passed
+# explicitly, so that a PopulationPrior default can never decide one of them and
+# the set of things this fit assumes can be read in one place.
+#
+# Read the identify report against these numbers, not on its own. The shares it
+# prints come from vpop.reports._standardised, which forms J * prior_sd, so a
+# coordinate's share of tr(J'J) is a joint statement about the corpus AND the
+# width asserted below. A wide prior reads as informed and a tight one as
+# unidentified, whatever the rows actually say.
 #
 # TAU_S and SIGMA_B are the two ways the model can widen a scale row,
 # eq:omegaassumed and eq:abprior, and they enter additively.
-TAU_S = 0.3           # eq:omegaassumed, the global level of the spreads
 
-# eq:omegaassumed, the pattern across parameters. Derived from the omega_0 role
-# table rather than picked: u must not be able to move a parameter from one role
-# to its neighbour, since the role is the only thing the corpus claims about that
-# parameter's spread. The six-role table's log gaps are 0.336 (patient_trait /
-# lumped), 0.357 (lumped / default), 0.847 (default / packing_limit), 0.405
-# (packing_limit / material_constant) and 0.693 (material_constant / structural),
-# so the narrowest is 0.336 and a quarter of it leaves four sd to the nearest
-# boundary. Splitting `high` into patient_trait and lumped is what moved this:
-# the other roles added at the same time are non-binding. Most of u is
-# unidentified at any tau_u, so read the pooling factor before believing a width
-# this moved; see the u_raw comment in vpop.fit.population_model.
-TAU_U = 0.085
-SIGMA_A = 0.5         # eq:abprior, additive discrepancy per Z column
-SIGMA_B = 0.5         # eq:abprior, multiplicative
+# eq:omegaassumed, the global level of the spreads. omega_0's role table is built
+# on OMEGA_GLOBAL_DEFAULT = 0.35, quoted there as the empirical ballpark for
+# biological between-subject variability. TAU_S says how uncertain that ballpark
+# is, so it is the spread of the ballpark and not of any parameter: the usual
+# quoted range is 30-50% CV, log-sd 0.29 to 0.48, and a half-width of that on the
+# log scale is ~0.25. 0.30 rounds up, which is the conservative direction for a
+# term that scales every width at once.
+#
+# s carries almost all of the identified dispersion, because it loads on every
+# scale row while u_j loads only on the rows that touch parameter j. So this is
+# the hyperparameter that decides how wide the shipped population is. It is also
+# aliased with b's intercept column; at SIGMA_B 0.5 against 0.3 the posterior
+# splits their sum 73/27 into the discarded half, which is why --free-b-intercept
+# is off by default.
+TAU_S = 0.3
+
+# eq:omegaassumed, the pattern across parameters. Set from the disagreement of
+# the panel that produced omega_0, which is the only measurement available of how
+# well a parameter's role is known. Mapping each persona's vote in
+# parameters/elicitation/role/votes.json through ROLE_OMEGA and taking the
+# across-persona sd of log omega, over 271 parameters: rms 0.293, mean 0.132, 179
+# unanimous, and among the 92 split parameters mean 0.388. 0.30 is that rms.
+#
+# The previous value of 0.085 was a quarter of the narrowest role gap (0.336,
+# patient_trait / lumped), on the rule that u must not carry a parameter across a
+# role boundary. Three things were wrong with it. It bound the term that moves a
+# parameter's width least: omega_j moves by s + u_j, and TAU_S = 0.30 clears the
+# same 0.336 gap at 1.1 sd while u was held to 4. The choice of four sd rather
+# than two (0.168) or three (0.112) was itself a rubric pick; at P = 271, three sd
+# already expects 0.2 crossings. And 0.085 asserted the role assignment was known
+# 3.4x more precisely than the elicitation that made it, which a prior cannot be.
+#
+# At 0.30 a one-role misassignment costs (0.336/0.30)^2/2 = 0.63 nats: payable by
+# evidence, not free. The boundary is a prior, so it should be movable.
+#
+# The spurious-individuation risk this used to guard against is guarded better by
+# the pooling factor already reported (posterior sd of u_j over TAU_U, near 1
+# meaning the corpus said nothing). A tight TAU_U made that number ~1 everywhere
+# and so said nothing either way. Read it before believing any width u moved; see
+# the u_raw comment in vpop.fit.population_model.
+#
+# A per-parameter vector would be better and costs no code, since
+# Normal(0, tau_u).expand([P]) already broadcasts: tau_u_j = sqrt(floor^2 + s_j^2)
+# with s_j the vote sd would state the panel's confidence parameter by parameter
+# instead of averaging it. Not done; the scalar carries most of it.
+TAU_U = 0.30
+
+# eq:abprior, per COLUMN of Z. Z is intercept + one quantity-kind indicator + one
+# assay indicator, each against a reference level, so a row activates one to three
+# columns and the prior sd of that row's discrepancy is SIGMA * sqrt(n_active):
+#
+#   density, mIHC (both at reference)   1 col   0.29   1.3x at 1 sd, 1.8x at 2
+#   off-reference in one                2 cols  0.41   1.5x            2.3x
+#   off-reference in both               3 cols  0.50   1.6x            2.7x
+#
+# The row is what the claim is about, so the row is what the number is set from:
+# 1.65x at 1 sd for two assays reading the same quantity (IHC vs flow vs mIF
+# routinely disagree by 2-3x), giving 0.5/sqrt(3) = 0.29. The previous 0.5 per
+# column put the worst row at 0.87, i.e. 5.7x at 2 sd, and that per-row figure had
+# never been computed. Combined with the standardisation note above, it is most of
+# why `a` took 78.7% of tr(J'J).
+#
+# Known defect, not fixed here: contrast coding makes this prior depend on which
+# level is the reference. build_Z defaults to density / mihc, and choosing
+# differently gives the same physical rows different prior widths. Sum-to-zero
+# coding or a prior on cell means would be invariant and is more machinery than
+# this is worth; the compensation is that SIGMA is set from the widest row rather
+# than the reference row.
+SIGMA_A = 0.29        # additive, log units
+SIGMA_B = 0.29        # multiplicative, on log kappa
 TAU_BETA = 0.15       # eq:betaprior, fixed rather than estimated
 N_BETA = 0            # |S|. eq:betaprior centres beta, so a lone free species
                       # gives beta = 0 identically: declare the whole
@@ -664,7 +726,7 @@ def plug_in(parts):
 
 
 def designs_of(specs, seed: int, n_design: int = N_DESIGN):
-    """A frozen bootstrap design per moment row, keyed off the row's own label.
+    """A frozen bootstrap design per row with no closed form, by the row's label.
 
     sha256 and not hash(): Python salts string hashes per process, which would
     redraw every design on every run and quietly unfreeze what eq:V freezes.
@@ -675,9 +737,16 @@ def designs_of(specs, seed: int, n_design: int = N_DESIGN):
 
     out = {}
     for spec in specs:
-        # iqr joins them: a logged IQR row is E[log IQR], which has no closed
-        # form and so needs the same frozen design the moment rows use.
-        if spec.stat in ("sd", "se") or (spec.stat == "iqr" and spec.log):
+        # Everything here is a row whose transform does not commute with its
+        # expectation, so eq:obs's mean has to be taken on the transformed
+        # scale rather than after it. sd and se always: E[s] depends on the
+        # shape of the pushforward at any scale. A logged IQR, and a transformed
+        # mean, because g(E[T]) is not E[g(T)] and a mean is not an order
+        # statistic. A raw mean needs nothing: E[sample mean] is the population
+        # mean exactly.
+        if (spec.stat in ("sd", "se")
+                or (spec.stat == "iqr" and spec.scale == "log")
+                or (spec.stat == "mean" and spec.scale != "raw")):
             digest = hashlib.sha256(spec.label.encode()).digest()[:4]
             key = jax.random.PRNGKey(seed ^ int.from_bytes(digest, "big"))
             out[spec.label] = bootstrap_design(key, spec.n, n_boot=n_design)
@@ -704,7 +773,8 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
     from qsp_inference.vpop.predict import quantile_mass_table, readout_cloud, \
         reference_levels
     from qsp_inference.vpop.blocks import block_draw_plan, restrict_plans
-    from qsp_inference.vpop.rows import by_cohort, hard_rows_fn, row_specs
+    from qsp_inference.vpop.rows import (by_cohort, hard_rows_fn, row_specs,
+                                        to_scale)
 
     registry = load_cohorts(root / "calibration_targets/cohorts.yaml")
     fit = {r: parts["targets"][r] for r in parts["readouts"]}
@@ -783,8 +853,12 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
         mech=mech, plans=plans, specs_by_cohort=specs_by_cohort, refs=refs,
         designs=designs, mass_table=mass_table,
     )
+    # T-hat, through the same to_scale as hard_row and tau_row. All three have
+    # to land in one coordinate: the residual is observed - tau and V is built
+    # by resampling hard_row, so a row on a different scale in any one of them
+    # is a units error that nothing downstream can see.
     observed = [
-        jnp.asarray([np.log(s.value) if s.log else s.value
+        jnp.asarray([float(to_scale(np.asarray(s.value), s, np))
                      for c in p.cohort_ids for s in specs_by_cohort[c]])
         for p in plans
     ]
@@ -912,7 +986,7 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
             len(idx))
 
 
-def build_prior(parts, mech, *, pinned: bool = False):
+def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,)):
     """eq:muprior through eq:auxprior for this corpus. Assembly, not specification.
 
     Every number here comes from the files or the constants the module docstring
@@ -956,6 +1030,13 @@ def build_prior(parts, mech, *, pinned: bool = False):
         # u is not pinned by the diagnostic arm: tau_u already says how far the
         # pattern may move, and a flag would assert it a second time.
         pin_discrepancy=pinned, pin_aux=pinned,
+        # b_1 and s load identically on every width row, so only their sum is
+        # identified and the two prior widths, not the data, decide the split.
+        # Pinning the intercept asserts no GLOBAL assay
+        # stretch, sending the measured width excess to s, which ships. The other
+        # Z columns stay free, so per-assay stretch is still absorbed. Empty under
+        # --pin, where the whole of b is already zero.
+        pin_b_columns=() if pinned else pin_b,
     ), sd_1
 
 
@@ -980,6 +1061,12 @@ def main() -> None:
                     help="eq:disc off: a = b = 0 and log R fixed, mu and s free. "
                          "The falsifiable baseline. Real assay bias then lands "
                          "on mu, so this diagnoses and does not ship.")
+    ap.add_argument("--free-b-intercept", action="store_true",
+                    help="leave b_1 free. Default pins it: b_1 and s load "
+                         "identically on every width row, so only their sum is "
+                         "identified and the prior widths, not the data, decide "
+                         "the split. Pinning asserts no global assay stretch and "
+                         "sends the whole excess to s, which ships.")
     ap.add_argument("--map-steps", type=int, default=800)
     ap.add_argument("--map-lr", type=float, default=5e-2)
     ap.add_argument("--warmup", type=int, default=500,
@@ -1033,6 +1120,24 @@ def main() -> None:
     import jax
 
     jax.config.update("jax_enable_x64", True)
+
+    # XLA keeps compiled kernels in the process and nowhere else by default, so
+    # every run of this script recompiles from cold: the emulator forward, the
+    # row functionals, and NUTS's whole scanned trajectory. Point it at a
+    # directory and the next run reuses them. The key covers the computation and
+    # the backend, so a shape change (N_CLOUD, the row count, dim_z, --pin,
+    # which columns of b are free) misses and recompiles, which is correct.
+    # Rubric values are not shapes: TAU_U 0.085 -> 0.30 hits the same entry.
+    #
+    # Under the root rather than an absolute path, so the cache travels with the
+    # project and no machine's layout is committed here. QSP_JAX_CACHE overrides
+    # it, and setting it empty turns caching off.
+    cache_dir = os.environ.get("QSP_JAX_CACHE", str(args.root / ".jax_cache"))
+    if cache_dir:
+        jax.config.update("jax_compilation_cache_dir", cache_dir)
+        # Default is 1s. Everything worth keeping here is well above that, and a
+        # floor stops the directory filling with trivial kernels.
+        jax.config.update("jax_persistent_cache_min_compile_time_secs", 1.0)
 
     emulator_dir = args.emulator_dir
     print_inputs(args.root, resolve_inputs(args.root),
@@ -1111,6 +1216,15 @@ def main() -> None:
     assumed = sum(not s.convention_recorded for s in specs if s.stat == "quantile")
     print(f"\nrows           {len(specs)}  ({scale} scale, {len(specs) - scale} location)")
     print(f"  order-statistic rows on an assumed convention: {assumed}")
+    # eq:obs is a Gaussian on the row, so the scale is what the row asserts about
+    # where the quantity can be. It is set from the target's quantity_kind and
+    # nothing else, so print the tally rather than leave it to be read off code.
+    by_scale = collections.Counter(s.scale for s in specs)
+    print("  scale (eq:obs's coordinate), from each target's quantity_kind:")
+    for name, k in sorted(by_scale.items(), key=lambda kv: -kv[1]):
+        exact = sum(1 for s in specs if s.scale == name and s.commutes)
+        print(f"    {name:<6} {k:3d} rows, {exact} exact under the expectation, "
+              f"{k - exact} on the frozen design")
     print(f"cohorts        {len(problem.specs_by_cohort)} of "
           f"{len({s.cohort_id for s in specs})} reporting")
     print(f"blocks         {len(problem.plans)}")
@@ -1152,7 +1266,8 @@ def main() -> None:
         # Honours --pin: the conditioning of the pinned model is a different
         # question from the conditioning of the full one, and reporting the full
         # one beside a pinned fit would describe a model nobody ran.
-        prior_id, _ = build_prior(parts, mech, pinned=args.pin)
+        prior_id, _ = build_prior(parts, mech, pinned=args.pin,
+                                  pin_b=() if args.free_b_intercept else (0,))
         z_cols = list(parts["z_design"].columns)
         t0 = time.time()
         lines, site_names, blocks = conditioning_report(
@@ -1173,7 +1288,8 @@ def main() -> None:
     from qsp_inference.vpop.fit import population_model, site_spec
     from qsp_inference.vpop.reports import map_estimate
 
-    prior, sd_1 = build_prior(parts, mech, pinned=args.pin)
+    prior, sd_1 = build_prior(parts, mech, pinned=args.pin,
+                              pin_b=() if args.free_b_intercept else (0,))
     if args.pin:
         print("\nPINNED baseline: a = b = 0, log R fixed. Free: mu, s and u.")
         print("  eq:disc is off, so a mismatch has nowhere to hide. Real assay")
@@ -1251,8 +1367,11 @@ def main() -> None:
     from numpyro.infer import MCMC, NUTS
 
     # NOT numpyro's default init. init_to_uniform puts every unconstrained
-    # coordinate in [-2, 2], which for this model is nowhere: tau_u is 0.085, so
-    # 2.0 is 23 prior sd out on every u_j at once. Measured on the toy corpus,
+    # coordinate in [-2, 2], which for this model is nowhere: at tau_u = 0.30,
+    # 2.0 is 6.7 prior sd out on every one of 271 u_j at once, and it was 23 sd
+    # when tau_u was 0.085. Widening tau_u softens this and does not remove it,
+    # because the objection is to the joint point and not to any one coordinate.
+    # Measured on the toy corpus at the old width,
     # the potential at such a point reaches 5e76 against 20 to 99 at the prior
     # median, and a chain started there adapts its step size to 4e-24 and never
     # moves -- with no divergence, because it never leaves either. The failure

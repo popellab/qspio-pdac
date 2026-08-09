@@ -114,3 +114,4 @@ artifacts/
 parameters/elicitation/packs.json
 parameters/omega_corr.csv
 parameters/omega_corr.npz
+.jax_cache/
