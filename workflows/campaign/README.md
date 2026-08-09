@@ -4,6 +4,12 @@ Five stages: four that build the emulator, and the fit that consumes it. Each
 script documents itself; what was missing was the order, the arguments that have
 to agree between stages, and which branch of which repo each stage runs from.
 
+This directory holds those stages and nothing else. `hr_metric.py` is the one
+extra, and it is an input: it writes `hr_metric.npz` for stage 4's optional
+`--hr-metric`. The one-off scripts that measured a pool or an emulator are in
+[`investigations/`](investigations/), with a README saying what each one asked;
+none of them is a stage and nothing downstream reads what they write.
+
 Start at 1 for a new corpus. If the emulator and pool already exist and you only
 want to fit, go to [5](#5-fit) and check the "what has to agree" table first.
 

@@ -39,7 +39,7 @@ def main() -> None:
 
     # This file's own workflows/, not the corpus's. --root is a project root,
     # which for any corpus but this one holds no vpop_fit to import.
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
     import jax
 
     jax.config.update("jax_enable_x64", True)
@@ -48,8 +48,8 @@ def main() -> None:
     import vpop_fit
     from vpop_fit import build_mechanism, reorder_arm
 
-    from qsp_inference.vpop.assemble import prior_cholesky
-    from qsp_inference.vpop.emulator import arm_forward, build_extra_fn, load_arm
+    from qsp_inference.vpop.mechanism import prior_cholesky
+    from qsp_inference.vpop.mechanism import arm_forward, build_extra_fn, load_arm
 
     mech, parts = build_mechanism(args.root, args.emulator_dir,
                                   n_cloud=args.n_cloud)
