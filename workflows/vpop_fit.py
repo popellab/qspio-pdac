@@ -923,9 +923,15 @@ def build_prior(parts, mech, *, pinned: bool = False):
     from qsp_inference.vpop.assemble import prior_cholesky
     from qsp_inference.vpop.fit import PopulationPrior
 
+    from qsp_inference.vpop.predict import logit_median_coords
+
     pair = build_prior_pair(parts["prior_spec"], verbose=False)
     mu_0 = np.array([m.ppf(0.5) for m in pair.prior._marginals])
     sd_1 = np.array([m.std() for m in pair.prior._marginals])
+    # A logit-margin parameter's mu is the logit of its median, not the log, so
+    # the marginal moves here. Doing it once, in the shared helper, is what keeps
+    # the pool and the fit in one coordinate.
+    mu_0, sd_1 = logit_median_coords(mu_0, sd_1, np.asarray(mech.logit))
     # The stage-1 copula's correlation, and the one place it belongs: eq:muprior
     # is epistemic, so "the same data constrained these jointly" is exactly the
     # right claim here. eq:crn takes its own R from the axis loadings instead.
@@ -985,6 +991,10 @@ def main() -> None:
                     help="NUTS's metric. laplace computes G = prior precision + "
                          "J'V^-1 J at the plug-in; the other two ask warmup to "
                          "learn it from the draws")
+    ap.add_argument("--mass-at", choices=("prior", "map"), default="prior",
+                    help="where the Laplace metric is linearised. prior is the "
+                         "default because it is measurably better here, not "
+                         "because it is cheaper: see the comment at the metric")
     ap.add_argument("--adapt-mass", choices=("auto", "on", "off"), default="auto",
                     help="whether warmup may re-estimate the Laplace metric. "
                          "auto asks should_fix_mass, which compares numpyro's "
@@ -1264,8 +1274,22 @@ def main() -> None:
         from qsp_inference.vpop.mass import (
             adaptation_window, laplace_inverse_mass, should_fix_mass)
 
+        # Where to linearise. The plug-in is free but it is not where the chain
+        # goes, and the two Gauss-Newtons differ by orders of magnitude in
+        # conditioning, which NUTS pays for in trajectory length on every draw.
+        at = None
+        if args.mass_at == "map":
+            from qsp_inference.vpop.recovery import map_estimate
+
+            t_map = time.time()
+            at, f_map = map_estimate(population_model,
+                                     (prior, problem, cov.chol, observed),
+                                     steps=args.map_steps, lr=args.map_lr)
+            print(f"  metric point: MAP in {time.time()-t_map:.0f}s, "
+                  f"-log p = {f_map:.1f}")
+
         t0 = time.time()
-        inv_mass = laplace_inverse_mass(prior, problem, cov.chol)
+        inv_mass = laplace_inverse_mass(prior, problem, cov.chol, at=at)
         sites = next(iter(inv_mass))
         dim = int(next(iter(inv_mass.values())).shape[0])
         # Freezing it is not the safe default: numpyro's adaptation re-estimates
@@ -1276,8 +1300,8 @@ def main() -> None:
         kw = dict(dense_mass=True, inverse_mass_matrix=inv_mass,
                   adapt_mass_matrix=not fixed)
         window = adaptation_window(args.warmup)
-        print(f"  metric: Laplace over {dim} coordinates in {time.time()-t0:.0f}s, "
-              f"sites {list(sites)}")
+        print(f"  metric: Laplace at the {args.mass_at} over {dim} coordinates "
+              f"in {time.time()-t0:.0f}s, sites {list(sites)}")
         print(f"  adaptation {'OFF, the computed metric stands' if fixed else 'ON'}"
               f" ({args.adapt_mass}): numpyro's largest estimation window is "
               f"{window} draws of the {args.warmup} warmup, against {dim} "
@@ -1304,12 +1328,19 @@ def main() -> None:
         mcmc = MCMC(kernel, num_warmup=args.warmup, num_samples=args.samples,
                     num_chains=1, progress_bar=bar)
         mcmc.run(jax.random.PRNGKey(args.seed + c), prior, problem, cov.chol,
-                 observed, extra_fields=("diverging",))
+                 observed, extra_fields=("diverging", "num_steps"))
         per_chain.append({k: np.asarray(v)
                           for k, v in mcmc.get_samples().items()})
-        n_div = int(np.asarray(mcmc.get_extra_fields()["diverging"]).sum())
+        extra = mcmc.get_extra_fields()
+        n_div = int(np.asarray(extra["diverging"]).sum())
+        # Leapfrog steps per draw. This is what the run costs, and a value at
+        # the 2^depth - 1 cap means trajectories are ending on the depth limit
+        # rather than on a U-turn, which is a metric problem and not a budget one.
+        steps = np.asarray(extra["num_steps"])
+        cap = 2 ** args.max_tree_depth - 1
         print(f"  chain {c + 1}/{args.chains}: {time.time() - t0:.0f}s "
-              f"cumulative, {n_div} divergences")
+              f"cumulative, {n_div} divergences, {steps.mean():.0f} leapfrog "
+              f"steps/draw ({(steps >= cap).mean():.0%} at the depth cap)")
 
     # (chains, draws, ...) for the diagnostics, which is what R-hat needs, and
     # flattened for everything else.

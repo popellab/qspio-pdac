@@ -54,7 +54,7 @@ jax.config.update("jax_enable_x64", True)
 
 from qsp_inference.priors.inference_prior import PriorSpec, build_prior_pair
 from qsp_inference.priors.theta_pool import ThetaPoolSpec
-from qsp_inference.vpop.predict import apply_margins
+from qsp_inference.vpop.predict import apply_margins, logit_median_coords
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from omega_prior import build_omega_center, build_omega_corr  # noqa: E402
@@ -166,9 +166,23 @@ def main() -> None:
             "prior_cholesky returned a different parameter order than the prior; "
             "every matrix here is indexed by parameter and a permutation is silent"
         )
+    # Read before the centres are built, because a logit-margin parameter's mu is
+    # the logit of its median and the centres are displacements from mu_0 in that
+    # coordinate. Root-relative, like the fit's. Called with no path these read
+    # THIS checkout's role table and loadings whatever --root says, so a different
+    # corpus got 0.35 everywhere and R_bp = I while the fit got its own: the pool
+    # would then be drawn around a different cloud than the one it is read at.
+    omega_0, omega_prov = build_omega_center(names,
+                                             overrides_path=inputs.omega_roles)
+    logit_mask = np.array([e.scale == "logit" for e in omega_prov])
+
     mu_0 = np.array([m.ppf(0.5)
                      for m in build_prior_pair(spec.prior, verbose=False)
                      .prior._marginals], dtype=float)
+    # The coordinate apply_margins reads mu in, and the same helper the fit calls.
+    # Drawn from the untransformed mu_0 the pool would sit at a different median
+    # than the fit's operating point, which is invisible in every number downstream.
+    mu_0, _ = logit_median_coords(mu_0, np.ones_like(mu_0), logit_mask)
 
     n_rows = args.n_total + args.n_score
     mix = np.random.default_rng(args.mu_seed)
@@ -194,14 +208,8 @@ def main() -> None:
     mu_rows = centres[component]
     width_of_row = widths[component]
 
-    # The patient half: Omega, with the elicited between-patient correlation.
-    # Root-relative, like the fit's. Called with no path these read THIS
-    # checkout's role table and loadings whatever --root says, so a different
-    # corpus got 0.35 everywhere and R_bp = I while the fit got its own: the pool
-    # would then be drawn around a different cloud than the one it is read at.
-    omega_0, omega_prov = build_omega_center(names,
-                                             overrides_path=inputs.omega_roles)
-    logit_mask = np.array([e.scale == "logit" for e in omega_prov])
+    # The patient half: the elicited between-patient correlation. omega_0 and the
+    # logit mask are read above, before the centres that depend on the coordinate.
     R_bp, bp_axes = build_omega_corr(names, axes_path=inputs.omega_axes,
                                      loadings_path=inputs.omega_loadings)
     L_bp = np.linalg.cholesky(R_bp)
