@@ -445,12 +445,12 @@ metadata:
         submodel_config_slice: empty
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
     comp_660d69460d846e37:
-      content_hash: 7245dda3b1f4e1cbcaf638676faaac7086163a15dbe10c4cd618a14cb059ef95
+      content_hash: b863516897c99045b3497ff669c1c73dbb707ff0b51698b1f41cf99d5eea9bd7
       inputs:
         qsp_inference_version: 0.1.0
         target_yamls:
           TGFb_50_CAF_act_PDAC_deriv001.yaml: cf2392c565348768b3c894722b813a39bc85bacfa7e3e7c5eb5fcecaa79ccc07
-          k_PSC_to_apCAF_PDAC_deriv001.yaml: 81fe13a2cc987c9e3de78b49b0549433df70cf647752f18e59dd1f55ba19fbff
+          k_PSC_to_apCAF_PDAC_deriv001.yaml: 4db148fab6554cd66278cd04627cfd9b426959c1869dff7a784bd54c0edbe4f8
           k_psc_activation_PDAC_deriv002.yaml: 3c8e2ab413fb01f35653feb381ee0cfcecf52b9506c93dfc8b0ea21729547b41
           psc_activation_myCAF_PDAC_deriv001.yaml: c9558312375abe8a581b066937428d1db63ff564126b2d667aba12b11c3377b2
         prior_rows:
@@ -1352,7 +1352,7 @@ metadata:
         reference_values: eb20506fbd0c5ffe92f389e064e1aa90000e46edc700d9c058d69ba325f8640a
   grid_sidecar:
     file: submodel_priors.npz
-    sha256: 3ebd7244134cf7a79635ff01991bd97de3ab95b5649939dfe1fab19912e96b5e
+    sha256: 62275de25d37ea166b10fd5bba4fd36e485c8002aafa0945196bc1b29b839515
     n_parameters: 176
     n_grid: 199
 parameters:
@@ -1658,8 +1658,8 @@ parameters:
 - name: TGFb_50_CAF_act
   marginal:
     distribution: empirical_log
-    median: 0.0190822
-    cv: 0.674594
+    median: 0.0238801
+    cv: 0.551732
     grid: submodel_priors.npz
     index: 32
   source_targets:
@@ -1670,8 +1670,8 @@ parameters:
 - name: TGFb_50_IL1R1
   marginal:
     distribution: empirical_log
-    median: 0.0575798
-    cv: 1.11559
+    median: 0.0602789
+    cv: 1.00449
     grid: submodel_priors.npz
     index: 33
   source_targets:
@@ -2402,8 +2402,8 @@ parameters:
 - name: k_PSC_to_apCAF
   marginal:
     distribution: empirical_log
-    median: 0.0488749
-    cv: 0.0143729
+    median: 0.161111
+    cv: 0.308102
     grid: submodel_priors.npz
     index: 113
   source_targets:
@@ -2411,8 +2411,8 @@ parameters:
 - name: k_PSC_to_iCAF
   marginal:
     distribution: empirical_log
-    median: 0.000170763
-    cv: 2.15986
+    median: 0.132478
+    cv: 0.271241
     grid: submodel_priors.npz
     index: 114
   source_targets:
@@ -2420,8 +2420,8 @@ parameters:
 - name: k_PSC_to_myCAF
   marginal:
     distribution: empirical_log
-    median: 0.185284
-    cv: 0.217112
+    median: 0.188301
+    cv: 0.187855
     grid: submodel_priors.npz
     index: 115
   source_targets:
@@ -4027,9 +4027,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.8466
-    - -0.9948
-    - 0.9951
+    - 0.7115
+    - 0.7246
+    - 0.9979
     - 0.0
     - 0.0
     - 0.0
@@ -5977,7 +5977,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.8466
+    - 0.7115
     - 0.0
     - 0.0
     - 0.0
@@ -6008,8 +6008,8 @@ copula:
     - 0.0
     - 0.0
     - 1.0
-    - -0.8419
-    - 0.8434
+    - 0.999
+    - 0.6939
     - 0.0
     - 0.0
     - 0.0
@@ -6043,7 +6043,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.9948
+    - 0.7246
     - 0.0
     - 0.0
     - 0.0
@@ -6073,9 +6073,9 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - -0.8419
+    - 0.999
     - 1.0
-    - -0.9941
+    - 0.7075
     - 0.0
     - 0.0
     - 0.0
@@ -6109,7 +6109,7 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.9951
+    - 0.9979
     - 0.0
     - 0.0
     - 0.0
@@ -6139,8 +6139,8 @@ copula:
     - 0.0
     - 0.0
     - 0.0
-    - 0.8434
-    - -0.9941
+    - 0.6939
+    - 0.7075
     - 1.0
     - 0.0
     - 0.0
