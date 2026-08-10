@@ -553,7 +553,7 @@ def provenance(args, *, emulator_dir: Path,
 
 
 def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
-                    crn_seed: int = CRN_SEED):
+                    crn_seed: int = CRN_SEED, eligibility: bool = False):
     """eq:crn through eq:readout, assembled. Returns the mechanism and its parts.
 
     There is no ``omega_0`` argument. A width is a claim about a named parameter,
@@ -566,7 +566,8 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     from qsp_inference.priors.inference_prior import PriorSpec
     from qsp_inference.vpop.mechanism import prior_cholesky, scenario_table
     from qsp_inference.vpop.mechanism import build_Z
-    from qsp_inference.vpop.mechanism import build_extra_fn, build_g_fn, load_arm
+    from qsp_inference.vpop.mechanism import (build_elig_fn, build_extra_fn,
+                                             build_g_fn, load_arm)
     from qsp_inference.vpop.predict import Mechanism
     from qsp_inference.vpop.mechanism import build_h_fn
 
@@ -697,6 +698,9 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
         beta_species=jnp.zeros(0, dtype=int),   # n_beta = 0 to start, see notes
         g_fn=g_fn, h_fn=h_fn, extra_fn=extra_fn, extra_at=extra_at,
         logit=logit_mask,
+        # eq:elig. Off by default: it changes what every row means, so a run that
+        # wants it says so and the log records that it did.
+        w_fn=build_elig_fn(arms, table.scenarios) if eligibility else None,
     )
     return mech, dict(targets=targets, arm_of=arm_of, readouts=readouts,
                       emulator_dir=Path(emulator_dir), arms=arms,
@@ -1050,7 +1054,22 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
             len(idx))
 
 
-def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,)):
+def _fix_omega_indices(parts, names):
+    """Parameter indices for ``--fix-omega`` names, refusing one it cannot place."""
+    if not names:
+        return ()
+    order = list(parts["param_names"])
+    where = {n: j for j, n in enumerate(order)}
+    missing = [n for n in names if n not in where]
+    if missing:
+        raise SystemExit(
+            f"--fix-omega names {missing}, absent from the {len(order)} "
+            f"parameters this fit carries"
+        )
+    return tuple(where[n] for n in names)
+
+
+def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=()):
     """eq:muprior through eq:auxprior for this corpus. Assembly, not specification.
 
     Every number here comes from the files or the constants the module docstring
@@ -1091,9 +1110,11 @@ def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,)):
         n_beta=_K(parts)["N_BETA"],
         log_R_0=jnp.asarray(parts["log_R_0"]),
         sigma_R=jnp.asarray(parts["sigma_R"]),
-        # u is not pinned by the diagnostic arm: tau_u already says how far the
-        # pattern may move, and a flag would assert it a second time.
         pin_discrepancy=pinned, pin_aux=pinned,
+        # Names, not indices, at the boundary: the parameter order is the CSV's
+        # and a hard-coded index would silently point at a different parameter
+        # the first time a row is added.
+        fix_omega=tuple(sorted(_fix_omega_indices(parts, fix_omega))),
         # b_1 and s load identically on every width row, so only their sum is
         # identified and the two prior widths, not the data, decide the split.
         # Pinning the intercept asserts no GLOBAL assay
@@ -1142,6 +1163,20 @@ def main() -> None:
                     help="every leapfrog step is a full emulator forward over "
                          "the cloud, so trajectory length is the dominant cost")
     ap.add_argument("--seed", type=int, default=0, help="NUTS seed")
+    ap.add_argument("--eligibility", action="store_true",
+                    help="eq:elig: weight each cloud member by P(ok) from the "
+                         "status head, so the rows are expectations over the "
+                         "population the design actually conditioned on. Costs "
+                         "effective cloud size -- ESS/N is about 0.42 on "
+                         "2026-08d -- so raise --n-cloud with it")
+    ap.add_argument("--fix-omega", default=None,
+                    help="comma-separated parameters whose width is held at "
+                         "omega_0, outside s and outside u. For a parameter "
+                         "that is not a population width at all: "
+                         "initial_tumour_diameter is the stopping rule "
+                         "evolve_to_diagnosis integrates each patient to, so it "
+                         "sets WHEN a patient is observed and modulates its own "
+                         "censoring through the gate")
     ap.add_argument("--progress", choices=("auto", "on", "off"), default="auto",
                     help="NUTS progress bar. auto shows it on a terminal and "
                          "hides it in a file. One chain per array task makes the "
@@ -1188,6 +1223,8 @@ def main() -> None:
     ap.add_argument("--no-E", action="store_true",
                     help="V = V^boot alone. Every error bar is then too small.")
     args = ap.parse_args()
+    fix_omega = tuple(n.strip() for n in (args.fix_omega or "").split(",")
+                      if n.strip())
 
     # Before any array is made. The Beta kernel differences a CDF across cloud
     # members, so each mass is order 1/N and float32 loses it.
@@ -1217,7 +1254,9 @@ def main() -> None:
     print_inputs(args.root, resolve_inputs(args.root),
                  emulator_dir=emulator_dir, pool_dir=args.pool_dir)
     print_config(load_config(args.root))
-    mech, parts = build_mechanism(args.root, emulator_dir, n_cloud=args.n_cloud)
+    mech, parts = build_mechanism(args.root, emulator_dir,
+                                  n_cloud=args.n_cloud,
+                                  eligibility=args.eligibility)
 
     print(f"targets        {len(parts['targets'])}")
     print(f"readouts       {mech.n_readouts}")
@@ -1341,7 +1380,8 @@ def main() -> None:
         # question from the conditioning of the full one, and reporting the full
         # one beside a pinned fit would describe a model nobody ran.
         prior_id, _ = build_prior(parts, mech, pinned=args.pin,
-                                  pin_b=() if args.free_b_intercept else (0,))
+                                  pin_b=() if args.free_b_intercept else (0,),
+                                  fix_omega=fix_omega)
         z_cols = list(parts["z_design"].columns)
         t0 = time.time()
         lines, site_names, blocks = conditioning_report(
@@ -1363,6 +1403,7 @@ def main() -> None:
     from qsp_inference.vpop.reports import map_estimate
 
     prior, sd_1 = build_prior(parts, mech, pinned=args.pin,
+                              fix_omega=fix_omega,
                               pin_b=() if args.free_b_intercept else (0,))
     if args.pin:
         print("\nPINNED baseline: a = b = 0, log R fixed. Free: mu, s and u.")
@@ -1414,8 +1455,18 @@ def main() -> None:
     # failure. The honest statistic is the pooling factor, posterior sd of u_j
     # over tau_u, which needs samples: at the mode the displacement below is what
     # there is. Either way a width claim needs the parameter to appear here.
-    u = np.asarray(hat["u_raw"])
-    u = u - u.mean()                       # as build_omega centres it
+    # A held width has no u to report, so scatter the free ones back and centre
+    # over those alone, exactly as build_omega does. Printing a full-length u
+    # with zeros in it would put those zeros in the median and the count.
+    if prior.fix_omega:
+        free = np.asarray(prior.free_omega)
+        u = np.asarray(hat["u_free"])
+        u = u - u.mean()
+        u_names = [names[j] for j in free]
+    else:
+        u = np.asarray(hat["u_raw"])
+        u = u - u.mean()                   # as build_omega centres it
+        u_names = list(names)
     # _K(parts) and not the module globals: a root may override either in
     # vpop_config.yaml, and the prior above was built from the overridden value.
     # Dividing by the module's number instead prints a pooling statistic against
@@ -1427,8 +1478,11 @@ def main() -> None:
           f"{np.median(np.abs(u)) / tau_u:.2f}, max {np.abs(u).max() / tau_u:.2f}, "
           f"past 1 {int((np.abs(u) > tau_u).sum())} of {len(u)}")
     for k in np.argsort(-np.abs(u))[:5]:
-        print(f"    {names[k][:44]:<44} {u[k]:+6.3f}  "
+        print(f"    {u_names[k][:44]:<44} {u[k]:+6.3f}  "
               f"= x{np.exp(u[k]):4.2f} on its width")
+    if prior.fix_omega:
+        held = ", ".join(names[j] for j in prior.fix_omega)
+        print(f"  width held at omega_0, outside s and u: {held}")
 
     if args.stage != "nuts":
         return
@@ -1585,12 +1639,15 @@ def main() -> None:
     # the row moved that parameter, 0 means the draw is the prior. Printed here
     # rather than left to a downstream script, because a u_j at its prior sd
     # looks exactly like an individuated width in every other summary.
-    if "u_raw" in draws:
-        pooled = 1.0 - draws["u_raw"].std(axis=0) / _K(parts)["TAU_U"]
+    site = "u_free" if "u_free" in draws else "u_raw"
+    if site in draws:
+        pooled = 1.0 - draws[site].std(axis=0) / _K(parts)["TAU_U"]
+        pool_names = ([names[j] for j in prior.free_omega]
+                      if site == "u_free" else names)
         print(f"\n  u pooling factor (1 = the corpus moved it, 0 = prior): "
               f"median {np.median(pooled):.2f}  max {pooled.max():.2f}")
         for k in np.argsort(-pooled)[:5]:
-            print(f"    {names[k][:44]:<44} {pooled[k]:5.2f}")
+            print(f"    {pool_names[k][:44]:<44} {pooled[k]:5.2f}")
 
 
 if __name__ == "__main__":
