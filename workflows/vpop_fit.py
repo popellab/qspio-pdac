@@ -1629,8 +1629,6 @@ def main() -> None:
     by_chain = {k: np.stack([ch[k] for ch in per_chain]) for k in per_chain[0]}
     latent = [nm for nm, _, _ in site_spec(prior) if nm in by_chain]
     print(f"  {time.time() - t0:.0f}s total")
-    print_diagnostics({k: by_chain[k] for k in latent}, prob=0.9,
-                      group_by_chain=True)
 
     # The draws, and everything needed to read them without this file: the labels,
     # and every prior width a component is scored against. A posterior sd means
@@ -1658,6 +1656,20 @@ def main() -> None:
     print(f"\n  {len(next(iter(draws.values())))} draws -> {out}")
     print(f"  provenance: pdac-build {prov['git_pdac_build']}, "
           f"qsp-inference {prov['git_qsp_inference']}")
+
+    # AFTER the save, and guarded. This is a summary print; the draws are the
+    # run. numpyro's split R-hat asserts at least 4 draws per chain, so a short
+    # probe used to reach here, raise, and take hours of sampling with it -- the
+    # traceback named split_gelman_rubin, which says nothing about the fit. A
+    # diagnostic that cannot be computed is a line of output, not a lost chain.
+    try:
+        print_diagnostics({k: by_chain[k] for k in latent}, prob=0.9,
+                          group_by_chain=True)
+    except Exception as exc:  # noqa: BLE001 -- the draws are already on disk
+        n_draw = by_chain[latent[0]].shape[1] if latent else 0
+        print(f"\n  summary skipped ({type(exc).__name__}: {exc}). "
+              f"{len(per_chain)} chains x {n_draw} draws are saved above; "
+              f"numpyro's split R-hat needs at least 4 draws a chain.")
 
     # The pooling factor, which is the honest reading of a width claim: 1 means
     # the row moved that parameter, 0 means the draw is the prior. Printed here
