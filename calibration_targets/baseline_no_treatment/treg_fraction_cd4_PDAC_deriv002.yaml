@@ -16,10 +16,23 @@ key_assumptions:
   matching the bounded fraction support. The moderate CV (~0.32) supports this
   approximation.
 - |
-  All 198 patients had resectable PDAC. The paper does not specify neoadjuvant
-  therapy status; patients are treated as representative of the PDAC TME at
-  surgical resection (consistent with 2006 standard of care, pre-neoadjuvant era).
+  All 198 patients were resected without prior therapy of any kind, which the
+  paper states directly ("All the patients had not received any prior therapy"),
+  so treatment_naive is confirmed rather than assumed.
+
+  They are not all resectable-stage disease. Table 1, classified by UICC TNM,
+  gives pT1 12 / pT2 26 / pT3 101 / pT4 59, pM0 132 / pM1 66, and stage I 16 /
+  II 10 / III 74 / IVA 32 / IVB 66. A third are M1 and half are stage IV. The
+  cohort is representative of the resected PDAC TME, which is what it is, and
+  is more advanced than the model's resectable population.
 key_study_limitations:
+- |
+  A third of the cohort is metastatic (pM1 66/198) and 81% is pT3 or pT4, with
+  mean tumour size 39.5 +/- 16.8 mm against roughly 30 mm in the other baseline
+  cohorts. The declared extent is the plurality category, not a description of
+  every patient, and Treg prevalence is known to rise with stage in this same
+  paper, so this row is expected to sit high relative to a resectable-only
+  cohort.
 - |
   Single-center Japanese cohort (n=198); ethnic and treatment practice differences
   may affect generalizability to Western populations.
@@ -84,11 +97,11 @@ experimental_context:
     - treatment_naive
     status: off_treatment
     specifier: |
-      198 patients with resectable PDAC underwent surgical resection (2006
-      cohort, pre-neoadjuvant era). Treated as representative baseline.
+      198 patients underwent surgical resection with no prior therapy of any
+      kind (2006 cohort, pre-neoadjuvant era).
   stage:
     extent: resectable
-    burden: moderate
+    burden: high
   cell_lines: null
   culture_conditions: null
   tissue_source: |

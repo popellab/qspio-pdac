@@ -90,6 +90,14 @@ cohorts:
     scenarios: [baseline_no_treatment]
     n_c: 198
     source_tag: Hiraoka2006
+    notes: >
+      The most advanced cohort in the corpus. Table 1, UICC TNM: pM0 132 /
+      pM1 66, stage I 16 / II 10 / III 74 / IVA 32 / IVB 66, pT3 101 and pT4 59.
+      A third are metastatic and half are stage IV, against the resectable,
+      node-limited disease the other baseline cohorts describe. Every patient
+      was resected and none had prior therapy, both stated in Materials and
+      Methods, so the treatment-naive grouping is right and the stage grouping
+      is a plurality rather than a description.
 
   - cohort_id: jansen2021_dog1_neg
     description: >
@@ -126,6 +134,14 @@ cohorts:
       These are the same people who supply the day-21 arm cohorts; block
       li2022 counts the overlap. Values are stored as order statistics, not
       patient vectors, so no joint is recoverable from the data.
+
+      Selected on outcome. The 19 come from 34 enrolled, chosen as those "with
+      overall survival greater than 2 years since the start of immunotherapy or
+      those who died within 2 years", so the sample is drawn from both tails of
+      the survival distribution rather than from the arm. The targets pool the
+      two strata, which is what the model can consume, but the pooled cohort is
+      not a random sample of the arm and the li2022 cohorts carry 59 of the
+      corpus's 140 rows.
 
   - cohort_id: lim2019
     description: >
