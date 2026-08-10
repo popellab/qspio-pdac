@@ -1142,6 +1142,11 @@ def main() -> None:
                     help="every leapfrog step is a full emulator forward over "
                          "the cloud, so trajectory length is the dominant cost")
     ap.add_argument("--seed", type=int, default=0, help="NUTS seed")
+    ap.add_argument("--progress", choices=("auto", "on", "off"), default="auto",
+                    help="NUTS progress bar. auto shows it on a terminal and "
+                         "hides it in a file. One chain per array task makes the "
+                         "per-chain reporting a single line, so a job that wants "
+                         "to watch warmup advance sets on")
     ap.add_argument("--mass", choices=("laplace", "dense", "diag"),
                     default="laplace",
                     help="NUTS's metric. laplace computes G = prior precision + "
@@ -1515,7 +1520,12 @@ def main() -> None:
 
     from numpyro.diagnostics import print_summary as print_diagnostics
 
-    bar = sys.stdout.isatty()
+    # ...except under vpop_fit_array.sbatch, where each task runs ONE chain, the
+    # loop below has a single iteration and the 25% granularity is zero lines. So
+    # the bar can be forced on: in a file tqdm writes each update on its own line
+    # rather than rewriting one, which is a few hundred lines per chain and worth
+    # it to see warmup advance.
+    bar = sys.stdout.isatty() if args.progress == "auto" else args.progress == "on"
     t0 = time.time()
     per_chain = []
     for c in range(args.chains):
