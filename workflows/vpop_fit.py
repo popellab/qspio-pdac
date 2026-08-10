@@ -552,8 +552,58 @@ def provenance(args, *, emulator_dir: Path,
     }
 
 
+def load_gate(path: Path):
+    """``w_fn`` from a saved diameter-space gate. eq:elig, read off the other axis.
+
+    The assigned diameter decides where along a patient's growth curve we stop
+    reading and enters no reaction, so ``T in [120, 7300]`` is the same statement
+    as ``d in [D(theta;120), D(theta;7300)]`` and both endpoints are functions of
+    the other parameters. Two smooth curves and an exact comparison, rather than
+    a step function the status head has to carry in its weights.
+
+    The artefact standardises with its own constants, so it is not tied to the
+    emulator it is paired with.
+    """
+    import jax
+    import jax.numpy as jnp
+    from jax.scipy.stats import norm
+
+    d = np.load(path, allow_pickle=True)
+    keep = jnp.asarray(d["keep"])
+    gate_idx = int(d["gate_idx"])
+    x_mu = jnp.asarray(d["x_mu"][d["keep"]])
+    x_sd = jnp.asarray(d["x_sd"][d["keep"]])
+    sigma = float(d["sigma"])
+
+    def layers(tag):
+        return [(jnp.asarray(d[f"{tag}_W{i}"]), jnp.asarray(d[f"{tag}_b{i}"]))
+                for i in range(int(d[f"{tag}_n"]))]
+
+    cut, fail = layers("cut"), layers("fail")
+
+    def fwd(ls, h):
+        for i, (W, b) in enumerate(ls):
+            h = h @ W + b
+            if i < len(ls) - 1:
+                h = jnp.tanh(h)
+        return h
+
+    def w_fn(vartheta: jnp.ndarray) -> jnp.ndarray:
+        h = (vartheta[:, keep] - x_mu) / x_sd
+        o = fwd(cut, h)
+        m_lo = o[:, 0]
+        m_hi = m_lo + jax.nn.softplus(o[:, 1])
+        ld = vartheta[:, gate_idx]
+        p_win = norm.cdf((ld - m_lo) / sigma) - norm.cdf((ld - m_hi) / sigma)
+        w = (1.0 - jax.nn.sigmoid(fwd(fail, h)[:, 0])) * jnp.clip(p_win, 0.0, 1.0)
+        return jnp.clip(w, 1e-8, 1.0)
+
+    return w_fn, json.loads(str(d["meta"])), list(d["param_names"])
+
+
 def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
-                    crn_seed: int = CRN_SEED, eligibility: bool = False):
+                    crn_seed: int = CRN_SEED, eligibility: bool = False,
+                    gate: Path | None = None):
     """eq:crn through eq:readout, assembled. Returns the mechanism and its parts.
 
     There is no ``omega_0`` argument. A width is a claim about a named parameter,
@@ -692,6 +742,20 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     # would be sampling a different target at every step.
     z = jnp.asarray(np.random.default_rng(crn_seed).standard_normal((n_cloud, P)))
 
+    w_fn = None
+    if gate is not None:
+        if not eligibility:
+            raise ValueError("--gate supplies eq:elig's weight, so it needs "
+                             "--eligibility")
+        w_fn, gate_meta, gate_names = load_gate(gate)
+        if list(gate_names) != list(param_names):
+            raise ValueError(
+                f"gate was trained on a different parameter vector: "
+                f"{len(gate_names)} names against this run's {len(param_names)}")
+        print(f"gate           {gate}\n               {gate_meta}")
+    elif eligibility:
+        w_fn = build_elig_fn(arms, table.scenarios)
+
     mech = Mechanism(
         L_R=jnp.asarray(L_bp), z=z, Z=Z, readouts=tuple(readouts),
         n_species=len(species), n_scenarios=table.n_scenarios,
@@ -700,7 +764,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
         logit=logit_mask,
         # eq:elig. Off by default: it changes what every row means, so a run that
         # wants it says so and the log records that it did.
-        w_fn=build_elig_fn(arms, table.scenarios) if eligibility else None,
+        w_fn=w_fn,
     )
     return mech, dict(targets=targets, arm_of=arm_of, readouts=readouts,
                       emulator_dir=Path(emulator_dir), arms=arms,
@@ -1171,6 +1235,13 @@ def main() -> None:
                          "population the design actually conditioned on. Costs "
                          "effective cloud size -- ESS/N is about 0.42 on "
                          "2026-08d -- so raise --n-cloud with it")
+    ap.add_argument("--gate", type=Path, default=None,
+                    help="a saved diameter-space gate to supply eq:elig's "
+                         "weight in place of the status head. Needs "
+                         "--eligibility. The status head carries the 120/7300 "
+                         "day cutoff as a step in its weights; the gate reads "
+                         "the same rule off the diameter axis, where the two "
+                         "endpoints are smooth and the comparison is exact")
     ap.add_argument("--fix-omega", default=None,
                     help="comma-separated parameters whose width is held at "
                          "omega_0, outside s and outside u. For a parameter "
@@ -1269,7 +1340,8 @@ def main() -> None:
     print_config(load_config(args.root))
     mech, parts = build_mechanism(args.root, emulator_dir,
                                   n_cloud=args.n_cloud,
-                                  eligibility=args.eligibility)
+                                  eligibility=args.eligibility,
+                                  gate=args.gate)
 
     print(f"targets        {len(parts['targets'])}")
     print(f"readouts       {mech.n_readouts}")
