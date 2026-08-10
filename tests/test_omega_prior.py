@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -144,10 +145,30 @@ def test_genuine_drivers_are_wide():
     and on that role rather than ``lumped``, since the warrant here is that a
     clinician observes the variation, not that the model is coarse.
     """
-    names = ["f_stroma_max", "E_ref", "initial_tumour_diameter", "K_stiff_niche"]
+    names = ["f_stroma_max", "E_ref", "K_stiff_niche"]
     omega, prov = build_omega_center(names)
     assert np.all(omega == pytest.approx(ROLE_OMEGA["patient_trait"]))
     assert all(e.level == "role" and e.role == "patient_trait" for e in prov)
+
+
+def test_the_gate_width_is_roled_while_its_derivation_waits_on_the_pool_hash():
+    """``initial_tumour_diameter`` left the list above when it stopped being inferred.
+
+    It is the diameter ``evolve_to_diagnosis`` integrates to, so it says when a
+    patient was observed rather than how they behave, and the fit holds both its
+    centre and its width. Its row derives 0.40 from the presentation-size
+    literature but leaves the column empty, because omega_0 is hashed into
+    pool_meta.json and build_problem refuses a moved hash in either direction.
+    This holds the two consistent: the day the column is filled, this test is
+    what says the pool guard had to be settled first.
+    """
+    omega, prov = build_omega_center(["initial_tumour_diameter"])
+    assert prov[0].role == "patient_trait"
+    assert prov[0].level == "role"
+    assert omega[0] == pytest.approx(ROLE_OMEGA["patient_trait"])
+    row = (Path(__file__).resolve().parents[1]
+           / "parameters" / "omega_priors.csv").read_text()
+    assert "DERIVED AT 0.40, COLUMN LEFT EMPTY" in row
 
 
 def test_the_role_table_spans_both_directions():

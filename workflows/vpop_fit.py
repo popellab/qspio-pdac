@@ -1054,8 +1054,8 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
             len(idx))
 
 
-def _fix_omega_indices(parts, names):
-    """Parameter indices for ``--fix-omega`` names, refusing one it cannot place."""
+def _param_indices(parts, names, flag):
+    """Parameter indices for ``flag``'s names, refusing one it cannot place."""
     if not names:
         return ()
     order = list(parts["param_names"])
@@ -1063,13 +1063,14 @@ def _fix_omega_indices(parts, names):
     missing = [n for n in names if n not in where]
     if missing:
         raise SystemExit(
-            f"--fix-omega names {missing}, absent from the {len(order)} "
+            f"{flag} names {missing}, absent from the {len(order)} "
             f"parameters this fit carries"
         )
     return tuple(where[n] for n in names)
 
 
-def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=()):
+def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=(),
+                fix_mu=()):
     """eq:muprior through eq:auxprior for this corpus. Assembly, not specification.
 
     Every number here comes from the files or the constants the module docstring
@@ -1114,7 +1115,8 @@ def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=()):
         # Names, not indices, at the boundary: the parameter order is the CSV's
         # and a hard-coded index would silently point at a different parameter
         # the first time a row is added.
-        fix_omega=tuple(sorted(_fix_omega_indices(parts, fix_omega))),
+        fix_omega=tuple(sorted(_param_indices(parts, fix_omega, "--fix-omega"))),
+        fix_mu=tuple(sorted(_param_indices(parts, fix_mu, "--fix-mu"))),
         # b_1 and s load identically on every width row, so only their sum is
         # identified and the two prior widths, not the data, decide the split.
         # Pinning the intercept asserts no GLOBAL assay
@@ -1177,6 +1179,15 @@ def main() -> None:
                          "evolve_to_diagnosis integrates each patient to, so it "
                          "sets WHEN a patient is observed and modulates its own "
                          "censoring through the gate")
+    ap.add_argument("--fix-mu", default=None,
+                    help="comma-separated parameters whose centre is held at "
+                         "mu_0, outside mu_raw. The companion to --fix-omega "
+                         "and for the same parameter: a gate is a statement "
+                         "about when a cohort was observed, so its distribution "
+                         "is an input to the virtual population rather than "
+                         "something the corpus infers. Left free it is the "
+                         "cheapest absorber there is, moving every readout at "
+                         "once with no observable anchoring it")
     ap.add_argument("--progress", choices=("auto", "on", "off"), default="auto",
                     help="NUTS progress bar. auto shows it on a terminal and "
                          "hides it in a file. One chain per array task makes the "
@@ -1225,6 +1236,8 @@ def main() -> None:
     args = ap.parse_args()
     fix_omega = tuple(n.strip() for n in (args.fix_omega or "").split(",")
                       if n.strip())
+    fix_mu = tuple(n.strip() for n in (args.fix_mu or "").split(",")
+                   if n.strip())
 
     # Before any array is made. The Beta kernel differences a CDF across cloud
     # members, so each mass is order 1/N and float32 loses it.
@@ -1381,7 +1394,7 @@ def main() -> None:
         # one beside a pinned fit would describe a model nobody ran.
         prior_id, _ = build_prior(parts, mech, pinned=args.pin,
                                   pin_b=() if args.free_b_intercept else (0,),
-                                  fix_omega=fix_omega)
+                                  fix_omega=fix_omega, fix_mu=fix_mu)
         z_cols = list(parts["z_design"].columns)
         t0 = time.time()
         lines, site_names, blocks = conditioning_report(
@@ -1403,7 +1416,7 @@ def main() -> None:
     from qsp_inference.vpop.reports import map_estimate
 
     prior, sd_1 = build_prior(parts, mech, pinned=args.pin,
-                              fix_omega=fix_omega,
+                              fix_omega=fix_omega, fix_mu=fix_mu,
                               pin_b=() if args.free_b_intercept else (0,))
     if args.pin:
         print("\nPINNED baseline: a = b = 0, log R fixed. Free: mu, s and u.")
@@ -1422,13 +1435,24 @@ def main() -> None:
     # prior already allows is not mis-centring, and one it does not is.
     shift = (np.asarray(hat["mu"]) - np.asarray(prior.mu_0)) / sd_1
     names = list(parts["param_names"])
+    # A held centre sits at mu_0 by construction, so its shift is an exact zero
+    # that says nothing. Leaving it in would pull the median and inflate the
+    # denominator of the counts, the same way a held width's zero would in u.
+    shift_names = names
+    if prior.fix_mu:
+        free_mu = np.asarray(prior.free_mu)
+        shift = shift[free_mu]
+        shift_names = [names[j] for j in free_mu]
     print(f"\n  mu shift, in prior sd:  median {np.median(np.abs(shift)):.2f}  "
           f"p90 {np.percentile(np.abs(shift), 90):.2f}  max {np.abs(shift).max():.2f}")
     print(f"  past 1 sd {int((np.abs(shift) > 1).sum())}, past 2 sd "
           f"{int((np.abs(shift) > 2).sum())}, of {len(shift)}")
     print("  largest movers:")
     for j in np.argsort(-np.abs(shift))[:10]:
-        print(f"    {names[j][:44]:<44} {shift[j]:+6.2f} sd")
+        print(f"    {shift_names[j][:44]:<44} {shift[j]:+6.2f} sd")
+    if prior.fix_mu:
+        held = ", ".join(names[j] for j in prior.fix_mu)
+        print(f"  centre held at mu_0, outside mu_raw: {held}")
 
     # What the discrepancy took. gamma competing with mu is the failure mode:
     # a soaks up a mechanism error and the answer looks fine.
