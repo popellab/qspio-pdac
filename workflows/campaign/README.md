@@ -346,6 +346,23 @@ Widths and centres fail separately and are worth reading separately. `u_free` is
 the pattern of population widths across parameters, `s` is their global level,
 and a fit can mix cleanly in the first while the second sits somewhere different
 in every chain. `omega` is built from both, so it inherits whichever one failed.
+Under `--fix-s` there is no `s` site at all and `omega` follows `u_free` alone.
+
+### The standing probes
+
+Three scripts beside `probe.py`, each running through `probe.smoke` so a typo
+dies at `n_cloud` 24 rather than after a build. Paths are relative to `VPOP_DIR`.
+
+- `corpus_audit.py` -- every row's printed number against the model's
+  expectation of it at the prior, ranked by `|log r|`, then per target with
+  location rows split from width rows. `--gate` turns eq:elig weighting on.
+- `worst_coords.py <fit dir>` -- split R-hat and n_eff per parameter for `mu`
+  and `omega`, worst first, with each coordinate's shift from its prior centre.
+  A coordinate that has not moved and disagrees is unconstrained; one that has
+  moved and disagrees is not.
+- `gate_travel.py --gate G --fit D` -- how far the eq:elig weights move between
+  the prior and a fitted point, and what freezing them at a reference would cost
+  each row, with no weighting shown alongside.
 
 ### Running it on a laptop
 
