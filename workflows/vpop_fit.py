@@ -1144,11 +1144,11 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
     surrogate's error rather than two independent clouds' disagreement. A patient
     is kept only if every arm solved it, since one readout can contrast two arms.
 
-    The pool carries no ``tumor_doubling_time``: it was reduced before that column
-    existed. Rather than drop the readout, the emulator's value is handed to BOTH
-    sides, so those rows difference to exactly zero and their ``E`` is a measured
-    zero instead of a guess. Their ``V`` is understated by however large that
-    error really is, and the caller is told.
+    A precomposed readout takes its simulator side from the pool's own ``sp:``
+    column, like a species. It used to take the emulator's value on both sides,
+    on the belief that the pool predated the column, so those rows differenced to
+    exactly zero and carried no ``E`` at all -- the surrogate's worst column got
+    the smallest allowance in ``V``.
     """
     import jax.numpy as jnp
     import pandas as pd
@@ -1286,17 +1286,30 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
         order = {n: i for i, n in enumerate(arms[arm]["target_names"])}
         emu.append(y[:, jnp.asarray([order[f"{s}@{t:g}"] for s in parts["species"]])])
 
-    # One extra channel, shared, so the precomposed rows carry no difference.
-    extra = None
+    # The extra channel, each side from its own source: the emulator's head for
+    # one, the pool's sp: column for the other. Sharing one of them here is what
+    # made those rows' E a structural zero.
+    extra = extra_sim = None
     if mech.extra_at:
         from qsp_inference.vpop.mechanism import build_extra_fn
         fn = build_extra_fn(arms, parts["table"].scenarios, mech.extra_at)
-        extra = {(s, n): fn(log_theta, s, n) for s, n in mech.extra_at}
+        extra, extra_sim = {}, {}
+        for s, n in mech.extra_at:
+            arm, t = parts["table"].scenarios[int(s)]
+            col = f"sp:{n}@{t:g}"
+            if col not in frames[arm].columns:
+                raise SystemExit(
+                    f"{arm} pool lacks {col}, so the precomposed readout {n} has "
+                    f"no simulator side; re-reduce it")
+            extra[(s, n)] = fn(log_theta, s, n)
+            extra_sim[(s, n)] = jnp.asarray(
+                frames[arm].loc[idx, col].to_numpy(dtype=float))
 
     log_R_0 = jnp.asarray(parts["log_R_0"]) if len(parts["aux_order"]) else None
-    args = (log_R_0,) if extra is None else (log_R_0, extra)
-    return (mech.h_fn(jnp.stack(emu), *args),
-            mech.h_fn(jnp.stack(sim), *args),
+    e_args = (log_R_0,) if extra is None else (log_R_0, extra)
+    s_args = (log_R_0,) if extra_sim is None else (log_R_0, extra_sim)
+    return (mech.h_fn(jnp.stack(emu), *e_args),
+            mech.h_fn(jnp.stack(sim), *s_args),
             len(idx))
 
 
