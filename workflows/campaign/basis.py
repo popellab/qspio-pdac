@@ -22,7 +22,7 @@ import probe
 SITES = ("mu", "omega", "a", "b", "log_R")
 
 
-def build(p, k: int, out: Path, fit_dir=None):
+def build(p, k: int, out: Path, fit_dir=None, hold=()):
     import jax
     import jax.numpy as jnp
 
@@ -51,6 +51,35 @@ def build(p, k: int, out: Path, fit_dir=None):
     S = (J @ L) / row_sd[:, None]
     S = np.nan_to_num(S, nan=0.0, posinf=0.0, neginf=0.0)
 
+    # A basis built on sensitivity alone selects the cheapest absorber first,
+    # because leverage is exactly what makes a parameter a good one. On pdac
+    # initial_tumour_diameter is the case: it is the gate, it moves every
+    # patient's readout time, nothing in the corpus measures tumour size, and an
+    # unpinned fit made it the 4th most identified parameter of 271. Held here,
+    # its column is removed before the decomposition and a zero row is put back
+    # afterwards, so no direction can travel along it and B stays orthonormal.
+    hold_ix = []
+    if hold:
+        unknown = sorted(set(hold) - set(names))
+        if unknown:
+            raise SystemExit("--hold names that are not parameters: %s"
+                             % ", ".join(unknown))
+        hold_ix = sorted(names.index(h) for h in hold)
+        print("  holding %d out of the span: %s"
+              % (len(hold_ix), ", ".join(names[j] for j in hold_ix)))
+        # Only defensible when Sigma_1 leaves the held row uncorrelated, since
+        # mu_raw[j] = 0 is mu_j = mu_0[j] only then. Same condition fix_mu checks.
+        C = L @ L.T
+        for j in hold_ix:
+            off = np.abs(np.delete(C[j], j)).max(initial=0.0)
+            if off > 1e-10 * abs(C[j, j]):
+                raise SystemExit(
+                    "%s is correlated in Sigma_1 (largest off-diagonal %.3g "
+                    "against variance %.3g), so zeroing its mu_raw row is not "
+                    "holding its centre. Hold it through the corpus instead."
+                    % (names[j], off, C[j, j]))
+        S = np.delete(S, hold_ix, axis=1)
+
     U, sv, Vt = np.linalg.svd(S, full_matrices=False)
     cum = np.cumsum(sv ** 2) / (sv ** 2).sum()
     print("  S %s  sigma_1 %.4f  sigma_k %.4f  sigma_k/sigma_1 %.3e"
@@ -60,7 +89,9 @@ def build(p, k: int, out: Path, fit_dir=None):
               % (100 * c, int(np.searchsorted(cum, c) + 1)))
     print("  k = %d captures %.4f of the variance" % (k, cum[k - 1]))
 
-    B = np.ascontiguousarray(Vt[:k].T)          # (P, k)
+    B = np.ascontiguousarray(Vt[:k].T)          # (P - |hold|, k)
+    for j in hold_ix:                           # zero rows back, in order
+        B = np.insert(B, j, 0.0, axis=0)
     off = np.abs(B.T @ B - np.eye(k)).max()
     print("  orthonormality: max |B'B - I| = %.3e" % off)
     if off > 1e-8:
@@ -85,7 +116,8 @@ def build(p, k: int, out: Path, fit_dir=None):
 
     np.savez(out, B=B, singular_values=sv, cumulative_variance=cum,
              param_names=np.array(names, dtype=object), k=k, at=at,
-             reach=reach)
+             reach=reach, held=np.array([names[j] for j in hold_ix],
+                                        dtype=object))
     print("\nwrote %s" % out)
 
 
@@ -94,10 +126,17 @@ if __name__ == "__main__":
     ap.add_argument("--k", type=int, default=20)
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--fit", type=Path, default=None)
+    ap.add_argument("--hold", default="",
+                    help="comma-separated parameters kept OUT of the span, for "
+                         "the same reason --fix-mu exists: a quantity the corpus "
+                         "is not entitled to infer. Sensitivity alone would "
+                         "select them first, since leverage is what makes an "
+                         "absorber cheap.")
     a = ap.parse_args()
+    hold = tuple(n.strip() for n in a.hold.split(",") if n.strip())
     out = a.out if a.out.is_absolute() else probe.VPOP / a.out
     fit = None if a.fit is None else (
         a.fit if a.fit.is_absolute() else probe.VPOP / a.fit)
     # smoke would write the file twice, the first time from a 24-member cloud, so
     # this one runs once at the real size rather than through probe.smoke.
-    build(probe.load(), a.k, out, fit)
+    build(probe.load(), a.k, out, fit, hold)
