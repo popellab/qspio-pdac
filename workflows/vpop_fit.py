@@ -1044,6 +1044,11 @@ def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
               f"{len(set(study_of.values()))} studies over {len(study_of)} "
               f"cohorts, {n_multi} of them multi-arm")
     cov = assemble_V(plans, v_boot, E, eta=eta)
+    # The addends travel with the assembled matrix so a caller that wants a
+    # different V -- a mu_basis fit adding truncation_V -- can re-assemble
+    # without paying bootstrap_V and statistic_diffs again. Re-ridging an
+    # already-ridged V would be the alternative, and it is not idempotent.
+    addends = {"v_boot": v_boot, "E": E, "eta": eta}
 
     problem = Problem(
         mech=mech, plans=plans, specs_by_cohort=specs_by_cohort, refs=refs,
@@ -1058,14 +1063,14 @@ def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
                      for c in p.cohort_ids for s in specs_by_cohort[c]])
         for p in plans
     ]
-    return problem, cov, observed, specs, E_means
+    return problem, cov, observed, specs, E_means, addends
 
 
 #: Where the built problem is cached. Bumped when the payload's shape changes,
 #: so an entry written by an older layout is ignored rather than misread.
 PROBLEM_CACHE = Path(os.environ.get(
     "VPOP_CACHE", "/scratch4/apopel1/jeliaso2/vpop/cache"))
-PROBLEM_CACHE_FORMAT = 1
+PROBLEM_CACHE_FORMAT = 2
 
 
 def build_problem(root: Path, mech, parts, **kw):
@@ -1112,7 +1117,7 @@ def build_problem(root: Path, mech, parts, **kw):
                             refs=blob["refs"], designs=blob["designs"],
                             mass_table=blob["mass_table"]),
                     blob["cov"], blob["observed"], blob["specs"],
-                    blob["E_means"])
+                    blob["E_means"], blob["addends"])
         except Exception as exc:                     # a bad entry is not fatal
             print(f"problem        cache unreadable ({type(exc).__name__}), "
                   f"rebuilding")
@@ -1121,7 +1126,7 @@ def build_problem(root: Path, mech, parts, **kw):
     if dirty:
         print(f"problem        not cached: {shas}")
         return out
-    problem, cov, observed, specs, E_means = out
+    problem, cov, observed, specs, E_means, addends = out
     try:
         PROBLEM_CACHE.mkdir(parents=True, exist_ok=True)
         tmp = path.with_suffix(".tmp")
@@ -1131,7 +1136,8 @@ def build_problem(root: Path, mech, parts, **kw):
                          "refs": problem.refs, "designs": problem.designs,
                          "mass_table": problem.mass_table, "cov": cov,
                          "observed": observed, "specs": specs,
-                         "E_means": E_means}, fh, protocol=4)
+                         "E_means": E_means, "addends": addends}, fh,
+                        protocol=4)
         tmp.replace(path)          # atomic, so a killed job leaves no half file
         print(f"problem        cached as {path.name}")
     except Exception as exc:
@@ -1671,11 +1677,40 @@ def main() -> None:
         )
     if pool_dir is not None and not pool_dir.exists():
         raise SystemExit(f"{pool_dir} does not exist")
-    problem, cov, observed, specs, E_means = build_problem(
+    problem, cov, observed, specs, E_means, addends = build_problem(
         args.root, mech, parts, n_boot=args.n_boot, pool_dir=pool_dir,
         pool_width=args.pool_width, pool_meta=args.pool_meta,
         n_diff=args.n_diff, mu_drift_max=args.mu_drift_max,
         tau_eta=args.tau_eta)
+
+    # eq:muprior's variance along the directions a basis does not sample. Held
+    # at mu_0 they would contribute nothing and the intervals would be those of
+    # a model that knows them exactly; added to V they say instead that they
+    # were never measured. Re-assembled from the cached addends, so the k sweep
+    # pays one build rather than one per k.
+    if mu_basis is not None:
+        from qsp_inference.vpop.blocks import assemble_V, truncation_V
+        d = np.load(args.mu_basis, allow_pickle=True)
+        A = np.asarray(d["A"], dtype=float)
+        # Held coordinates are asserted at mu_0, not dropped for economy, so
+        # their prior variance is NOT carried into V. See truncation_V.
+        held_names = [str(x) for x in np.asarray(d["held"])]
+        names = list(parts["param_names"])
+        held_ix = [names.index(h) for h in held_names]
+        if held_names:
+            print(f"  asserted at mu_0, excluded from the term: "
+                  f"{', '.join(held_names)}")
+        sizes = [len(t) for t in observed]
+        before = np.concatenate([np.sqrt(np.diag(V)) for V in cov.V])
+        cov = assemble_V(problem.plans, addends["v_boot"], addends["E"],
+                         eta=addends["eta"],
+                         trunc=truncation_V(A, mu_basis[0], sizes, held_ix))
+        after = np.concatenate([np.sqrt(np.diag(V)) for V in cov.V])
+        r = after / before
+        print(f"\nV + truncation (the {mu_basis[0].shape[0] - mu_basis[0].shape[1]} "
+              f"directions the basis drops): row sd x{np.median(r):.3f} median, "
+              f"x{r.max():.3f} max, over x1.5 on {int((r > 1.5).sum())} of "
+              f"{len(r)} rows")
     scale = sum(s.is_scale for s in specs)
     assumed = sum(not s.convention_recorded for s in specs if s.stat == "quantile")
     print(f"\nrows           {len(specs)}  ({scale} scale, {len(specs) - scale} location)")
@@ -1979,6 +2014,24 @@ def main() -> None:
     # nothing on its own -- what says whether a direction was determined is its
     # ratio to the prior sd -- so the prior travels with the draws.
     draws = {k: v.reshape(-1, *v.shape[2:]) for k, v in by_chain.items()}
+
+    # mu holds the basis's complement at zero, which is the centre the likelihood
+    # conditioned on and the wrong thing to quote: along the directions the basis
+    # drops it reports a zero-width interval for something nobody measured.
+    # mu_pop restores the complement from its untouched prior, so a reader who
+    # wants the population's centre takes that and a reader who wants the fitted
+    # coefficients takes mu. Both ship, named apart, rather than one silently
+    # standing for the other.
+    extra_draws = {}
+    if mu_basis is not None and "mu_c" in draws:
+        from qsp_inference.vpop.fit import centres_with_complement
+        extra_draws["mu_pop"] = centres_with_complement(
+            draws["mu_c"], prior, np.random.default_rng(args.seed))
+        w = extra_draws["mu_pop"].std(axis=0) / np.maximum(
+            draws["mu"].std(axis=0), 1e-12)
+        print(f"\n  mu_pop: complement restored on "
+              f"{prior.mu_basis.shape[0] - prior.mu_basis.shape[1]} directions, "
+              f"per-parameter sd x{np.median(w):.2f} median, x{w.max():.1f} max")
     K = _K(parts)
     out = args.out or (args.root / "posterior_draws.npz")
     prov = provenance(
@@ -1996,7 +2049,7 @@ def main() -> None:
         prior_sigma_R=np.asarray(parts["sigma_R"]),
         prior_tau_s=K["TAU_S"], prior_tau_u=K["TAU_U"],
         prior_sigma_a=K["SIGMA_A"], prior_sigma_b=K["SIGMA_B"],
-        **draws)
+        **extra_draws, **draws)
     print(f"\n  {len(next(iter(draws.values())))} draws -> {out}")
     print(f"  provenance: pdac-build {prov['git_pdac_build']}, "
           f"qsp-inference {prov['git_qsp_inference']}")

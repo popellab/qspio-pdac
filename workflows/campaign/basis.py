@@ -2,10 +2,13 @@
 
 ``rank.py`` measures sensitivity per PARAMETER, scaled by each one's marginal
 prior sd. That is the right question for "can this parameter move a row" and the
-wrong coordinate for a basis: the model samples ``mu_raw``, and
-``mu = mu_0 + L_Sigma_1 mu_raw``, so the sensitivity the sampler sees is
-``J L_Sigma_1`` and only agrees with the marginal scaling when Sigma_1 is
-diagonal. This builds the basis in the coordinate the fit actually uses.
+wrong coordinate for a basis, in two ways. The model samples ``mu_raw`` and
+``mu = mu_0 + L_Sigma_1 mu_raw``, so the sensitivity the sampler moves along is
+``J L_Sigma_1``, which agrees with the marginal scaling only when Sigma_1 is
+diagonal. And eq:obs weighs a residual by ``V^-1``, not by the row sds alone, so
+the decomposition belongs in the whitened metric: that is what makes the dropped
+directions orthogonal to the retained ones and the truncation unbiased at first
+order. See :func:`whiten`.
 
     python basis.py --k 20 --out basis_k20.npz
 
@@ -20,6 +23,41 @@ import numpy as np
 import probe
 
 SITES = ("mu", "omega", "a", "b", "log_R")
+
+
+def whiten(A, chol):
+    """``L_V^-1 A``, block by block. The metric eq:obs actually reads.
+
+    Scaling by each row's sd whitens only V's DIAGONAL, and V's blocks are far
+    from diagonal: its off-diagonals mix rows of one readout, which is why the
+    ridge is applied in correlation form and why a block runs to 68 rows.
+
+    The distinction decides whether truncation is unbiased. Fitting inside a span
+    while holding its complement at mu_0 is omitted-variable bias, and the bias
+    term carries ``A_par' W A_perp`` for the likelihood's own metric ``W = V^-1``.
+    With ``S = L_V^-1 A = U Sigma V'`` and ``B = V_k``, the retained image is
+    ``U_k Sigma_k`` and the dropped one ``U_>k Sigma_>k``, whose columns are
+    orthonormal, so that product is zero and the retained directions cannot
+    absorb what the dropped ones would have explained. Take the SVD in any other
+    metric and the cancellation is approximate: under row-sd scaling it holds
+    only to the extent V is diagonal.
+
+    V here is the measurement covariance WITHOUT truncation_V. Whitening by a
+    matrix that already contains the term the basis determines would be circular.
+    """
+    from scipy.linalg import solve_triangular
+
+    A = np.asarray(A, dtype=float)
+    out, i = [], 0
+    for Lb in chol:
+        Lb = np.asarray(Lb, dtype=float)
+        n = Lb.shape[0]
+        out.append(solve_triangular(Lb, A[i:i + n], lower=True))
+        i += n
+    if i != A.shape[0]:
+        raise SystemExit("V's blocks total %d rows against the Jacobian's %d"
+                         % (i, A.shape[0]))
+    return np.vstack(out)
 
 
 def build(p, k: int, out: Path, fit_dir=None, hold=()):
@@ -43,13 +81,11 @@ def build(p, k: int, out: Path, fit_dir=None, hold=()):
         at = "prior"
     print("=== basis at %s, k = %d ===" % (at, k))
 
-    row_sd = np.asarray(p.sd)
     J = np.asarray(jax.jacrev(lambda m: p.tau(m, om, **kw))(mu))
-    # d tau / d mu_raw, standardised by each row's own sd. This is the map the
-    # sampler moves along, so its right singular vectors are the directions of
-    # mu_raw the corpus can distinguish.
-    S = (J @ L) / row_sd[:, None]
-    S = np.nan_to_num(S, nan=0.0, posinf=0.0, neginf=0.0)
+    # A is d tau / d mu_raw in the rows' OWN units, which is what truncation_V
+    # adds to V. S is A whitened by V, which is what the basis decomposes.
+    A = np.nan_to_num(J @ L, nan=0.0, posinf=0.0, neginf=0.0)
+    S = whiten(A, p.cov.chol)
 
     # A basis built on sensitivity alone selects the cheapest absorber first,
     # because leverage is exactly what makes a parameter a good one. On pdac
@@ -114,7 +150,12 @@ def build(p, k: int, out: Path, fit_dir=None, hold=()):
     print("  median reach %.3f, below 0.05 for %d of %d parameters"
           % (np.median(reach), int((reach < 0.05).sum()), len(reach)))
 
-    np.savez(out, B=B, singular_values=sv, cumulative_variance=cum,
+    # Dropped variance, the number the truncation term is worth.
+    drop = 1.0 - cum[k - 1]
+    print("\n  the basis drops %.4f of the sensitivity variance; truncation_V "
+          "carries it into V" % drop)
+
+    np.savez(out, B=B, A=A, singular_values=sv, cumulative_variance=cum,
              param_names=np.array(names, dtype=object), k=k, at=at,
              reach=reach, held=np.array([names[j] for j in hold_ix],
                                         dtype=object))

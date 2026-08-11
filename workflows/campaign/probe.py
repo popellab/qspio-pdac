@@ -152,7 +152,7 @@ def load(*, n_cloud: int = 250, emulator: str = "small",
     # vpop_fit.build_problem carries the cache now, keyed on both repositories'
     # commits, so the fit and every probe share one entry and neither can read
     # numbers built by code that has since changed.
-    problem, cov, observed, specs, E_means = vf.build_problem(
+    problem, cov, observed, specs, E_means, _addends = vf.build_problem(
         ROOT, mech, parts, pool_dir=pool_dir,
         pool_meta=pool_dir / "pool_meta.json")
     if not quiet:
