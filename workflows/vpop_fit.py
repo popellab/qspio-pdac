@@ -615,7 +615,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
 
     from qsp_inference.priors.inference_prior import PriorSpec
     from qsp_inference.vpop.mechanism import prior_cholesky, scenario_table
-    from qsp_inference.vpop.mechanism import build_Z
+    from qsp_inference.vpop.mechanism import build_Z, build_Z_from_labels
     from qsp_inference.vpop.mechanism import (build_elig_fn, build_extra_fn,
                                              build_g_fn, load_arm)
     from qsp_inference.vpop.predict import Mechanism
@@ -729,13 +729,34 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
     extra_at = tuple(h_fn.needs_extra)
     extra_fn = build_extra_fn(arms, table.scenarios, extra_at) if extra_at else None
 
+    def _in_readout_order(design):
+        """A design's rows, reordered to ``readouts``.
+
+        Z is indexed by readout, so a different order silently reassigns every
+        measurement effect to the wrong row.
+        """
+        M = jnp.asarray(np.asarray(design.Z, dtype=float))
+        if list(design.readouts) != list(readouts):
+            order = {r: i for i, r in enumerate(design.readouts)}
+            M = M[jnp.asarray([order[r] for r in readouts])]
+        return M
+
+    # eq:disc's offset keeps the crossed kind-by-assay design. Its spread does
+    # not: 17 scale rows cannot identify eight columns, and b came back at
+    # n_eff 4.4 when they shared one. The spread takes a single labelling, the
+    # denominator basis, which is what plausibly biases a dispersion -- counting
+    # cells in a region and measuring per mm^2 do not have the same sampling
+    # variance -- and is already derivable from the corpus.
     z_design = build_Z(targets)
-    Z = jnp.asarray(np.asarray(z_design.Z, dtype=float))
-    if list(z_design.readouts) != list(readouts):
-        # Z is indexed by readout, so a different order silently reassigns every
-        # measurement effect to the wrong row.
-        order = {r: i for i, r in enumerate(z_design.readouts)}
-        Z = Z[jnp.asarray([order[r] for r in readouts])]
+    zb_design = build_Z_from_labels(
+        tuple(sorted(targets)), denominator_basis(targets))
+    Z = _in_readout_order(z_design)
+    Z_b = _in_readout_order(zb_design)
+    print(f"Z_a            {tuple(z_design.Z.shape)}  cols "
+          f"{list(z_design.columns)}")
+    print(f"Z_b            {tuple(zb_design.Z.shape)}  cols "
+          f"{list(zb_design.columns)}"
+          + (f"  folded {list(zb_design.dropped)}" if zb_design.dropped else ""))
 
     # z is drawn once and frozen: eq:crn is a common-random-numbers construction,
     # so redrawing it per evaluation would make the likelihood stochastic and NUTS
@@ -757,7 +778,8 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
         w_fn = build_elig_fn(arms, table.scenarios)
 
     mech = Mechanism(
-        L_R=jnp.asarray(L_bp), z=z, Z=Z, readouts=tuple(readouts),
+        L_R=jnp.asarray(L_bp), z=z, Z_a=Z, Z_b=Z_b,
+        readouts=tuple(readouts),
         n_species=len(species), n_scenarios=table.n_scenarios,
         beta_species=jnp.zeros(0, dtype=int),   # n_beta = 0 to start, see notes
         g_fn=g_fn, h_fn=h_fn, extra_fn=extra_fn, extra_at=extra_at,
@@ -838,6 +860,39 @@ def designs_of(specs, seed: int, n_design: int = N_DESIGN):
 #: the pool's own spread at that coordinate. 1.0 is roughly "still inside the
 #: training cloud". The pdac failure that motivated it sat at 28.
 MU_DRIFT_MAX = 1.0
+
+
+def denominator_basis(targets):
+    """``readout -> basis``, what each row's denominator counts. eq:disc's Z_b.
+
+    A dispersion is biased by how the denominator was taken, not by which
+    antibody found the numerator. Counting cells inside a region and measuring
+    area in mm^2 do not carry the same sampling variance, and a small TMA core
+    does not carry the same one as a whole section.
+
+    Read off ``experimental_denominator``, which the corpus already writes, so
+    this needs no new field. A target that leaves it blank is ``unstated`` and,
+    being the largest level, becomes the reference.
+    """
+    out = {}
+    for tid, doc in targets.items():
+        r = ((doc.get("observable") or {}).get("readout") or {})
+        text = str(r.get("experimental_denominator") or "").lower()
+        if not text or text == "none":
+            out[tid] = "unstated"
+        elif "tma" in text or "core" in text:
+            out[tid] = "core"
+        elif "whole-section" in text or "whole tumor tissue cross-section" in text:
+            out[tid] = "whole_section"
+        elif "roi" in text or "nucleated" in text:
+            out[tid] = "cells_in_region"
+        elif "mm^2" in text or "area" in text:
+            out[tid] = "area"
+        elif "microliter" in text or "blood" in text:
+            out[tid] = "volume"
+        else:
+            out[tid] = "unstated"
+    return out
 
 
 def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
@@ -1171,7 +1226,8 @@ def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=(),
         tau_s=_K(parts)["TAU_S"], tau_u=_K(parts)["TAU_U"],
         sigma_a=_K(parts)["SIGMA_A"], sigma_b=_K(parts)["SIGMA_B"],
         tau_beta=_K(parts)["TAU_BETA"],
-        dim_z=int(mech.Z.shape[1]),
+        dim_a=int(mech.Z_a.shape[1]),
+        dim_b=int(mech.Z_b.shape[1]),
         n_beta=_K(parts)["N_BETA"],
         log_R_0=jnp.asarray(parts["log_R_0"]),
         sigma_R=jnp.asarray(parts["sigma_R"]),
