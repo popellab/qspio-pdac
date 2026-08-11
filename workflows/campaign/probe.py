@@ -1,6 +1,6 @@
 """Cached problem build, and the handful of things every vpop probe needs.
 
-``build_problem`` costs ten to twenty minutes before a probe measures anything:
+``vpop_fit.build_problem`` costs ten to twenty minutes uncached:
 a 40k-patient reference cloud, ``bootstrap_V`` at 2000 resamples over 24 plans,
 the pool readouts, and ``statistic_diffs`` over 200 clouds. None of it changes
 between probes at the same (emulator, pool, n_cloud), and all of it is numeric.
@@ -16,14 +16,13 @@ There is no second copy of the build logic, so the cache cannot drift from it.
     t = p.tau(p.prior.mu_0, p.prior.omega_0)
     p.labels[i], p.sd[i], p.n[i]           # per row, in tau's own order
 
-Cache lives under ``$VPOP_CACHE``, defaulting to the scratch vpop directory.
-Delete a file there, or pass ``refresh=True``, to rebuild one entry.
+The cache itself lives in ``vpop_fit.build_problem``, keyed on both
+repositories' commits, so a probe and a fit share one entry and neither can read
+numbers built by code that has since changed. ``VPOP_NO_CACHE=1`` bypasses it.
 """
 from __future__ import annotations
 
-import hashlib
 import os
-import pickle
 import sys
 import time
 from dataclasses import dataclass
@@ -44,12 +43,9 @@ import vpop_fit as vf  # noqa: E402
 
 ROOT = Path(os.environ.get("PDAC_ROOT", Path(__file__).resolve().parents[2]))
 VPOP = Path(os.environ.get("VPOP_DIR", "/scratch4/apopel1/jeliaso2/vpop"))
-CACHE = Path(os.environ.get("VPOP_CACHE", VPOP / "cache"))
 EMULATORS = {"small": "emulator_2026-08d_small",
              "big": "emulator_2026-08d",
              "tiny": "emulator_2026-08d_tiny"}
-#: bumped when the pickled payload's shape changes, so old entries are ignored
-FORMAT = 3
 
 
 @dataclass
@@ -136,16 +132,11 @@ def smoke(fn, *args, **kw):
     return fn(load(**kw), *args)
 
 
-def _key(**kw) -> str:
-    raw = repr(sorted((k, str(v)) for k, v in kw.items())).encode()
-    return hashlib.sha256(raw).hexdigest()[:16]
-
-
 def load(*, n_cloud: int = 250, emulator: str = "small",
          pool: str = "score_2026-08d", eligibility: bool = False,
          gate: Optional[Path] = None, pinned: bool = True,
          fix_mu: Sequence[str] = (), fix_omega: Sequence[str] = (),
-         pin_b: Sequence[int] = (0,), refresh: bool = False,
+         pin_b: Sequence[int] = (0,),
          quiet: bool = True) -> Probe:
     """A built ``Probe``, from cache when the expensive half is unchanged.
 
@@ -154,42 +145,18 @@ def load(*, n_cloud: int = 250, emulator: str = "small",
     """
     emu = VPOP / EMULATORS.get(emulator, emulator)
     pool_dir = VPOP / pool
-    key = _key(fmt=FORMAT, emu=emu, pool=pool_dir, n_cloud=n_cloud,
-               eligibility=eligibility, gate=gate)
-    path = CACHE / f"problem_{key}.pkl"
 
     t0 = time.time()
     mech, parts = vf.build_mechanism(ROOT, emu, n_cloud=n_cloud,
                                      eligibility=eligibility, gate=gate)
-    if path.exists() and not refresh:
-        with open(path, "rb") as fh:
-            blob = pickle.load(fh)
-        from qsp_inference.vpop.fit import Problem
-        problem = Problem(mech=mech, plans=blob["plans"],
-                          specs_by_cohort=blob["specs_by_cohort"],
-                          refs=blob["refs"], designs=blob["designs"],
-                          mass_table=blob["mass_table"])
-        cov, observed = blob["cov"], blob["observed"]
-        specs, E_means = blob["specs"], blob["E_means"]
-        if not quiet:
-            print(f"  probe: cache hit {path.name} ({time.time()-t0:.1f}s)")
-    else:
-        problem, cov, observed, specs, E_means = vf.build_problem(
-            ROOT, mech, parts, pool_dir=pool_dir,
-            pool_meta=pool_dir / "pool_meta.json")
-        CACHE.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
-        with open(tmp, "wb") as fh:
-            pickle.dump({"plans": problem.plans,
-                         "specs_by_cohort": problem.specs_by_cohort,
-                         "refs": problem.refs, "designs": problem.designs,
-                         "mass_table": problem.mass_table, "cov": cov,
-                         "observed": observed, "specs": specs,
-                         "E_means": E_means}, fh, protocol=4)
-        tmp.replace(path)          # atomic, so a killed job leaves no half file
-        if not quiet:
-            print(f"  probe: built and cached {path.name} "
-                  f"({time.time()-t0:.1f}s)")
+    # vpop_fit.build_problem carries the cache now, keyed on both repositories'
+    # commits, so the fit and every probe share one entry and neither can read
+    # numbers built by code that has since changed.
+    problem, cov, observed, specs, E_means = vf.build_problem(
+        ROOT, mech, parts, pool_dir=pool_dir,
+        pool_meta=pool_dir / "pool_meta.json")
+    if not quiet:
+        print(f"  probe: ready in {time.time() - t0:.1f}s")
 
     prior, _ = vf.build_prior(parts, mech, pinned=pinned, pin_b=tuple(pin_b),
                               fix_mu=tuple(fix_mu), fix_omega=tuple(fix_omega))
@@ -276,7 +243,6 @@ if __name__ == "__main__":
     ap.add_argument("--n-cloud", type=int, nargs="+", default=[250])
     ap.add_argument("--emulator", default="small")
     ap.add_argument("--eligibility", action="store_true")
-    ap.add_argument("--refresh", action="store_true")
     ap.add_argument("--converged", type=Path, nargs="+", default=None,
                     help="fit directories to report R-hat and n_eff for; "
                          "skips the cache entirely")
@@ -290,6 +256,6 @@ if __name__ == "__main__":
         raise SystemExit(0)
     for nc in a.n_cloud:
         p = load(n_cloud=nc, emulator=a.emulator, eligibility=a.eligibility,
-                 refresh=a.refresh, quiet=False)
+                 quiet=False)
         print(f"  n_cloud {nc}: {len(p.labels)} rows, "
               f"{len(p.problem.plans)} blocks, sd median {np.median(p.sd):.3f}")

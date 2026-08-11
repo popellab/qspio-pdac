@@ -509,6 +509,17 @@ def print_inputs(root: Path, inputs: Inputs, *, emulator_dir=None, pool_dir=None
               f"{pool_dir if pool_dir else 'NONE -- V = V^boot, error bars too small'}")
 
 
+def _repo_shas() -> Dict[str, str]:
+    """Both repositories' commits. What the problem cache keys on, and provenance."""
+    import qsp_inference
+
+    return {
+        "pdac_build": _git_state(Path(__file__).resolve().parents[1]),
+        "qsp_inference": _git_state(
+            Path(qsp_inference.__file__).resolve().parents[2]),
+    }
+
+
 def _git_state(path: Path) -> str:
     """``<sha>`` for a clean checkout, ``<sha>-dirty`` otherwise, else unknown."""
     import subprocess
@@ -789,6 +800,10 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
         w_fn=w_fn,
     )
     return mech, dict(targets=targets, arm_of=arm_of, readouts=readouts,
+                      # everything about the mechanism that changes what
+                      # build_problem computes, so its cache can key on it
+                      mech_tag=f"{Path(emulator_dir).name}|{n_cloud}|"
+                               f"{crn_seed}|{eligibility}|{gate}",
                       emulator_dir=Path(emulator_dir), arms=arms,
                       table=table, param_names=param_names, species=species,
                       prior_spec=prior_spec, z_design=z_design,
@@ -895,7 +910,7 @@ def denominator_basis(targets):
     return out
 
 
-def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
+def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
                   n_cloud_v: int = N_CLOUD_V, seed: int = BOOT_SEED,
                   pool_dir: Optional[Path] = None, n_diff: int = N_DIFF,
                   pool_width: float = 1.0, pool_meta: Optional[Path] = None,
@@ -1006,6 +1021,84 @@ def build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
         for p in plans
     ]
     return problem, cov, observed, specs, E_means
+
+
+#: Where the built problem is cached. Bumped when the payload's shape changes,
+#: so an entry written by an older layout is ignored rather than misread.
+PROBLEM_CACHE = Path(os.environ.get(
+    "VPOP_CACHE", "/scratch4/apopel1/jeliaso2/vpop/cache"))
+PROBLEM_CACHE_FORMAT = 1
+
+
+def build_problem(root: Path, mech, parts, **kw):
+    """:func:`_build_problem`, from cache when nothing it depends on changed.
+
+    The build costs ten to twenty minutes -- a 40k-patient reference cloud,
+    ``bootstrap_V`` at 2000 resamples over every block, the pool readouts, and
+    ``statistic_diffs`` over 200 clouds -- and every chain of every fit pays it
+    again for an answer that is identical across them.
+
+    The key carries both repositories' commits, so an edit to the model
+    invalidates the entry rather than being papered over by it. A dirty checkout
+    is neither read nor written: there is no sha that describes it, and a fit
+    that silently reused yesterday's numbers would be worse than a slow one.
+    Set ``VPOP_NO_CACHE=1`` to bypass entirely.
+
+    ``mech`` is rebuilt by the caller and never cached, since it carries jitted
+    closures; only the numeric half round-trips.
+    """
+    import hashlib
+    import pickle
+
+    if os.environ.get("VPOP_NO_CACHE"):
+        return _build_problem(root, mech, parts, **kw)
+
+    shas = _repo_shas()
+    dirty = any(v.endswith("-dirty") or v == "unknown" for v in shas.values())
+    ident = repr(sorted(
+        [("mech", parts.get("mech_tag", "?")),
+         ("fmt", PROBLEM_CACHE_FORMAT),
+         ("rows", len(parts.get("readouts", ())))]
+        + [(k, str(v)) for k, v in sorted(shas.items())]
+        + [(k, str(v)) for k, v in sorted(kw.items())]))
+    path = PROBLEM_CACHE / f"problem_{hashlib.sha256(ident.encode()).hexdigest()[:16]}.pkl"
+
+    if not dirty and path.exists():
+        try:
+            with open(path, "rb") as fh:
+                blob = pickle.load(fh)
+            from qsp_inference.vpop.fit import Problem
+            print(f"problem        cache hit {path.name}")
+            return (Problem(mech=mech, plans=blob["plans"],
+                            specs_by_cohort=blob["specs_by_cohort"],
+                            refs=blob["refs"], designs=blob["designs"],
+                            mass_table=blob["mass_table"]),
+                    blob["cov"], blob["observed"], blob["specs"],
+                    blob["E_means"])
+        except Exception as exc:                     # a bad entry is not fatal
+            print(f"problem        cache unreadable ({type(exc).__name__}), "
+                  f"rebuilding")
+
+    out = _build_problem(root, mech, parts, **kw)
+    if dirty:
+        print(f"problem        not cached: {shas}")
+        return out
+    problem, cov, observed, specs, E_means = out
+    try:
+        PROBLEM_CACHE.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        with open(tmp, "wb") as fh:
+            pickle.dump({"plans": problem.plans,
+                         "specs_by_cohort": problem.specs_by_cohort,
+                         "refs": problem.refs, "designs": problem.designs,
+                         "mass_table": problem.mass_table, "cov": cov,
+                         "observed": observed, "specs": specs,
+                         "E_means": E_means}, fh, protocol=4)
+        tmp.replace(path)          # atomic, so a killed job leaves no half file
+        print(f"problem        cached as {path.name}")
+    except Exception as exc:
+        print(f"problem        not cached ({type(exc).__name__}: {exc})")
+    return out
 
 
 def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
