@@ -107,6 +107,33 @@ class Probe:
         return out
 
 
+#: n_cloud for a smoke run. Small enough that the whole path executes in
+#: seconds, large enough that every row still has members to take a quantile of.
+SMOKE_CLOUD = 24
+
+
+def smoke(fn, *args, **kw):
+    """Run ``fn`` against a tiny cloud first, then for real.
+
+    A probe that dies on a typo should die in seconds, not after a build and a
+    warmup. Most of what goes wrong is a name, a shape or a missing keyword, and
+    all three surface at n_cloud 24 exactly as they do at 500.
+
+    ``fn`` takes the probe as its first argument. Anything it raises on the
+    smoke pass is re-raised immediately, with the cloud size it ran at, so the
+    traceback is not mistaken for a result.
+    """
+    try:
+        p = load(n_cloud=SMOKE_CLOUD, **kw)
+        fn(p, *args)
+    except Exception as exc:
+        raise RuntimeError(
+            f"smoke pass failed at n_cloud={SMOKE_CLOUD}: "
+            f"{type(exc).__name__}: {exc}"
+        ) from exc
+    return fn(load(**kw), *args)
+
+
 def _key(**kw) -> str:
     raw = repr(sorted((k, str(v)) for k, v in kw.items())).encode()
     return hashlib.sha256(raw).hexdigest()[:16]
