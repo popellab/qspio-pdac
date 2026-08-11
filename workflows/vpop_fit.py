@@ -220,6 +220,10 @@ TAU_U = 0.30
 SIGMA_A = 0.29        # additive, log units
 SIGMA_B = 0.29        # multiplicative, on log kappa
 TAU_BETA = 0.15       # eq:betaprior, fixed rather than estimated
+TAU_ETA = 0.0         # eq:studyeff, fixed rather than estimated. 0 is OFF, and
+                      # off is bit-for-bit the V that shipped before it existed.
+                      # A study's rows then carry full weight independently,
+                      # which is how one study's 59 of 138 rows count as 59.
 N_BETA = 0            # |S|. eq:betaprior centres beta, so a lone free species
                       # gives beta = 0 identically: declare the whole
                       # shared-denominator set, or none of it.
@@ -877,6 +881,20 @@ def designs_of(specs, seed: int, n_design: int = N_DESIGN):
 MU_DRIFT_MAX = 1.0
 
 
+def study_of_cohort(cohort_ids):
+    """``cohort -> study``. eq:studyeff indexes the trial, not the arm.
+
+    Arms of one trial share a lab, a protocol and a patient stream, so their
+    levels move together and a study effect that gave each arm its own offset
+    would absorb the treatment contrast the arms exist to measure.
+
+    The corpus names cohorts ``<author><year>_<arm>``, so the study is the
+    leading token: ``li2022_arm_a``, ``li2022_arm_b`` and ``li2022_baseline``
+    are one study, and a cohort with no suffix is its own.
+    """
+    return {c: c.split("_")[0] for c in cohort_ids}
+
+
 def denominator_basis(targets):
     """``readout -> basis``, what each row's denominator counts. eq:disc's Z_b.
 
@@ -914,7 +932,8 @@ def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
                   n_cloud_v: int = N_CLOUD_V, seed: int = BOOT_SEED,
                   pool_dir: Optional[Path] = None, n_diff: int = N_DIFF,
                   pool_width: float = 1.0, pool_meta: Optional[Path] = None,
-                  mu_drift_max: float = MU_DRIFT_MAX):
+                  mu_drift_max: float = MU_DRIFT_MAX,
+                  tau_eta: float = TAU_ETA):
     """eq:obs's fixed side: the rows, the blocks, ``V_B``, and ``T-hat``.
 
     ``V_B`` is ``V^boot_B`` alone unless ``pool_dir`` supplies the held-out
@@ -926,7 +945,8 @@ def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
 
     from maple.core.calibration.cohort import load_cohorts
 
-    from qsp_inference.vpop.blocks import assemble_V, bootstrap_V
+    from qsp_inference.vpop.blocks import (assemble_V, bootstrap_V,
+                                           study_effect)
     from qsp_inference.vpop.fit import Problem
     from qsp_inference.vpop.predict import quantile_mass_table, readout_cloud, \
         reference_levels
@@ -1005,7 +1025,17 @@ def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
         print(f"  V inflated by a median factor of "
               f"{np.median(np.sqrt(1 + r ** 2)):.2f}")
 
-    cov = assemble_V(plans, v_boot, E)
+    # eq:studyeff, marginalised. Off at tau_eta = 0, and then this is zeros and
+    # V is what it was before the term existed.
+    study_of = study_of_cohort({c for p in plans for c in p.cohort_ids})
+    eta = study_effect(plans, specs_by_cohort, study_of, tau_eta)
+    if tau_eta:
+        n_multi = sum(1 for s in set(study_of.values())
+                      if sum(v == s for v in study_of.values()) > 1)
+        print(f"  eq:studyeff at tau_eta {tau_eta:g}: "
+              f"{len(set(study_of.values()))} studies over {len(study_of)} "
+              f"cohorts, {n_multi} of them multi-arm")
+    cov = assemble_V(plans, v_boot, E, eta=eta)
 
     problem = Problem(
         mech=mech, plans=plans, specs_by_cohort=specs_by_cohort, refs=refs,
@@ -1453,6 +1483,12 @@ def main() -> None:
                          "beside the parquets, which is often not where it is")
     ap.add_argument("--no-E", action="store_true",
                     help="V = V^boot alone. Every error bar is then too small.")
+    ap.add_argument("--tau-eta", type=float, default=TAU_ETA,
+                    help="eq:studyeff's scale, a shared level offset per study, "
+                         "marginalised into V so it adds no sampled site. 0 is "
+                         "off, and off is the V that shipped before it existed: "
+                         "one study's 59 of 138 rows then count as 59 rather "
+                         "than as the block they are. Asserted, not fitted.")
     args = ap.parse_args()
     fix_omega = tuple(n.strip() for n in (args.fix_omega or "").split(",")
                       if n.strip())
@@ -1558,7 +1594,8 @@ def main() -> None:
     problem, cov, observed, specs, E_means = build_problem(
         args.root, mech, parts, n_boot=args.n_boot, pool_dir=pool_dir,
         pool_width=args.pool_width, pool_meta=args.pool_meta,
-        n_diff=args.n_diff, mu_drift_max=args.mu_drift_max)
+        n_diff=args.n_diff, mu_drift_max=args.mu_drift_max,
+        tau_eta=args.tau_eta)
     scale = sum(s.is_scale for s in specs)
     assumed = sum(not s.convention_recorded for s in specs if s.stat == "quantile")
     print(f"\nrows           {len(specs)}  ({scale} scale, {len(specs) - scale} location)")
