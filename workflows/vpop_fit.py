@@ -1402,6 +1402,13 @@ def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=(),
         n_beta=_K(parts)["N_BETA"],
         log_R_0=jnp.asarray(parts["log_R_0"]),
         sigma_R=jnp.asarray(parts["sigma_R"]),
+        # total_to_free reads total = free + intracellular + bound, so the ratio
+        # is at least 1 and log R at least 0. auxiliary_config says so in prose;
+        # this is where it binds. Unbounded, the prior put 2.75% of its mass on a
+        # free pool larger than the total tissue containing it, and chains went
+        # there.
+        log_R_low=(jnp.zeros_like(jnp.asarray(parts["log_R_0"]))
+                   if len(parts["log_R_0"]) else None),
         pin_discrepancy=pinned, pin_aux=pinned,
         # Names, not indices, at the boundary: the parameter order is the CSV's
         # and a hard-coded index would silently point at a different parameter
