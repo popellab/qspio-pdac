@@ -49,7 +49,7 @@ EMULATORS = {"small": "emulator_2026-08d_small",
              "big": "emulator_2026-08d",
              "tiny": "emulator_2026-08d_tiny"}
 #: bumped when the pickled payload's shape changes, so old entries are ignored
-FORMAT = 2
+FORMAT = 3
 
 
 @dataclass
@@ -79,14 +79,16 @@ class Probe:
         mu, omega = jnp.asarray(mu), jnp.asarray(omega)
         if log_R is None:
             log_R = jnp.asarray(self.prior.log_R_0)
-        z = jnp.zeros(self.prior.dim_z)
+        # eq:disc's two designs have their own widths, so the zeros do too
+        za = jnp.zeros(self.prior.dim_a)
+        zb = jnp.zeros(self.prior.dim_b)
         x = readout_cloud(mu, omega, jnp.zeros(len(self.mech.beta_species)),
                           self.mech, log_R)
         w = None
         if weighted and self.mech.w_fn is not None:
             w = self.mech.w_fn(patient_cloud(mu, omega, self.mech))
         return jnp.concatenate(tau_from_readouts(
-            x, z if a is None else a, z if b is None else b,
+            x, za if a is None else a, zb if b is None else b,
             self.problem.plans, self.problem.specs_by_cohort,
             self.problem.refs, self.mech, w=w,
             designs=self.problem.designs, mass_table=self.problem.mass_table))
