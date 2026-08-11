@@ -1407,7 +1407,7 @@ def main() -> None:
     print(f"species        {mech.n_species}")
     print(f"scenarios      {mech.n_scenarios}  {list(parts['table'].scenarios)}")
     print(f"arms           {len(parts['table'].arms())}")
-    print(f"Z              {tuple(mech.Z.shape)}  cols {list(parts['z_design'].columns)}")
+    # Z_a and Z_b print where they are built, in build_mechanism
     print(f"cloud          {tuple(mech.z.shape)}")
     print(f"auxiliary      {list(parts['aux_order'])}")
     print(f"precomposed    {list(mech.extra_at)}")
