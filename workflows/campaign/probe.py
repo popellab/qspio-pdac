@@ -174,15 +174,84 @@ def load(*, n_cloud: int = 250, emulator: str = "small",
                  sd=sd)
 
 
+def convergence(fit_dir: Path, glob: str = "chain_*.npz") -> list:
+    """``(site, k, n_eff median, n_eff min, rhat median, rhat max, past 1.05)``.
+
+    Split R-hat and n_eff across the chains in a directory, grouped by site. A
+    single chain's own summary cannot see between-chain disagreement, so this
+    takes the directory rather than a file: reading one chain is how a fit gets
+    called converged when it is not.
+
+    ``mu`` and ``omega`` are deterministic functions of the sampled sites and
+    are reported alongside them, since they are what the fit is for.
+    """
+    from numpyro.diagnostics import effective_sample_size, split_gelman_rubin
+
+    paths = sorted(Path(fit_dir).glob(glob))
+    if len(paths) < 2:
+        raise ValueError(f"{fit_dir}: need at least 2 chains, found {len(paths)}")
+    chains = [np.load(p, allow_pickle=True) for p in paths]
+
+    skip = {"provenance", "n_chains", "param_names", "z_columns", "aux_order"}
+    sites = [k for k in chains[0].files
+             if k not in skip and not k.startswith("prior_")
+             and np.asarray(chains[0][k]).ndim >= 1]
+
+    out = []
+    for site in sites:
+        try:
+            x = np.stack([np.asarray(c[site], dtype=float) for c in chains])
+        except Exception:
+            continue
+        if x.ndim < 2 or x.shape[1] < 4:
+            continue
+        if x.ndim == 2:
+            x = x[:, :, None]
+        rh = np.asarray(split_gelman_rubin(x), dtype=float).ravel()
+        ne = np.asarray(effective_sample_size(x), dtype=float).ravel()
+        ok = np.isfinite(rh) & np.isfinite(ne)
+        if not ok.any():
+            continue
+        rh, ne = rh[ok], ne[ok]
+        out.append((site, int(ok.sum()), float(np.median(ne)), float(ne.min()),
+                    float(np.median(rh)), float(rh.max()),
+                    float(np.mean(rh > 1.05))))
+    return out
+
+
+def print_convergence(fit_dir: Path, glob: str = "chain_*.npz") -> None:
+    """``convergence`` as a table, worst site last so it reads off the bottom."""
+    rows = convergence(fit_dir, glob)
+    n = len(sorted(Path(fit_dir).glob(glob)))
+    print(f"\n{Path(fit_dir).name}: {n} chains")
+    print(f"  {'site':<12} {'k':>5} {'n_eff med':>10} {'n_eff min':>10} "
+          f"{'rhat med':>9} {'rhat max':>9} {'>1.05':>7}")
+    for s, k, nem, nmin, rmed, rmax, frac in sorted(rows, key=lambda r: r[4]):
+        flag = "  <<" if rmed > 1.05 or nem < 100 else ""
+        print(f"  {s:<12} {k:>5} {nem:>10.1f} {nmin:>10.1f} {rmed:>9.3f} "
+              f"{rmax:>9.3f} {frac:>6.0%}{flag}")
+
+
 if __name__ == "__main__":
     import argparse
 
-    ap = argparse.ArgumentParser(description="warm the cache, or inspect it")
+    ap = argparse.ArgumentParser(
+        description="warm the problem cache, or report convergence")
     ap.add_argument("--n-cloud", type=int, nargs="+", default=[250])
     ap.add_argument("--emulator", default="small")
     ap.add_argument("--eligibility", action="store_true")
     ap.add_argument("--refresh", action="store_true")
+    ap.add_argument("--converged", type=Path, nargs="+", default=None,
+                    help="fit directories to report R-hat and n_eff for; "
+                         "skips the cache entirely")
     a = ap.parse_args()
+    if a.converged:
+        for d in a.converged:
+            try:
+                print_convergence(d)
+            except Exception as exc:
+                print(f"\n{d}: {type(exc).__name__}: {exc}")
+        raise SystemExit(0)
     for nc in a.n_cloud:
         p = load(n_cloud=nc, emulator=a.emulator, eligibility=a.eligibility,
                  refresh=a.refresh, quiet=False)

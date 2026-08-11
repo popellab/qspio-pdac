@@ -296,6 +296,57 @@ every prior width beside the draws so this can be computed without the fit.
 R-hat is the weaker half of the diagnosis here because `--init median` starts the
 chains barely dispersed. Read divergences and n_eff first.
 
+### Measuring something about the fit
+
+Anything that probes the fit rather than running it starts from
+`workflows/campaign/probe.py`, not from `build_mechanism` and `build_problem`
+directly.
+
+```python
+from probe import load
+p = load(n_cloud=250, emulator="small", eligibility=False)
+p.tau(mu, omega)                       # every row, in one vector
+p.loglik(mu, omega)                    # the block log-densities, summed
+p.labels, p.sd, p.n, p.stat, p.cohort  # per row, in tau's own order
+```
+
+`build_problem` costs ten to twenty minutes a call: a 40k-patient reference
+cloud, `bootstrap_V` at 2000 resamples over 24 plans, the pool readouts, and
+`statistic_diffs` over 200 clouds. None of it varies between probes at the same
+emulator, pool and `--n-cloud`. A cache miss calls `build_problem` itself and
+pickles everything except `mech`, which carries jitted closures and is cheap to
+rebuild, so there is no second copy of the build to fall out of step. Entries
+land in `$VPOP_CACHE`, default `<vpop>/cache`; `refresh=True` rebuilds one, and
+`FORMAT` in the module invalidates all of them when the payload changes.
+
+Warm it with `python probe.py --n-cloud 250 500`.
+
+The per-row bookkeeping is on the `Probe` rather than re-derived per script.
+`labels` is `target_id/stat` in the order `tau` concatenates, and `sd` is the
+row's own error bar off the block cholesky, which is the unit every comparison
+here is quoted in.
+
+### Judging whether a fit converged
+
+```
+python probe.py --converged <fit_dir> [<fit_dir> ...]
+```
+
+Split R-hat and n_eff across the chains in a directory, grouped by site, worst
+last. It takes a directory and refuses fewer than two chains: a single chain's
+own summary cannot see between-chain disagreement, which is how a fit gets
+called converged when it is not. `mu` and `omega` are reported beside the
+sampled sites, being deterministic functions of them and the point of the fit.
+
+Step size and acceptance are not this. A run can sit at step 2e-02 with
+acceptance 0.78, which reads as healthy in the progress bar, and still come back
+with `s` at R-hat 3.9 and `mu` at n_eff 6.
+
+Widths and centres fail separately and are worth reading separately. `u_free` is
+the pattern of population widths across parameters, `s` is their global level,
+and a fit can mix cleanly in the first while the second sits somewhere different
+in every chain. `omega` is built from both, so it inherits whichever one failed.
+
 ### Running it on a laptop
 
 The fit reads only the pool rows with `sample_index >= n_design`, which is the
