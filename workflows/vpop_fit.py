@@ -1786,8 +1786,12 @@ def main() -> None:
     # Dividing by the module's number instead prints a pooling statistic against
     # a tau the fit never used.
     tau_s, tau_u = _K(parts)["TAU_S"], _K(parts)["TAU_U"]
-    print(f"  s {float(hat['s']):+.3f} (prior sd {tau_s}), so the level moved "
-          f"x{np.exp(float(hat['s'])):.2f}")
+    if "s" in hat:
+        print(f"  s {float(hat['s']):+.3f} (prior sd {tau_s}), so the level moved "
+              f"x{np.exp(float(hat['s'])):.2f}")
+    else:
+        print(f"  s held at 0 (--fix-s), so omega_0's level stands and u carries "
+              f"the pattern alone")
     print(f"  u at the mode, in units of tau_u = {tau_u}: median "
           f"{np.median(np.abs(u)) / tau_u:.2f}, max {np.abs(u).max() / tau_u:.2f}, "
           f"past 1 {int((np.abs(u) > tau_u).sum())} of {len(u)}")
