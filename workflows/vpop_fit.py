@@ -1333,7 +1333,7 @@ def _param_indices(parts, names, flag):
 
 
 def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=(),
-                fix_mu=(), fix_s: bool = False):
+                fix_mu=(), fix_s: bool = False, mu_basis=None):
     """eq:muprior through eq:auxprior for this corpus. Assembly, not specification.
 
     Every number here comes from the files or the constants the module docstring
@@ -1363,6 +1363,26 @@ def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=(),
     # right claim here. eq:crn takes its own R from the axis loadings instead.
     L_R = parts["L_R_prior"]
 
+    if mu_basis is not None:
+        # A basis is indexed by position, so a corpus edit that inserts or
+        # reorders a parameter silently reassigns every direction. The names it
+        # was built against travel beside it for exactly this check.
+        want = list(parts["param_names"])
+        B, got = mu_basis
+        B = np.asarray(B, dtype=float)
+        if list(got) != want:
+            n_diff = sum(1 for a, b in zip(got, want) if a != b)
+            raise SystemExit(
+                f"the mu basis was built against a different parameter vector: "
+                f"{len(got)} names against this run's {len(want)}, {n_diff} "
+                f"differing in place. Rebuild it with "
+                f"workflows/campaign/basis.py.")
+        if B.shape[0] != len(want):
+            raise SystemExit(
+                f"the mu basis has {B.shape[0]} rows against this run's "
+                f"{len(want)} parameters")
+        mu_basis = B
+
     return PopulationPrior(
         mu_0=jnp.asarray(mu_0),
         L_sigma_1=jnp.asarray(sd_1[:, None] * np.asarray(L_R)),
@@ -1370,6 +1390,7 @@ def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=(),
         tau_s=_K(parts)["TAU_S"], tau_u=_K(parts)["TAU_U"],
         sigma_a=_K(parts)["SIGMA_A"], sigma_b=_K(parts)["SIGMA_B"],
         tau_beta=_K(parts)["TAU_BETA"],
+        mu_basis=mu_basis,
         dim_a=int(mech.Z_a.shape[1]),
         dim_b=int(mech.Z_b.shape[1]),
         n_beta=_K(parts)["N_BETA"],
@@ -1409,6 +1430,17 @@ def main() -> None:
     # ever reach the MAP, and a point estimate cannot answer what the pinned arm
     # is for: whether mu had to move further than its prior allows once the
     # discrepancy has nowhere to hide is a statement about spread.
+    ap.add_argument("--mu-basis", type=Path, default=None,
+                    help="an .npz from workflows/campaign/basis.py. eq:muprior "
+                         "then moves the centre only inside that span, which is "
+                         "the reduction a corpus constraining DIRECTIONS asks "
+                         "for: pdac's sensitivity matrix puts 90% of its "
+                         "variance in 12 of 271 directions, and selecting "
+                         "coordinates cannot express a combination. Unlike "
+                         "--fix-mu it keeps Sigma_1's correlation, so it is not "
+                         "refused on a correlated parameter. Outside the span "
+                         "the centre sits at mu_0, which is a modelling claim "
+                         "and belongs in the write-up.")
     ap.add_argument("--pin", action="store_true",
                     help="eq:disc off: a = b = 0 and log R fixed, mu and s free. "
                          "The falsifiable baseline. Real assay bias then lands "
@@ -1528,6 +1560,20 @@ def main() -> None:
                       if n.strip())
     fix_mu = tuple(n.strip() for n in (args.fix_mu or "").split(",")
                    if n.strip())
+
+    # eq:muprior on the subspace the corpus measures in. Checked against this
+    # run's own parameter vector rather than trusted: a basis built before a
+    # corpus edit has the right shape and the wrong meaning, and nothing
+    # downstream would notice.
+    mu_basis = None
+    if args.mu_basis:
+        d = np.load(args.mu_basis, allow_pickle=True)
+        B = np.asarray(d["B"], dtype=float)
+        mu_basis = (B, [str(n) for n in np.asarray(d["param_names"])])
+        print(f"mu basis       {args.mu_basis}  {B.shape}, built at "
+              f"{str(d['at'])}, "
+              f"{float(d['cumulative_variance'][int(d['k']) - 1]):.4f} of the "
+              f"sensitivity variance")
 
     # Before any array is made. The Beta kernel differences a CDF across cloud
     # members, so each mass is order 1/N and float32 loses it.
@@ -1687,7 +1733,7 @@ def main() -> None:
         prior_id, _ = build_prior(parts, mech, pinned=args.pin,
                                   pin_b=() if args.free_b_intercept else (0,),
                                   fix_omega=fix_omega, fix_mu=fix_mu,
-                                  fix_s=args.fix_s)
+                                  fix_s=args.fix_s, mu_basis=mu_basis)
         z_cols = list(parts["z_design"].columns)
         t0 = time.time()
         lines, site_names, blocks = conditioning_report(
@@ -1711,7 +1757,7 @@ def main() -> None:
     prior, sd_1 = build_prior(parts, mech, pinned=args.pin,
                               fix_omega=fix_omega, fix_mu=fix_mu,
                               pin_b=() if args.free_b_intercept else (0,),
-                              fix_s=args.fix_s)
+                              fix_s=args.fix_s, mu_basis=mu_basis)
     if args.pin:
         print("\nPINNED baseline: a = b = 0, log R fixed. Free: mu, s and u.")
         print("  eq:disc is off, so a mismatch has nowhere to hide. Real assay")
