@@ -30,7 +30,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Optional, Sequence
 
+import jax
 import numpy as np
+
+# Before anything touches vpop.rows: the Beta kernel differences a CDF across
+# cloud members, so each mass is order 1/N and float32 loses it. Every probe
+# script sets this by hand at the top; setting it here is what stops the next
+# one forgetting.
+jax.config.update("jax_enable_x64", True)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import vpop_fit as vf  # noqa: E402
