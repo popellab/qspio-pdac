@@ -1329,7 +1329,7 @@ def _param_indices(parts, names, flag):
 
 
 def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=(),
-                fix_mu=()):
+                fix_mu=(), fix_s: bool = False):
     """eq:muprior through eq:auxprior for this corpus. Assembly, not specification.
 
     Every number here comes from the files or the constants the module docstring
@@ -1377,6 +1377,7 @@ def build_prior(parts, mech, *, pinned: bool = False, pin_b=(0,), fix_omega=(),
         # the first time a row is added.
         fix_omega=tuple(sorted(_param_indices(parts, fix_omega, "--fix-omega"))),
         fix_mu=tuple(sorted(_param_indices(parts, fix_mu, "--fix-mu"))),
+        fix_s=fix_s,
         # b_1 and s load identically on every width row, so only their sum is
         # identified and the two prior widths, not the data, decide the split.
         # Pinning the intercept asserts no GLOBAL assay
@@ -1446,6 +1447,12 @@ def main() -> None:
                          "evolve_to_diagnosis integrates each patient to, so it "
                          "sets WHEN a patient is observed and modulates its own "
                          "censoring through the gate")
+    ap.add_argument("--fix-s", action="store_true",
+                    help="hold eq:omegaassumed's global width level at omega_0 "
+                         "and let u carry the pattern alone. Linearised at the "
+                         "prior with u and b free, the widths want s = -0.003 "
+                         "at a one-prior-sd step while u reaches 1.04 and b "
+                         "0.95, and s reduces the width residual by 1%")
     ap.add_argument("--fix-mu", default=None,
                     help="comma-separated parameters whose centre is held at "
                          "mu_0, outside mu_raw. The companion to --fix-omega "
@@ -1675,7 +1682,8 @@ def main() -> None:
         # one beside a pinned fit would describe a model nobody ran.
         prior_id, _ = build_prior(parts, mech, pinned=args.pin,
                                   pin_b=() if args.free_b_intercept else (0,),
-                                  fix_omega=fix_omega, fix_mu=fix_mu)
+                                  fix_omega=fix_omega, fix_mu=fix_mu,
+                                  fix_s=args.fix_s)
         z_cols = list(parts["z_design"].columns)
         t0 = time.time()
         lines, site_names, blocks = conditioning_report(
@@ -1698,7 +1706,8 @@ def main() -> None:
 
     prior, sd_1 = build_prior(parts, mech, pinned=args.pin,
                               fix_omega=fix_omega, fix_mu=fix_mu,
-                              pin_b=() if args.free_b_intercept else (0,))
+                              pin_b=() if args.free_b_intercept else (0,),
+                              fix_s=args.fix_s)
     if args.pin:
         print("\nPINNED baseline: a = b = 0, log R fixed. Free: mu, s and u.")
         print("  eq:disc is off, so a mismatch has nowhere to hide. Real assay")
