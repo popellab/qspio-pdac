@@ -803,6 +803,9 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
         beta_species=jnp.zeros(0, dtype=int),   # n_beta = 0 to start, see notes
         g_fn=g_fn, h_fn=h_fn, extra_fn=extra_fn, extra_at=extra_at,
         logit=logit_mask,
+        # Read off h_fn rather than rebuilt from the targets here, so the inverse
+        # cannot disagree with the channel it inverts.
+        logit_readout=h_fn.is_logit,
         # eq:elig. Off by default: it changes what every row means, so a run that
         # wants it says so and the log records that it did.
         w_fn=w_fn,
@@ -952,8 +955,8 @@ def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
     from qsp_inference.vpop.blocks import (assemble_V, bootstrap_V,
                                            study_effect)
     from qsp_inference.vpop.fit import Problem
-    from qsp_inference.vpop.predict import quantile_mass_table, readout_cloud, \
-        reference_levels
+    from qsp_inference.vpop.predict import natural_cloud, quantile_mass_table, \
+        readout_cloud, reference_levels
     from qsp_inference.vpop.blocks import block_draw_plan, restrict_plans
     from qsp_inference.vpop.rows import (by_cohort, hard_rows_fn, row_specs,
                                         to_scale)
@@ -980,11 +983,12 @@ def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
     refs = reference_levels(mu_0, omega_0, mech_ref, log_R_0=log_R_0)
 
     # V is frozen at the plug-in, where eq:disc is the identity, so the resampled
-    # cloud is the readout cloud itself rather than a mapped one. Exponentiated
-    # for the same reason tau_block is: hard_row reproduces the source's own
-    # estimator, which ran on cells/mm^2 and not on their log.
-    x = np.exp(np.asarray(
-        readout_cloud(mu_0, omega_0, jnp.zeros(0), mech_v, log_R_0)))
+    # cloud is the readout cloud itself rather than a mapped one. Inverted out of
+    # the h_r channel for the same reason tau_block is: hard_row reproduces the
+    # source's own estimator, which ran on cells/mm^2 or on a fraction and not on
+    # the coordinate either one is carried in.
+    x = np.asarray(natural_cloud(
+        readout_cloud(mu_0, omega_0, jnp.zeros(0), mech_v, log_R_0), mech_v))
     readout_of = {r: x[:, i] for i, r in enumerate(mech.readouts)}
     rows_fn = hard_rows_fn(specs_by_cohort, readout_of)
 

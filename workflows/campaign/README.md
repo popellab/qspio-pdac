@@ -350,12 +350,24 @@ Under `--fix-s` there is no `s` site at all and `omega` follows `u_free` alone.
 
 ### The standing probes
 
-Three scripts beside `probe.py`, each running through `probe.smoke` so a typo
+Four scripts beside `probe.py`, each running through `probe.smoke` so a typo
 dies at `n_cloud` 24 rather than after a build. Paths are relative to `VPOP_DIR`.
 
 - `corpus_audit.py` -- every row's printed number against the model's
   expectation of it at the prior, ranked by `|log r|`, then per target with
   location rows split from width rows. `--gate` turns eq:elig weighting on.
+  `--fit D` predicts at a fit's posterior mean instead and adds two columns that
+  decide how much a residual there is worth: `disc` is what eq:disc absorbed in
+  the row's own sd, so a row the model reaches only through the discrepancy is
+  not a row the model reaches, and `chain` is the spread of the prediction across
+  chains, which where it approaches the residual means the fit has not converged
+  enough for that row to mean anything.
+- `scales.py` -- which coordinate each readout travels in, checked against the
+  `quantity_kind` it declares, with every logit-channel cloud's range in natural
+  units and eq:disc applied at a sweep of `kappa`. Worth re-asking after any
+  change to a target's `readout` block: a readout whose channel and its kind
+  disagree is standardised against a `V` built for a different quantity, and
+  every number downstream stays finite and plausible.
 - `worst_coords.py <fit dir>` -- split R-hat and n_eff per parameter for `mu`
   and `omega`, worst first, with each coordinate's shift from its prior centre.
   A coordinate that has not moved and disagrees is unconstrained; one that has
