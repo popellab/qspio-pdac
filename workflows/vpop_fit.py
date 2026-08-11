@@ -618,7 +618,7 @@ def load_gate(path: Path):
 
 def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
                     crn_seed: int = CRN_SEED, eligibility: bool = False,
-                    gate: Path | None = None):
+                    gate: Path | None = None, zb: str = "same"):
     """eq:crn through eq:readout, assembled. Returns the mechanism and its parts.
 
     There is no ``omega_0`` argument. A width is a claim about a named parameter,
@@ -756,15 +756,19 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
             M = M[jnp.asarray([order[r] for r in readouts])]
         return M
 
-    # eq:disc's offset keeps the crossed kind-by-assay design. Its spread does
-    # not: 17 scale rows cannot identify eight columns, and b came back at
-    # n_eff 4.4 when they shared one. The spread takes a single labelling, the
-    # denominator basis, which is what plausibly biases a dispersion -- counting
-    # cells in a region and measuring per mm^2 do not have the same sampling
-    # variance -- and is already derivable from the corpus.
+    # eq:disc's offset and its spread carry their own designs. They default to
+    # the SAME crossed kind-by-assay one, which is what the fit did before the
+    # two were separated and what measures better: giving b the denominator
+    # basis instead cost omega n_eff 84.8 -> 25.6 and s R-hat 1.279 -> 1.861 on
+    # 2026-08-10, for no gain in b's own n_eff. The alternative stays reachable
+    # because the question -- what biases a dispersion -- is not settled by one
+    # comparison, but it is not the default.
     z_design = build_Z(targets)
-    zb_design = build_Z_from_labels(
-        tuple(sorted(targets)), denominator_basis(targets))
+    if zb == "denominator":
+        zb_design = build_Z_from_labels(
+            tuple(sorted(targets)), denominator_basis(targets))
+    else:
+        zb_design = z_design
     Z = _in_readout_order(z_design)
     Z_b = _in_readout_order(zb_design)
     print(f"Z_a            {tuple(z_design.Z.shape)}  cols "
@@ -807,7 +811,7 @@ def build_mechanism(root: Path, emulator_dir: Path, *, n_cloud: int = N_CLOUD,
                       # everything about the mechanism that changes what
                       # build_problem computes, so its cache can key on it
                       mech_tag=f"{Path(emulator_dir).name}|{n_cloud}|"
-                               f"{crn_seed}|{eligibility}|{gate}",
+                               f"{crn_seed}|{eligibility}|{gate}|{zb}",
                       emulator_dir=Path(emulator_dir), arms=arms,
                       table=table, param_names=param_names, species=species,
                       prior_spec=prior_spec, z_design=z_design,
@@ -1483,6 +1487,12 @@ def main() -> None:
                          "beside the parquets, which is often not where it is")
     ap.add_argument("--no-E", action="store_true",
                     help="V = V^boot alone. Every error bar is then too small.")
+    ap.add_argument("--zb", choices=("same", "denominator"), default="same",
+                    help="eq:disc's spread design. Default reuses the offset's "
+                         "crossed kind-by-assay one. 'denominator' indexes it "
+                         "by what the row's denominator counts instead, which "
+                         "is the more mechanistic story about what biases a "
+                         "dispersion and measured worse.")
     ap.add_argument("--tau-eta", type=float, default=TAU_ETA,
                     help="eq:studyeff's scale, a shared level offset per study, "
                          "marginalised into V so it adds no sampled site. 0 is "
@@ -1526,7 +1536,7 @@ def main() -> None:
     mech, parts = build_mechanism(args.root, emulator_dir,
                                   n_cloud=args.n_cloud,
                                   eligibility=args.eligibility,
-                                  gate=args.gate)
+                                  gate=args.gate, zb=args.zb)
 
     print(f"targets        {len(parts['targets'])}")
     print(f"readouts       {mech.n_readouts}")
