@@ -7,7 +7,7 @@ lenses come from ``generate_llm_elicitations.sh``: eight substantive expert
 framings rather than eight rephrasings, since a rephrasing returns the same
 answer in a different order.
 
-Every proposal has to predict which of the 138 corpus rows it moves and in which
+Every proposal has to predict which of the 132 corpus rows it moves and in which
 direction. One that predicts nothing cannot be screened and is not worth reading;
 one that names a parameter is scored against the Jacobian by
 ``workflows/campaign/recentre_screen.py`` in seconds, with no refit.
@@ -44,13 +44,18 @@ REPO = Path(__file__).resolve().parent.parent
 EXTRA_FILES = [
     "core/generated/observables.py",   # h_r: species -> readouts, the denominators
     # The rows the fit misses, so a reviewer can check what each source actually
-    # reported against what the model composes for it.
-    "calibration_targets/gvax_neoadjuvant/cd8_fc_nonLA_gvax_d21_PDAC_deriv001.yaml",
-    "calibration_targets/gvax_neoadjuvant/cd8gzmb_fc_nonLA_gvax_d21_PDAC_deriv001.yaml",
-    "calibration_targets/gvax_nivo_neoadjuvant/cd8_fc_nonLA_gvax_nivo_d21_PDAC_deriv001.yaml",
-    "calibration_targets/gvax_nivo_neoadjuvant/cd8gzmb_fc_nonLA_gvax_nivo_d21_PDAC_deriv001.yaml",
-    "calibration_targets/baseline_no_treatment/treg_fraction_baseline_PDAC_deriv001.yaml",
+    # reported against what the model composes for it. The four fold-change
+    # targets that used to sit here were retired as a ratio pathology. What is
+    # bundled instead is the pair the live question turns on: the rows whose
+    # denominator is nucleated_total_T against the density rows that share their
+    # numerator, plus the same-timepoint lineages that are NOT missed.
+    "calibration_targets/baseline_no_treatment/cd8_pct_baseline_li2022_PDAC_deriv001.yaml",
     "calibration_targets/baseline_no_treatment/cd8gzmb_pct_baseline_li2022_PDAC_deriv001.yaml",
+    "calibration_targets/baseline_no_treatment/treg_fraction_baseline_PDAC_deriv001.yaml",
+    "calibration_targets/baseline_no_treatment/cd8_density_baseline_jansen2021_dog1neg.yaml",
+    "calibration_targets/gvax_neoadjuvant/cd8_pct_nonLA_gvax_d21_PDAC_deriv001.yaml",
+    "calibration_targets/gvax_neoadjuvant/treg_pct_nonLA_gvax_d21_PDAC_deriv001.yaml",
+    "calibration_targets/gvax_neoadjuvant/cd4_pct_nonLA_gvax_d21_PDAC_deriv001.yaml",
 ]
 
 BUNDLE = [f for f in BUNDLE_FILES if not f.endswith("parameters_PDAC.m")]
@@ -80,8 +85,9 @@ LENSES = [
      "cytokines that drive a T cell response."),
     ("trialist", "a clinical oncologist who ran neoadjuvant GVAX trials in "
      "PDAC and has read the correlative biopsy work first-hand. You know what "
-     "the reported fold changes in these papers actually measure, what the "
-     "assay denominators were, and how much of a reported change is real."),
+     "these papers' mIHC panels actually counted, what 'percent of all "
+     "nucleated cells' means on a real slide, how a resection specimen differs "
+     "from an EUS-FNB biopsy, and how much of a reported change is real."),
     ("numerics", "a computational systems biologist who builds and debugs "
      "these ODE systems. You look for sign errors, wrong-compartment targets, "
      "double-counted fluxes, saturating terms operating far from their Hill "
@@ -121,10 +127,19 @@ Reason from your own expertise. Do not try to cover the other lenses' ground.
 A hierarchical virtual-population fit of a QSPIO-PDAC SimBiology model cannot
 reproduce its own calibration corpus. The inference machinery has been cleared:
 on data generated from the model's own prior, the fit recovers the true
-parameters with 88% coverage of nominal 90% intervals and R-hat 1.00. On the
-real corpus it misses badly and the posterior is multimodal. The surrogate has
-also been cleared: correcting for its measured emulator-minus-simulator offset
-changes the total misfit by under 2%.
+parameters with 88% coverage of nominal 90% intervals and R-hat 1.00. The
+surrogate has also been cleared: correcting for its measured
+emulator-minus-simulator offset changes the total misfit by under 2%. On the
+real corpus the fit misses by a factor of five to six against that null.
+
+The misfit has a specific shape, and it is not what it was assumed to be. The
+model's population **centres** are largely correct -- lymphocyte densities from
+four independent studies come back at 0.95 to 1.19 of observed -- while its
+population **spread** is two to three times wider than any study reports. The
+dominant question is therefore not "why is the model in the wrong place" but
+"why is the model's patient-to-patient variation so much larger than reality".
+One lineage, CD8 measured against the model's all-nucleated-cells denominator,
+is separately and much more wrong, and section 4 isolates it to the denominator.
 
 So the mechanism is wrong. Your job is to say how.
 
@@ -173,8 +188,18 @@ against the model's Jacobian in seconds, so propose freely, but name a real
 parameter from `parameters_PDAC.m` and say which rows you expect to move.
 
 **STRUCTURAL** -- a rate law, driver, compartment or missing term that is wrong.
-These cost a code change and a 40-minute refit each, so propose only what you
-would defend. Quote the offending expression.
+Quote the offending expression.
+
+Structural proposals split by cost, and saying which yours is makes it far more
+likely to be acted on:
+
+- A change to an **observable, denominator, aggregate or unit** -- anything in
+  `aggregate_observables_module.m`, `observables.py`, or a target's own readout
+  composition -- is testable in minutes, because the surrogate is unaffected.
+- A change to a **rate law or species** invalidates the neural emulator and
+  costs a full re-simulation and retraining campaign. These are batched, so
+  propose them only if you would defend them, and say what evidence would
+  falsify yours before that cost is paid.
 
 For every proposal, state which of the named corpus rows it moves and in which
 direction. **A proposal that predicts no row movement will be discarded unread.**

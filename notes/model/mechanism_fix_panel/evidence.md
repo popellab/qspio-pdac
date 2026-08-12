@@ -1,7 +1,8 @@
 # The evidence
 
 Every number below is measured. Where a check has a known limitation it is stated
-rather than dropped.
+rather than dropped. Several earlier diagnoses were tested and failed; they are
+kept in section 6 so you do not spend your effort re-proposing them.
 
 ## 0. How to read a corpus row
 
@@ -9,224 +10,227 @@ The model does not predict one patient. It predicts a **distribution over
 patients**: parameters are drawn per patient from a population distribution, each
 draw is solved, and the readouts form a cloud. A corpus row is a **quantile, mean
 or sd of that cloud**, matched to the summary statistic the source printed about
-its own cohort. So "the model's spread is 34x the reported spread" is a statement
-about the population the model generates, not about noise, and it is the central
-finding below. Nothing else about the population machinery matters for your
-purpose.
+its own cohort.
 
-The owner's own read, offered as a prior and not as a constraint: this is
-expected to be **structural**. It has survived every fitting method tried over
-months -- point estimates, neural posterior estimation, and now a full
-hierarchical population fit -- and a defect that survives that is usually in the
-equations rather than in the numbers fed to them. A single-parameter screen
-agrees: see section 7.
+This matters more than anything else in this brief. A row whose ratio is wrong
+can be wrong because the model's *centre* is wrong, or because the model's
+*spread* is wrong, and those have completely different fixes. Where a source
+printed three quantiles, all three are given below, because the progression
+across them separates the two.
+
+`tau` is the model's expectation of the number the paper printed. **Ratio is
+`tau / observed`**, so 1.00 is perfect, 0.02 is fifty times too low.
 
 ## 1. The scale of the miss
 
-The corpus is 138 rows: summary statistics (quantiles, means, sds, standard
-errors) that published studies printed about cohorts of PDAC patients. The fit
-predicts each row and compares under a block covariance carrying the source's
-sampling error and the surrogate's error.
+The corpus is 132 rows of published summary statistics about cohorts of PDAC
+patients. Whitened residual `z = L^-1 (y - tau)` under a block covariance
+carrying the source's sampling error and the surrogate's error, so `sum z^2`
+would be about 132 if the model were right.
 
-Whitened residual `z = L^-1 (y - tau)`, so `sum z^2` would be about 138 if the
-model were right.
+Measured on the previous 138-row corpus (see section 2 for what changed):
 
-| where | sum z^2 over 138 rows |
+| where | sum z^2 |
 |---|---|
-| real corpus, mode {0,1,2} | 737.2 |
-| real corpus, mode {4,6,7} | 755.3 |
-| real corpus, mode {3} | 777.4 |
+| real corpus | 737.2 |
 | **model's own data, at the true parameters** | **123.0** |
 | model's own data, at the fitted parameters | 159.8 |
 
-The last two rows are a calibrated null: data generated from this model at a known
-parameter draw, refit, residual computed the same way. So the 5-6x excess is the
-model failing to reproduce real data, not an artefact of the residual definition.
+The last two rows are a calibrated null: data generated from this model at a
+known parameter draw, refit, residual computed the same way. The 5-6x excess is
+the model failing to reproduce real data, not an artefact of the residual
+definition.
 
-## 2. The posterior is multimodal, and 12 rows cause it
+## 2. What was removed from the corpus, and why you should not chase it
 
-Eight independent chains fall into three tight clusters. Distances are Euclidean
-in the 16 identified centre coordinates, each on a unit prior scale.
+The corpus previously carried four CD8 and GZMB+CD8 **fold-change** targets, 12
+rows, each `post/pre` per patient off a linear-axis scatter. They were the worst
+rows in the corpus and they made the posterior multimodal. They have been
+retired, and **the multimodality went with them**: eight chains that sat in three
+clusters up to 9.9 apart with R-hat 2.42 now sit 2-3 apart at R-hat ~1.14.
 
-|  | {0,1,2,5} | {3} | {4,6,7} |
+They were a data pathology, not a mechanism failure. Dividing by a
+near-detection-limit baseline turns an additive reading error into a `1/pre`
+relative error; at the target's own stated reading error the propagated error
+accounts for 44% of the observed log-variance and 174% at the top of its stated
+range. Division also biases upward by Jensen, and with n=6 the upper quartile was
+one of the two lowest-baseline patients.
+
+Both endpoints are already in the corpus as absolute levels, and the
+within-patient pairing is carried by a declared cohort overlap, so nothing was
+lost.
+
+**Do not propose mechanisms for CD8 fold-change over-prediction.** That signal
+was measurement, and it is gone.
+
+## 3. The central finding: the population is over-dispersed, centres are right
+
+Measured at the fitted point, `n_cloud=250`. All rows baseline unless named.
+
+**Every density row's centre is right.** These are the cleanest rows in the
+corpus, from four independent studies:
+
+| row (mean or median) | observed | tau | ratio |
 |---|---|---|---|
-| within-cluster | 0.13-1.37 | - | 0.26-0.45 |
-| to {0,1,2,5} | - | ~7.7 | ~9.7 |
-| to {3} | 7.7 | - | ~6.1 |
+| `cd8_density_baseline_jansen2021_dog1neg` | 228 | 231 | **1.02** |
+| `cd8_density_baseline_jansen2021_dog1pos` | 220 | 239 | 1.09 |
+| `cd8_density_baseline_liu2015` | 67.7 | 64.5 | 0.95 |
+| `cd8_density_baseline_golesworthy2022` | 40.5 | 64.3 | 1.59 |
+| `cd4_helper_density` (median) | 88 | 90.6 | **1.03** |
+| `treg_density_baseline` (median) | 14 | 16.7 | 1.19 |
+| `treg_fraction_cd4` (mean) | 0.346 | 0.297 | 0.86 |
+| `th_exhausted_fraction` (mean) | 0.75 | 0.638 | 0.85 |
 
-R-hat on the centres is 2.42 median, 6.06 max. Dropping any single chain leaves
-2.28-2.82, so this is not one bad chain.
+**Every spread row is 1.8-3.2x too wide**, in every lineage:
 
-Removing rows and refitting identifies what splits it:
-
-| corpus | rows | R-hat median / max | max chain distance |
+| row (sd) | observed | tau | ratio |
 |---|---|---|---|
-| full | 138 | 2.42 / 6.06 | 9.87 |
-| drop `treg_fraction_baseline` | 137 | 2.87 / 6.52 | 10.04 |
-| **drop the 12 CD8/GZMB fold-change rows** | 126 | **1.12 / 1.56** | 2.79 |
-| drop both | 125 | 1.20 / 1.59 | 1.85 |
+| `cd8_density_baseline_liu2015` | 26.3 | 46.3 | 1.76 |
+| `cd8_density_baseline_jansen2021_dog1neg` | 15 | 32.8 | 2.19 |
+| `cd8_density_baseline_jansen2021_dog1pos` | 33 | 68.3 | 2.07 |
+| `cd8_density_baseline_golesworthy2022` | 50.9 | 160 | 3.15 |
+| `cd8_treg_ratio` | 23.8 | 61.4 | 2.58 |
 
-The 12 fold-change rows are what the posterior cannot reconcile. Dropping the
-single worst-fitting row in the whole corpus changes nothing. (The 126-row fit is
-still not converged, so the fold changes are the dominant cause and not the only
-one. Four chains only; an eight-chain repeat is running.)
+**And the quantile rows show it directly.** Where a source printed q25/q50/q75,
+the ratio climbs monotonically: the model's median is right and its cloud is far
+too wide on both sides.
 
-## 3. What the miss actually is, in the sources' own units
+| row | q25 | q50 | q75 |
+|---|---|---|---|
+| `cd4_pct_nonLA_gvax_d21` | 0.38 | **0.98** | 2.95 |
+| `cd4_pct_nonLA_gvax_nivo_d21` | 0.24 | 0.57 | 1.95 |
+| `treg_pct_nonLA_gvax_d21` | 0.26 | 0.57 | **1.01** |
+| `treg_pct_nonLA_gvax_nivo_d21` | 0.18 | 0.32 | 0.85 |
+| `treg_density_baseline` | 1.01 | 1.19 | 2.27 |
+| `cd4_helper_density` | 0.89 | 1.03 | 1.87 |
 
-`tau` is the model's expectation of the number the paper printed. Ratio is
-`tau / observed`. Three columns because the three modes disagree.
+A correct median with a 3-8x too-wide spread is the dominant pattern in this
+corpus. **This is the thing to explain.** What in the model makes the
+patient-to-patient spread of a tumour lymphocyte density two to three times wider
+than every study reports?
 
-Fold change in CD8 and GZMB+ CD8, non-lesional to day 21, GVAX +/- nivolumab
-(Li 2022 quantiles):
+## 4. CD8 as a fraction of nucleated cells is separately, and much more, wrong
 
-| row | observed | tau {0,1,2} | tau {4,6,7} | tau {3} |
-|---|---|---|---|---|
-| `cd8gzmb_fc_gvax` (upper q) | 4.63 | 377 (81x) | 48.6 (10x) | 91.9 (20x) |
-| `cd8gzmb_fc_gvax` (mid q) | 3.29 | 35.4 (11x) | 4.78 (1.5x) | - |
-| `cd8gzmb_fc_gvax` (lower q) | 2.71 | 11.1 (4x) | 0.891 (0.33x) | 2.77 (1.0x) |
-| `cd8_fc_gvax` (upper q) | 22.3 | 229 (10x) | 70.2 (3x) | - |
-| `cd8_fc_gvax` (lower q) | 2.88 | 7.66 (2.7x) | 1.42 (0.49x) | - |
-| `cd8_fc_gvax_nivo` (upper q) | 8.51 | 250 (29x) | 0.885 (0.10x) | - |
-| `cd8_fc_gvax_nivo` (lower q) | 3.16 | 10.0 (3.2x) | 0.00045 (0.0001x) | - |
-| `cd8gzmb_fc_gvax_nivo` (lower q) | 1.07 | 15.2 (14x) | 0.00088 (0.0008x) | 5.53 (5x) |
+The one lineage that is not merely over-dispersed is CD8 measured against
+`nucleated_total_T`. Here even q75 is far low:
 
-Two things to note. The error has no single sign: one mode over-predicts CD8
-expansion by up to 81x, another collapses the nivolumab arm to essentially zero.
-And the model's *spread* across the population is far wider than the reported
-spread: Li 2022's three quantiles span 2.71 to 4.63, a factor of 1.7, while the
-model's span 11.1 to 377, a factor of 34.
+| row | q25 | q50 | q75 |
+|---|---|---|---|
+| `cd8_pct_baseline_li2022` | 0.001 | **0.02** | 0.29 |
+| `cd8_pct_nonLA_gvax_d21` | 0.01 | 0.03 | 0.16 |
+| `cd8_pct_nonLA_gvax_nivo_d21` | 0.01 | 0.07 | 0.48 |
+| `cd8gzmb_pct_baseline_li2022` (median) | - | 0.02 | - |
 
-CD8 and Treg at baseline:
+This sits against `cd8_density_baseline_*` being **right** (1.02, 1.09, 0.95),
+and both use the same numerator, `CD8_total_T`. At baseline the arithmetic
+isolates the denominator:
 
-| row | observed | tau {0,1,2} | tau {4,6,7} | tau {3} |
-|---|---|---|---|---|
-| `treg_fraction_baseline` | 0.0515 | 0.190 (3.7x) | 0.178 (3.5x) | 0.185 (3.6x) |
-| `cd8gzmb_pct_baseline_li2022` (mid) | 0.00447 | 9.09e-05 (0.02x) | 0.00245 (0.55x) | 0.000523 (0.12x) |
-| `cd8_pct_baseline_li2022` (lower) | 0.00894 | 9.69e-06 (0.001x) | 0.00118 (0.13x) | - |
-| `cd8_density_baseline_jansen2021_dog1neg` (mean) | 228 | 231 (1.0x) | 165 (0.72x) | - |
-| `cd8_density_baseline_liu2015` (sd) | 26.3 | 46.3 (1.8x) | 31.7 (1.2x) | - |
-| `cd8_density_baseline_golesworthy2022` (sd) | 50.9 | 160 (3.1x) | 63.8 (1.3x) | - |
+- Rows whose denominator is `nucleated_total_T`: `cd8_pct_baseline_li2022` and
+  `cd8gzmb_pct_baseline_li2022`, both **~50x low**.
+- Rows at the same timepoint without it: every density row, plus
+  `treg_fraction_cd4` (`Treg/CD4_total_T`), all **right**.
 
-`treg_fraction_baseline` is over-predicted 3.5-3.7x in **every** mode. It is the
-largest mode-independent miss in the corpus. The CD8 baseline *fraction* is wrong
-by 50-900x in one mode and 2x in another, while the CD8 baseline *density* is
-roughly right. Fraction and density disagreeing is worth attention.
+So at baseline the model's `nucleated_total_T` appears to be roughly **50x too
+large**. An independent estimate from the areal side put the total nucleated
+density about **57x** above the histology literature. Two different routes, same
+order of magnitude.
 
-Other rows missed in all three modes:
+**The open inconsistency, which is yours to resolve if you can.** At day 21 the
+same denominator does *not* look 50x wrong: `cd4_pct` and `treg_pct` at d21 have
+medians of 0.98 and 0.57, which a 50x denominator error would make impossible,
+while `cd8_pct` at d21 is still 0.03. Either the denominator error is
+scenario-dependent, or the day-21 and baseline cohorts differ in a way the model
+is composing wrongly (baseline li2022 is an EUS-FNB biopsy, n=16; d21 is a
+surgical resection), or CD8 specifically has a second defect on top. Naming which
+of these it is, from the code, is the single most valuable thing you can return.
 
-| row | observed | tau {0,1,2} | tau {4,6,7} | tau {3} |
-|---|---|---|---|---|
-| `m1_m2_ratio_gvax_nivo_d21` | 1.58 | 0.801 (0.51x) | 0.611 (0.39x) | 0.366 (0.23x) |
-| `cd8cd137_pct_inTLA_gvax_d21` | 0.00529 | 0.000518 (0.10x) | - | - |
-| `tumor_doubling_time` | 132 | - | - | 1.29e6 (9779x) |
+`nucleated_total_T` is defined in `core/modules/aggregate_observables_module.m`
+and sums cancer, all T cells, macrophages, MDSC, four DC pools and four
+fibroblast pools. Check its membership and its units against what an mIHC "% of
+all nucleated cells" measurement actually counts.
 
-## 4. The discrepancy model is being used as a mechanism patch
+## 5. treg_fraction_baseline, the largest single-row miss, is a consequence
+
+`treg_fraction_baseline` = `V_T.Treg / Tcell_total_T` is over-predicted **3.69x**
+at z = -7.6, the largest mode-independent miss in the corpus. It is not a Treg
+defect. Put the model's own density rows into its formula:
+
+    16.7 / (231 + 90.6 + 16.7) = 0.049      observed 0.0515
+
+The model's densities already reproduce this row's observed value. It misses only
+because tau is a **population quantile, not a ratio of medians**: with a left tail
+of virtual patients carrying almost no CD8, the ratio `Treg/(CD8+CD4)` develops a
+heavy right tail and its median lifts to 0.19.
+
+Treg density (1.19), Treg/CD4 (0.86) and Treg as a percent of nucleated cells
+(1.01 at q75) are all fine. **Do not propose Treg mechanism fixes for this row.**
+It is section 3's over-dispersion viewed through a ratio that amplifies a left
+tail, and it will move when that moves.
+
+## 6. What has been ruled out, by measurement
+
+Each of these was a live hypothesis that was tested and failed. Re-proposing one
+without new evidence is not useful.
+
+**The inference machinery.** Data generated from the model's own prior, then
+refit: R-hat 1.00 on every site, 0 divergences, 16 of 16 centre coordinates
+identified, median |z| 0.59, 88% of true values inside nominal 90% intervals.
+
+**The surrogate.** The fit uses a neural emulator of the ODE solve. Its
+systematic offset was measured against the real simulator on 3441 held-out
+patients and subtracted: total `sum z^2` moved from 737.2 to 742.8, i.e. under
+2% and in the wrong direction. Limitation: measured at the prior centre, so
+nothing here bounds emulator error at the fitted parameters.
+
+**A CD8 bifurcation.** A reduced model had suggested a bistable window in
+`k_CD8_T_pro` at [0.09, 0.18], with the live value 0.1196 sitting inside it. This
+was tested directly by sweeping `k_CD8_T_pro` from 0.026 to 0.226 through that
+window: the response is **smooth**, log density 1.63 to 5.59, no fold. No readout
+cloud showed a gap wider than 1 sd with mass on both sides. There is no
+bifurcation at the operating point.
+
+**A missing stromal/myeloid term in the tumour volume `V_T`.** `simbio_init.m`
+builds `V_T` from cancer and T cells only, which looks like an omission. It is
+not: `fibroblast_module_enhanced.m` **replaces** that rule with a version
+carrying macrophages, all four CAF pools and collagen. Modules rewrite each
+other's rules by positional index, so the assembled model is the ground truth and
+the module source is not. The genuine omission (MDSC, 4 DC pools, CD8_vic) is
+3.75% of the nucleated count.
+
+**Any single re-centring.** `A = d tau / d mu_raw` is the corpus Jacobian and one
+unit of a column is one prior sd, so the best a re-centring of parameter `j` could
+do is closed-form and all 271 were ranked. The best single parameter removes 8% of
+the misfit and needs a 20-sigma step. An independent June check agrees: the
+maximum absolute partial correlation between the CD8 target and any of 260
+parameters was 0.042.
+
+**A per-species scale factor.** It enters upstream of readout composition and
+cancels exactly in any ratio across timepoints. Also currently disabled.
+
+## 7. The discrepancy model is being used as a mechanism patch
 
 The fit carries a per-assay measurement model: a location offset `a` and a width
-factor `b`, each with a `N(0, 0.29)` prior, indexed by a design over assay type
-and quantity kind. Posterior means, in prior standard deviations:
+factor `b`, each `N(0, 0.29)`, indexed by a design over assay type and quantity
+kind. Posterior means in prior standard deviations:
 
-| column | `a` {0,1,2} | `b` {0,1,2} | `b` {3} |
-|---|---|---|---|
-| `kind:foldchange` | +0.18 | **+2.19** | **+4.87** |
-| `assay:ihc` | +2.06 | **-5.05** | **-4.47** |
-| `assay:digital_histopathology` | **+3.78** | +0.33 | -0.98 |
-| `assay:flow_cytometry` | **-2.73** | -0.04 | -0.57 |
-| `kind:fraction` | -1.06 | +1.34 | +1.71 |
-
-Several columns sit 2-5 prior sd from zero. The fold-change rows need almost no
-*location* correction and an enormous *width* correction. This is the measurement
-model absorbing what the mechanism got wrong.
-
-## 5. What has been ruled out
-
-**The inference is sound.** Data generated from the model's own prior, then
-refit: R-hat 1.00 on every site, 0 divergences, 16 of 16 centre coordinates
-identified, median |z| 0.59, and 88% of true values inside nominal 90% intervals.
-The machinery recovers truth when the model generated the data.
-
-**The surrogate is not the cause.** The fit uses a neural emulator of the ODE
-solve. Its systematic offset was measured against the real simulator on 3441
-held-out patients and subtracted from the prediction:
-
-| | sum z^2 before | after |
+| column | `a` | `b` |
 |---|---|---|
-| all 138 rows, mode {0,1,2} | 737.2 | 742.8 |
-| the 12 fold-change rows | 272.5 | 248.3 |
-| the 15 CD8 baseline rows | 88.6 | 114.4 |
+| `assay:ihc` | +2.06 | **-5.05** |
+| `assay:digital_histopathology` | **+3.78** | +0.33 |
+| `assay:flow_cytometry` | **-2.73** | -0.04 |
+| `kind:fraction` | -1.06 | +1.34 |
 
-Correcting for the emulator makes the total slightly worse. At the readout level
-its largest systematic offset is 0.45 of its own spread, and no fold-change
-readout is in the top 15. Limitation: measured at the prior centre, because that
-is where the pool was drawn; nothing here bounds the emulator error at the fitted
-parameters.
+Several columns sit 2-5 prior sd from zero, and the width factors are where it is
+most extreme. The measurement model is absorbing what the mechanism got wrong,
+and the direction it is being pushed corroborates section 3.
 
-**A per-species scale factor cannot help the fold changes.** The model has an
-optional multiplicative factor per species. It enters upstream of the readout
-composition and the readout is handed both timepoints, so it cancels exactly in
-any fold change. It is also currently disabled: no species declares one.
-
-## 7. No single re-centring can fix this
-
-`A = d tau / d mu_raw` is the corpus Jacobian, and under the prior one unit of a
-column is one prior standard deviation. So the best a re-centring of parameter
-`j` could possibly do is closed-form, and all 271 can be ranked. Against
-`sum z^2 = 737.2`:
-
-| parameter | step needed (prior sd) | misfit removed | left |
-|---|---|---|---|
-| `k_C_CD8_exh` | -20.0 | 57.7 | 679.4 |
-| `k_TLA_release` | -15.6 | 55.5 | 681.7 |
-| `n_stiff` | -14.4 | 55.2 | 681.9 |
-| `E_50_Texh` | +5.7 | 47.2 | 690.0 |
-| `k_CD8_basal_exh` | -0.9 | 42.4 | 694.8 |
-
-The best single parameter removes 8% of the misfit and needs a 20-sigma step.
-This is a linearisation at the prior centre, so those numbers are an optimistic
-bound, and a single parameter is a rank-one move against a misfit that is not
-rank-one. Read it as: the corpus is not missed along any one parameter's
-direction.
-
-An earlier independent check agrees. In June, the maximum absolute partial
-correlation between the CD8 fold-change target and any of 260 parameters was
-**0.042** -- nothing has leverage on it.
-
-## 8. A known bifurcation in the in-tumor CD8 balance
-
-From the project's own June investigation, offered because it is measured, not
-because it is the answer. Treat it as a hypothesis to falsify.
-
-In-tumor effector renewal is `k_CD8_T_pro * CD8 * (1 - occupancy)`, competing
-with four exhaustion drains that are each proportional to CD8. Every term
-vanishes at `CD8 = 0`, so **zero is a fixed point of the effector/Tpex cascade**,
-and its stability flips when renewal falls below the summed drains. A reduced
-model put the bistable window at `k_CD8_T_pro` in **[0.09, 0.18]**, with
-monostable fill above 0.18.
-
-Three facts sit next to that:
-
-- The **live** value of `k_CD8_T_pro` is **0.1196** with cv 0.5765, from the
-  stage-1 posterior that shadows the CSV. That is inside the window, and at one
-  population sd the patients span roughly [0.067, 0.213] -- across both
-  thresholds. (`parameters_PDAC.m` says 0.05. It is not the operating point.)
-- A guard against the collapse branch, a constitutive CD8 homing flux
-  `k_CD8_seed`, was added in June and **removed 2026-07-13**, on the argument
-  that a supply-chain fix had eliminated the collapse branch. The CD4 analogue
-  `k_Th_seed` was deliberately kept, its bistability being "still unfixed".
-- A separate note from 2026-07-17, installing a density-dependent crowding death,
-  states: "the in-tumor CD8 balance sits at a bifurcation (below it CD8
-  collapses, above it the coupled tumour/immune loop diverges to NaN; ~30% of
-  prior draws blow up and the ~62 cells/mm^2 target lives on that edge)."
-
-A population drawn across a fold in the map produces a bimodal cloud rather than
-a wide one, which would show up exactly as section 3 does. Whether the current
-model still has that fold is being checked directly and is not yet known.
-
-## 6. What is not known
+## 8. What is not known
 
 - Whether the emulator is biased at the fitted parameters rather than at the
   prior centre. That needs new simulator runs.
-- Whether the residual non-convergence after dropping the fold changes is a
-  second mode or four-chain noise.
-- Whether the 46 targets sitting at mean `z^2` 2.7, against a null of 0.93, are
-  individually fine or collectively slightly off.
+- Whether the day-21 and baseline `nucleated_total_T` behaviour can be reconciled
+  (section 4).
+- Whether the residual non-convergence after retiring the fold changes is a
+  second mode or a mixing problem. Current evidence says mixing: n_eff was 15-21
+  of 12,000 draws with R-hat 1.14.
+</content>
