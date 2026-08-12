@@ -87,6 +87,79 @@ def rows(p, phi, z, group):
             table(ix, "%s, %d rows" % (" ".join(group), len(ix)))
 
 
+def emu(p, z, group):
+    """How much of the miss is the surrogate rather than the mechanism.
+
+    ``E_means`` is ``mean(tau_emu - tau_sim)`` over held-out pool patients the
+    emulator did not train on, and the fit reports it without subtracting it: the
+    offset is left for eq:disc to absorb. So the residual a simulator-faithful
+    ``tau`` would have leaves is ``z + dbar/sd``, and the difference between the
+    two columns is the surrogate's contribution to the miss.
+
+    Measured at the plug-in, where ``V`` is frozen and eq:disc is the identity.
+    The chains do not sit there, so this bounds the surrogate's contribution at
+    ``phi_0`` and not at the fitted point. Closing that gap needs simulator runs
+    at the fitted cloud, which is a campaign and not a report.
+    """
+    if p.E_means is None:
+        print("\n  no pool was passed, so there is no dbar")
+        return
+    dbar = np.concatenate([np.asarray(m, float) for m in p.E_means])
+    sd = np.asarray(p.sd, float)
+    tgt, _, _, _ = _groups(p)
+    corr = z + dbar / sd
+
+    print("\n  dbar = mean(tau_emu - tau_sim) at the plug-in, %d rows" % len(dbar))
+    print("  %-46s %8s %8s %8s %8s"
+          % ("group", "n", "sum z2", "sum z2'", "med d/sd"))
+
+    def line(name, m):
+        print("  %-46s %8d %8.1f %8.1f %8.2f"
+              % (name[:46], int(m.sum()), float((z[m] ** 2).sum()),
+                 float((corr[m] ** 2).sum()),
+                 float(np.median(dbar[m] / sd[m]))))
+
+    line("every row", np.ones(len(z), bool))
+    for g in group:
+        m = np.asarray([fnmatch.fnmatch(t, g) for t in tgt])
+        if m.any():
+            line(g, m)
+
+    ix = np.argsort(-np.abs(dbar / sd))[:10]
+    print("\n  the ten rows the surrogate offsets most")
+    print("  %-46s %8s %8s %8s" % ("row", "dbar/sd", "z", "z'"))
+    for i in ix:
+        print("  %-46s %+8.2f %+8.2f %+8.2f"
+              % (p.labels[i][:46], dbar[i] / sd[i], z[i], corr[i]))
+
+
+def readout_bias(p, phi):
+    """The surrogate against the simulator on the same pool patients, per readout.
+
+    ``dbar`` is the offset carried to the reported statistics, which is what the
+    likelihood sees. This is the offset on the readout itself, which is what a
+    modeller fixes. A readout whose two sides agree here cannot be the reason its
+    rows miss.
+    """
+    import vpop_fit as vf
+
+    x_e, x_s, n = vf.pool_readouts(
+        probe.VPOP / "score_2026-08d", p.problem.mech, p.parts, width=1.0,
+        meta_path=probe.VPOP / "score_2026-08d" / "pool_meta.json")
+    x_e, x_s = np.asarray(x_e, float), np.asarray(x_s, float)
+    d = x_e - x_s
+    names = list(p.problem.mech.readouts)
+    print("\n  emulator minus simulator on the readout, %d held-out patients" % n)
+    print("  %-46s %9s %9s %9s %9s"
+          % ("readout", "mean", "median", "sd", "|mean|/sd"))
+    rank = np.argsort(-np.abs(d.mean(axis=0)) / np.maximum(d.std(axis=0), 1e-12))
+    for j in rank[:15]:
+        print("  %-46s %+9.4f %+9.4f %9.4f %9.2f"
+              % (names[j][:46], d[:, j].mean(), np.median(d[:, j]),
+                 d[:, j].std(), abs(d[:, j].mean()) / max(d[:, j].std(), 1e-12)))
+    return x_e, x_s, d, names
+
+
 def disc(p, cs, keep):
     """The fitted a and b against the widths eq:disc allows them."""
     cols = getattr(p, "_z_columns", None)
@@ -165,6 +238,10 @@ def main(p, fit, keep, group, do):
         rows(p, phi, z, group)
     if "disc" in do:
         disc(p, cs, keep)
+    if "emu" in do:
+        emu(p, z, group)
+    if "readout" in do:
+        readout_bias(p, phi)
     if "beta" in do:
         beta_reach(p, phi, z, group)
 
@@ -175,7 +252,8 @@ if __name__ == "__main__":
     ap.add_argument("--chains", nargs="*", type=int, default=())
     ap.add_argument("--group", nargs="*", default=("*_fc_*",),
                     help="globs over target_id, reported in full")
-    ap.add_argument("--do", nargs="*", default=("rows", "disc", "beta"))
+    ap.add_argument("--do", nargs="*",
+                    default=("rows", "disc", "emu", "readout", "beta"))
     ap.add_argument("--mu-basis", type=Path, default=None)
     ap.add_argument("--fix-omega", nargs="*", default=("initial_tumour_diameter",))
     ap.add_argument("--n-cloud", type=int, default=250)
