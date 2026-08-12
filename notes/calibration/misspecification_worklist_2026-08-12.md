@@ -1,0 +1,245 @@
+# Misspecification worklist, 2026-08-12
+
+What the population fit says is wrong with the model, ordered by how much of the
+corpus each item moves. Every number here is measured. Items that were proposed
+and then failed a direct test are kept at the bottom so they are not re-tried.
+
+Corpus is 138 rows. `sum z^2` is 737 to 877 depending on which posterior mode is
+read, against a null of 123 generated from the model's own data. Three modes,
+`mu_c` R-hat 2.42 median and 6.06 max over eight chains.
+
+Modes are `{0,1,2,5}`, `{3}`, `{4,6,7}` from `chains8_08e/map_off`. They are
+quoted separately throughout, since an average over chains 9.6 apart describes no
+point in particular.
+
+---
+
+## 1. `nucleated_total_T` is too large, and in one mode physically impossible
+
+**Status:** open, not yet attempted.
+
+The density and percentage readouts share the numerator `CD8_total_T`, so their
+ratio is CD8-free and tests the denominator alone. Implied nucleated areal
+density:
+
+| | cells/mm^2 |
+|---|---|
+| data (Jansen density, Li 2022 pct) | 13,333 |
+| model, mode {0,1,2} | 754,902 |
+| model, mode {4,6,7} | 24,738 |
+| what a section can physically hold | 10,000 to 20,000 |
+
+The density readout is right on its own (tau 231 against 228 observed), so
+`CD8/V_T x projection` is sound and the error sits in `nucleated_total_T`, about
+57x too large in mode {0,1,2}.
+
+Consequence: every "fraction of nucleated cells" row is depressed by the same
+factor. That is `cd8_pct`, `cd8gzmb_pct`, `cd8exh_pct`, `cd4_pct`, `treg_pct`,
+`m1tam_pct`, `m2tam_pct`, `cd8cd137_pct`. It explains CD8 density being right
+while CD8 fraction is 900x low: same cells, broken denominator.
+
+**Fix candidates.** Find what `nucleated_total_T` sums and whether it is missing a
+compartment normalisation, or double-counting. Separately, the physical bound is
+not enforced anywhere and the corpus does not pin it, which is why one mode can
+sit 40x past it. A total-nucleated-density target, or a restriction, would remove
+that mode without touching mechanism.
+
+**Verify by:** recomputing the table above after the fix. Mode {0,1,2} must land
+inside the physical bound.
+
+---
+
+## 2. `treg_fraction_baseline` over-predicted 3.5 to 3.7x in every mode
+
+**Status:** open.
+
+Observed 0.0515, tau 0.190 / 0.178 / 0.185 across the three modes. n=85,
+z = -7.61 / -7.21 / -7.43, mean z^2 57.9. The largest mode-independent miss in the
+corpus, and the single worst row.
+
+It moves in the OPPOSITE direction to the fraction rows in item 1, which is worth
+understanding before either is touched. Check its denominator first.
+
+**Not a convergence driver.** Dropping this row alone leaves R-hat at 2.87 against
+2.42 for the full corpus, so it changes nothing about the multimodality.
+
+---
+
+## 3. The fold-change rows are a ratio pathology, not biology
+
+**Status:** in progress. `nocd8fc` running.
+
+Twelve rows over four targets, and the only rows whose removal converges the fit:
+dropping them takes `mu_c` R-hat from 2.42 to 1.12 and maximum chain separation
+from 9.87 to 2.79.
+
+**Why they are ill-conditioned.** `fc = post / pre`, read off a linear-axis
+scatter where the reading error is additive and stated as 0.1 to 0.5 percentage
+points. For the six GVAX patients the baselines are 3.32, 2.24, 0.82, 3.16, 0.56
+and one below detection. Propagating the read error through the ratio:
+
+| digitization error | share of the observed log-variance | without patient 06 |
+|---|---|---|
+| 0.10% | 7% | 0% |
+| 0.25% | 44% | 3% |
+| 0.50% | 174% | 12% |
+
+At the top of the stated range the entire observed spread is consistent with
+digitization noise. Patient 06 alone carries nearly all of it.
+
+Two further problems. Division is asymmetric: low noise on `pre` inflates the
+ratio without bound while high noise only compresses it, so by Jensen the fold
+change is biased UPWARD and the bias grows as `pre` goes to zero. And with n=6 the
+upper quartile is essentially one patient, here one of the two with the smallest
+baselines, so q75 = 22.3 is set by the least determined observation in the
+direction the bias pushes.
+
+The GZMB targets are worse: their baselines are 0.14 to 0.88 percent, so at
+delta = 0.25% the denominator error runs 0.28 to 1.79. Patient 03's baseline is
+smaller than the reading error. That is why `cd8gzmb_fc_gvax` is the worst row in
+the corpus at 81x over.
+
+**Fix: replace the ratios with paired levels.** The within-patient pairing does
+not need the ratio. `cohorts.yaml` already declares `li2022_baseline` and
+`li2022_arm_a` to be the same 6 patients (and `arm_b` the same 10), and
+`bootstrap_V` draws the same simulated patient for both cohorts, so `V` already
+carries the within-patient covariance between a pre row and a post row.
+
+- `cd8_fc_nonLA_gvax_d21`, `cd8_fc_nonLA_gvax_nivo_d21`: **free to drop.** Pre
+  (`cd8_pct_baseline_li2022`) and post (`cd8_pct_nonLA_gvax_d21`,
+  `..._nivo_d21`) both already exist.
+- `cd8gzmb_fc_nonLA_gvax_d21`, `cd8gzmb_fc_nonLA_gvax_nivo_d21`: the pre exists
+  (`cd8gzmb_pct_baseline_li2022`), the post does not. Two new targets needed,
+  from the per-patient endpoints already in the fold-change targets' provenance:
+
+| new target | n | q25 | q50 | q75 |
+|---|---|---|---|---|
+| `cd8gzmb_pct_nonLA_gvax_d21` | 6 | 0.00802 | 0.01265 | 0.02072 |
+| `cd8gzmb_pct_nonLA_gvax_nivo_d21` | 10 | 0.00432 | 0.00865 | 0.02495 |
+
+**Verify by:** `nocd8fc` (drop only the two redundant CD8-total fold changes,
+eight chains). If R-hat falls, the ratio was the problem and no information was
+lost doing it.
+
+---
+
+## 4. `V` is 2 to 4x too tight on quantile rows
+
+**Status:** open. Affects the whole corpus, not one target.
+
+`V`'s own band against an honest n=6 bootstrap of the same patients:
+
+| row | V's log sd | data's log sd | too tight by |
+|---|---|---|---|
+| `cd8_fc_gvax` q25 | 0.22 | 0.87 | 4.0x |
+| `cd8_fc_gvax` q50 | 0.22 | 0.85 | 3.8x |
+| `cd8_fc_gvax` q75 | 0.39 | 0.72 | 1.8x |
+
+With an honest n=6 error bar, the q25 and q50 rows would not miss at all: the
+model's tau sits inside the 90% interval of the data's own bootstrap for both.
+
+**Mechanism.** `bootstrap_V` resamples the MODEL's cloud at the cohort size, so
+the n=6 discount is calibrated to the model's assumed spread at the plug-in
+rather than to the patients in hand. Where the plug-in is narrower than reality
+every quantile row gets an error bar that is too tight. 104 of the 138 rows are
+quantiles.
+
+**Note.** Bootstrapping the observed patients instead is NOT the fix. Under the
+model the reported statistic is the statistic of n patients drawn from the
+model's population, so its sampling variance is the model's own; using the data
+would let the same numbers set both the target and its error bar. The defect is
+the plug-in, not the use of the model.
+
+---
+
+## 5. The cloud spans seven orders of magnitude in CD8 density
+
+**Status:** open.
+
+At the fitted phi the population runs from 1.9e-4 cells/mm^2 at p5 to 347 at p95.
+Real immune-cold PDAC is low but nonzero, a few to tens per mm^2. The low end is
+unphysical whatever the mechanism.
+
+Fold-change readouts run from 1.9x at p5 to about 8600x at p95, against observed
+data spanning 2.88 to 22.3.
+
+---
+
+## 6. eq:disc is absorbing mechanism error as assay effect
+
+**Status:** open, and downstream of the others.
+
+Posterior means in prior standard deviations, `N(0, 0.29)` prior:
+
+| column | a {0,1,2} | b {0,1,2} | b {3} |
+|---|---|---|---|
+| `assay:ihc` | +2.06 | -5.05 | -4.47 |
+| `assay:digital_histopathology` | +3.78 | +0.33 | -0.98 |
+| `assay:flow_cytometry` | -2.73 | -0.04 | -0.57 |
+| `kind:foldchange` | +0.18 | +2.19 | +4.87 |
+
+Several columns 2 to 5 prior sd out. The fold-change rows need almost no location
+correction and an enormous width correction, which is item 3 seen through the
+measurement model.
+
+---
+
+## 7. Consistent-sign misses in every mode
+
+**Status:** open, lower priority.
+
+| row | observed | tau {0,1,2} | tau {4,6,7} | tau {3} |
+|---|---|---|---|---|
+| `m1_m2_ratio_gvax_nivo_d21` | 1.58 | 0.801 | 0.611 | 0.366 |
+| `cd8cd137_pct_inTLA_gvax_d21` | 0.00529 | 0.000518 | | |
+| `tumor_doubling_time` | 132 | | | 1.29e6 |
+
+`tumor_doubling_time` is mode {3} only and is 9779x over.
+
+---
+
+## 8. Carried over from June, still unresolved
+
+From `d21_composition_tension_diagnosis.md` and
+`cd8_fc_vaccine_expansion_deficit.md`:
+
+- the CD8 to CD4 coupling wall (v17 Th-niche decoupling failed and was reverted)
+- the Th exhaustion knife-edge, driven by over-predicted bioactive TGFb
+- the `cd4_pct` denominator-coupling trap, which given item 1 may be the same
+  problem rather than a separate one
+- the nivo-arm functional balloon, parked 2026-07-19, driver never localised
+
+---
+
+## Ruled out, with the test that ruled it out
+
+Do not re-propose these without new evidence.
+
+- **The emulator.** Correcting tau by the measured emulator-minus-simulator
+  offset changes `sum z^2` by under 2%, and makes it worse on the CD8 baseline
+  rows. No fold-change readout is in the top 15 by systematic offset. Limitation:
+  measured at the plug-in, not at the fitted point.
+- **The inference machinery.** On data generated from the model's own prior the
+  fit recovers phi* with 88% coverage of nominal 90% intervals, R-hat 1.00, zero
+  divergences, 16 of 16 centre coordinates identified.
+- **A CD8 renewal-vs-exhaustion bifurcation.** Sweeping `k_CD8_T_pro` from 0.026
+  to 0.226, straight through the June bistable window [0.09, 0.18], moves log CD8
+  density smoothly from 1.63 to 5.59. No fold. No readout's cloud shows a gap
+  over 1 sd with mass on both sides.
+- **A per-species scale factor `beta`.** `beta_species` is empty, so it is off,
+  and it cancels exactly in any fold change.
+- **Any single re-centring.** The best of the 271 parameters removes 8% of the
+  misfit and needs a 20 prior-sd step. An independent June check found the
+  maximum absolute partial correlation between the CD8 fold change and any of 260
+  parameters was 0.042.
+
+---
+
+## Jobs in flight
+
+| job | id | what it answers |
+|---|---|---|
+| `nocd8fc` | 29778515 | does dropping only the two redundant CD8 fold changes converge |
+| `armfc` | 29778359 | is it the n=6 arm or the n=10 arm |
+| `nofc8` | 29775974 | all twelve dropped, eight chains |
+| `cshape2` | 29778340 | sweep against the fold-change readouts, not the density ones |
