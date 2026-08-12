@@ -52,16 +52,25 @@ def _flat_model(p):
     return int(flat0.size), vg, expand, unravel, flat0
 
 
-def _init_inv_metric(p, ndim):
+def _init_inv_metric(p, ndim, mass_at="map", map_steps=4000):
     """The Laplace ``G^-1``'s diagonal, in ``ravel_pytree`` order.
 
     walnutpie's metric is diagonal, so this is the dense block the numpyro arms
     pass to ``inverse_mass_matrix`` with its off-diagonal dropped. Both orders
     are the sorted site names, which is why the two line up.
-    """
-    from qsp_inference.vpop.reports import laplace_inverse_mass
 
-    blocks = laplace_inverse_mass(p.prior, p.problem, p.cov.chol, at="map")
+    ``at`` is a point, not a name: ``mass_at="map"`` optimises for one.
+    """
+    from qsp_inference.vpop.fit import population_model
+    from qsp_inference.vpop.reports import laplace_inverse_mass, map_estimate
+
+    args = (p.prior, p.problem, p.cov.chol, p.observed)
+    at = None
+    if mass_at == "map":
+        at, f_map = map_estimate(population_model, args, steps=map_steps,
+                                 lr=0.05, lr_final=1e-4)
+        print("  metric point: MAP, -log p = %.1f" % f_map)
+    blocks = laplace_inverse_mass(p.prior, p.problem, p.cov.chol, at=at)
     (block,) = blocks.values()
     d = np.diag(np.asarray(block, dtype=float)).copy()
     if d.size != ndim:
@@ -105,7 +114,7 @@ def _summarise(by_chain, expand, out=None):
 
 
 def run(p, sampler, draws, tune, chains, cores, adaptation, seed, maxdepth,
-        cutoff, gamma, metric="laplace", jitter=0.05, out=None):
+        cutoff, gamma, metric="map", jitter=0.05, out=None):
     import jax.numpy as jnp
     ndim, vg, expand, _unravel, flat0 = _flat_model(p)
     print("%d unconstrained coordinates, sampler=%s" % (ndim, sampler))
@@ -130,9 +139,9 @@ def run(p, sampler, draws, tune, chains, cores, adaptation, seed, maxdepth,
         rng = np.random.default_rng(seed)
         inits = (np.asarray(flat0, dtype="float64")[None]
                  + jitter * rng.standard_normal((chains, ndim)))
-        inv = _init_inv_metric(p, ndim) if metric == "laplace" else None
         print("tune<=%d draws<=%d chains=%d  init=median+%.2g  metric=%s"
               % (tune, draws, chains, jitter, metric))
+        inv = None if metric == "unit" else _init_inv_metric(p, ndim, metric)
         outs = wp.walnuts_pyfunc(logp_np, num_params=ndim, num_chains=chains,
                                  inits=inits, init_inv_metric=inv,
                                  seed=seed, max_warmup_iter=tune,
@@ -210,8 +219,9 @@ if __name__ == "__main__":
                     help="nutpie: max tree depth. walnuts: max doublings")
     ap.add_argument("--cutoff", type=float, default=100.0)
     ap.add_argument("--gamma", type=float, default=1e-5)
-    ap.add_argument("--metric", default="laplace", choices=("laplace", "unit"),
-                    help="walnuts only: the initial diagonal inverse metric")
+    ap.add_argument("--metric", default="map", choices=("map", "prior", "unit"),
+                    help="walnuts only: where the initial diagonal inverse "
+                         "metric is linearised, or unit for none")
     ap.add_argument("--jitter", type=float, default=0.05,
                     help="walnuts only: sd of the spread around the init point")
     ap.add_argument("--out", default=None)
