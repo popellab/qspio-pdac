@@ -34,12 +34,25 @@ def load(csv_path: Path, submodel_path: Path, derived_path: Path):
         for r in csv.DictReader(fh):
             name = r["name"]
             order.append(name)
-            sigma = r.get("dist_param2") or ""
+            # dist_param2 means whatever the declared distribution says it
+            # means. Labelling it sigma_log unconditionally turned the three
+            # beta parameters into lognormals of absurd width: f_apCAF_of_total
+            # is Beta(2, 18), bounded in (0, 1), and was rendered as
+            # LogNormal(0.1, sigma_log=18), which puts 45% of its mass above 1.
+            # A reader then correctly concludes the CAF caps go negative.
+            dist = (r.get("distribution") or "").strip().lower()
+            p1, p2 = r.get("dist_param1") or "", r.get("dist_param2") or ""
+            if dist == "beta":
+                spread, kind = ("%s/%s" % (p1, p2) if p1 and p2 else ""), "beta_a_b"
+            elif dist == "lognormal":
+                spread, kind = p2, ("sigma_log" if p2 else "")
+            else:
+                spread, kind = p2, (dist if p2 else "")
             rows[name] = {
                 "name": name,
                 "median": r.get("median", ""),
-                "spread": sigma,
-                "spread_kind": "sigma_log" if sigma else "",
+                "spread": spread,
+                "spread_kind": kind,
                 "units": r.get("units", ""),
                 "source": "csv",
             }
