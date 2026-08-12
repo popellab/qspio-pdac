@@ -17,6 +17,7 @@ so it is imported rather than inlined.
     python fit_min.py --corpus corpus_min --warmup 1000 --samples 2000
 """
 import argparse
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -138,9 +139,12 @@ if __name__ == "__main__":
     print("MAP: -log p = %.2f" % f)
     inv = laplace_inverse_mass(p.prior, p.problem, p.cov.chol, at=at)
 
-    mcmc = MCMC(NUTS(model, max_tree_depth=8, dense_mass=True,
-                     inverse_mass_matrix=inv, adapt_mass_matrix=False),
+    # partial, not model args: numpyro traces whatever mcmc.run is given, and
+    # the prior dict has to stay concrete for float() and len() on its entries.
+    mcmc = MCMC(NUTS(partial(model, pr, fwd, L), max_tree_depth=8,
+                     dense_mass=True, inverse_mass_matrix=inv,
+                     adapt_mass_matrix=False),
                 num_warmup=a.warmup, num_samples=a.samples,
                 num_chains=a.chains, progress_bar=False)
-    mcmc.run(jax.random.PRNGKey(a.seed), pr, fwd, L, y)
+    mcmc.run(jax.random.PRNGKey(a.seed), y)
     mcmc.print_summary(exclude_deterministic=True)
