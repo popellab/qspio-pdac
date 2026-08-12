@@ -4,13 +4,37 @@ What the population fit says is wrong with the model, ordered by how much of the
 corpus each item moves. Every number here is measured. Items that were proposed
 and then failed a direct test are kept at the bottom so they are not re-tried.
 
-Corpus is 138 rows. `sum z^2` is 737 to 877 depending on which posterior mode is
-read, against a null of 123 generated from the model's own data. Three modes,
-`mu_c` R-hat 2.42 median and 6.06 max over eight chains.
+Corpus is **132 rows over 52 targets**. The numbers quoted per item below were
+measured on the previous 138-row corpus at `chains8_08e/map_off`, whose three
+modes are `{0,1,2,5}`, `{3}`, `{4,6,7}`; they are quoted separately because an
+average over chains 9.6 apart describes no point in particular. The modes were
+the fold-change ratios and are gone with them (item 3). A re-measurement on the
+current corpus is running as `levels8b` / `lvdispb`.
 
-Modes are `{0,1,2,5}`, `{3}`, `{4,6,7}` from `chains8_08e/map_off`. They are
-quoted separately throughout, since an average over chains 9.6 apart describes no
-point in particular.
+## Where this stands, end of 2026-08-12
+
+Eight items became one. Four closed in a single day, three of them because they
+turned out to be views of the fourth.
+
+| item | state |
+|---|---|
+| 1. `nucleated_total_T` 50x too large | **REFUTED.** Pool median CD8/nucleated 0.0186 vs 0.0171 observed. The isolation was statistic type, not denominator |
+| 2. `treg_fraction_baseline` 3.7x over | **CLOSED.** A ratio over a left-tailed cloud. Every Treg quantity is right |
+| 3. fold-change rows | **CLOSED.** Retired as a ratio pathology; took the multimodality with them |
+| 4. `V` 2 to 4x too tight | **EVIDENCE RETIRED**, and the direction is probably inverted. Needs re-measurement |
+| **5. the cloud is over-dispersed** | **OPEN. The single live mechanism defect.** 1, 2 and 4 all fold into it |
+| 6. eq:disc absorbing mechanism error | symptom of 5, not an item. Partly dissolved with 3 |
+| 7. three consistent-sign rows | open, lower priority, genuinely separate |
+| 8. June carryover | open, and item 8's `cd4_pct` bullet needs rewriting now 1 is refuted |
+
+**The one thing to explain:** why the model's patient-to-patient spread is two to
+three times wider than every study reports, while its centres are right to
+0.85-1.19.
+
+**The methodological lesson, since it cost most of the day.** Three of the four
+closures came from reading a ratio as a location error without first asking which
+STATISTIC the row reports. A mean rides the right tail of a wide cloud and looks
+correct; a q25 collapses. Check the statistic before proposing a mechanism.
 
 ---
 
@@ -240,7 +264,9 @@ understanding before either is touched. Check its denominator first.
 
 ## 3. The fold-change rows are a ratio pathology, not biology
 
-**Status:** in progress. `nocd8fc` running.
+**Status: CLOSED (2026-08-12).** The four targets are in
+`calibration_targets/excluded/` and its README carries the diagnosis. Details of
+the closure are at the end of this file.
 
 Twelve rows over four targets, and the only rows whose removal converges the fit:
 dropping them takes `mu_c` R-hat from 2.42 to 1.12 and maximum chain separation
@@ -297,6 +323,34 @@ lost doing it.
 ---
 
 ## 4. `V` is 2 to 4x too tight on quantile rows
+
+**Status: EVIDENCE RETIRED (2026-08-12), and the sign is probably backwards on the
+corpus that remains.** Two problems with what is below.
+
+Its three measured rows are `cd8_fc_gvax` q25, q50 and q75, all fold-change rows,
+all retired with item 3. The "data's log sd" column they were compared against is
+the ratio pathology itself: an n=6 bootstrap of a statistic whose spread was
+mostly reading error divided by a near-zero baseline. So `V` was not too tight
+against reality, it was too tight against a corrupted spread.
+
+And the direction contradicts item 5. This item argues `V` is too tight because
+the plug-in cloud is NARROWER than reality. Item 5 measures the plug-in cloud as
+two to three times WIDER than reality. Both cannot hold, and item 5's evidence is
+the one that is not built on the retired rows. If the cloud is too wide then
+`bootstrap_V` returns error bars that are too LOOSE, which would mean the corpus
+is being under-weighted rather than over-weighted.
+
+The mechanism paragraph below is still correct and still worth keeping: the
+sampling variance is calibrated to the model's assumed spread at the plug-in, so
+it inherits whatever that spread gets wrong. That is exactly why it must be
+re-measured once item 5 moves, and not before.
+
+**To re-measure:** the same comparison on the 132-row corpus, against rows whose
+reported spread is trustworthy.
+
+---
+
+### The retired measurement, kept for the mechanism argument
 
 **Status:** open. Affects the whole corpus, not one target.
 
@@ -369,7 +423,12 @@ spread.
 
 ## 6. eq:disc is absorbing mechanism error as assay effect
 
-**Status:** open, and downstream of the others.
+**Status: a symptom of item 5, not an item.** Partly dissolved with item 3: the
+`kind:foldchange` column no longer exists, so the coefficient that sat 2 to 5
+prior sd out has nothing left to strain against. What remains is `assay:ihc` at
+`b = -5.05`, a WIDTH correction pulling hard downward, which is the measurement
+model trying to narrow an over-dispersed cloud. That is item 5 seen through
+eq:disc, and it should relax on its own when item 5 moves. Do not fix it here.
 
 Posterior means in prior standard deviations, `N(0, 0.29)` prior:
 
@@ -407,8 +466,10 @@ From `d21_composition_tension_diagnosis.md` and
 
 - the CD8 to CD4 coupling wall (v17 Th-niche decoupling failed and was reverted)
 - the Th exhaustion knife-edge, driven by over-predicted bioactive TGFb
-- the `cd4_pct` denominator-coupling trap, which given item 1 may be the same
-  problem rather than a separate one
+- the `cd4_pct` denominator-coupling trap. Item 1 is refuted, so this is NOT a
+  denominator problem. `cd4_pct_nonLA_gvax_d21` now reads 0.38 / 0.98 / 2.95
+  across its quartiles, a correct median inside a cloud far too wide, which makes
+  it another view of item 5
 - the nivo-arm functional balloon, parked 2026-07-19, driver never localised
 
 ---
