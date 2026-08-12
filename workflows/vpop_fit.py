@@ -1447,7 +1447,7 @@ def main() -> None:
                     help="an .npz from workflows/campaign/basis.py. eq:muprior "
                          "then moves the centre only inside that span, which is "
                          "the reduction a corpus constraining DIRECTIONS asks "
-                         "for: pdac's sensitivity matrix puts 90% of its "
+                         "for: pdac's sensitivity matrix puts 90%% of its "
                          "variance in 12 of 271 directions, and selecting "
                          "coordinates cannot express a combination. Unlike "
                          "--fix-mu it keeps Sigma_1's correlation, so it is not "
@@ -1466,6 +1466,10 @@ def main() -> None:
                          "sends the whole excess to s, which ships.")
     ap.add_argument("--map-steps", type=int, default=800)
     ap.add_argument("--map-lr", type=float, default=5e-2)
+    ap.add_argument("--map-lr-final", type=float, default=None,
+                    help="cosine-decay the MAP step to this. At a fixed step "
+                         "the tail is an orbit of radius lr, so the point it "
+                         "reports is not one the gradient vanishes at")
     ap.add_argument("--warmup", type=int, default=500,
                     help="NUTS warmup draws")
     ap.add_argument("--samples", type=int, default=500,
@@ -1501,7 +1505,7 @@ def main() -> None:
                          "and let u carry the pattern alone. Linearised at the "
                          "prior with u and b free, the widths want s = -0.003 "
                          "at a one-prior-sd step while u reaches 1.04 and b "
-                         "0.95, and s reduces the width residual by 1%")
+                         "0.95, and s reduces the width residual by 1%%")
     ap.add_argument("--fix-mu", default=None,
                     help="comma-separated parameters whose centre is held at "
                          "mu_0, outside mu_raw. The companion to --fix-omega "
@@ -1947,9 +1951,24 @@ def main() -> None:
             t_map = time.time()
             at, f_map = map_estimate(population_model,
                                      (prior, problem, cov.chol, observed),
-                                     steps=args.map_steps, lr=args.map_lr)
+                                     steps=args.map_steps, lr=args.map_lr,
+                                     lr_final=args.map_lr_final)
+            # The gradient norm, because "MAP" is a claim about where the
+            # gradient vanished and a fixed step count does not establish it.
+            # A metric linearised at a point still descending is a metric for
+            # somewhere the chain is not going.
+            import jax
+            import jax.numpy as jnp
+
+            from qsp_inference.vpop.reports import potential_fn, unconstrain
+            _g = jax.grad(potential_fn(population_model,
+                                       (prior, problem, cov.chol, observed)))(
+                unconstrain(population_model,
+                            (prior, problem, cov.chol, observed), at))
+            _gn = float(jnp.sqrt(sum(jnp.sum(jnp.asarray(v) ** 2)
+                                     for v in _g.values())))
             print(f"  metric point: MAP in {time.time()-t_map:.0f}s, "
-                  f"-log p = {f_map:.1f}")
+                  f"-log p = {f_map:.1f}, |grad| = {_gn:.3g}")
 
         t0 = time.time()
         inv_mass = laplace_inverse_mass(prior, problem, cov.chol, at=at)
