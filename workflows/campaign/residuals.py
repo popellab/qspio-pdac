@@ -123,7 +123,16 @@ if __name__ == "__main__":
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--consensus-dir", default=None)
     a = ap.parse_args()
-    probe.smoke(main, probe.VPOP / a.fit, list(a.chains), not a.no_truth,
-                a.arm, a.seed, a.consensus_dir,
-                n_cloud=a.n_cloud, pinned=False, fix_s=True,
-                mu_basis=a.mu_basis, fix_omega=tuple(a.fix_omega))
+    kw = dict(pinned=False, fix_s=True, mu_basis=a.mu_basis,
+              fix_omega=tuple(a.fix_omega))
+    # probe.smoke passes n_cloud itself, so it cannot also take one here.
+    args = (probe.VPOP / a.fit, list(a.chains), not a.no_truth, a.arm, a.seed,
+            a.consensus_dir)
+    print("######## smoke, n_cloud=%d" % probe.SMOKE_CLOUD)
+    try:
+        main(probe.load(n_cloud=probe.SMOKE_CLOUD, **kw), *args)
+    except Exception as exc:
+        raise SystemExit("smoke pass failed at n_cloud=%d: %s: %s"
+                         % (probe.SMOKE_CLOUD, type(exc).__name__, exc))
+    print("\n######## real, n_cloud=%d" % a.n_cloud)
+    main(probe.load(n_cloud=a.n_cloud, **kw), *args)
