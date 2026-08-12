@@ -137,7 +137,7 @@ def load(*, n_cloud: int = 250, emulator: str = "small",
          gate: Optional[Path] = None, pinned: bool = True,
          fix_mu: Sequence[str] = (), fix_omega: Sequence[str] = (),
          pin_b: Sequence[int] = (0,), fix_s: bool = False,
-         mu_basis: Optional[Path] = None,
+         mu_basis: Optional[Path] = None, drop_targets: Sequence[str] = (),
          quiet: bool = True) -> Probe:
     """A built ``Probe``, from cache when the expensive half is unchanged.
 
@@ -158,7 +158,8 @@ def load(*, n_cloud: int = 250, emulator: str = "small",
     # numbers built by code that has since changed.
     problem, cov, observed, specs, E_means, addends = vf.build_problem(
         ROOT, mech, parts, pool_dir=pool_dir,
-        pool_meta=pool_dir / "pool_meta.json")
+        pool_meta=pool_dir / "pool_meta.json",
+        drop_targets=tuple(drop_targets))
     if not quiet:
         print(f"  probe: ready in {time.time() - t0:.1f}s")
 

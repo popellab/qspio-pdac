@@ -97,7 +97,7 @@ import json
 import os
 from dataclasses import replace
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Sequence
 
 import numpy as np
 import yaml
@@ -940,7 +940,8 @@ def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
                   pool_dir: Optional[Path] = None, n_diff: int = N_DIFF,
                   pool_width: float = 1.0, pool_meta: Optional[Path] = None,
                   mu_drift_max: float = MU_DRIFT_MAX,
-                  tau_eta: float = TAU_ETA):
+                  tau_eta: float = TAU_ETA,
+                  drop_targets: Sequence[str] = ()):
     """eq:obs's fixed side: the rows, the blocks, ``V_B``, and ``T-hat``.
 
     ``V_B`` is ``V^boot_B`` alone unless ``pool_dir`` supplies the held-out
@@ -965,7 +966,26 @@ def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
     fit = {r: parts["targets"][r] for r in parts["readouts"]}
     n_of = {c.cohort_id: c.n_c for c in registry.cohorts}
 
-    specs = row_specs(fit, n_of, exclude=parts["config"]["excluded_rows"])
+    excluded = tuple(parts["config"]["excluded_rows"])
+    # drop_targets is a glob over target_id, expanded against the rows the
+    # corpus actually declares rather than guessed, so a pattern that matches
+    # nothing is visible instead of silent.
+    drop = tuple(drop_targets or ())
+    if drop:
+        import fnmatch
+        all_specs = row_specs(fit, n_of, exclude=excluded)
+        hit = tuple(sorted({(sp.target_id, sp.stat) for sp in all_specs
+                            if any(fnmatch.fnmatch(sp.target_id, g)
+                                   for g in drop)}))
+        if not hit:
+            raise SystemExit("--drop-target %s matched no rows of %d"
+                             % (list(drop), len(all_specs)))
+        names = sorted({t for t, _ in hit})
+        print(f"  dropping {len(hit)} rows over {len(names)} targets: "
+              f"{', '.join(names[:6])}{' ...' if len(names) > 6 else ''}")
+        excluded = excluded + hit
+
+    specs = row_specs(fit, n_of, exclude=excluded)
     specs_by_cohort = by_cohort(specs)
     # The registry declares every cohort the corpus knows; a fit uses fewer.
     plans = restrict_plans(block_draw_plan(registry, fit), set(specs_by_cohort))
@@ -1500,6 +1520,10 @@ def main() -> None:
                          "evolve_to_diagnosis integrates each patient to, so it "
                          "sets WHEN a patient is observed and modulates its own "
                          "censoring through the gate")
+    ap.add_argument("--drop-target", nargs="*", default=(),
+                    help="glob over target_id; every row of a matching target "
+                         "is left out of the fit. The build caches per drop "
+                         "set, so arms do not collide.")
     ap.add_argument("--fix-s", action="store_true",
                     help="hold eq:omegaassumed's global width level at omega_0 "
                          "and let u carry the pattern alone. Linearised at the "
@@ -1692,7 +1716,7 @@ def main() -> None:
         args.root, mech, parts, n_boot=args.n_boot, pool_dir=pool_dir,
         pool_width=args.pool_width, pool_meta=args.pool_meta,
         n_diff=args.n_diff, mu_drift_max=args.mu_drift_max,
-        tau_eta=args.tau_eta)
+        tau_eta=args.tau_eta, drop_targets=tuple(args.drop_target))
 
     # eq:muprior's variance along the directions a basis does not sample. Held
     # at mu_0 they would contribute nothing and the intervals would be those of
