@@ -114,7 +114,8 @@ def _summarise(by_chain, expand, out=None):
 
 
 def run(p, sampler, draws, tune, chains, cores, adaptation, seed, maxdepth,
-        cutoff, gamma, metric="map", jitter=0.05, out=None):
+        cutoff, gamma, metric="map", jitter=0.05, refresh=50, map_steps=4000,
+        out=None):
     import jax.numpy as jnp
     ndim, vg, expand, _unravel, flat0 = _flat_model(p)
     print("%d unconstrained coordinates, sampler=%s" % (ndim, sampler))
@@ -141,12 +142,16 @@ def run(p, sampler, draws, tune, chains, cores, adaptation, seed, maxdepth,
                  + jitter * rng.standard_normal((chains, ndim)))
         print("tune<=%d draws<=%d chains=%d  init=median+%.2g  metric=%s"
               % (tune, draws, chains, jitter, metric))
-        inv = None if metric == "unit" else _init_inv_metric(p, ndim, metric)
+        inv = (None if metric == "unit"
+               else _init_inv_metric(p, ndim, metric, map_steps))
+        # refresh defaults to 0, which is silent. A run this long with no output
+        # is indistinguishable from a hung one.
         outs = wp.walnuts_pyfunc(logp_np, num_params=ndim, num_chains=chains,
                                  inits=inits, init_inv_metric=inv,
                                  seed=seed, max_warmup_iter=tune,
                                  max_sampling_iter=draws,
-                                 max_trajectory_doublings=maxdepth)
+                                 max_trajectory_doublings=maxdepth,
+                                 refresh=refresh)
         by_chain = [np.asarray(o, dtype=float) for o in outs]
         print("draws per chain: %s" % [c.shape[0] for c in by_chain])
     else:
@@ -224,6 +229,9 @@ if __name__ == "__main__":
                          "metric is linearised, or unit for none")
     ap.add_argument("--jitter", type=float, default=0.05,
                     help="walnuts only: sd of the spread around the init point")
+    ap.add_argument("--refresh", type=int, default=50,
+                    help="walnuts only: iterations between progress lines")
+    ap.add_argument("--map-steps", type=int, default=4000)
     ap.add_argument("--out", default=None)
     ap.add_argument("--pinned", action="store_true")
     # The numpyro arms this is compared against all run --fix-s with a k=16 mu
@@ -233,9 +241,20 @@ if __name__ == "__main__":
     ap.add_argument("--mu-basis", type=Path, default=None)
     ap.add_argument("--fix-omega", nargs="*", default=())
     a = ap.parse_args()
-    probe.smoke(run, a.sampler, a.draws, a.tune, a.chains, a.cores,
-                a.adaptation, a.seed, a.maxdepth, a.cutoff, a.gamma,
-                a.metric, a.jitter,
-                None if a.out is None else (probe.VPOP / a.out),
-                pinned=a.pinned, fix_s=a.fix_s, mu_basis=a.mu_basis,
-                fix_omega=tuple(a.fix_omega))
+    kw = dict(pinned=a.pinned, fix_s=a.fix_s, mu_basis=a.mu_basis,
+              fix_omega=tuple(a.fix_omega))
+    out = None if a.out is None else (probe.VPOP / a.out)
+    # probe.smoke would rerun the sampling verbatim at the small cloud, and the
+    # sampling IS the expensive half here. Same coverage, own budget.
+    print("######## smoke, n_cloud=%d" % probe.SMOKE_CLOUD)
+    try:
+        run(probe.load(n_cloud=probe.SMOKE_CLOUD, **kw), a.sampler, 20, 20,
+            a.chains, a.cores, a.adaptation, a.seed, a.maxdepth, a.cutoff,
+            a.gamma, a.metric, a.jitter, 10, 20, None)
+    except Exception as exc:
+        raise SystemExit("smoke pass failed at n_cloud=%d: %s: %s"
+                         % (probe.SMOKE_CLOUD, type(exc).__name__, exc))
+    print("\n######## real")
+    run(probe.load(**kw), a.sampler, a.draws, a.tune, a.chains, a.cores,
+        a.adaptation, a.seed, a.maxdepth, a.cutoff, a.gamma, a.metric,
+        a.jitter, a.refresh, a.map_steps, out)
