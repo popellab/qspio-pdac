@@ -935,6 +935,32 @@ def denominator_basis(targets):
     return out
 
 
+def kept_rows(root: Path, parts, drop_targets: Sequence[str]) -> np.ndarray:
+    """Which of the whole corpus's rows a drop set keeps, in the blocks' order.
+
+    A basis file's Jacobian is built on the whole corpus, so a fit that drops
+    rows has to drop the same ones out of it. Rebuilt from the row specs rather
+    than read off the reduced problem, since that one no longer knows what it
+    is missing.
+    """
+    import fnmatch
+
+    from maple.core.calibration.cohort import load_cohorts
+
+    from qsp_inference.vpop.blocks import block_draw_plan, restrict_plans
+    from qsp_inference.vpop.rows import by_cohort, row_specs
+
+    registry = load_cohorts(root / "calibration_targets/cohorts.yaml")
+    fit = {r: parts["targets"][r] for r in parts["readouts"]}
+    n_of = {c.cohort_id: c.n_c for c in registry.cohorts}
+    specs = row_specs(fit, n_of, exclude=tuple(parts["config"]["excluded_rows"]))
+    by_c = by_cohort(specs)
+    plans = restrict_plans(block_draw_plan(registry, fit), set(by_c))
+    keep = [not any(fnmatch.fnmatch(sp.target_id, g) for g in drop_targets)
+            for pl in plans for cid in pl.cohort_ids for sp in by_c[cid]]
+    return np.asarray(keep, dtype=bool)
+
+
 def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
                   n_cloud_v: int = N_CLOUD_V, seed: int = BOOT_SEED,
                   pool_dir: Optional[Path] = None, n_diff: int = N_DIFF,
@@ -981,7 +1007,8 @@ def _build_problem(root: Path, mech, parts, *, n_boot: int = N_BOOT,
             raise SystemExit("--drop-target %s matched no rows of %d"
                              % (list(drop), len(all_specs)))
         names = sorted({t for t, _ in hit})
-        print(f"  dropping {len(hit)} rows over {len(names)} targets: "
+        n_rows = sum(1 for sp in all_specs if (sp.target_id, sp.stat) in set(hit))
+        print(f"  dropping {n_rows} rows over {len(names)} targets: "
               f"{', '.join(names[:6])}{' ...' if len(names) > 6 else ''}")
         excluded = excluded + hit
 
@@ -1727,6 +1754,14 @@ def main() -> None:
         from qsp_inference.vpop.blocks import assemble_V, truncation_V
         d = np.load(args.mu_basis, allow_pickle=True)
         A = np.asarray(d["A"], dtype=float)
+        # The basis was built on the whole corpus, so a drop set has to take the
+        # same rows out of its Jacobian or the term is assembled against blocks
+        # it does not describe.
+        if args.drop_target:
+            keep = kept_rows(args.root, parts, tuple(args.drop_target))
+            print(f"  A: {int((~keep).sum())} of {A.shape[0]} Jacobian rows "
+                  f"dropped with their targets")
+            A = A[keep]
         # Held coordinates are asserted at mu_0, not dropped for economy, so
         # their prior variance is NOT carried into V. See truncation_V.
         held_names = [str(x) for x in np.asarray(d["held"])]
