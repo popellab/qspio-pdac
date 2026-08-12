@@ -38,17 +38,27 @@ def _truth_and_data(p, which, seed, consensus_dir=None):
     draw = pred(jax.random.PRNGKey(seed), *args)
     draw = {k: np.asarray(v)[0] for k, v in draw.items()}
 
-    if which == "consensus":
+    if which in ("consensus", "draw"):
         if consensus_dir is None:
-            raise SystemExit("--truth consensus needs --consensus-dir")
+            raise SystemExit("--truth %s needs --consensus-dir" % which)
         cs = [np.load(q, allow_pickle=True)
               for q in sorted(glob.glob(str(Path(consensus_dir) / "chain_*.npz")))]
         keep = [0, 1, 2]
-        # The mean of the agreeing chains, not of all of them: the point of this
-        # arm is the geometry those three sit in.
-        for n in names:
-            draw[n] = np.mean([np.asarray(cs[i][n], float).mean(axis=0)
-                               for i in keep], axis=0)
+        if which == "consensus":
+            # The mean of the agreeing chains, not of all of them: the point of
+            # this arm is the geometry those three sit in.
+            for n in names:
+                draw[n] = np.mean([np.asarray(cs[i][n], float).mean(axis=0)
+                                   for i in keep], axis=0)
+        else:
+            # A single draw, not the mean. The mean of a curved posterior can
+            # sit where no draw does, which would make the consensus arm hard
+            # for a reason that has nothing to do with the real geometry.
+            i = int(np.random.default_rng(seed).integers(
+                np.asarray(cs[0][names[0]]).shape[0]))
+            print("  phi* is draw %d of chain 0" % i)
+            for n in names:
+                draw[n] = np.asarray(cs[0][n], float)[i]
         # Re-generate the rows at that phi*, since the prior-predictive rows
         # above belong to the prior draw.
         cond = {n: jnp.asarray(draw[n]) for n in names}
@@ -112,7 +122,8 @@ def run(p, which, seed, chain_seed, warmup, samples, maxdepth, map_steps,
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--truth", default="prior", choices=("prior", "consensus"))
+    ap.add_argument("--truth", default="prior",
+                    choices=("prior", "consensus", "draw"))
     ap.add_argument("--seed", type=int, default=0, help="the phi* draw")
     ap.add_argument("--chain-seed", type=int, default=0)
     ap.add_argument("--warmup", type=int, default=1000)
