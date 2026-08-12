@@ -16,6 +16,48 @@ point in particular.
 
 ## 1. `nucleated_total_T` is too large, and in one mode physically impossible
 
+**Status: REFUTED (2026-08-12, later the same day).** The denominator is not too
+large. Measured per patient from the pool's stored species by
+`workflows/campaign/pool_composition.py`, at baseline over the 6201 patients that
+solve:
+
+| CD8 / nucleated, baseline | q25 | q50 | q75 |
+|---|---|---|---|
+| pool, per patient | 0.00187 | **0.01860** | 0.08806 |
+| observed, Li 2022 | 0.00894 | **0.01710** | 0.02890 |
+
+The median sits on the observed value. The same `nucleated_total_T` expression,
+fed the model's own species, reproduces what the source printed.
+
+**Why the isolation below looked clean and was not.** It confounded denominator
+with STATISTIC TYPE. Every row in the "right" column reports a **mean or se**;
+every row in the "50x low" column reports a **quantile**. A mean is held up by
+the right tail of an over-dispersed cloud and stays correct; a q25 is destroyed
+by the left tail. One cloud, two statistics, no denominator error. Check which
+statistic a row reports before reading a ratio as a location error.
+
+The composition also kills two panel proposals that followed from the same bad
+framing: the TLA pools `CD8_total_T` excludes are a median 0.94% of all CD8 with
+no patient above 50%, and `V_T.C_x` is 2.24% of the denominator. Both real, both
+about 25x too small to be the effect.
+
+Folded into item 5, which is the whole of it.
+
+**Caveat on how far the pool can be read.** `pool_meta.json` has
+`pool_tau_s 0.5`, `mu_scale 0.25` and 32 components: the pool is deliberately
+over-dispersed for training coverage. So its SPREAD is by construction and is not
+evidence about the fitted population's spread. Its CENTRE is usable, since
+component 0 sits at `mu_0`. The over-dispersion evidence in item 5 comes from
+`misfit.py` at the fitted point and does not depend on any of this.
+
+Separately: **62% of pool patients do not solve.** The species columns are 37.8%
+finite. June's note recorded ~30% blowing up; it is now much worse, and the
+survivors are a censored population.
+
+---
+
+### The refuted claim, kept for the reasoning
+
 **Status:** open, root cause still unknown, but CORROBORATED by a second and
 independent route on 2026-08-12 (`tregmis3`, `n_cloud=250`, chains {0,1,2}).
 
