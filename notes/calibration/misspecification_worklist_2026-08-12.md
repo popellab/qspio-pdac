@@ -16,7 +16,34 @@ point in particular.
 
 ## 1. `nucleated_total_T` is too large, and in one mode physically impossible
 
-**Status:** open, not yet attempted.
+**Status:** open, root cause still unknown, but CORROBORATED by a second and
+independent route on 2026-08-12 (`tregmis3`, `n_cloud=250`, chains {0,1,2}).
+
+At baseline the corpus splits cleanly on whether a row's denominator is
+`nucleated_total_T`:
+
+| baseline row | denominator | ratio tau/observed |
+|---|---|---|
+| `cd8_pct_baseline_li2022` | `nucleated_total_T` | **0.02** |
+| `cd8gzmb_pct_baseline_li2022` | `nucleated_total_T` | **0.02** |
+| `cd8_density_baseline_jansen2021_dog1neg` | areal | 1.02 |
+| `cd8_density_baseline_liu2015` | areal | 0.95 |
+| `cd4_helper_density` | areal | 1.03 |
+| `treg_density_baseline` | areal | 1.19 |
+| `treg_fraction_cd4` | `CD4_total_T` | 0.86 |
+
+Every row carrying that denominator is ~50x low; every row without it is right.
+That is the same defect the 57x areal estimate above found, reached without any
+areal projection or any histology comparison.
+
+**Open inconsistency, and the sharpest question in this file.** At day 21 the same
+denominator does not look 50x wrong: `cd4_pct_nonLA_gvax_d21` has a median ratio
+of 0.98 and `treg_pct_nonLA_gvax_d21` 0.57, which a 50x denominator error makes
+impossible, while `cd8_pct` at d21 is still 0.03. Either the error is
+scenario-dependent, or the baseline and d21 cohorts differ in a way the model
+composes wrongly (baseline li2022 is EUS-FNB biopsy n=16, d21 is surgical
+resection), or CD8 carries a second defect on top of the denominator. Handed to
+the panel as the highest-value question.
 
 The density and percentage readouts share the numerator `CD8_total_T`, so their
 ratio is CD8-free and tests the denominator alone. Implied nucleated areal
@@ -101,6 +128,37 @@ a strong test: they should not need individual tuning.
 ---
 
 ## 2. `treg_fraction_baseline` over-predicted 3.5 to 3.7x in every mode
+
+**Status: CLOSED (2026-08-12). Not a Treg defect and not a mechanism defect of
+its own.** Measured by `tregmis3` (29785372) at `n_cloud=250`, chains {0,1,2}.
+Everything below the rule was the hypothesis; it did not survive.
+
+Every Treg quantity in the corpus is fine. Treg density 1.19 of observed, Treg as
+a percent of nucleated cells 0.26/0.57/1.01 across quartiles, `treg_fraction_cd4`
+0.86. CD4 helper density is 1.03, essentially exact. So the three-way split below
+resolves to none of the three.
+
+Put the model's own density rows into this row's own formula,
+`V_T.Treg / Tcell_total_T`:
+
+    16.7 / (231 + 90.6 + 16.7) = 0.049       observed 0.0515
+
+The model already reproduces this row's observed value. It misses only because
+tau is the **expected population quantile, not a ratio of medians**: the cloud
+carries a left tail of virtual patients with almost no CD8, `Treg/(CD8+CD4)`
+develops a heavy right tail in those patients, and the median of the ratio lifts
+to 0.19.
+
+So this row is a view of the over-dispersion in item 5, through a ratio that
+amplifies a left tail. It will move when that moves, and re-centring `rho_Treg_max`
+would break three rows that are currently right in order to patch one.
+
+**Order correction.** "Fix Treg first and re-measure CD8" was the wrong order.
+Treg is downstream of the CD8 spread, not upstream of it.
+
+---
+
+### The hypothesis this replaced, kept for the reasoning
 
 **Status:** open, being measured (`tregmis2`). The next item to work.
 
@@ -227,14 +285,43 @@ the plug-in, not the use of the model.
 
 ## 5. The cloud spans seven orders of magnitude in CD8 density
 
-**Status:** open.
+**Status: open, and PROMOTED to the headline defect (2026-08-12).** Items 1 and 2
+both reduce to it, and it is now measured across every lineage rather than
+asserted from the CD8 tail alone.
 
 At the fitted phi the population runs from 1.9e-4 cells/mm^2 at p5 to 347 at p95.
 Real immune-cold PDAC is low but nonzero, a few to tens per mm^2. The low end is
 unphysical whatever the mechanism.
 
-Fold-change readouts run from 1.9x at p5 to about 8600x at p95, against observed
-data spanning 2.88 to 22.3.
+**The centres are right and only the spread is wrong.** From `tregmis3`,
+`n_cloud=250`, chains {0,1,2}:
+
+Centres, from four independent studies, ratio tau/observed: `cd8_density` 1.02 /
+1.09 / 0.95 / 1.59, `cd4_helper_density` 1.03, `treg_density` 1.19,
+`treg_fraction_cd4` 0.86, `th_exhausted_fraction` 0.85.
+
+Spreads, every `sd` row in the group: 1.76, 2.19, 2.07, 3.15, 2.58. **All high,
+none low.**
+
+And the quantile rows show it directly, as a monotone climb in the ratio:
+
+| row | q25 | q50 | q75 |
+|---|---|---|---|
+| `cd4_pct_nonLA_gvax_d21` | 0.38 | 0.98 | 2.95 |
+| `cd4_pct_nonLA_gvax_nivo_d21` | 0.24 | 0.57 | 1.95 |
+| `treg_pct_nonLA_gvax_d21` | 0.26 | 0.57 | 1.01 |
+| `treg_density_baseline` | 1.01 | 1.19 | 2.27 |
+| `cd4_helper_density` | 0.89 | 1.03 | 1.87 |
+
+A correct median with a 3-8x too-wide spread, in every lineage that has quantile
+rows. This is the dominant pattern in the corpus and the thing to explain.
+
+Note what it rules out about the fix: this is not something a re-centring can
+touch, and CLAUDE.md's standing warning applies directly, that widening a prior
+over-disperses the population and masks mis-centring. The candidate causes are
+`omega` being too wide, the `omega` role table's 0.70 default on 172 of 271
+parameters, or a mechanism whose gain amplifies parameter spread into readout
+spread.
 
 ---
 
@@ -342,9 +429,43 @@ itself: chains barely dispersed, R-hat is the weaker half, read divergences and
 `n_eff` first. `--init sample` draws each chain from the prior and is the stronger
 test; `--init uniform` is catastrophic for this model and is not an option.
 
+**An old fit cannot be read against the new corpus at all.** Not a flag to pass,
+a different latent space. Retiring the fold changes deleted the `kind:foldchange`
+column from `Z`, so `a` went 9 to 8 and `b_free` 8 to 7, and `residuals._phi_hat`
+feeds the stored 8-vector into the 7-slot: `Incompatible types for broadcasting:
+input type=float64[8] and requested type=float64[7]`. To read `chains8_08e` or any
+other pre-2026-08-12 fit, check an old commit out into its own worktree and run
+there. `344ef72^1` is the last 138-row commit; `344ef72` itself is the merge that
+ADDED the replacement levels, so it has both families and gives 144 rows.
+
+    git worktree add /scratch4/apopel1/jeliaso2/wt_oldcorpus 344ef72^1
+
+`probe.ROOT` is just the repo the script sits in and `VPOP` is absolute scratch,
+so a worktree needs no setup and hits the same problem cache.
+
+**The iteration loop for misspecification is not the MCMC.** Measured today: MAP
+60s, Laplace metric 30s, problem a cache hit, and `misfit.py --do rows` returned
+the entire table in 2.5 minutes. Everything in items 1, 2 and 5 came from that.
+The 5 to 6 hour chains answer one question only, whether the population posterior
+mixes. Cheaper still is tau at the prior centre, which needs no fit and answers
+"can the model reach this row at all". The genuinely expensive step is a
+MECHANISM change, which invalidates the emulator and forces campaign stages 1 to
+4, so batch those.
+
 | job | id | what it answers |
 |---|---|---|
 | `levels8b` | 29784889 | the 132-row corpus, 8 chains, median init, 2000+4000 draws |
 | `lvdispb` | 29784890 | the same, dispersed init. Together these separate "converged" from "converged because they all started in one place" |
-| `tregmis2` | 29784910 | item 2: is the Treg excess real, or is the fraction inflated by the CD8 collapse it drives |
+| `lvquick` | 29785397 | 4 chains at 600+600 on the new corpus, ~1.2h, as an early read on chain separation only. Same geometry as `levels8b` since the metric is Laplace at MAP with adaptation off |
+| `tregmis3` | 29785372 | closed item 2, corroborated item 1, promoted item 5. Ran on the OLD corpus in the worktree above |
 | `nocd8fc` seed 1 | 29778515_1 | the last straggler on the OLD corpus |
+
+`tregmis` (29784773) and `tregmis2` (29784910) both failed and are superseded by
+`tregmis3`: the first on the stale basis, the second on the latent-space mismatch
+above.
+
+**The panel is running** (`scripts/mechanism_fix_panel.py`, 10 lenses, output
+under `notes/model/mechanism_fix_panel/20260812_153413/`). Its brief was rewritten
+to carry the over-dispersion finding and to drop the multimodality, the
+bifurcation and the `V_T` claim, all of which are dead. It is asked to mark each
+structural proposal by whether it invalidates the emulator.
