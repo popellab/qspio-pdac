@@ -136,12 +136,16 @@ def load(*, n_cloud: int = 250, emulator: str = "small",
          pool: str = "score_2026-08d", eligibility: bool = False,
          gate: Optional[Path] = None, pinned: bool = True,
          fix_mu: Sequence[str] = (), fix_omega: Sequence[str] = (),
-         pin_b: Sequence[int] = (0,),
+         pin_b: Sequence[int] = (0,), fix_s: bool = False,
+         mu_basis: Optional[Path] = None,
          quiet: bool = True) -> Probe:
     """A built ``Probe``, from cache when the expensive half is unchanged.
 
-    ``pinned``, ``fix_mu``, ``fix_omega`` and ``pin_b`` shape the prior only, so
-    they are rebuilt every call and never widen the cache key.
+    ``pinned``, ``fix_mu``, ``fix_omega``, ``pin_b``, ``fix_s`` and ``mu_basis``
+    shape the prior only, so they are rebuilt every call and never widen the
+    cache key. ``mu_basis`` also adds eq:Vsplit's truncation term, exactly as
+    ``vpop_fit`` does, so a probe restricted to a basis is the same posterior
+    the fit samples rather than a near miss.
     """
     emu = VPOP / EMULATORS.get(emulator, emulator)
     pool_dir = VPOP / pool
@@ -152,14 +156,32 @@ def load(*, n_cloud: int = 250, emulator: str = "small",
     # vpop_fit.build_problem carries the cache now, keyed on both repositories'
     # commits, so the fit and every probe share one entry and neither can read
     # numbers built by code that has since changed.
-    problem, cov, observed, specs, E_means, _addends = vf.build_problem(
+    problem, cov, observed, specs, E_means, addends = vf.build_problem(
         ROOT, mech, parts, pool_dir=pool_dir,
         pool_meta=pool_dir / "pool_meta.json")
     if not quiet:
         print(f"  probe: ready in {time.time() - t0:.1f}s")
 
+    basis = None
+    if mu_basis is not None:
+        from qsp_inference.vpop.blocks import assemble_V, truncation_V
+
+        d = np.load(mu_basis, allow_pickle=True)
+        B = np.asarray(d["B"], dtype=float)
+        basis = (B, [str(x) for x in np.asarray(d["param_names"])])
+        names = list(parts["param_names"])
+        held_ix = [names.index(str(x)) for x in np.asarray(d["held"])]
+        cov = assemble_V(problem.plans, addends["v_boot"], addends["E"],
+                         eta=addends["eta"],
+                         trunc=truncation_V(np.asarray(d["A"], dtype=float),
+                                            B, [len(t) for t in observed],
+                                            held_ix))
+        if not quiet:
+            print(f"  probe: mu basis {B.shape}, {len(held_ix)} held at mu_0")
+
     prior, _ = vf.build_prior(parts, mech, pinned=pinned, pin_b=tuple(pin_b),
-                              fix_mu=tuple(fix_mu), fix_omega=tuple(fix_omega))
+                              fix_mu=tuple(fix_mu), fix_omega=tuple(fix_omega),
+                              fix_s=fix_s, mu_basis=basis)
 
     labels, n, stat, cohort = [], [], [], []
     for plan in problem.plans:

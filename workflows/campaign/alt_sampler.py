@@ -52,6 +52,28 @@ def _flat_model(p):
     return int(flat0.size), vg, expand, unravel, flat0
 
 
+def _init_inv_metric(p, ndim):
+    """The Laplace ``G^-1``'s diagonal, in ``ravel_pytree`` order.
+
+    walnutpie's metric is diagonal, so this is the dense block the numpyro arms
+    pass to ``inverse_mass_matrix`` with its off-diagonal dropped. Both orders
+    are the sorted site names, which is why the two line up.
+    """
+    from qsp_inference.vpop.reports import laplace_inverse_mass
+
+    blocks = laplace_inverse_mass(p.prior, p.problem, p.cov.chol, at="map")
+    (block,) = blocks.values()
+    d = np.diag(np.asarray(block, dtype=float)).copy()
+    if d.size != ndim:
+        raise SystemExit("metric is %d wide against %d coordinates"
+                         % (d.size, ndim))
+    if not (np.isfinite(d).all() and (d > 0).all()):
+        raise SystemExit("Laplace metric has a non-positive diagonal entry")
+    print("  metric diag: min %.3g median %.3g max %.3g"
+          % (d.min(), np.median(d), d.max()))
+    return d
+
+
 def _summarise(by_chain, expand, out=None):
     """``by_chain`` is a list of (draws, ndim) unconstrained arrays."""
     import jax.numpy as jnp
@@ -83,20 +105,36 @@ def _summarise(by_chain, expand, out=None):
 
 
 def run(p, sampler, draws, tune, chains, cores, adaptation, seed, maxdepth,
-        cutoff, gamma, out=None):
+        cutoff, gamma, metric="laplace", jitter=0.05, out=None):
     import jax.numpy as jnp
-    ndim, vg, expand, _unravel, _flat0 = _flat_model(p)
+    ndim, vg, expand, _unravel, flat0 = _flat_model(p)
     print("%d unconstrained coordinates, sampler=%s" % (ndim, sampler))
 
     def logp_np(x):
         v, g = vg(jnp.asarray(x, dtype=jnp.float64))
-        return float(v), np.asarray(g, dtype="float64", order="C")
+        v = float(v)
+        g = np.asarray(g, dtype="float64", order="C")
+        # Both samplers estimate their mass online from the draws, so a single
+        # non-finite value poisons the estimate rather than being rejected.
+        # Reject here instead, which is what the numpyro arms' NaN guard does.
+        if not np.isfinite(v) or not np.isfinite(g).all():
+            return -1e300, np.zeros(ndim, dtype="float64")
+        return v, g
 
     if sampler == "walnuts":
         import walnutpie as wp
-        print("tune<=%d draws<=%d chains=%d  (online r-hat drives termination)"
-              % (tune, draws, chains))
+        # Its own default draws inits uniform in a radius-2 ball, which at this
+        # dimension lands where the emulator is extrapolating and the online
+        # mass estimate goes non-finite ("inv_mass must be in (0, inf)"). Start
+        # from the model's own point, as --init median does.
+        rng = np.random.default_rng(seed)
+        inits = (np.asarray(flat0, dtype="float64")[None]
+                 + jitter * rng.standard_normal((chains, ndim)))
+        inv = _init_inv_metric(p, ndim) if metric == "laplace" else None
+        print("tune<=%d draws<=%d chains=%d  init=median+%.2g  metric=%s"
+              % (tune, draws, chains, jitter, metric))
         outs = wp.walnuts_pyfunc(logp_np, num_params=ndim, num_chains=chains,
+                                 inits=inits, init_inv_metric=inv,
                                  seed=seed, max_warmup_iter=tune,
                                  max_sampling_iter=draws,
                                  max_trajectory_doublings=maxdepth)
@@ -172,10 +210,22 @@ if __name__ == "__main__":
                     help="nutpie: max tree depth. walnuts: max doublings")
     ap.add_argument("--cutoff", type=float, default=100.0)
     ap.add_argument("--gamma", type=float, default=1e-5)
+    ap.add_argument("--metric", default="laplace", choices=("laplace", "unit"),
+                    help="walnuts only: the initial diagonal inverse metric")
+    ap.add_argument("--jitter", type=float, default=0.05,
+                    help="walnuts only: sd of the spread around the init point")
     ap.add_argument("--out", default=None)
     ap.add_argument("--pinned", action="store_true")
+    # The numpyro arms this is compared against all run --fix-s with a k=16 mu
+    # basis and initial_tumour_diameter's omega fixed. Without these the model
+    # is a different one and the n_eff columns are not comparable.
+    ap.add_argument("--fix-s", action="store_true")
+    ap.add_argument("--mu-basis", type=Path, default=None)
+    ap.add_argument("--fix-omega", nargs="*", default=())
     a = ap.parse_args()
     probe.smoke(run, a.sampler, a.draws, a.tune, a.chains, a.cores,
                 a.adaptation, a.seed, a.maxdepth, a.cutoff, a.gamma,
+                a.metric, a.jitter,
                 None if a.out is None else (probe.VPOP / a.out),
-                pinned=a.pinned)
+                pinned=a.pinned, fix_s=a.fix_s, mu_basis=a.mu_basis,
+                fix_omega=tuple(a.fix_omega))
