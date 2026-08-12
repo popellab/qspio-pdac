@@ -1511,6 +1511,16 @@ def main() -> None:
                          "identified and the prior widths, not the data, decide "
                          "the split. Pinning asserts no global assay stretch and "
                          "sends the whole excess to s, which ships.")
+    ap.add_argument("--pin-b-column", type=int, nargs="*", default=None,
+                    metavar="J",
+                    help="additional columns of Z to hold b at zero, by index. "
+                         "Diagnostic: eq:disc's kappa rescales the model's own "
+                         "cloud about its pivot, so a negative b narrows the "
+                         "predicted population instead of omega doing it. "
+                         "Pinning the assay columns that carry the corpus asks "
+                         "whether the width comes back as omega when the "
+                         "measurement model cannot absorb it. Column 0 is "
+                         "pinned anyway unless --free-b-intercept.")
     ap.add_argument("--map-steps", type=int, default=800)
     ap.add_argument("--map-lr", type=float, default=5e-2)
     ap.add_argument("--map-lr-final", type=float, default=None,
@@ -1628,6 +1638,9 @@ def main() -> None:
                       if n.strip())
     fix_mu = tuple(n.strip() for n in (args.fix_mu or "").split(",")
                    if n.strip())
+    # Column 0 unless it is explicitly freed, plus whatever --pin-b-column names.
+    pin_b = tuple(sorted(set((() if args.free_b_intercept else (0,))
+                             + tuple(args.pin_b_column or ()))))
 
     # eq:muprior on the subspace the corpus measures in. Checked against this
     # run's own parameter vector rather than trusted: a basis built before a
@@ -1836,7 +1849,7 @@ def main() -> None:
         # question from the conditioning of the full one, and reporting the full
         # one beside a pinned fit would describe a model nobody ran.
         prior_id, _ = build_prior(parts, mech, pinned=args.pin,
-                                  pin_b=() if args.free_b_intercept else (0,),
+                                  pin_b=pin_b,
                                   fix_omega=fix_omega, fix_mu=fix_mu,
                                   fix_s=args.fix_s, mu_basis=mu_basis)
         z_cols = list(parts["z_design"].columns)
@@ -1861,7 +1874,7 @@ def main() -> None:
 
     prior, sd_1 = build_prior(parts, mech, pinned=args.pin,
                               fix_omega=fix_omega, fix_mu=fix_mu,
-                              pin_b=() if args.free_b_intercept else (0,),
+                              pin_b=pin_b,
                               fix_s=args.fix_s, mu_basis=mu_basis)
     if args.pin:
         print("\nPINNED baseline: a = b = 0, log R fixed. Free: mu, s and u.")
