@@ -102,7 +102,32 @@ a strong test: they should not need individual tuning.
 
 ## 2. `treg_fraction_baseline` over-predicted 3.5 to 3.7x in every mode
 
-**Status:** open.
+**Status:** open, being measured (`tregmis2`). The next item to work.
+
+Its denominator is `Tcell_total_T`, i.e. Foxp3+/CD3+, a fraction of T CELLS and
+not of nucleated cells. So it shares nothing with the `_pct_` rows in item 1 and
+is a separate defect, which is why it misses in the opposite direction.
+
+`Treg/(CD8 + CD4)` too high by 3.6x has three possible causes: too much Treg, too
+little CD8, or too little CD4. CD8 density is about right (tau 231 against 228),
+which leaves Treg or CD4.
+
+**Treg and CD8 are coupled, so this is not a clean three-way split.** The
+Treg-driven exhaustion term is `k_Treg_CD8_exh * Treg/(CD8+Treg)`, which
+SATURATES: as CD8 falls the per-cell rate approaches `k_Treg_CD8_exh` whatever
+Treg does. June's note is explicit that this makes it the dominant collapse driver
+and that v23's lower Treg could not rescue an already-collapsed CD8. Two
+consequences. A Treg excess may be UPSTREAM of the CD8 misfits rather than beside
+them, which would fold items 2 and 5 together. And the fraction is partly
+self-reinforcing, since the CD8 deficit Treg excess produces also inflates
+`Treg/(CD8+CD4)`. Fix Treg first and RE-MEASURE CD8, rather than both at once.
+
+`rho_Treg_max` is among the top sensitivities in the k=16 basis (0.706), and
+June's v23 "rho_Treg_max re-center" is recorded as having worked once. Suggestive,
+not evidence; wait for numbers.
+
+**Not a convergence driver.** Dropping this row alone left R-hat at 2.87 against
+2.42 for the full corpus.
 
 Observed 0.0515, tau 0.190 / 0.178 / 0.185 across the three modes. n=85,
 z = -7.61 / -7.21 / -7.43, mean z^2 57.9. The largest mode-independent miss in the
@@ -286,11 +311,43 @@ Do not re-propose these without new evidence.
 
 ---
 
-## Jobs in flight
+## Item 3 is CLOSED (2026-08-12)
+
+The four fold-change targets are in `calibration_targets/excluded/`, and its
+README carries the full diagnosis. The corpus is now **132 rows over 52 targets**
+(138 - 12 fold-change + 6 new level rows). `cd8gzmb_pct_nonLA_{gvax,gvax_nivo}_d21`
+were written for this; the other replacements already existed. Both validate,
+both load, both carry the right `n` for their cohort.
+
+What retiring them bought, measured before the change: chain separation fell from
+9.9 to 2-3 and `mu_c` R-hat from 2.42 to ~1.14. What is LEFT is a mixing problem,
+not multimodality: `n_eff` 15 to 21 out of 12,000 draws. Different fix, sampler
+side, does not touch the corpus or the mechanism.
+
+`Z_a` is now (52, 8), down from (54, 9). The `kind:foldchange` column no longer
+exists, so the eq:disc coefficient that sat 2 to 5 prior sd out has nothing to
+strain against. Part of item 6 went with it.
+
+## Operational state, 2026-08-12
+
+**The basis was rebuilt.** `basis_w_k16_132.npz` replaces `basis_w_k16.npz` for
+the 132-row corpus. The old one is NOT interchangeable and stays valid only for
+reading the old fits (`chains8_08e`, `nofc8`, `nocd8fc`, `drop_08e/*`). Six of the
+current rows did not exist when the old basis was built, so its Jacobian cannot be
+subset to fit; it has to be rebuilt whenever the corpus changes. `misfit.py`,
+`recentre_screen.py` and `cloud_shape.py` all still DEFAULT to the old one, so
+pass `--mu-basis` explicitly or they fail with "blocks total 132 rows against the
+Jacobian's 138".
+
+**Every convergence number in this document was measured with `--init median`,**
+so all eight chains started from the same point. `vpop_fit` prints the caveat
+itself: chains barely dispersed, R-hat is the weaker half, read divergences and
+`n_eff` first. `--init sample` draws each chain from the prior and is the stronger
+test; `--init uniform` is catastrophic for this model and is not an option.
 
 | job | id | what it answers |
 |---|---|---|
-| `nocd8fc` | 29778515 | does dropping only the two redundant CD8 fold changes converge |
-| `armfc` | 29778359 | is it the n=6 arm or the n=10 arm |
-| `nofc8` | 29775974 | all twelve dropped, eight chains |
-| `cshape2` | 29778340 | sweep against the fold-change readouts, not the density ones |
+| `levels8b` | 29784889 | the 132-row corpus, 8 chains, median init, 2000+4000 draws |
+| `lvdispb` | 29784890 | the same, dispersed init. Together these separate "converged" from "converged because they all started in one place" |
+| `tregmis2` | 29784910 | item 2: is the Treg excess real, or is the fraction inflated by the CD8 collapse it drives |
+| `nocd8fc` seed 1 | 29778515_1 | the last straggler on the OLD corpus |
