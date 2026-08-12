@@ -38,14 +38,36 @@ factor. That is `cd8_pct`, `cd8gzmb_pct`, `cd8exh_pct`, `cd4_pct`, `treg_pct`,
 `m1tam_pct`, `m2tam_pct`, `cd8cd137_pct`. It explains CD8 density being right
 while CD8 fraction is 900x low: same cells, broken denominator.
 
-**Fix candidates.** Find what `nucleated_total_T` sums and whether it is missing a
-compartment normalisation, or double-counting. Separately, the physical bound is
-not enforced anywhere and the corpus does not pin it, which is why one mode can
-sit 40x past it. A total-nucleated-density target, or a restriction, would remove
-that mode without touching mechanism.
+**Root cause, found.** `simbio_init.m:147` builds the tumour volume from cancer
+cells and T cells only:
+
+```
+V_T = V_Tmin + ((C_x+C_total)*vol_cell + (CD8_exh+CD8_pex+Th_exh+T_total)*vol_Tcell)/Ve_T
+```
+
+while `aggregate_observables_module.m:52` counts macrophages, MDSC, all four
+dendritic populations and all four CAF populations in `nucleated_total_T`. Those
+cells are in the denominator and contribute no volume, so they accumulate without
+the tumour growing to hold them and cells per mm^2 rises without bound. In a
+disease that is mostly desmoplastic stroma this is not a small term.
+
+Corroborating: `Ve_T`, the only other quantity in that rule, is the second
+strongest sensitivity in seven of eight chains. It is the single knob available
+to trade volume against cell count, and it is being leaned on because the rule is
+missing terms.
+
+**Fix:** add the myeloid and CAF populations to the `V_T` rule with their own cell
+volumes. `vol_myCAFcell` and `vol_apCAFcell` are already in the parameter table
+carrying `packing_limit` roles, so this looks like an omission rather than a
+design choice.
+
+Separately the physical bound is not enforced anywhere and the corpus does not
+pin it, which is why one mode can sit 40x past it. A total-nucleated-density
+target, or a restriction, would remove that mode on its own.
 
 **Verify by:** recomputing the table above after the fix. Mode {0,1,2} must land
-inside the physical bound.
+inside the physical bound. Expect every `_pct_` row to move up together, which is
+a strong test: they should not need individual tuning.
 
 ---
 
