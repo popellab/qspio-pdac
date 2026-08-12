@@ -38,8 +38,37 @@ factor. That is `cd8_pct`, `cd8gzmb_pct`, `cd8exh_pct`, `cd4_pct`, `treg_pct`,
 `m1tam_pct`, `m2tam_pct`, `cd8cd137_pct`. It explains CD8 density being right
 while CD8 fraction is 900x low: same cells, broken denominator.
 
-**Root cause, found.** `simbio_init.m:147` builds the tumour volume from cancer
-cells and T cells only:
+**RETRACTED root cause (2026-08-12).** The claim below, that `V_T` omits the
+stromal and myeloid volume, is WRONG. `simbio_init.m:147` is only the INITIAL
+rule. `fibroblast_module_enhanced.m:829` REPLACES it with the authoritative
+version, which already carries macrophages via `M_total*vol_Mcell`, all four CAF
+pools with their own volumes, and a collagen term. `macrophage_module.m:304`
+appends to the same rule earlier. The model is assembled across twenty modules
+that mutate one another's rules by POSITIONAL index, so reading `simbio_init`
+alone does not tell you what any rule finally says. Read the generated SBML, or
+`cpp/qsp/ode/ODE_system.cpp`, which are the assembled model.
+
+What the final rule genuinely omits, against `nucleated_total_T`, is `MDSC`, the
+four dendritic pools, and `CD8_vic`. Measured over 6201 pool patients that is
+3.75% of the nucleated count at the median, worth x1.10 on `V_T` (x1.44 at p95).
+Real, worth a one-line fix for consistency, and far too small to matter here.
+
+`NK` is in neither sum and has a `vol_NK` on the model. `NK_module.m:152`
+documents that its volume was deliberately left out of `V_T`: it produced a
+positive feedback loop, since `V_T` scales NK recruitment and recruited NK would
+add to `V_T`, which diverged before evolve-to-diagnosis. That hazard applies to
+any cell whose recruitment reads `V_T`, and is worth knowing before adding terms.
+
+**So item 1's cause is unknown.** The 57x itself also needs redoing before it is
+quoted again: it compares `cd8_pct` q50 against `cd8_density` mean, two different
+statistics of a skewed distribution, from two different studies with different
+assays and ROI definitions. Measure the model's areal nucleated density directly
+from the cloud at the fitted phi, like for like, before chasing it.
+
+---
+
+**Superseded text, kept so the reasoning is not re-tried.** `simbio_init.m:147`
+builds the tumour volume from cancer cells and T cells only:
 
 ```
 V_T = V_Tmin + ((C_x+C_total)*vol_cell + (CD8_exh+CD8_pex+Th_exh+T_total)*vol_Tcell)/Ve_T
