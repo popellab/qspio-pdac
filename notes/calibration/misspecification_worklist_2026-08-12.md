@@ -126,9 +126,6 @@ self-reinforcing, since the CD8 deficit Treg excess produces also inflates
 June's v23 "rho_Treg_max re-center" is recorded as having worked once. Suggestive,
 not evidence; wait for numbers.
 
-**Not a convergence driver.** Dropping this row alone left R-hat at 2.87 against
-2.42 for the full corpus.
-
 Observed 0.0515, tau 0.190 / 0.178 / 0.185 across the three modes. n=85,
 z = -7.61 / -7.21 / -7.43, mean z^2 57.9. The largest mode-independent miss in the
 corpus, and the single worst row.
