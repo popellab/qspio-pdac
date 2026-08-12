@@ -68,14 +68,23 @@ def rows(p, phi, z, group):
     specs = _ordered_specs(p)
     yn, tn = _natural(specs, y), _natural(specs, t)
 
+    # V's own row sd, carried back to the source's units. On an asinh or log row
+    # that is a multiplicative band, which is the only way to read an error bar
+    # against a fold change. It is the discount the fit actually applies.
+    sd = np.asarray(p.sd, float)
+    band_lo = _natural(specs, y - sd)
+    band_hi = _natural(specs, y + sd)
+
     def table(ix, title):
         print("\n  %s" % title)
-        print("  %-46s %6s %10s %10s %7s %7s"
-              % ("row", "scale", "observed", "tau", "ratio", "z"))
+        print("  %-40s %6s %5s %9s %9s %6s %18s %6s"
+              % ("row", "scale", "n", "observed", "tau", "ratio",
+                 "observed +/- 1 sd of V", "z"))
         for i in ix:
             r = tn[i] / yn[i] if yn[i] != 0 else np.nan
-            print("  %-46s %6s %10.3g %10.3g %7.2f %+7.2f"
-                  % (p.labels[i][:46], scale[i], yn[i], tn[i], r, z[i]))
+            print("  %-40s %6s %5d %9.3g %9.3g %6.2f %18s %+6.2f"
+                  % (p.labels[i][:40], scale[i], p.n[i], yn[i], tn[i], r,
+                     "[%.3g, %.3g]" % (band_lo[i], band_hi[i]), z[i]))
 
     table(np.argsort(-np.abs(z))[:10], "the ten worst rows, model over observed")
     if group:
