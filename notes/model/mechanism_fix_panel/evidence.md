@@ -3,6 +3,24 @@
 Every number below is measured. Where a check has a known limitation it is stated
 rather than dropped.
 
+## 0. How to read a corpus row
+
+The model does not predict one patient. It predicts a **distribution over
+patients**: parameters are drawn per patient from a population distribution, each
+draw is solved, and the readouts form a cloud. A corpus row is a **quantile, mean
+or sd of that cloud**, matched to the summary statistic the source printed about
+its own cohort. So "the model's spread is 34x the reported spread" is a statement
+about the population the model generates, not about noise, and it is the central
+finding below. Nothing else about the population machinery matters for your
+purpose.
+
+The owner's own read, offered as a prior and not as a constraint: this is
+expected to be **structural**. It has survived every fitting method tried over
+months -- point estimates, neural posterior estimation, and now a full
+hierarchical population fit -- and a defect that survives that is usually in the
+equations rather than in the numbers fed to them. A single-parameter screen
+agrees: see section 7.
+
 ## 1. The scale of the miss
 
 The corpus is 138 rows: summary statistics (quantiles, means, sds, standard
@@ -147,6 +165,62 @@ parameters.
 optional multiplicative factor per species. It enters upstream of the readout
 composition and the readout is handed both timepoints, so it cancels exactly in
 any fold change. It is also currently disabled: no species declares one.
+
+## 7. No single re-centring can fix this
+
+`A = d tau / d mu_raw` is the corpus Jacobian, and under the prior one unit of a
+column is one prior standard deviation. So the best a re-centring of parameter
+`j` could possibly do is closed-form, and all 271 can be ranked. Against
+`sum z^2 = 737.2`:
+
+| parameter | step needed (prior sd) | misfit removed | left |
+|---|---|---|---|
+| `k_C_CD8_exh` | -20.0 | 57.7 | 679.4 |
+| `k_TLA_release` | -15.6 | 55.5 | 681.7 |
+| `n_stiff` | -14.4 | 55.2 | 681.9 |
+| `E_50_Texh` | +5.7 | 47.2 | 690.0 |
+| `k_CD8_basal_exh` | -0.9 | 42.4 | 694.8 |
+
+The best single parameter removes 8% of the misfit and needs a 20-sigma step.
+This is a linearisation at the prior centre, so those numbers are an optimistic
+bound, and a single parameter is a rank-one move against a misfit that is not
+rank-one. Read it as: the corpus is not missed along any one parameter's
+direction.
+
+An earlier independent check agrees. In June, the maximum absolute partial
+correlation between the CD8 fold-change target and any of 260 parameters was
+**0.042** -- nothing has leverage on it.
+
+## 8. A known bifurcation in the in-tumor CD8 balance
+
+From the project's own June investigation, offered because it is measured, not
+because it is the answer. Treat it as a hypothesis to falsify.
+
+In-tumor effector renewal is `k_CD8_T_pro * CD8 * (1 - occupancy)`, competing
+with four exhaustion drains that are each proportional to CD8. Every term
+vanishes at `CD8 = 0`, so **zero is a fixed point of the effector/Tpex cascade**,
+and its stability flips when renewal falls below the summed drains. A reduced
+model put the bistable window at `k_CD8_T_pro` in **[0.09, 0.18]**, with
+monostable fill above 0.18.
+
+Three facts sit next to that:
+
+- The **live** value of `k_CD8_T_pro` is **0.1196** with cv 0.5765, from the
+  stage-1 posterior that shadows the CSV. That is inside the window, and at one
+  population sd the patients span roughly [0.067, 0.213] -- across both
+  thresholds. (`parameters_PDAC.m` says 0.05. It is not the operating point.)
+- A guard against the collapse branch, a constitutive CD8 homing flux
+  `k_CD8_seed`, was added in June and **removed 2026-07-13**, on the argument
+  that a supply-chain fix had eliminated the collapse branch. The CD4 analogue
+  `k_Th_seed` was deliberately kept, its bistability being "still unfixed".
+- A separate note from 2026-07-17, installing a density-dependent crowding death,
+  states: "the in-tumor CD8 balance sits at a bifurcation (below it CD8
+  collapses, above it the coupled tumour/immune loop diverges to NaN; ~30% of
+  prior draws blow up and the ~62 cells/mm^2 target lives on that edge)."
+
+A population drawn across a fold in the map produces a bimodal cloud rather than
+a wide one, which would show up exactly as section 3 does. Whether the current
+model still has that fold is being checked directly and is not yet known.
 
 ## 6. What is not known
 

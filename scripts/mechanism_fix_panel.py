@@ -36,6 +36,25 @@ from cross_model_audit import (  # noqa: E402
 
 REPO = Path(__file__).resolve().parent.parent
 
+# parameters_PDAC.m is deliberately NOT here. It carries SimBiology defaults, and
+# 176 of the 271 parameters are shadowed by a stage-1 posterior before the model is
+# ever run -- k_CD8_T_pro reads 0.05 there and 0.1196 live. Handing a reviewer the
+# .m magnitudes to reason about would be handing them the wrong numbers. The
+# composite table below is what the model is actually run at.
+EXTRA_FILES = [
+    "core/generated/observables.py",   # h_r: species -> readouts, the denominators
+    # The rows the fit misses, so a reviewer can check what each source actually
+    # reported against what the model composes for it.
+    "calibration_targets/gvax_neoadjuvant/cd8_fc_nonLA_gvax_d21_PDAC_deriv001.yaml",
+    "calibration_targets/gvax_neoadjuvant/cd8gzmb_fc_nonLA_gvax_d21_PDAC_deriv001.yaml",
+    "calibration_targets/gvax_nivo_neoadjuvant/cd8_fc_nonLA_gvax_nivo_d21_PDAC_deriv001.yaml",
+    "calibration_targets/gvax_nivo_neoadjuvant/cd8gzmb_fc_nonLA_gvax_nivo_d21_PDAC_deriv001.yaml",
+    "calibration_targets/baseline_no_treatment/treg_fraction_baseline_PDAC_deriv001.yaml",
+    "calibration_targets/baseline_no_treatment/cd8gzmb_pct_baseline_li2022_PDAC_deriv001.yaml",
+]
+
+BUNDLE = [f for f in BUNDLE_FILES if not f.endswith("parameters_PDAC.m")]
+
 LENSES = [
     ("tcell", "a tumour immunologist who runs a wet lab on T cell biology in "
      "pancreatic cancer, working from flow cytometry and scRNA-seq of "
@@ -114,10 +133,35 @@ So the mechanism is wrong. Your job is to say how.
 ## The bundled code
 
 Each `addreaction(...)` / `set(reaction,'ReactionRate',...)` / `addrule(...)`
-defines a mechanism. `parameters_PDAC.m` gives the defaults, so a functional-form
-concern that depends on the operating point can be checked. Note the C++
-simulator that produced the data above is auto-generated from this model via
-SBML, so this code is the ground truth, not a description of it.
+defines a mechanism. The C++ simulator that produced the data above is
+auto-generated from this model via SBML, so this code is the ground truth and not
+a description of it.
+
+`core/generated/observables.py` holds `h_r`, which composes species into the
+readouts the corpus rows are computed from. If a fraction is wrong while the
+corresponding density is right, the answer is in there.
+
+`prior_table.csv` is the operating point. **Do not read magnitudes off
+`parameters_PDAC.m`** -- it is not bundled, because it carries SimBiology
+defaults that 176 of the 271 parameters override before the model is run. The
+`source` column says which layer set each number: `submodel_posterior` means a
+stage-1 fit to external in-vitro data shadowed the base CSV value.
+
+The failing targets' own YAMLs are bundled too, so you can check what each source
+actually reported -- its assay, its denominator, its quantity kind -- against what
+the model composes for it.
+
+## You can run code
+
+A Python sandbox is available. The most useful thing the previous investigation
+did was write a small self-contained ODE of one subsystem and analyse it: that is
+how the CD8 fixed point below was found. Do the same for whatever subsystem your
+lens cares about. Transcribe the rate laws out of the bundled modules, put the
+live values from `prior_table.csv` in, and find out what the subsystem does --
+fixed points, stability, where a branch appears, how a readout responds across a
+parameter's prior range. A claim you have run is worth more here than one you
+have reasoned to, and a proposal you have tested in a reduction is the most
+valuable thing you can return.
 
 ## What to return
 
@@ -201,7 +245,14 @@ def main() -> None:
     evidence = a.evidence.read_text()
     print(f"evidence: {len(evidence):,} bytes from {a.evidence}", file=sys.stderr)
 
-    bundle = build_bundle(BUNDLE_FILES)
+    # The live prior, regenerated here rather than trusted from a stale copy.
+    table = a.out.parent / "prior_table.csv"
+    table.parent.mkdir(parents=True, exist_ok=True)
+    import subprocess
+    subprocess.run([sys.executable, str(REPO / "scripts/dump_prior_table.py"),
+                    "--out", str(table)], check=True)
+    bundle = build_bundle(BUNDLE + EXTRA_FILES
+                          + [str(table.relative_to(REPO))])
     picked = LENSES if a.lenses is None else [LENSES[i] for i in a.lenses]
     prompts = {tag: PROMPT.format(persona=persona, evidence=evidence,
                                   bundle=bundle, tag=tag)
@@ -230,6 +281,11 @@ def main() -> None:
         resp = client.responses.create(
             model=a.model, background=True,
             reasoning={"effort": a.reasoning_effort},
+            # So a reviewer can build and run its own reduction of the subsystem
+            # it is reasoning about. The alternative was to bundle a toy we wrote,
+            # which would have made our transcription of the rate laws everyone's
+            # starting point, and our error if it were wrong.
+            tools=[{"type": "code_interpreter", "container": {"type": "auto"}}],
             input=[{"role": "system", "content": SYSTEM_PROMPT},
                    {"role": "user", "content": text}])
         ids[tag] = resp.id
