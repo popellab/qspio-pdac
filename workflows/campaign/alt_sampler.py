@@ -146,10 +146,14 @@ def run(p, sampler, draws, tune, chains, cores, adaptation, seed, maxdepth,
                else _init_inv_metric(p, ndim, metric, map_steps))
         # refresh defaults to 0, which is silent. A run this long with no output
         # is indistinguishable from a hung one.
+        # Its minima default to 50 and are checked against the maxima, so a
+        # smoke budget under 50 is rejected rather than clamped.
         outs = wp.walnuts_pyfunc(logp_np, num_params=ndim, num_chains=chains,
                                  inits=inits, init_inv_metric=inv,
                                  seed=seed, max_warmup_iter=tune,
                                  max_sampling_iter=draws,
+                                 min_warmup_iter=min(50, tune),
+                                 min_sampling_iter=min(50, draws),
                                  max_trajectory_doublings=maxdepth,
                                  refresh=refresh)
         by_chain = [np.asarray(o, dtype=float) for o in outs]
