@@ -32,16 +32,33 @@ CT = REPO / "calibration_targets"
 
 BASE = CT / "baseline_no_treatment/cd8gzmb_pct_baseline_li2022_PDAC_deriv001.yaml"
 
-# The GVAX arm is BLOCKED and deliberately not emitted. Figure 2F's CD8+GZMB+
-# panel carries only the 6 paired patients, while cohort li2022_arm_a declares
-# n_c = 9 -- the pan-CD8 d21 target reaches 9 because it reads Figure 2E, which
-# shows every GVAX patient unpaired and has no GZMB panel we have digitized. A
-# 6-patient statistic filed under n = 9 would make the model predict the expected
-# quantile of nine draws against a datum that is the quantile of six, and would
-# give V^boot the variance of a 9-sample quantile: too tight, which is the exact
-# defect these targets exist to remove. Resolve by digitizing Figure 2E's GZMB
-# panel if it has one, or by declaring a paired 6-patient cohort, then re-add.
+# Figure 2E's CD8+GZMB+ panel, GVAX arm, as a percent of all nucleated cells in
+# the non-LA ROI. Nine patients, which is what cohort li2022_arm_a declares.
+# Figure 2F's GZMB panel carries only the six with a pre-treatment biopsy, and
+# using those would have done two wrong things: filed a 6-patient statistic under
+# n = 9, so tau would be the expected quantile of nine draws and V^boot the
+# variance of a nine-sample one; and conditioned the distribution on having been
+# biopsied. Two of the three unpaired patients are the lowest in the arm, so that
+# selection raised every quartile by 15 to 18 percent.
+#
+# Checked against 2F: each of the six paired post values matches a distinct one of
+# these to within 0.017 percentage points, so the two panels report the same
+# quantity and the paired six are a subset of these nine.
+GVAX_2E_PCT = [0.15267175572519107, 0.6870229007633586, 1.0687022900763363,
+               1.4503816793893134, 0.48854961832061067, 0.7022900763358779,
+               1.786259541984733, 2.259541984732824, 3.7099236641221367]
+
 ARMS = [
+    dict(
+        out=CT / "gvax_neoadjuvant/cd8gzmb_pct_nonLA_gvax_d21_PDAC_deriv001.yaml",
+        fc=CT / "gvax_neoadjuvant/cd8gzmb_fc_nonLA_gvax_d21_PDAC_deriv001.yaml",
+        level=CT / "gvax_neoadjuvant/cd8_pct_nonLA_gvax_d21_PDAC_deriv001.yaml",
+        tid="cd8gzmb_pct_nonLA_gvax_d21",
+        arm="GVAX monotherapy (Arm A of NCT02451982)",
+        values_pct=GVAX_2E_PCT,
+        figure="Figure 2E",
+        location="Figure 2E, GVAX arm, non-LA tumor",
+    ),
     dict(
         out=CT / "gvax_nivo_neoadjuvant/cd8gzmb_pct_nonLA_gvax_nivo_d21_PDAC_deriv001.yaml",
         fc=CT / "gvax_nivo_neoadjuvant/cd8gzmb_fc_nonLA_gvax_nivo_d21_PDAC_deriv001.yaml",
@@ -82,18 +99,40 @@ def build(spec):
     d["calibration_target_id"] = spec["tid"]
     d["tags"] = sorted(set((base.get("tags") or []) + ["figure-digitized"]))
 
-    # The post endpoints, carried over verbatim with their provenance. Renamed to
-    # val_NN because the baseline target's distribution_code counts val_ keys.
-    post = [i for i in fc["empirical_data"]["inputs"]
-            if str(i["name"]).startswith("post_")]
-    post.sort(key=lambda i: i["name"])
-    vals = []
-    inputs = []
-    for k, src in enumerate(post, start=1):
-        e = copy.deepcopy(src)
-        e["name"] = "val_%02d" % k
-        vals.append(float(e["value"]))
-        inputs.append(e)
+    # Named val_NN because the baseline target's distribution_code counts val_ keys.
+    vals, inputs = [], []
+    if spec.get("values_pct") is not None:
+        # An unpaired panel, given as a percent of all nucleated cells. Provenance
+        # mirrors the pan-CD8 target that reads the same figure.
+        for k, pct in enumerate(spec["values_pct"], start=1):
+            vals.append(float(pct) / 100.0)
+            inputs.append({
+                "name": "val_%02d" % k,
+                "value": float(pct) / 100.0,
+                "units": "dimensionless",
+                "description": "Patient %d value (fraction of all nucleated cells)" % k,
+                "source_ref": "Li2022_CancerCell_PDAC_AntiPD1",
+                "value_location": spec["location"],
+                "value_snippet": "CD8+GZMB+ T cells = %.2f%% of all cells" % pct,
+                "input_type": "inferred_estimate",
+                "conversion_formula": None,
+                "source_type": "figure",
+                "figure_id": spec["figure"],
+                "extraction_method": "manual",
+                "extraction_notes": None,
+                "dispersion_type": None,
+                "dispersion_type_rationale": None,
+            })
+    else:
+        # The paired panel's post endpoints, carried over with their provenance.
+        post = sorted((i for i in fc["empirical_data"]["inputs"]
+                       if str(i["name"]).startswith("post_")),
+                      key=lambda i: i["name"])
+        for k, src in enumerate(post, start=1):
+            e = copy.deepcopy(src)
+            e["name"] = "val_%02d" % k
+            vals.append(float(e["value"]))
+            inputs.append(e)
 
     v = np.asarray(vals, dtype=float)
     q = np.percentile(v, [25, 50, 75])
