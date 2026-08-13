@@ -244,9 +244,16 @@ if __name__ == "__main__":
     ap.add_argument("--fix-s", action="store_true")
     ap.add_argument("--mu-basis", type=Path, default=None)
     ap.add_argument("--fix-omega", nargs="*", default=())
+    # eq:elig, so the gated posterior the numpyro arms collapse on can be put
+    # under this sampler too. n_cloud stays out of kw: the smoke pass sets its
+    # own and passing both would collide.
+    ap.add_argument("--n-cloud", type=int, default=250)
+    ap.add_argument("--eligibility", action="store_true")
+    ap.add_argument("--gate", type=Path, default=None)
     a = ap.parse_args()
     kw = dict(pinned=a.pinned, fix_s=a.fix_s, mu_basis=a.mu_basis,
-              fix_omega=tuple(a.fix_omega))
+              fix_omega=tuple(a.fix_omega), eligibility=a.eligibility,
+              gate=a.gate)
     out = None if a.out is None else (probe.VPOP / a.out)
     # probe.smoke would rerun the sampling verbatim at the small cloud, and the
     # sampling IS the expensive half here. Same coverage, own budget.
@@ -259,6 +266,6 @@ if __name__ == "__main__":
         raise SystemExit("smoke pass failed at n_cloud=%d: %s: %s"
                          % (probe.SMOKE_CLOUD, type(exc).__name__, exc))
     print("\n######## real")
-    run(probe.load(**kw), a.sampler, a.draws, a.tune, a.chains, a.cores,
+    run(probe.load(n_cloud=a.n_cloud, **kw), a.sampler, a.draws, a.tune, a.chains, a.cores,
         a.adaptation, a.seed, a.maxdepth, a.cutoff, a.gamma, a.metric,
         a.jitter, a.refresh, a.map_steps, out)
