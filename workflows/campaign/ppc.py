@@ -225,9 +225,15 @@ def main():
     ap.add_argument("--plot", default=None,
                     help="write the figure here, and the draws beside it as "
                          ".npz so the panels can be redrawn without refitting")
+    # A gated fit has to be read through a gated build: tau weights itself off
+    # mech.w_fn, so without these the rows would be the unweighted ones and the
+    # check would be against a model the chains were not sampled from.
+    ap.add_argument("--eligibility", action="store_true")
+    ap.add_argument("--gate", type=Path, default=None)
     a = ap.parse_args()
     kw = dict(pinned=False, fix_s=True, fix_omega=("initial_tumour_diameter",),
-              mu_basis=probe.VPOP / a.mu_basis)
+              mu_basis=probe.VPOP / a.mu_basis,
+              eligibility=a.eligibility, gate=a.gate)
     fit = probe.VPOP / a.fit
     print("######## smoke, n_cloud=%d" % probe.SMOKE_CLOUD)
     try:

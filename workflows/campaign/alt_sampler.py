@@ -83,7 +83,7 @@ def _init_inv_metric(p, ndim, mass_at="map", map_steps=4000):
     return d
 
 
-def _summarise(by_chain, expand, out=None):
+def _summarise(by_chain, expand, out=None, p=None):
     """``by_chain`` is a list of (draws, ndim) unconstrained arrays."""
     import jax.numpy as jnp
     from numpyro.diagnostics import effective_sample_size, split_gelman_rubin
@@ -121,9 +121,23 @@ def _summarise(by_chain, expand, out=None):
     if out is not None:
         out = Path(out)
         out.mkdir(parents=True, exist_ok=True)
+        # The same metadata vpop_fit writes beside its sites. Without it a chain
+        # here carries no parameter names, and every reader that reports a
+        # coordinate by name -- worst_coords above all -- cannot read these at
+        # all. Cheaper to write it once than to special-case each reader.
+        meta = {}
+        if p is not None:
+            meta["param_names"] = np.array(
+                [str(x) for x in p.parts["param_names"]], dtype=object)
+            for key, val in (("prior_mu_0", getattr(p.prior, "mu_0", None)),
+                             ("prior_omega_0", getattr(p.prior, "omega_0", None)),
+                             ("prior_log_R_0", getattr(p.prior, "log_R_0", None))):
+                if val is not None:
+                    meta[key] = np.asarray(val, dtype=float)
         for i, c in enumerate(con):
-            np.savez(out / ("chain_%d.npz" % i), **c)
-        print("\nwrote %d chains to %s" % (len(con), out))
+            np.savez(out / ("chain_%d.npz" % i), **c, **meta)
+        print("\nwrote %d chains to %s%s" % (len(con), out,
+              "" if meta else "  (no metadata: readers keyed on names will not open these)"))
 
 
 def run(p, sampler, draws, tune, chains, cores, adaptation, seed, maxdepth,
@@ -234,7 +248,7 @@ def run(p, sampler, draws, tune, chains, cores, adaptation, seed, maxdepth,
         by_chain = [np.asarray(tr.posterior["z"].values[c], float)
                     for c in range(chains)]
 
-    _summarise(by_chain, expand, out)
+    _summarise(by_chain, expand, out, p)
 
 
 if __name__ == "__main__":

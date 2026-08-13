@@ -23,6 +23,8 @@ from __future__ import annotations
 import argparse
 import glob
 
+from pathlib import Path
+
 import numpy as np
 from scipy.linalg import solve_triangular
 from scipy.special import logsumexp
@@ -230,9 +232,15 @@ def main():
                     help="rows conditions each row on its block-mates via the "
                          "Gaussian conditional; blocks holds a whole cohort out, "
                          "which one 53-row block makes hopeless here")
+    # A gated fit has to be read through a gated build: tau weights itself off
+    # mech.w_fn, so without these the rows would be the unweighted ones and the
+    # check would be against a model the chains were not sampled from.
+    ap.add_argument("--eligibility", action="store_true")
+    ap.add_argument("--gate", type=Path, default=None)
     a = ap.parse_args()
     kw = dict(pinned=False, fix_s=True, fix_omega=("initial_tumour_diameter",),
-              mu_basis=probe.VPOP / a.mu_basis)
+              mu_basis=probe.VPOP / a.mu_basis,
+              eligibility=a.eligibility, gate=a.gate)
     fit = probe.VPOP / a.fit
     print("psis: %s" % ("arviz psislw, cross-checked" if HAVE_AZ else "self-contained"))
     print("######## smoke, n_cloud=%d" % probe.SMOKE_CLOUD)
