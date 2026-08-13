@@ -430,6 +430,106 @@ posterior mean, so it prices the miss and not the uncertainty.
   checks the batched path against single draws, because a vmap on the wrong axis
   returns the right shape full of the wrong numbers. `prior_draws` uses
   `Predictive`, which traces the model once instead of once per sample.
+- `traces.py <fit> --site mu_c` -- chain traces for the coordinates R-hat likes
+  least, with the best few drawn beside them so the panel carries its own
+  control. R-hat says a coordinate disagrees; the trace says whether that is
+  parallel plateaus, a chain still drifting, or one chain stuck.
+
+Why the gate costs what it costs, if that is the question:
+
+- `adjmass.py` -- the adjacent mass gap down each readout's sort order, for
+  uniform, `w`, and a candidate reweighting. This is the quantity that sets the
+  crossing step, and `xdot` is common to any weighting, so the ratio between two
+  weightings here IS the ratio of their jump sizes. Read this before building
+  anything meant to fix the step size, and again afterwards.
+- `rowattr.py` -- differentiates each row's `tau` separately along one line, so
+  roughness is charged to rows rather than to the corpus. What split the damage
+  into the 30 moment rows at 6-22x against the 88 quantile rows at 1.2x.
+- `meanshift.py` -- a closed form against the frozen design it replaces, per row,
+  in units of that row's own sd from `V`. The template for validating any further
+  sort-free row: a shift well inside the sd means the converged fit stands.
+- `tiltess.py` -- effective size of the eq:elig weights, and the check that the
+  gate factorises as `A(theta_-d) * p_win(ld)`. The tilted proposal it was built
+  to test is dead (it moved the adjacent mass gap 13-19%, against a 5000x
+  problem), but the factorisation is exact and may matter again.
+- `kinkscan.py` -- a fine 1-D scan of the log density's gradient. Sound for
+  ruling a C1 defect IN and unsound for ruling one out: it looks for isolated
+  spikes, and dense kinks raise the median instead of spiking above it. Its own
+  docstring carries the warning.
+
+### Fitting with eq:elig on
+
+numpyro cannot do it. With `--eligibility` the step size collapses about 5000x
+against its own ungated control -- 511 steps of 2.5e-05 against 31 of 1.85e-01,
+pinned at the depth cap, so the trajectories are truncated and the chain is not
+sampling the posterior even if you wait it out. That reproduces on the Laplace
+metric taken at the prior, so it is the geometry rather than an optimiser that
+failed to settle.
+
+WALNUTS does it, and the run that works is:
+
+    python workflows/campaign/alt_sampler.py --sampler walnuts \
+      --eligibility --gate $V/gates/gate_08d_wd1e-3.npz --no-early-stop \
+      --n-cloud 1000 --fix-s --mu-basis $V/basis_w_k16_122.npz \
+      --fix-omega initial_tumour_diameter \
+      --metric prior --maxdepth 9 --tune 1000 --draws 1000 --chains 4 --cores 4 \
+      --out wnfull_diam
+
+`--no-early-stop` is not optional and is the whole difference. walnutpie's
+controller stops each chain between the minima and the maxima on an R-hat of its
+own, and here it stopped four chains at 54 to 110 draws reporting 1.01 while
+split-Gelman-Rubin over the sites had 8 of 16 `mu_c` coordinates outside 1.30.
+Every comparison run under the controller was therefore between two undersampled
+chains, gated and ungated alike, and said nothing about the gate. At forced
+length both arms put every coordinate inside 1.05.
+
+The gate costs about 2.6x wall clock (38 minutes ungated, 1h40 gated at
+`n_cloud` 1000) and between a third and a half of the effective sample size. It
+costs nothing in calibration: the gated fit's posterior predictive is 108 of 122
+rows inside the 90% interval with 13 extreme p-values against 12 expected, which
+is the ungated fit's 110 and 12.
+
+Run the ungated twin whenever you run a gated fit. It is the only control that
+separates what eq:elig did from what the sampler did, and the two arms are the
+same command apart from `--eligibility --gate`.
+
+WALNUTS is not the better sampler here -- numpyro reaches far higher `n_eff` on
+the ungated problem, and walnutpie's metric is diagonal where the numpyro arms
+carry a dense Gauss-Newton. It is the one that tolerates the gate.
+
+`ppc.py` and `loo.py` take `--eligibility --gate` too, and a gated fit has to be
+read through a gated build: `tau` weights itself off `mech.w_fn`, so without them
+the check runs against rows the chains were never sampled from.
+
+### Why the gate costs what it costs
+
+Worth knowing before trying to fix it, since two plausible fixes have already
+failed.
+
+A weighted row sorts the cloud by its own readout and carries `w` through that
+permutation. When two members cross, their masses swap while their values
+coincide: the row stays continuous and its derivative steps by
+`(m_k - m_k+1)(xdot_i - xdot_j)`. Unweighted, `m_k` depends only on rank, so
+adjacent masses differ by O(1/N) and the step is invisible. Weighted, `m_k`
+follows the member's own weight and they differ by O(1) -- at the fitted phi, a
+median gap of 0.78 of a member's mass and 3.74 at the p99, against exactly zero
+unweighted. Crossings go as N^2, so at `n_cloud` 1000 they are dense rather than
+isolated, which is why they read as uniform roughness and not as spikes.
+
+What this rules out, each by measurement rather than argument: not the gate
+(`_mlp` is SiLU, C-infinity), not the Beta kernel (a polynomial in the cumulative
+weights), not the interpolation (monotone cubic replaced linear in `ac29fa6` and
+the step size did not move), and not ESS (0.48 at the fitted phi against the
+unweighted 1.0, which cannot make 5000x -- and the plug-in and the fitted phi
+have similar mass gaps with quite different ESS).
+
+The fix that addresses the cause is to stop sorting where the sort is not needed.
+`0d5f2f8` did that for the 15 `mean` rows, replacing `E[g(sample mean)]` over the
+frozen design with `g(mu_w) + (1/2) g''(mu_w) sigma_w^2 / n`, whose inputs are
+sums and so cannot see a permutation. It did not move the step size on its own.
+The 9 `sd` and 6 `se` rows still read the ordering and are the obvious next
+target; the 88 quantile rows never needed it, at 1.2x roughness lift against
+6-22x for the moment rows.
 
 ### Emitting the virtual population
 
