@@ -91,6 +91,19 @@ def _summarise(by_chain, expand, out=None):
     con = [ {k: np.asarray(v, float) for k, v in
              expand(jnp.asarray(c, dtype=jnp.float64)).items()}
             for c in by_chain ]
+    # walnuts' controller stops each chain on its own, so the four come back
+    # ragged and R-hat has nothing rectangular to read. Truncate to the shortest
+    # rather than pad: a short chain is short because the controller was
+    # satisfied, and dropping its tail loses draws while inventing none. Said out
+    # loud, since a silent truncation reads as though every draw was used.
+    lens = [len(c[next(iter(c))]) for c in con]
+    keep = min(lens)
+    if len(set(lens)) > 1:
+        print("\n  chains stopped at %s draws; R-hat and n_eff read the first %d "
+              "of each, dropping %d in total"
+              % (lens, keep, sum(lens) - keep * len(lens)))
+        con = [{k: v[:keep] for k, v in c.items()} for c in con]
+
     print("\n%-8s %5s  %-22s %9s %9s"
           % ("site", "n", "pass 1.01/1.05/1.10/1.30", "neff med", "neff min"))
     for site in ("mu_c", "mu", "omega"):
