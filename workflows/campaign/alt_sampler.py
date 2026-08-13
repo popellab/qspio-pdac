@@ -128,7 +128,7 @@ def _summarise(by_chain, expand, out=None):
 
 def run(p, sampler, draws, tune, chains, cores, adaptation, seed, maxdepth,
         cutoff, gamma, metric="map", jitter=0.05, refresh=50, map_steps=4000,
-        out=None):
+        out=None, early_stop=True):
     import jax.numpy as jnp
     ndim, vg, expand, _unravel, flat0 = _flat_model(p)
     print("%d unconstrained coordinates, sampler=%s" % (ndim, sampler))
@@ -161,12 +161,24 @@ def run(p, sampler, draws, tune, chains, cores, adaptation, seed, maxdepth,
         # is indistinguishable from a hung one.
         # Its minima default to 50 and are checked against the maxima, so a
         # smoke budget under 50 is rejected rather than clamped.
+        #
+        # The controller stops a chain anywhere between the minimum and the
+        # maximum on an R-hat of its own. On the 122-row fit it stopped four
+        # chains at 54 to 110 draws reporting 1.01, while split-Gelman-Rubin over
+        # the sites had 8 of 16 mu_c coordinates outside 1.30. Setting the minima
+        # to the maxima leaves it nowhere to stop, which is the only way to ask
+        # what the sampler does rather than what its controller believes.
+        min_w = min(50, tune) if early_stop else tune
+        min_s = min(50, draws) if early_stop else draws
+        if not early_stop:
+            print("  early stopping OFF: %d warmup and %d sampling forced"
+                  % (min_w, min_s))
         outs = wp.walnuts_pyfunc(logp_np, num_params=ndim, num_chains=chains,
                                  inits=inits, init_inv_metric=inv,
                                  seed=seed, max_warmup_iter=tune,
                                  max_sampling_iter=draws,
-                                 min_warmup_iter=min(50, tune),
-                                 min_sampling_iter=min(50, draws),
+                                 min_warmup_iter=min_w,
+                                 min_sampling_iter=min_s,
                                  max_trajectory_doublings=maxdepth,
                                  refresh=refresh)
         by_chain = [np.asarray(o, dtype=float) for o in outs]
@@ -263,6 +275,9 @@ if __name__ == "__main__":
     ap.add_argument("--n-cloud", type=int, default=250)
     ap.add_argument("--eligibility", action="store_true")
     ap.add_argument("--gate", type=Path, default=None)
+    ap.add_argument("--no-early-stop", action="store_true",
+                    help="walnuts only: force the full tune and draws instead of "
+                         "letting its controller stop a chain early")
     a = ap.parse_args()
     kw = dict(pinned=a.pinned, fix_s=a.fix_s, mu_basis=a.mu_basis,
               fix_omega=tuple(a.fix_omega), eligibility=a.eligibility,
@@ -281,4 +296,4 @@ if __name__ == "__main__":
     print("\n######## real")
     run(probe.load(n_cloud=a.n_cloud, **kw), a.sampler, a.draws, a.tune, a.chains, a.cores,
         a.adaptation, a.seed, a.maxdepth, a.cutoff, a.gamma, a.metric,
-        a.jitter, a.refresh, a.map_steps, out)
+        a.jitter, a.refresh, a.map_steps, out, early_stop=not a.no_early_stop)
