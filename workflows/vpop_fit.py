@@ -231,14 +231,11 @@ N_BETA = 0            # |S|. eq:betaprior centres beta, so a lone free species
 # Printed numbers that are not evidence, dropped by name rather than by widening
 # SUPPORTED_STATS until nothing raises. row_specs refuses an entry matching no
 # statistic, so a corpus edit cannot quietly re-admit one of these.
-DEFAULT_EXCLUDED_ROWS = (
-    # Kiryu2021 reports median densities only. This interval was constructed in
-    # the target itself, by assuming CV = 1.0 and reading percentiles off a
-    # lognormal, so fitting it would return the assumption to omega as if a study
-    # had measured it. The median row is real and is kept.
-    ("treg_fraction_baseline_PDAC_deriv001", "ci95_lo"),
-    ("treg_fraction_baseline_PDAC_deriv001", "ci95_hi"),
-)
+# Empty since 2026-08-13. Both entries named Kiryu2021's assumed-CV interval on
+# treg_fraction_baseline, and that target is now excluded whole: its median was a
+# ratio of two reported medians, read against a median of per-patient ratios. The
+# refusal above is what caught the stale entries, which is the behaviour to keep.
+DEFAULT_EXCLUDED_ROWS = ()
 
 
 

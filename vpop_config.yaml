@@ -17,12 +17,10 @@ arms:
 precomposed:
   tumor_doubling_time_PDAC_deriv001: tumor_doubling_time
 
-# Printed numbers that are not evidence. Kiryu2021 reports median densities only;
-# this interval was constructed in the target itself by assuming CV = 1.0 and
-# reading percentiles off a lognormal, so fitting it would return the assumption
-# to omega as if a study had measured it. The median row is real and is kept.
-excluded_rows:
-  - [treg_fraction_baseline_PDAC_deriv001, ci95_lo]
-  - [treg_fraction_baseline_PDAC_deriv001, ci95_hi]
+# Printed numbers that are not evidence, named row by row. Empty since
+# 2026-08-13: both entries were Kiryu2021's assumed-CV interval on
+# treg_fraction_baseline, and that target is excluded whole now. row_specs
+# refuses an entry matching no statistic, which is what caught them.
+excluded_rows: []
 
 # constants: {}   # every rubric number is at its default for this project
