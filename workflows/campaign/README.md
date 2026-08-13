@@ -376,6 +376,84 @@ dies at `n_cloud` 24 rather than after a build. Paths are relative to `VPOP_DIR`
   the prior and a fitted point, and what freezing them at a reference would cost
   each row, with no weighting shown alongside.
 
+### Checking a fit once it has converged
+
+`probe.py --converged` says the chains agree with each other. It does not say the
+model produces the corpus, and nothing above does either: every residual quoted
+by `corpus_audit.py` or `misfit.py` is evaluated at a POINT, the MAP or the
+posterior mean, so it prices the miss and not the uncertainty.
+
+- `ppc.py --fit D --mu-basis B` -- eq:post read forwards. Per posterior draw,
+  `tau_B(phi)` and a replicate `T_rep ~ N(tau_B, V_B)` drawn blockwise off `V`'s
+  own cholesky, giving each row a predictive interval and a Bayesian p-value.
+  The prior predictive runs on the same rows from the same code, so how far the
+  corpus moved a row is a difference of two columns. `--plot P` writes four
+  panels and the draws beside them as `.npz`: coverage against nominal, the
+  p-values, a PIT ECDF with a DKW simultaneous band, and the standardised
+  residual coloured by statistic. Read three things in the summary, because they
+  fail for opposite reasons: p-values at the tails are rows the model cannot
+  make, p-values piled at 0.5 are rows where `V` is too wide to discriminate, and
+  `tau` spread over predictive spread says which of the two the interval is
+  mostly made of. Coverage alone cannot separate wide-and-vague from tight-and-
+  right, which is why the whole curve is plotted and not the 90% number.
+- `loo.py --fit D --mu-basis B` -- the held-out version of the same question,
+  by importance reweighting rather than refitting. `--unit rows` conditions each
+  row on its block-mates through the precision identity, `--unit blocks` holds a
+  whole cohort out. Blocks is the cleaner factorisation and is unusable on a
+  corpus with one 53-row block. Pareto `k` is reported per unit and never
+  smoothed over: above 0.7 the approximation failed there and only a refit
+  answers it. `p_loo` is the effective number of parameters, and on a model with
+  302 latent coordinates against 122 rows it is the honest measure of how much
+  flexibility the corpus is actually buying.
+- `eliggap.py --fit D` -- what eq:elig would do to the rows at the point the fit
+  reached, weighted against unweighted on the same phi and the same cloud. The
+  question is not whether they differ but which is closer to observed: weighted
+  further means the fit absorbed the gate into phi and gating afterwards undoes a
+  compensation it relies on. Also prints the effective cloud size under the
+  weights, which is what `--n-cloud` has to be raised against.
+- `reach.py --group G ...` -- whether the cloud spans a row's printed value at
+  all, at the plug-in with the measurement map off, so what is measured is the
+  mechanism's reach and not eq:disc's. A row outside its own cloud is not a fit
+  that missed, it is a constraint the model cannot feel, and the direction it
+  would have pinned is then free.
+- `modecensus.py --starts N --seed S --out F` -- how many optima, and whether
+  they are the basins the chains found. Multi-start MAP from prior draws, with
+  the gradient norm at each stopping point, because a fixed step count does not
+  establish that a gradient vanished. Optima are clustered by their `tau` on a
+  named signature of rows rather than by `-log p`, since two optima at the same
+  height can be different explanations. `--merge 'F*.npz'` pools several runs.
+  Cheap enough to ask before committing to chains: 32 starts is about 15 minutes
+  against a day for eight chains.
+- `mapmisfit.py --census 'F*.npz'` -- the worst-row table at a census optimum,
+  so the same evidence `misfit.py` reads off a fit is available without one.
+- `taubatch.py` -- not a probe. `tau_draws` vmaps `tau` over draws in chunks and
+  checks the batched path against single draws, because a vmap on the wrong axis
+  returns the right shape full of the wrong numbers. `prior_draws` uses
+  `Predictive`, which traces the model once instead of once per sample.
+
+### Emitting the virtual population
+
+`workflows/vpop_emit.py` is eq:vpop and is the deliverable rather than a probe:
+one population per posterior draw, emitted as `S x N` and never pooled, so that
+between-patient variability and uncertainty about `phi` stay separable in
+whatever is computed downstream.
+
+Three things it deliberately does not do, each of which would produce numbers
+that stay plausible. eq:disc is not applied, because `a` and `b` say how an assay
+reads and not how a patient is. The frozen common random numbers are not reused,
+because a population drawn on the fit's `z` is `n_cloud` patients repeated;
+fresh `z` goes through the same `apply_margins` the pool and the fit both call.
+And the rows are not the deliverable: a statistic over `n_c` patients is not the
+population functional it came from.
+
+`--gate reject` keeps patient `i` with probability `w_i` from eq:elig, which is
+the population that would present at diagnosis and so the one the corpus
+describes; `weight` carries `w` and reports the effective size; `none` is the
+unconditioned population of eq:pop. Which is right depends on whether the fit
+itself ran with `--eligibility`, and the script prints that caveat every run: a
+gated emission from an ungated fit is not the posterior predictive of the model
+as fitted. `eliggap.py` is how to find out what that costs.
+
 ### Running it on a laptop
 
 The fit reads only the pool rows with `sample_index >= n_design`, which is the
