@@ -10,6 +10,51 @@ discovered as auxiliary-parameter members**:
 They are kept for provenance and in case the decision is revisited — they
 are valid, current-schema targets, just not used in inference.
 
+## 2026-08-13 — `treg_fraction_baseline`, a ratio of medians read as a median of ratios
+
+| File | Was in |
+|---|---|
+| `treg_fraction_baseline_PDAC_deriv001.yaml` | `baseline_no_treatment` |
+
+**Why excluded.** The datum is `48.5 / 942.5 = 0.0515`, Kiryu 2021's two reported
+median densities divided. The paper reports no per-patient ratio. `tau` for the
+row is eq:smoothq at p = 0.5 over the per-patient ratio
+`V_T.Treg / Tcell_total_T`, which is a median of ratios. Over a cloud with a left
+tail of near-zero-CD8 patients the two differ by a lot, and here they differ by
+everything: the model's own density rows in this row's own formula give
+`16.7 / (231 + 90.6 + 16.7) = 0.049` against the observed 0.0515, while `tau` is
+0.19. The row was reporting a statistic mismatch as a Treg excess.
+
+It was the worst row in the corpus at 138 rows, at 132, and at 123, unmoved by
+anything done to any other target. At the 123-row optimum it carried 55.1 of a
+total `sum z^2` of 274.8, so one row was a fifth of everything left.
+
+**Why nothing is lost.** Both levels are already in the corpus, from one cohort
+with measured quartiles rather than a derived point:
+
+| target | readout | q25 / q50 / q75 | cohort |
+|---|---|---|---|
+| `treg_density_baseline_PDAC_deriv001` | `V_T.Treg / V_T` | 5 / 14 / 26 | liudahl2021 |
+| `total_til_density_PDAC_deriv001` | `Tcell_total_T / V_T` | 73 / 178 / 330 | liudahl2021 |
+
+Their ratio of medians is 0.079 against Kiryu's 0.0515. Same quantity, and the
+pair carries dispersion this row had to invent: its own `assumed_cv_fraction` is
+1.0, with the rationale that "the study reports only median cell densities
+without any dispersion measure". `kiryu2021_foxp3` is named by no other target.
+
+**Not converted to levels, unlike the fold changes below.** Kiryu reports medians
+only, so density rows would invent dispersion again, and the target's own
+assumptions record that the ratio cancels tissue area and so removes any
+dependence on stromal fraction or cellularity. Splitting it puts that dependence
+back. The comparison the datum actually supports is a ratio of population
+medians, which is not a statistic `rows.py` can currently form.
+
+**Suspected second-order effect, not measured.** Lifting a median of ratios
+toward 0.0515 requires thinning the left tail of near-zero-CD8 patients, which
+raises baseline CD8. Baseline CD8 is the denominator of every fold change, so
+this row pushed against the vaccine-expansion deficit in
+`notes/calibration/cd8_fc_vaccine_expansion_deficit.md` rather than beside it.
+
 ## 2026-08-12 — three CD8 GZMB percentage targets, not replaced
 
 | File | Was in |
@@ -65,11 +110,21 @@ survives and the latent space is unchanged: unlike the fold-change removal below
 this one does not make earlier fits unreadable. The `mu` basis is row-indexed and
 does have to be rebuilt, `basis_w_k16_132.npz` to `basis_w_k16_123.npz`.
 
-**What is still open.** Both exhaustion targets declare in `key_assumptions` that
-the source's PD-1+ CD8 corresponds to `V_T.CD8_exh`, and both compute
-`CD8_exh_total_T`, which is `V_T.CD8_exh + V_T.CD8_pex`. The stated assumption
-and the implemented numerator are not the same species set. Whether that matters
-is a question about the size of `CD8_pex` and has not been measured.
+**The exhaustion targets were audited with these and stay.** Both declare in
+`key_assumptions` that the source's PD-1+ CD8 corresponds to `V_T.CD8_exh` and
+both compute `CD8_exh_total_T`. That reads like a mismatch and is not one:
+`aggregate_observables_module.m:66` defines `CD8_exh_total_T` as the PD-1+ pools,
+terminal and progenitor, because `CD8_pex` is the PD-1+TCF1+ Tpex reservoir and
+an antibody against PD-1 counts it. The numerator is right and the assumption
+prose is loose.
+
+What they do carry is a cross-scenario claim nobody has checked. Shen 2017 puts
+the exhausted fraction at 0.306 of CD8 at baseline; the Li 2022 rows imply 0.071
+at GVAX day 21 and 0.134 at GVAX + nivo. Different scenarios, so not a
+contradiction, but between them they assert that 21 days of vaccine cuts the
+exhausted fraction about fourfold. Whether the model can do that, and whether the
+two assays land on separate `eq:disc` columns or the same one, decides whether
+that is evidence or a conflict the discrepancy model cannot absorb.
 
 ## 2026-08-12 — four CD8 fold-change targets, replaced by paired levels
 
