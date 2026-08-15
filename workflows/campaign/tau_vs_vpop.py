@@ -261,12 +261,20 @@ def main():
         return toy()
 
     from pathlib import Path
-    kw = dict(n_cloud=a.n_cloud, emulator=a.emulator,
-              eligibility=a.eligibility,
+    kw = dict(emulator=a.emulator, eligibility=a.eligibility,
               gate=None if a.gate is None else Path(a.gate))
-    # probe.smoke runs the whole path at n_cloud 24 first, so a typo or a
-    # missing keyword dies in seconds rather than after the build.
-    probe.smoke(lambda p: compare(p, a.atol, a.top), **kw)
+    # The smoke pass by hand rather than through probe.smoke, which fixes
+    # n_cloud itself and so cannot be given one.
+    print(f"######## smoke, n_cloud={probe.SMOKE_CLOUD}")
+    try:
+        compare(probe.load(n_cloud=probe.SMOKE_CLOUD, **kw), a.atol, a.top)
+    except SystemExit:
+        raise
+    except Exception as exc:
+        raise SystemExit(f"smoke pass failed at n_cloud={probe.SMOKE_CLOUD}: "
+                         f"{type(exc).__name__}: {exc}") from exc
+    print(f"\n######## real, n_cloud={a.n_cloud}")
+    compare(probe.load(n_cloud=a.n_cloud, **kw), a.atol, a.top)
 
 
 if __name__ == "__main__":
