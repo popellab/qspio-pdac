@@ -74,7 +74,7 @@ which code drew the pool.
 ```bash
 export REPO=$HOME/qsp-projects/pdac-build          # on feature/vpop-between-patient-correlation
 export QSPI=$HOME/qsp-projects/qsp-inference       # on feature/between-patient-correlation
-export VENV=$HOME/qsp-projects/.venv/hpc-qsp
+export VENV=$HOME/qsp-projects/.venv/hpc-qsp-312
 ```
 
 Both branches must be **pushed and checked out on the cluster**; `--cpp-branch`

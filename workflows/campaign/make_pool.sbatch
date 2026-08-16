@@ -22,7 +22,7 @@ export OPENBLAS_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 export NUMEXPR_NUM_THREADS=${SLURM_CPUS_PER_TASK:-4}
 
 REPO=${REPO:-/home/jeliaso2/qsp-projects/pdac-build}
-VENV=${VENV:-/home/jeliaso2/qsp-projects/.venv/hpc-qsp}
+VENV=${VENV:-/home/jeliaso2/qsp-projects/.venv/hpc-qsp-312}
 OUT=${OUT:?set OUT}
 # Both halves are iid since the Sobol design was retired, so neither size is
 # constrained any more. Size N_TOTAL by what the SPECIES head needs: only rows

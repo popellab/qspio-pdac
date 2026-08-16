@@ -25,7 +25,7 @@ export OPENBLAS_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8}
 export NUMEXPR_NUM_THREADS=${SLURM_CPUS_PER_TASK:-8}
 
 REPO=${REPO:-/home/jeliaso2/qsp-projects/pdac-build}
-VENV=${VENV:-/home/jeliaso2/qsp-projects/.venv/hpc-qsp}
+VENV=${VENV:-/home/jeliaso2/qsp-projects/.venv/hpc-qsp-312}
 MODULE=${MODULE:?set MODULE}
 # qsp-inference is a dependency of both scripts here, and since the pool started
 # being drawn through the fit's own apply_margins and correlation, WHICH branch of

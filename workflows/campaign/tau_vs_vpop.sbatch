@@ -2,7 +2,7 @@
 # Compare vpop's tau against qsp-inference's, on the real corpus.
 #
 #   REPO=/home/jeliaso2/qsp-projects/pdac-build \
-#   VENV=/home/jeliaso2/qsp-projects/.venv/hpc-qsp \
+#   VENV=/home/jeliaso2/qsp-projects/.venv/hpc-qsp-312 \
 #   VPOP_REPO=/home/jeliaso2/qsp-projects/vpop \
 #   ARGS="--eligibility --gate $V/gates/gate_08d_wd1e-3.npz" \
 #     sbatch workflows/campaign/tau_vs_vpop.sbatch
