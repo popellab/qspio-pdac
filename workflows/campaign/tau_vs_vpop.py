@@ -12,11 +12,13 @@ its centre) through the SAME closures: the vpop mechanism is built by wrapping
 only thing under test is vpop's own model code -- predict, rows, quantiles,
 scales -- and not the corpus adapter, which does not exist yet.
 
-The one structural difference is deliberate and is the compatibility shim. In
+Two structural differences are deliberate and are the compatibility shims. In
 `qsp-inference` the surrogate emits one column per TARGET, so `Z` is indexed by
 readout and target index equals readout index. vpop splits the two, so a target
 names a readout and `readout_col` maps between them; mirrored here that map is
-the identity.
+the identity. And a precomposed readout reaches `h_fn` as a third argument there
+and as a scenario's own trailing column here, so `build_vpop_mechanism` moves it
+between the two.
 
 Runs on the cluster, where the emulator and the problem cache live. Under
 sbatch, never on the login node:
@@ -40,23 +42,44 @@ def build_vpop_mechanism(p):
                             Population)
 
     m = p.mech
-    if m.extra_at:
-        raise SystemExit(
-            "this mechanism carries precomposed readouts (extra_at), which vpop "
-            "dropped: a scenario is an (arm, time) pair and readouts_of is handed "
-            "every scenario, so h_fn forms a fold change itself. Rebuild the "
-            "emulator with both timepoints in the scenario table, or compare on "
-            "an arm that has none.")
+    # A precomposed readout is a trajectory-derived quantity, so it is not a
+    # function of the species at the readout times and no h_fn can compose it.
+    # The two packages carry it in different places: qsp keeps it out of g_fn's
+    # rectangular block and passes it to h_fn as a third argument, vpop lets a
+    # scenario emit columns the others do not. Both resolve to the same column of
+    # the same arm, so this is a change of calling convention and not of value.
+    extra_names: dict[int, tuple[str, ...]] = {}
+    for s, name in m.extra_at:
+        extra_names[int(s)] = extra_names.get(int(s), ()) + (name,)
+
+    def g_fn(vartheta, s):
+        y = m.g_fn(vartheta, s)
+        names = extra_names.get(int(s), ())
+        if not names:
+            return y
+        return jnp.concatenate(
+            [y] + [m.extra_fn(vartheta, int(s), n)[:, None] for n in names],
+            axis=1)
+
+    def h_fn(species, log_R=None):
+        # vpop hands a tuple, which is what lets the scenarios differ in width;
+        # qsp's h_fn was written against the stack, so the shared block goes back
+        # to a stack here and the extras go back to the dict keyed (s, name).
+        shared = jnp.stack([ys[:, :m.n_species] for ys in species])
+        if not m.extra_at:
+            return m.h_fn(shared, log_R)
+        extra = {(s, n): species[s][:, m.n_species + k]
+                 for s, names in extra_names.items()
+                 for k, n in enumerate(names)}
+        return m.h_fn(shared, log_R, extra)
 
     surrogate = FunctionSurrogate(
         # Names are not used by tau, only the index g_fn receives.
         scenarios=tuple(f"s{i}" for i in range(m.n_scenarios)),
         readouts=tuple(m.readouts),
         n_species=int(m.n_species),
-        g_fn=m.g_fn,
-        # vpop's readouts_of is (species, log_R); qsp's third argument is the
-        # precomposed block, refused above.
-        h_fn=lambda y, log_R=None: m.h_fn(y, log_R),
+        g_fn=g_fn,
+        h_fn=h_fn,
         logit_readout=m.logit_readout,
         w_fn=m.w_fn,
     )
@@ -149,8 +172,9 @@ def toy():
 
     Verifies this script's own translation without the cluster's artifacts, and
     is a real cross-check besides: four row kinds at once, including a moment row
-    with no closed form, a bounded-margin readout on the logit channel, and
-    eq:elig's weights. Measured agreement is exact, not approximate.
+    with no closed form, a bounded-margin readout on the logit channel, a
+    precomposed readout that only one scenario carries, and eq:elig's weights.
+    Measured agreement is exact, not approximate.
     """
     import jax
     import jax.numpy as jnp
@@ -162,8 +186,16 @@ def toy():
     def g_fn(log_theta, s):
         return jnp.exp(log_theta[:, :2])
 
+    def extra_fn(vartheta, s, name):
+        # What the reduce composed off the trajectory: a function of the patient,
+        # not of the species at the readout times, so h_fn cannot form it.
+        # Positive, like the doubling time it stands in for, and vartheta is on
+        # the log scale here, which is why g_fn exponentiates too.
+        return jnp.exp(vartheta[:, 2]) * 1.5
+
     def h_fn(y, log_R=None, extra=None):
-        return jnp.log(y[0])
+        return jnp.stack([jnp.log(y[0][:, 0]),
+                          jnp.log(extra[(0, "dt")])], axis=-1)
 
     def w_fn(vartheta):
         return jax.nn.sigmoid(vartheta[:, 0] * 2.0)
@@ -186,6 +218,7 @@ def toy():
         L_R=jnp.asarray(L_R), z=jnp.asarray(z), Z_a=jnp.asarray(Z_a),
         Z_b=jnp.asarray(Z_b), readouts=("r0", "r1"), n_species=2, n_scenarios=1,
         beta_species=jnp.zeros(0, dtype=int), g_fn=g_fn, h_fn=h_fn,
+        extra_fn=extra_fn, extra_at=((0, "dt"),),
         logit=None, logit_readout=np.array([False, True]), w_fn=w_fn)
 
     def qspec(tid, stat, p=None, scale="log"):
