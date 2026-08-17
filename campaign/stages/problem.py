@@ -285,7 +285,7 @@ def build(cfg: Config):
 
 def run(cfg: Config) -> Path:
     """Build the fixed side and freeze it. Returns the artifact directory."""
-    from vpop.model.blocks import save_block_parts
+    from vpop.model.blocks import dbar_absorption, save_block_parts
 
     problem, parts = build(cfg)
     out = stage_dir(cfg, "problem")
@@ -321,6 +321,14 @@ def run(cfg: Config) -> Path:
     se = np.concatenate([np.sqrt(np.diag(np.asarray(e)) / max(n_diff, 1))
                          for e in E])
     bias_z = np.abs(bias) / np.maximum(se, 1e-300)
+    # eq:absorbfrac. Nothing subtracts the offset because eq:disc's `a` acts
+    # directly on these rows and pays for whatever it can represent; this is how
+    # much that is. Near 0 the offset lands on mu instead.
+    mech = problem.mech
+    captured = dbar_absorption(
+        parts["E_means"], parts["cov"].chol, problem.plans,
+        problem.specs_by_cohort, mech.measurement.Z_a, mech.measurement.Z_b,
+        {r: i for i, r in enumerate(mech.readouts)})
     k = sum(len(o) for o in parts["observed"])
 
     write_meta(cfg, "problem", {
@@ -354,6 +362,7 @@ def run(cfg: Config) -> Path:
         "tau_eta": float(cfg.prior["tau_eta"]),
         "n_studies": len(set(parts["study_of"].values())),
         "unhonoured_overlaps": list(parts["cov"].unhonoured),
+        "emulator_offset_absorbed": captured,
     })
 
     print(f"problem        {k} rows over {len(plans)} covariance blocks")
@@ -362,6 +371,8 @@ def run(cfg: Config) -> Path:
         print(f"  {'+'.join(p.cohort_ids)[:52]:<52} {len(o):3d} rows{mark}")
     print(f"  E_B          from {parts['n_pool']} held-out patients at the "
           f"operating point, {cfg.fit['n_diff']} clouds")
+    print(f"  eq:absorb    {captured:.3f} of the offset is in col(a, b); "
+          f"{np.sqrt(max(1 - captured ** 2, 0)):.3f} lands on mu")
     print(f"  |bias|/sd_V  median {np.median(bias_ratio):.3f}, "
           f"p90 {np.percentile(bias_ratio, 90):.3f}, "
           f"max {bias_ratio.max():.3f}; |bias|/SE median "
