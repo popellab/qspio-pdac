@@ -169,6 +169,46 @@ def reduce_arm(chunks: list[str], times: list[float], emit_vdt: bool) -> pd.Data
     return pd.concat(frames, ignore_index=True).sort_values("sample_index")
 
 
+def check_complete(arm: str, sample_index, expected, pool="the pool dir", *,
+                   allow_incomplete: bool = False) -> None:
+    """Refuse a reduced arm whose rows are not the pool's, one draw for one row.
+
+    A surplus and a shortfall are OPPOSITE faults and the count alone cannot
+    tell them apart. Reporting a surplus as ``0 draws absent`` sends you looking
+    for a failed array task that does not exist -- which is what it did on
+    2026-08-17, when a smoke run and the full array had shared a tag and draws
+    0-511 were reduced twice.
+
+    ``allow_incomplete`` covers a GAP, which is a held or failed task and leaves
+    no other trace than a shorter table. It must never cover a duplicate: the
+    same draw counted twice reweights the training set toward whichever prefix
+    the extra batch happened to cover, and every column still looks ordinary.
+    """
+    if expected is None or len(sample_index) == expected:
+        return
+    n = len(sample_index)
+    idx = sample_index
+    n_dup = int(idx.duplicated().sum())
+    if n_dup:
+        dups = sorted(idx[idx.duplicated()].unique().tolist())
+        head = ", ".join(map(str, dups[:8])) + ("..." if len(dups) > 8 else "")
+        raise SystemExit(
+            f"{arm}: {n} rows, expected {expected}. {n_dup} duplicated draws "
+            f"({head}). Two batches under one tag: list {pool}/batch_*/ and "
+            f"move the older one aside, then reduce again. --allow-incomplete "
+            f"does not cover this.")
+
+    gaps = sorted(set(range(expected)) - set(idx.tolist()))
+    head = ", ".join(map(str, gaps[:8])) + ("..." if len(gaps) > 8 else "")
+    msg = (f"{arm}: {n} rows, expected {expected}. {len(gaps)} draws absent "
+           f"({head}). A held or failed array task leaves no other trace than "
+           f"this.")
+    if not allow_incomplete:
+        raise SystemExit(msg + "\n  Re-run those tasks, or pass "
+                               "--allow-incomplete to accept the gap.")
+    print("  WARNING " + msg)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--pool-root", required=True, help="dir holding the per-arm pool dirs")
@@ -198,35 +238,8 @@ def main() -> None:
             raise SystemExit(f"no chunks under {pool}")
         df = reduce_arm(chunks, READOUT_TIMES[arm], arm in VDT_ARMS)
 
-        if expected is not None and len(df) != expected:
-            idx = df["sample_index"]
-            gaps = sorted(set(range(expected)) - set(idx.tolist()))
-            n_dup = int(idx.duplicated().sum())
-
-            # A surplus and a shortfall are OPPOSITE faults, and reporting a
-            # surplus as '0 draws absent' sends you looking for a failed array
-            # task that does not exist. A duplicate means two batches sit under
-            # one tag -- a smoke run and the full array, most often -- and
-            # --allow-incomplete must NOT wave it through: the same draw counted
-            # twice reweights the training set toward whichever prefix the smoke
-            # covered, and every column still looks perfectly ordinary.
-            if n_dup:
-                dups = sorted(idx[idx.duplicated()].unique().tolist())
-                head = ", ".join(map(str, dups[:8])) + ("..." if len(dups) > 8 else "")
-                raise SystemExit(
-                    f"{arm}: {len(df)} rows, expected {expected}. {n_dup} "
-                    f"duplicated draws ({head}). Two batches under one tag: "
-                    f"list {pool}/batch_*/ and move the older one aside, then "
-                    f"reduce again. --allow-incomplete does not cover this.")
-
-            head = ", ".join(map(str, gaps[:8])) + ("..." if len(gaps) > 8 else "")
-            msg = (f"{arm}: {len(df)} rows, expected {expected}. "
-                   f"{len(gaps)} draws absent ({head}). A held or failed array "
-                   f"task leaves no other trace than this.")
-            if not args.allow_incomplete:
-                raise SystemExit(msg + "\n  Re-run those tasks, or pass "
-                                       "--allow-incomplete to accept the gap.")
-            print("  WARNING " + msg)
+        check_complete(arm, df["sample_index"], expected, pool,
+                       allow_incomplete=args.allow_incomplete)
 
         path = args.out / f"train_{arm}.parquet"
         df.to_parquet(path, index=False)
