@@ -110,12 +110,13 @@ def run(cfg: Config) -> Path:
     B, parts = build(cfg)
     out = stage_dir(cfg, "basis")
     names, sv, cum, k = parts["names"], parts["sv"], parts["cumulative"], parts["k"]
+    from vpop.model.basis import Basis, save_basis
+
     held, reach = parts["held"], parts["reach"]
 
-    np.savez(out / "basis.npz", B=B, A=parts["A"], singular_values=sv,
-             cumulative_variance=cum, reach=reach,
-             param_names=np.array(names, dtype="U"),
-             held=np.array([names[j] for j in held], dtype="U"), k=k)
+    save_basis(out / "basis.npz", Basis(
+        B=B, A=parts["A"], singular_values=sv, cumulative=cum,
+        names=tuple(names), held=tuple(held), reach=reach))
 
     write_meta(cfg, "basis", {
         "fingerprint": sha256_array(B),
@@ -169,8 +170,8 @@ def load(cfg: Config):
     ``A`` travels with ``B`` because :func:`~vpop.model.blocks.truncation_V`
     needs both, and recomputing it means another Jacobian over the whole corpus.
     """
+    from vpop.model.basis import read_basis
+
     read_meta(cfg, "basis")
-    z = np.load(cfg.out / "basis" / "basis.npz")
-    names = [str(s) for s in z["param_names"]]
-    held = [names.index(str(h)) for h in z["held"]]
-    return z["B"], z["A"], held
+    b = read_basis(cfg.out / "basis" / "basis.npz")
+    return b.B, b.A, list(b.held)

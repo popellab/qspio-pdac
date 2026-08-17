@@ -62,6 +62,8 @@ def build(cfg: Config):
 
 def run(cfg: Config) -> Path:
     """Draw the populations, freeze them, and say what they are."""
+    from vpop.population import save_populations
+
     vp, prior = build(cfg)
     out = stage_dir(cfg, "emit")
     S, N, P = vp.log_theta.shape
@@ -70,13 +72,7 @@ def run(cfg: Config) -> Path:
     # out of. The natural array is not stored beside it: it is one line from
     # this, and at S x N x P it would double a file already in the hundreds of
     # megabytes.
-    np.savez_compressed(
-        out / "populations.npz", log_theta=vp.log_theta, mu=vp.mu,
-        omega=vp.omega, names=np.array(vp.names, dtype="U"),
-        weight=np.zeros(0) if vp.weight is None else vp.weight,
-        keep=np.zeros(0, bool) if vp.keep is None else vp.keep,
-        logit=np.zeros(0) if prior.logit is None else prior.logit,
-        gate=vp.gate, caveat=vp.caveat)
+    save_populations(out / "populations.npz", vp)
 
     summary = {
         "gate": vp.gate, "fit_was_gated": vp.fit_was_gated,
@@ -152,13 +148,9 @@ def run(cfg: Config) -> Path:
 
 def load(cfg: Config):
     """The frozen populations, as :class:`~vpop.population.VirtualPopulations`."""
-    from vpop.population import VirtualPopulations
+    from vpop.population import read_populations
 
-    meta = read_meta(cfg, "emit")
-    z = np.load(cfg.out / "emit" / "populations.npz", allow_pickle=False)
-    return VirtualPopulations(
-        log_theta=z["log_theta"], mu=z["mu"], omega=z["omega"],
-        names=tuple(str(s) for s in z["names"]), gate=str(z["gate"]),
-        weight=None if z["weight"].size == 0 else z["weight"],
-        keep=None if z["keep"].size == 0 else z["keep"],
-        fit_was_gated=meta.get("fit_was_gated"))
+    read_meta(cfg, "emit")             # refuses with the stage to run
+    # No fit_was_gated from the meta: the artifact carries its own now, so a
+    # file read without this directory beside it still says what it is.
+    return read_populations(cfg.out / "emit" / "populations.npz")

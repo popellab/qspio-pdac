@@ -124,14 +124,12 @@ def build(cfg: Config):
 
 def run(cfg: Config) -> Path:
     """Build the prior and freeze it. Returns the artifact directory."""
+    from vpop.prior import save_prior
+
     prior, prov = build(cfg)
     out = stage_dir(cfg, "prior")
 
-    np.savez(out / "prior.npz",
-             names=np.array(prior.names, dtype="U"),
-             mu_0=prior.mu_0, L_sigma_1=prior.L_sigma_1,
-             omega_0=prior.omega_0, L_R=prior.L_R,
-             logit=np.zeros(0) if prior.logit is None else prior.logit)
+    save_prior(out / "prior.npz", prior)
 
     # The resolved role table, written out. The CSV records only deviations from
     # the global default, so what each of the P parameters ACTUALLY got is
@@ -177,13 +175,8 @@ def run(cfg: Config) -> Path:
 
 def load(cfg: Config):
     """The frozen prior. Every stage after 0 comes through here."""
-    from vpop.prior import Prior
-
     from vpop.ladder import read_meta
+    from vpop.prior import read_prior
 
     read_meta(cfg, "prior")            # refuses with the stage to run
-    z = np.load(cfg.out / "prior" / "prior.npz")
-    logit = z["logit"]
-    return Prior(names=tuple(str(s) for s in z["names"]), mu_0=z["mu_0"],
-                 L_sigma_1=z["L_sigma_1"], omega_0=z["omega_0"], L_R=z["L_R"],
-                 logit=None if logit.size == 0 else logit.astype(bool))
+    return read_prior(cfg.out / "prior" / "prior.npz")

@@ -285,17 +285,15 @@ def build(cfg: Config):
 
 def run(cfg: Config) -> Path:
     """Build the fixed side and freeze it. Returns the artifact directory."""
+    from vpop.model.blocks import save_block_parts
+
     problem, parts = build(cfg)
     out = stage_dir(cfg, "problem")
     plans, v_boot, E = parts["plans"], parts["v_boot"], parts["E"]
 
-    payload = {"refs": parts["refs"]}
-    for i, plan in enumerate(plans):
-        payload[f"v_boot_{i}"] = v_boot[i]
-        payload[f"E_{i}"] = E[i]
-        payload[f"eta_{i}"] = parts["eta"][i]
-        payload[f"observed_{i}"] = parts["observed"][i]
-    np.savez(out / "problem.npz", **payload)
+    save_block_parts(out / "problem.npz", v_boot=v_boot, E=E,
+                     eta=parts["eta"], observed=parts["observed"],
+                     refs=parts["refs"])
     (out / "rows.csv").write_text(
         "block,cohort_id,target_id,stat,p,n,scale,value\n" + "".join(
             f"{'+'.join(p.cohort_ids)},{s.cohort_id},{s.target_id},"
@@ -365,16 +363,17 @@ def load(cfg: Config):
     stage -- while the mechanism, the rows and the designs are rebuilt, being
     deterministic functions of the artifacts before it.
     """
-    from vpop.model.blocks import assemble_V
+    from vpop.model.blocks import assemble_V, read_block_parts
 
     read_meta(cfg, "problem")
-    z = np.load(cfg.out / "problem" / "problem.npz")
+    z = read_block_parts(cfg.out / "problem" / "problem.npz")
     problem, parts = build_light(cfg, z["refs"])
-    n = len(problem.plans)
-    v_boot = [z[f"v_boot_{i}"] for i in range(n)]
-    E = [z[f"E_{i}"] for i in range(n)]
-    eta = [z[f"eta_{i}"] for i in range(n)]
-    observed = [z[f"observed_{i}"] for i in range(n)]
+    v_boot, E, eta, observed = z["v_boot"], z["E"], z["eta"], z["observed"]
+    if len(v_boot) != len(problem.plans):
+        raise SystemExit(
+            f"problem.npz holds {len(v_boot)} blocks and the rebuilt corpus "
+            f"has {len(problem.plans)}. The corpus moved under the artifact; "
+            f"rerun `problem --force`.")
     parts.update(v_boot=v_boot, E=E, eta=eta, refs=z["refs"])
     return (problem, assemble_V(problem.plans, v_boot, E, eta=eta), observed,
             parts)
