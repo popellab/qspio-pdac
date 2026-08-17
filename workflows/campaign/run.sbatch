@@ -52,4 +52,8 @@ ARGS=${ARGS:-}
 
 cd "$REPO"
 echo "host $(hostname)  cpus ${SLURM_CPUS_PER_TASK:-?}  module $MODULE"
-time PYTHONPATH="$PYTHONPATH" "$VENV/bin/python" -m "$MODULE" $ARGS
+# -u because stdout to a file is block-buffered otherwise, and the reduce prints
+# one line per arm as it finishes it. Without this the log stays empty for the
+# whole run and arrives at once at the end, which is indistinguishable from a
+# hang on a step that legitimately takes ten minutes. climb.sbatch already does.
+time PYTHONPATH="$PYTHONPATH" "$VENV/bin/python" -u -m "$MODULE" $ARGS
