@@ -292,8 +292,8 @@ def run(cfg: Config) -> Path:
     plans, v_boot, E = parts["plans"], parts["v_boot"], parts["E"]
 
     save_block_parts(out / "problem.npz", v_boot=v_boot, E=E,
-                     eta=parts["eta"], observed=parts["observed"],
-                     refs=parts["refs"])
+                     E_mean=parts["E_means"], eta=parts["eta"],
+                     observed=parts["observed"], refs=parts["refs"])
     (out / "rows.csv").write_text(
         "block,cohort_id,target_id,stat,p,n,scale,value\n" + "".join(
             f"{'+'.join(p.cohort_ids)},{s.cohort_id},{s.target_id},"
@@ -308,6 +308,19 @@ def run(cfg: Config) -> Path:
         np.sqrt(np.diag(np.asarray(e)))
         / np.maximum(np.sqrt(np.diag(np.asarray(v))), 1e-300)
         for e, v in zip(E, v_boot)])
+    # The surrogate's BIAS on the same scale, which is a different error from its
+    # scatter: a bias shifts where a row is predicted and the fit absorbs it into
+    # mu, where a covariance only widens the row. Nothing subtracts it today, so
+    # this is the number that says whether anything should.
+    sd_v = np.concatenate([np.sqrt(np.diag(np.asarray(v))) for v in v_boot])
+    bias = np.concatenate([np.asarray(m) for m in parts["E_means"]])
+    bias_ratio = np.abs(bias) / np.maximum(sd_v, 1e-300)
+    # ...and against the bias's OWN standard error, since it is a mean over
+    # n_diff clouds: below about 2 it is indistinguishable from zero.
+    n_diff = int(cfg.fit["n_diff"])
+    se = np.concatenate([np.sqrt(np.diag(np.asarray(e)) / max(n_diff, 1))
+                         for e in E])
+    bias_z = np.abs(bias) / np.maximum(se, 1e-300)
     k = sum(len(o) for o in parts["observed"])
 
     write_meta(cfg, "problem", {
@@ -349,6 +362,10 @@ def run(cfg: Config) -> Path:
         print(f"  {'+'.join(p.cohort_ids)[:52]:<52} {len(o):3d} rows{mark}")
     print(f"  E_B          from {parts['n_pool']} held-out patients at the "
           f"operating point, {cfg.fit['n_diff']} clouds")
+    print(f"  |bias|/sd_V  median {np.median(bias_ratio):.3f}, "
+          f"p90 {np.percentile(bias_ratio, 90):.3f}, "
+          f"max {bias_ratio.max():.3f}; |bias|/SE median "
+          f"{np.median(bias_z):.1f}, max {bias_z.max():.1f}")
     print(f"  sqrt(E/V)    median {np.median(ratio):.2f}, p90 "
           f"{np.percentile(ratio, 90):.2f}, max {ratio.max():.2f}; V inflated "
           f"by a median {np.median(np.sqrt(1 + ratio ** 2)):.2f}x")
