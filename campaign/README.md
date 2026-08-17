@@ -67,7 +67,9 @@ the right shape and every value would still be plausible.
 **Two rungs run elsewhere.** `simulate` and `reduce` go through qsp_hpc's own
 submission, so the ladder prints the command with this campaign's own paths
 filled in and stops. Climb again when their output appears and it picks up where
-it left off.
+it left off. The paths it fills in are the paths of the run that printed them, so
+climb on the cluster (see below) — `simulate`'s command is then correct as
+printed, though `submit.py` itself is run from your laptop against it.
 
 Everything else is configured in [`campaign.yaml`](campaign.yaml) — 31 keys in 9
 sections, each carrying the reason it holds that value. The driver this folder
@@ -76,9 +78,16 @@ now sit in code with the measurement that settled them written beside them.
 
 ## On the cluster
 
-Everything from `train` up wants a compute node, and one script serves all of
-them — the ladder already skips whatever is current, so submitting `STAGE=fit`
-after `problem` has run costs the fit alone:
+**Climb on the cluster from `pool` up, not from `train` up.** `simulate` reads
+`pool/theta.csv` where it sits — hundreds of megabytes, and nothing copies it for
+you — so the pool has to be drawn on the machine the simulator runs on. `prior`
+and `corpus` come with it for free, since `pool` runs them first and all three
+take seconds. Climbing locally is a rehearsal: it checks that every input
+resolves and that the prior and corpus are what you think, and it is worth doing,
+but its `pool/` is not the one the campaign consumes.
+
+One script serves every rung — the ladder already skips whatever is current, so
+submitting `STAGE=fit` after `problem` has run costs the fit alone:
 
 ```bash
 STAGE=fit REPO=~/qsp-projects/pdac-build VENV=~/qsp-projects/.venv/hpc-qsp-312 \
