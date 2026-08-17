@@ -36,6 +36,11 @@
 # an allocation nothing else can use. The first three above were requested at
 # 16-64G against measurements under 2G before anyone looked.
 #
+# That argument is right for the short rungs above and WRONG for `fit`, where
+# trimming the request to the measurement cost four cluster runs and half a day;
+# see the note on the --mem line. Trim a rung that takes four minutes if you
+# like. Do not trim the one that takes a day to tell you it was trimmed.
+#
 # `simulate` and `reduce` are BARRIERS: they run through qsp_hpc's own submission
 # and this script cannot do them. Asking for a rung above one that has not run
 # prints the command to run and exits 2, which in a batch job is the right
@@ -50,19 +55,21 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-# For `fit`, the only rung this default is right for. 24G is roughly 2.5x the
-# largest fit this project has run, from sacct rather than from a guess:
+# For `fit`, the only rung this default is right for.
 #
-#   etafit      3.5-4.8G   (10-task array, asked 16G)
-#   walnuts     5.3G       (asked 32G)
-#   walnutgate  5.5-7.9G   (asked 64G)
-#   walnut4     6.0-9.0G   (asked 128G)
+# DO NOT TUNE THIS DOWN. It was 64G, and a sweep through sacct said the largest
+# fit this project had run peaked at 9G, so it was cut to 24G on the arithmetic.
+# Every chain after that was OOM-killed -- at 24G, then at 32G, reporting MaxRSS
+# of 5.8-6.5G against its own limit, which is a cgroup kill that sacct's 30 s
+# sampling cannot explain. A probe at 96G logging RSS every 5 s ran the same
+# configuration to completion, flat at 6.6G for twenty minutes with a 7.0G peak
+# and no spike anywhere in 205 samples. So the number that works is not the one
+# the measurements imply, and four cluster runs went into learning that.
 #
-# The cost scales with n_cloud x P and the emulator's activations, not with the
-# corpus, so 2000 x 271 through a (512, 512, 256) net over five arms is tens of
-# megabytes of tape per gradient -- nowhere near the 64G this asked for before
-# anyone checked. Every cheaper rung should pass its own --mem; see the table.
-#SBATCH --mem=24G
+# 48G is what carried a full 500+500 chain through sampling, and what the fit
+# array asks for. The headroom is not waste, it is the price of not spending
+# another afternoon on this: memory on `shared` is cheaper than the debugging.
+#SBATCH --mem=48G
 #SBATCH --time=24:00:00
 #SBATCH --output=%x-%j.out
 
