@@ -575,6 +575,17 @@ def load_gate(path: Path):
 
     The artefact standardises with its own constants, so it is not tied to the
     emulator it is paired with.
+
+    ``p_win`` alone is the weight. The file also carries a ``fail`` head, and it
+    used to multiply in as ``(1 - P(solver failed))``, which is a different event:
+    eq:elig weights by P(the patient was eligible), and a run we could not
+    integrate is a fact about our numerics rather than about them. A population
+    tilted by it is not one anybody can name, and the tilt is not flat over theta,
+    so it lands on the widths.
+
+    The head stays in the artefact. Where the solver failed is where the species
+    head was trained on nothing, which is a question about SUPPORT and worth
+    asking on its own; it is not a term in the weight.
     """
     import jax
     import jax.numpy as jnp
@@ -591,7 +602,7 @@ def load_gate(path: Path):
         return [(jnp.asarray(d[f"{tag}_W{i}"]), jnp.asarray(d[f"{tag}_b{i}"]))
                 for i in range(int(d[f"{tag}_n"]))]
 
-    cut, fail = layers("cut"), layers("fail")
+    cut = layers("cut")
 
     def fwd(ls, h):
         for i, (W, b) in enumerate(ls):
@@ -607,8 +618,7 @@ def load_gate(path: Path):
         m_hi = m_lo + jax.nn.softplus(o[:, 1])
         ld = vartheta[:, gate_idx]
         p_win = norm.cdf((ld - m_lo) / sigma) - norm.cdf((ld - m_hi) / sigma)
-        w = (1.0 - jax.nn.sigmoid(fwd(fail, h)[:, 0])) * jnp.clip(p_win, 0.0, 1.0)
-        return jnp.clip(w, 1e-8, 1.0)
+        return jnp.clip(p_win, 1e-8, 1.0)
 
     return w_fn, json.loads(str(d["meta"])), list(d["param_names"])
 
