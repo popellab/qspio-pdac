@@ -58,7 +58,7 @@ SCHEMA = {
     "corpus": ("precomposed",),
     "mechanism": ("arms",),
     "fit": ("n_cloud", "n_boot", "n_diff", "basis_rank", "hold", "chains",
-            "warmup", "samples", "seed", "max_doublings"),
+            "warmup", "samples", "seed", "max_doublings", "jitter"),
     "prior": ("tau_s", "tau_u", "sigma_a", "sigma_b", "tau_beta", "tau_eta"),
     "emit": ("n_patients", "draws", "gate", "seed", "show"),
 }

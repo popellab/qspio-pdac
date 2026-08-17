@@ -18,10 +18,17 @@
 # declares; the task refuses an index outside it rather than sampling a chain
 # the combine will not look for.
 #
-# Then climb again to combine them and read convergence. slurm will chain the
-# two:
+# The chains SHARE one metric rather than each building it. G = prior precision
+# + J' V^-1 J is a deterministic function of the plug-in, so four tasks
+# computing it get four identical answers and pay four Jacobians for one -- and
+# a Jacobian over this corpus is a couple of minutes. Build it first, then the
+# chains, then the combine; slurm chains all three:
 #
-#   jid=$(sbatch --parsable --array=0-3 campaign/sbatch/fit_chains.sbatch)
+#   m=$(sbatch --parsable --time=00:30:00 --mem=16G \
+#         --wrap="cd $REPO && PYTHONPATH=$REPO:$VPOP/src $VENV/bin/python -u \
+#                 -m campaign.stages.fit --metric")
+#   jid=$(sbatch --parsable --dependency=afterok:$m --array=0-3 \
+#           campaign/sbatch/fit_chains.sbatch)
 #   STAGE=fit REPO=... VENV=... VPOP=... \
 #     sbatch --dependency=afterok:$jid --mem=16G campaign/sbatch/climb.sbatch
 #

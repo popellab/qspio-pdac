@@ -44,7 +44,7 @@ from campaign.stages import problem as problem_stage
 from vpop.ladder import (Barrier, read_meta, sha256_config, stage_dir,
                          write_meta)
 
-__all__ = ["build", "load", "run", "fit_one"]
+__all__ = ["build", "load", "run", "fit_one", "build_metric"]
 
 
 def build(cfg: Config):
@@ -85,8 +85,13 @@ def _fit_command(cfg: Config, chains: int, absent: list[int]) -> str:
     """What to submit, with this campaign's own numbers filled in."""
     return (
         f"{len(absent)} of {chains} chains have no draws yet: {absent}.\n\n"
-        f"  cd $REPO && sbatch --array=0-{chains - 1} \\\n"
+        f"  m=$(sbatch --parsable --time=00:30:00 --mem=16G --wrap=\"...\\\n"
+        f"        -m campaign.stages.fit --metric\")\n"
+        f"  sbatch --dependency=afterok:$m --array=0-{chains - 1} \\\n"
         f"      campaign/sbatch/fit_chains.sbatch\n\n"
+        "The metric is built once and shared: G = prior precision + J' V^-1 J\n"
+        "is a deterministic function of the plug-in, so four tasks computing it\n"
+        "pay four Jacobians for one identical answer.\n\n"
         "One task per chain. Chains are independent by construction -- that is\n"
         "what makes R-hat a comparison between them -- so running four inside\n"
         "one process bought nothing but a fourfold tape: it is why the 24G\n"
@@ -102,6 +107,34 @@ def _fit_command(cfg: Config, chains: int, absent: list[int]) -> str:
     )
 
 
+def build_metric(cfg: Config) -> Path:
+    """The Gauss-Newton metric, ONCE, for every chain to share.
+
+    ``G = prior precision + J' V^-1 J`` at the plug-in, linearised at the prior
+    where ``V`` was frozen. It is a deterministic function of that plug-in, so
+    the four chain tasks would otherwise compute four identical answers and pay
+    four Jacobians for one -- and a Jacobian over this corpus is the same couple
+    of minutes stage 8 spends.
+
+    Computed against the fit's OWN V, truncation included. Stage 8's is V
+    without it, deliberately, since whitening the sensitivity by a matrix that
+    already holds the term being determined would be circular -- so the metric
+    cannot be lifted from there.
+    """
+    from vpop.metric import laplace_inverse_mass
+
+    spec, problem, V_chol, observed, _labels, _parts = build(cfg)
+    out = stage_dir(cfg, "fit")
+    (dense,) = laplace_inverse_mass(spec, problem, V_chol).values()
+    inv = np.diag(np.asarray(dense))
+    path = out / "metric.npz"
+    np.savez(path, inv_metric=inv)
+    print(f"metric         Gauss-Newton diagonal, {inv.size} coordinates, "
+          f"condition {inv.max() / max(inv.min(), 1e-300):.3g}")
+    print(f"  -> {path}")
+    return path
+
+
 def fit_one(cfg: Config, chain: int) -> Path:
     """Sample ONE chain and write its draws. The unit of work and of a task.
 
@@ -114,8 +147,18 @@ def fit_one(cfg: Config, chain: int) -> Path:
 
     spec, problem, V_chol, observed, labels, parts = build(cfg)
     out = stage_dir(cfg, "fit")
+    metric = out / "metric.npz"
+    if not metric.exists():
+        raise SystemExit(
+            f"no {metric}. The chains share one metric rather than each "
+            f"computing it, so it is built first:\n\n"
+            f"  python -m campaign.stages.fit --metric\n\n"
+            f"campaign/sbatch/fit_chains.sbatch chains the two for you.")
+    with np.load(metric) as z:
+        inv = z["inv_metric"]
     _report_setup(cfg, parts, observed)
-    print(f"  chain {chain}      seed {int(cfg.fit['seed']) + chain}")
+    print(f"  chain {chain}      seed {int(cfg.fit['seed']) + chain}, "
+          f"jitter {cfg.fit['jitter']}, shared metric")
 
     t0 = time.time()
     idata = walnuts(spec, problem, V_chol, observed, chains=1,
@@ -123,7 +166,8 @@ def fit_one(cfg: Config, chain: int) -> Path:
                     samples=int(cfg.fit["samples"]),
                     seed=int(cfg.fit["seed"]) + chain,
                     max_doublings=int(cfg.fit["max_doublings"]),
-                    labels=labels)
+                    jitter=float(cfg.fit["jitter"]),
+                    inv_metric=inv, labels=labels)
     wall = time.time() - t0
     path = out / f"chain_{chain}.nc"
     idata.to_netcdf(path)
@@ -244,11 +288,16 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=main.__doc__)
     ap.add_argument("--config", type=Path,
                     default=Path(__file__).resolve().parents[1] / "campaign.yaml")
-    ap.add_argument("--chain", type=int, required=True,
-                    help="SLURM_ARRAY_TASK_ID")
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--chain", type=int, help="SLURM_ARRAY_TASK_ID")
+    g.add_argument("--metric", action="store_true",
+                   help="build the shared metric the chains read")
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
+    if args.metric:
+        build_metric(cfg)
+        return 0
     chains = int(cfg.fit["chains"])
     if not 0 <= args.chain < chains:
         raise SystemExit(

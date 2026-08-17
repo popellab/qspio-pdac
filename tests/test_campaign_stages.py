@@ -50,6 +50,7 @@ fit:
   basis_rank: 2
   hold: []
   chains: 1
+  jitter: 0.5
   warmup: 2
   samples: 2
   seed: 0

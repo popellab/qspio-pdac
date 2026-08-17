@@ -126,6 +126,15 @@ fit:
   # most identified of 271.
   hold: [initial_tumour_diameter]
   chains: 4
+  # How far apart the chains start, in prior sd. Overdispersion is meant to be
+  # relative to the POSTERIOR -- that is what makes between-chain variance a
+  # test of mixing rather than of nothing -- and this posterior contracts to
+  # 0.43-0.50 of the prior width, so 0.5 is about one posterior sd.
+  #
+  # Not larger: the pool covers a shell at radius ~26 in prior sd while the
+  # fit's cloud sits at ~6.5, so a start far out on that shell is where the
+  # emulator extrapolates and the online mass estimate goes non-finite.
+  jitter: 0.5
   warmup: 500
   samples: 500
   seed: 20260804                        # z is drawn once and frozen, eq:crn
