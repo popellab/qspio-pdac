@@ -36,7 +36,7 @@ from vpop.ladder import (Barrier, read_meta, sha256_config, stage_dir,
                          write_meta)
 from campaign.stages import pool as pool_stage
 
-__all__ = ["run", "train_one", "arm_names", "load_table"]
+__all__ = ["run", "train_one", "score_one", "arm_names", "load_table"]
 
 
 def arm_names(cfg: Config) -> list[str]:
@@ -186,13 +186,17 @@ def train_one(cfg: Config, arm: str) -> Path:
         max_epochs=int(cfg.surrogate["max_epochs"]))
     save_arm(out / f"emulator_{arm}.npz", trained)
 
-    def _median(key):
-        r2 = np.asarray((trained.scores.get(key) or {}).get("r2", [np.nan]),
-                        dtype=float)
+    return _write_score(out, arm, trained.scores, trained.reject_codes)
+
+
+def _write_score(out: Path, arm: str, s: dict, reject_codes) -> Path:
+    """``score_<arm>.json``: the three readings, and which one the gate takes."""
+    def median(key):
+        r2 = np.asarray((s.get(key) or {}).get("r2", [np.nan]), dtype=float)
         return float(np.nanmedian(r2)) if np.isfinite(r2).any() else None
 
-    s = trained.scores
-    st = s.get("status_independent") or s.get("status_test") or {}
+    st = s.get("status_operating") or s.get("status_independent") \
+        or s.get("status_test") or {}
     # The gate reads `operating`; `hedge` and `all` are reported beside it so the
     # extrapolation can be seen rather than blended in.
     gated_on = "operating" if "species_operating" in s else "independent"
@@ -200,12 +204,13 @@ def train_one(cfg: Config, arm: str) -> Path:
         "n_train": s.get("n_train"), "n_train_species": s.get("n_train_species"),
         "epochs": s.get("epochs"), "epochs_status": s.get("epochs_status"),
         "status_codes": s.get("status_codes"),
-        "reject_codes": list(trained.reject_codes or ()),
-        "species_r2_operating": _median("species_operating"),
-        "species_r2_hedge": _median("species_hedge"),
-        "species_r2_all": _median("species_independent"),
+        "reject_codes": list(reject_codes or ()),
+        "rescored": bool(s.get("rescored", False)),
+        "species_r2_operating": median("species_operating"),
+        "species_r2_hedge": median("species_hedge"),
+        "species_r2_all": median("species_independent"),
         "gated_on": gated_on,
-        "species_r2_median": _median(f"species_{gated_on}"),
+        "species_r2_median": median(f"species_{gated_on}"),
         "status_balanced_accuracy": st.get("balanced_accuracy"),
     }
     path = out / f"score_{arm}.json"
@@ -214,6 +219,37 @@ def train_one(cfg: Config, arm: str) -> Path:
           f"  hedge {score['species_r2_hedge'] or float('nan'):.3f}"
           f"  status {st.get('balanced_accuracy', float('nan')):.3f}")
     return path
+
+
+def score_one(cfg: Config, arm: str) -> Path:
+    """Re-score ONE trained arm from its checkpoint, without refitting it.
+
+    For when what we MEASURE changes and the nets do not -- which is most of the
+    times anyone looks at a surrogate. Costs a forward pass over the scoring
+    block rather than five arms of training, and reads the checkpoint on disk, so
+    it works on one this campaign did not produce.
+    """
+    from vpop.surrogate.emulator import load_arm
+    from vpop.surrogate.train import score_arm
+
+    out = stage_dir(cfg, "train")
+    ckpt = out / f"emulator_{arm}.npz"
+    if not ckpt.exists():
+        raise SystemExit(
+            f"no {ckpt}; there is nothing to re-score. Train it first: "
+            f"sbatch --array=0-N campaign/sbatch/train_arms.sbatch")
+
+    log_theta, _, n_design, component = _pool(cfg)
+    X, Y, status, score_index, _, sample_index = load_table(
+        cfg.out / "reduced" / f"train_{arm}.parquet", log_theta, n_design)
+    operating_index = (
+        score_index[component[sample_index[score_index]] == 0]
+        if score_index is not None and len(component) else None)
+
+    loaded = load_arm(ckpt)
+    s = score_arm(loaded, X, Y, status, score_index=score_index,
+                  operating_index=operating_index)
+    return _write_score(out, arm, s, loaded.reject_codes)
 
 
 def run(cfg: Config) -> Path:
@@ -307,6 +343,8 @@ def main(argv=None) -> int:
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--arm")
     g.add_argument("--index", type=int, help="SLURM_ARRAY_TASK_ID")
+    ap.add_argument("--rescore", action="store_true",
+                    help="re-score the checkpoint on disk instead of refitting")
     args = ap.parse_args(argv)
 
     cfg = load_config(args.config)
@@ -321,7 +359,7 @@ def main(argv=None) -> int:
                 f"--index {args.index} against {len(arms)} arms {arms}. The "
                 f"array must be --array=0-{len(arms) - 1}.")
         arm = arms[args.index]
-    train_one(cfg, arm)
+    (score_one if args.rescore else train_one)(cfg, arm)
     return 0
 
 

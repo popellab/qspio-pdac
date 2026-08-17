@@ -3,6 +3,11 @@
 #
 #   REPO=... VENV=... VPOP=... sbatch --array=0-4 campaign/sbatch/train_arms.sbatch
 #
+# RESCORE=1 re-scores the checkpoints on disk instead of refitting them, which is
+# what you want whenever the METRIC changed and the nets did not -- most of the
+# times anyone looks at a surrogate. Seconds per arm against minutes, and it can
+# run on a login node.
+#
 # The arms are independent given the pool -- same X, different Y -- so the only
 # thing making them sequential was a for loop. Parallelising them inside one job
 # would not have helped: torch already takes every core it is given, and the last
@@ -58,5 +63,7 @@ echo "pdac-build $(git -C "$REPO" rev-parse --short HEAD) $(git -C "$REPO" rev-p
 echo "vpop       $(git -C "$VPOP" rev-parse --short HEAD) $(git -C "$VPOP" rev-parse --abbrev-ref HEAD)"
 
 cd "$REPO"
+RESCORE=${RESCORE:-}
 time PYTHONPATH="$REPO:$VPOP/src" "$VENV/bin/python" -u \
-    -m campaign.stages.train --config "$CONFIG" --index "$INDEX"
+    -m campaign.stages.train --config "$CONFIG" --index "$INDEX" \
+    ${RESCORE:+--rescore}
