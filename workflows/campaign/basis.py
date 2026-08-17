@@ -11,6 +11,20 @@ directions orthogonal to the retained ones and the truncation unbiased at first
 order. See :func:`whiten`.
 
     python basis.py --k 20 --out basis_k20.npz
+    python basis.py --site omega --k 60 --hold initial_tumour_diameter \
+        --out basis_omega_k60.npz
+
+``--site omega`` decomposes ``d tau / d u_raw`` instead, through ``build_omega``
+so the centring and the ``fix_omega`` passthrough come from the model rather than
+a second copy of them. It is a genuinely different sensitivity: a location row
+barely moves when a width does, so the omega spectrum is carried by the sd and
+iqr rows and by the tails of the quantile rows, and there is no reason for its
+rank to match mu's.
+
+The motive is the one ``population_model`` states against a wide ``tau_u``: the
+unidentified components sit at the prior and print a width profile that looks
+individuated when the individuation is a prior draw. A basis says which
+directions those are instead of shrinking all of them.
 
 Writes ``B`` (P, k) with orthonormal columns, the spectrum, and the provenance a
 fit records alongside it.
@@ -60,7 +74,7 @@ def whiten(A, chol):
     return np.vstack(out)
 
 
-def build(p, k: int, out: Path, fit_dir=None, hold=()):
+def build(p, k: int, out: Path, fit_dir=None, hold=(), site="mu"):
     import jax
     import jax.numpy as jnp
 
@@ -79,12 +93,30 @@ def build(p, k: int, out: Path, fit_dir=None, hold=()):
         mu, om = jnp.asarray(p.prior.mu_0), jnp.asarray(p.prior.omega_0)
         kw = dict(log_R=jnp.asarray(p.prior.log_R_0))
         at = "prior"
-    print("=== basis at %s, k = %d ===" % (at, k))
+    print("=== %s basis at %s, k = %d, gated=%s ==="
+          % (site, at, k, p.mech.w_fn is not None))
 
-    J = np.asarray(jax.jacrev(lambda m: p.tau(m, om, **kw))(mu))
-    # A is d tau / d mu_raw in the rows' OWN units, which is what truncation_V
-    # adds to V. S is A whitened by V, which is what the basis decomposes.
-    A = np.nan_to_num(J @ L, nan=0.0, posinf=0.0, neginf=0.0)
+    if site == "mu":
+        J = np.asarray(jax.jacrev(lambda m: p.tau(m, om, **kw))(mu))
+        # A is d tau / d mu_raw in the rows' OWN units, which is what
+        # truncation_V adds to V. S is A whitened by V, which is what the basis
+        # decomposes.
+        A = np.nan_to_num(J @ L, nan=0.0, posinf=0.0, neginf=0.0)
+    else:
+        # d tau / d u_raw, taken THROUGH build_omega rather than by hand. The
+        # centring and the fix_omega passthrough are both in that function, and
+        # a second copy of eq:omegaassumed here could disagree with the model
+        # with no symptom -- the same reason phi_from_sites is differentiated
+        # rather than rebuilt. tau_u is u's prior sd, so it plays the part
+        # L_sigma_1 plays for mu: it puts a column in prior-sd units.
+        from qsp_inference.vpop.fit import build_omega
+
+        s0 = jnp.zeros(())
+        u0 = jnp.zeros(len(names))
+        J = np.asarray(jax.jacrev(
+            lambda u: p.tau(mu, build_omega(s0, u, p.prior), **kw))(u0))
+        A = np.nan_to_num(J * float(p.prior.tau_u),
+                          nan=0.0, posinf=0.0, neginf=0.0)
     S = whiten(A, p.cov.chol)
 
     # A basis built on sensitivity alone selects the cheapest absorber first,
@@ -101,10 +133,24 @@ def build(p, k: int, out: Path, fit_dir=None, hold=()):
             raise SystemExit("--hold names that are not parameters: %s"
                              % ", ".join(unknown))
         hold_ix = sorted(names.index(h) for h in hold)
+    if site == "omega":
+        # fix_omega parameters are already dead columns of A -- build_omega
+        # returns omega_0 there whatever u does -- so they are held whether or
+        # not anyone says so. Naming them keeps them out of the SVD instead of
+        # leaving exact zero columns for it to put arbitrary directions in.
+        fixed = [int(j) for j in getattr(p.prior, "fix_omega", ())]
+        if fixed:
+            print("  fix_omega already holds %d: %s"
+                  % (len(fixed), ", ".join(names[j] for j in fixed)))
+        hold_ix = sorted(set(hold_ix) | set(fixed))
+    if hold_ix:
         print("  holding %d out of the span: %s"
               % (len(hold_ix), ", ".join(names[j] for j in hold_ix)))
-        # Only defensible when Sigma_1 leaves the held row uncorrelated, since
-        # mu_raw[j] = 0 is mu_j = mu_0[j] only then. Same condition fix_mu checks.
+    # Only defensible when Sigma_1 leaves the held row uncorrelated, since
+    # mu_raw[j] = 0 is mu_j = mu_0[j] only then. Same condition fix_mu checks.
+    # It is a statement about mu's prior and does not apply to u, whose prior is
+    # iid: dropping u_j there is exactly omega_j = omega_0_j.
+    if hold_ix and site == "mu":
         C = L @ L.T
         for j in hold_ix:
             off = np.abs(np.delete(C[j], j)).max(initial=0.0)
@@ -114,6 +160,7 @@ def build(p, k: int, out: Path, fit_dir=None, hold=()):
                     "against variance %.3g), so zeroing its mu_raw row is not "
                     "holding its centre. Hold it through the corpus instead."
                     % (names[j], off, C[j, j]))
+    if hold_ix:
         S = np.delete(S, hold_ix, axis=1)
 
     U, sv, Vt = np.linalg.svd(S, full_matrices=False)
@@ -156,7 +203,10 @@ def build(p, k: int, out: Path, fit_dir=None, hold=()):
           "carries it into V" % drop)
 
     np.savez(out, B=B, A=A, singular_values=sv, cumulative_variance=cum,
-             param_names=np.array(names, dtype=object), k=k, at=at,
+             param_names=np.array(names, dtype=object), k=k, at=at, site=site,
+             # Whether eq:elig was on when the sensitivity was taken. A
+             # basis is only valid for the model it was decomposed under.
+             gated=np.asarray(p.mech.w_fn is not None),
              reach=reach, held=np.array([names[j] for j in hold_ix],
                                         dtype=object))
     print("\nwrote %s" % out)
@@ -165,6 +215,13 @@ def build(p, k: int, out: Path, fit_dir=None, hold=()):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--k", type=int, default=20)
+    ap.add_argument("--site", default="mu", choices=("mu", "omega"),
+                    help="which half of eq:pop the basis is for. mu decomposes "
+                         "d tau / d mu_raw; omega decomposes d tau / d u_raw "
+                         "through build_omega, which is a DIFFERENT sensitivity: "
+                         "location rows barely move with a width, so the omega "
+                         "spectrum is carried by sd/iqr rows and by the tails of "
+                         "the quantile rows.")
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--fit", type=Path, default=None)
     ap.add_argument("--hold", default="",
@@ -173,11 +230,24 @@ if __name__ == "__main__":
                          "is not entitled to infer. Sensitivity alone would "
                          "select them first, since leverage is what makes an "
                          "absorber cheap.")
+    # eq:elig reweights the cloud, so it changes d tau / d phi and therefore the
+    # subspace this decomposes. A basis built ungated and then handed to a gated
+    # fit selects directions under a model that is not the one being sampled --
+    # which is what basis_w_k16_122.npz does today. The default stays ungated so
+    # existing files reproduce; pass these to build the basis the fit will use.
+    ap.add_argument("--eligibility", action="store_true")
+    ap.add_argument("--gate", type=Path, default=None)
+    ap.add_argument("--n-cloud", type=int, default=250)
     a = ap.parse_args()
     hold = tuple(n.strip() for n in a.hold.split(",") if n.strip())
     out = a.out if a.out.is_absolute() else probe.VPOP / a.out
     fit = None if a.fit is None else (
         a.fit if a.fit.is_absolute() else probe.VPOP / a.fit)
+    p = probe.load(n_cloud=a.n_cloud, eligibility=a.eligibility, gate=a.gate)
+    if a.eligibility and p.mech.w_fn is None:
+        raise SystemExit("--eligibility given but the build has no w_fn: the "
+                         "gate did not load, and this would silently write an "
+                         "ungated basis under a gated name")
     # smoke would write the file twice, the first time from a 24-member cloud, so
     # this one runs once at the real size rather than through probe.smoke.
-    build(probe.load(), a.k, out, fit, hold)
+    build(p, a.k, out, fit, hold, a.site)

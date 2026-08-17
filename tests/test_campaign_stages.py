@@ -209,16 +209,9 @@ def _reduced_table(path: Path, n_rows: int, n_targets: int = 2):
     pd.DataFrame(cols).to_parquet(path, index=False)
 
 
-def test_a_refused_surrogate_does_not_leave_a_current_artifact(campaign,
-                                                               monkeypatch):
-    """write_meta ran before the gate, so a failed climb wrote the meta.json
-    that makes a rung current and the NEXT climb printed 'train  skip: current'
-    over a surrogate it had just refused -- then handed it to mechanism. A gate
-    the second attempt does not apply is not a gate.
-    """
-    pytest.importorskip("pandas")
+def _prepare_train(campaign):
+    """A pool, a reduce meta, and one arm's reduced table."""
     from campaign.stages import pool as pool_stage
-    from campaign.stages import train as train_stage
     from vpop.ladder import write_meta
 
     pool_stage.run(campaign)
@@ -227,20 +220,49 @@ def test_a_refused_surrogate_does_not_leave_a_current_artifact(campaign,
     reduced.mkdir(parents=True, exist_ok=True)
     _reduced_table(reduced / "train_only_arm.parquet", N_DESIGN + N_SCORE)
 
-    # An arm that scores far below the gate, without paying for real training.
-    class _Stub:
-        scores = {"species_independent": {"r2": [0.1, 0.2]},
-                  "status_independent": {"balanced_accuracy": 0.3},
-                  "n_train": 10, "epochs": 1, "status_codes": [0]}
-        reject_codes = ()
 
+class _Stub:
+    """A trained arm that scores far below any gate, without paying to train."""
+
+    scores = {"species_independent": {"r2": [0.1, 0.2]},
+              "status_independent": {"balanced_accuracy": 0.3},
+              "n_train": 10, "n_train_species": 4, "epochs": 1,
+              "epochs_status": 1, "status_codes": [0]}
+    reject_codes = ()
+
+
+def test_train_refuses_to_gate_an_arm_that_has_not_been_trained(campaign):
+    """The arms train one per array task, so the rung that gates them has to
+    check they all landed. Gating four of five would apply min_r2 to a campaign
+    that does not exist yet and record the rung as done."""
+    from vpop.ladder import Barrier
+    from campaign.stages import train as train_stage
+
+    _prepare_train(campaign)
+    with pytest.raises(Barrier, match="1 of 1 arms have no score yet"):
+        train_stage.run(campaign)
+    assert not (campaign.out / "train" / "meta.json").exists()
+
+
+def test_a_refused_surrogate_does_not_leave_a_current_artifact(campaign,
+                                                               monkeypatch):
+    """write_meta ran before the gate, so a failed climb wrote the meta.json
+    that makes a rung current and the NEXT climb printed 'train  skip: current'
+    over a surrogate it had just refused -- then handed it to mechanism. A gate
+    the second attempt does not apply is not a gate.
+    """
+    pytest.importorskip("pandas")
+    from campaign.stages import train as train_stage
+
+    _prepare_train(campaign)
     monkeypatch.setattr("vpop.surrogate.train.train_arm",
                         lambda *a, **k: _Stub())
     monkeypatch.setattr("vpop.surrogate.train.save_arm",
                         lambda p, arm: Path(p).write_text(""))
 
+    train_stage.train_one(campaign, "only_arm")          # the array task
     with pytest.raises(SystemExit, match="does not clear the gate"):
-        train_stage.run(campaign)
+        train_stage.run(campaign)                        # the gate
 
     assert not (campaign.out / "train" / "meta.json").exists(), (
         "a refused surrogate left a meta.json, so the next climb skips the "
@@ -248,3 +270,28 @@ def test_a_refused_surrogate_does_not_leave_a_current_artifact(campaign,
     # ...but the scores are kept, since they are how you decide what to do
     scores = json.loads((campaign.out / "train" / "scores.json").read_text())
     assert scores["only_arm"]["species_r2_median"] == pytest.approx(0.15)
+
+
+def test_an_array_task_resolves_its_arm_from_the_same_list_the_gate_reads(
+        campaign, monkeypatch):
+    """The task gets a NUMBER from slurm and the gate reads NAMES off the
+    reduce. If those two orderings ever disagreed, an arm would be trained under
+    another arm's name and the checkpoint would be read for the wrong scenario
+    -- with every shape right, since the arms share a parameter vector."""
+    pytest.importorskip("pandas")
+    from campaign.stages import train as train_stage
+
+    _prepare_train(campaign)
+    monkeypatch.setattr("vpop.surrogate.train.train_arm",
+                        lambda *a, **k: _Stub())
+    monkeypatch.setattr("vpop.surrogate.train.save_arm",
+                        lambda p, arm: Path(p).write_text(""))
+
+    cfgfile = campaign.root / "campaign.yaml"
+    train_stage.main(["--config", str(cfgfile), "--index", "0"])
+    assert (campaign.out / "train" / "score_only_arm.json").exists()
+
+    with pytest.raises(SystemExit, match="--index 5 against 1 arms"):
+        train_stage.main(["--config", str(cfgfile), "--index", "5"])
+    with pytest.raises(SystemExit, match="unknown arm"):
+        train_stage.main(["--config", str(cfgfile), "--arm", "nope"])

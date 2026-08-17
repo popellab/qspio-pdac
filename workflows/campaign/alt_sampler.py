@@ -134,6 +134,12 @@ def _summarise(by_chain, expand, out=None, p=None):
                              ("prior_log_R_0", getattr(p.prior, "log_R_0", None))):
                 if val is not None:
                     meta[key] = np.asarray(val, dtype=float)
+            # Whether eq:elig was ON. Nothing else in the file records it, and a
+            # reader cannot recover it from the sites: a gated and an ungated fit
+            # have identical latent spaces. vpop_emit's caveat is about exactly
+            # this and had it hard-coded, so an emitted VPop could claim the
+            # opposite of what the fit did.
+            meta["used_eligibility"] = np.asarray(p.mech.w_fn is not None)
         for i, c in enumerate(con):
             np.savez(out / ("chain_%d.npz" % i), **c, **meta)
         print("\nwrote %d chains to %s%s" % (len(con), out,
@@ -277,6 +283,14 @@ if __name__ == "__main__":
     ap.add_argument("--map-steps", type=int, default=4000)
     ap.add_argument("--out", default=None)
     ap.add_argument("--pinned", action="store_true")
+    # eq:abprior's widths, so the discrepancy can be RESTRICTED and not only kept
+    # or removed. --pinned drops the sites entirely; these leave them in and
+    # narrow them, which is the arm that separates "the corpus needs eq:disc"
+    # from "eq:disc absorbs more than the corpus can say". Applied to the built
+    # prior rather than to the rubric, so one arm cannot move the default under
+    # every other run reading the same vpop_config.yaml.
+    ap.add_argument("--sigma-a", type=float, default=None)
+    ap.add_argument("--sigma-b", type=float, default=None)
     # The numpyro arms this is compared against all run --fix-s with a k=16 mu
     # basis and initial_tumour_diameter's omega fixed. Without these the model
     # is a different one and the n_eff columns are not comparable.
@@ -293,21 +307,45 @@ if __name__ == "__main__":
                     help="walnuts only: force the full tune and draws instead of "
                          "letting its controller stop a chain early")
     a = ap.parse_args()
+    if a.pinned and (a.sigma_a is not None or a.sigma_b is not None):
+        raise SystemExit(
+            "--pinned already holds a and b at zero, so --sigma-a/--sigma-b "
+            "would set the width of a site that is not sampled. Pass one or "
+            "the other.")
     kw = dict(pinned=a.pinned, fix_s=a.fix_s, mu_basis=a.mu_basis,
               fix_omega=tuple(a.fix_omega), eligibility=a.eligibility,
               gate=a.gate)
+
+    def _load(n_cloud):
+        """A built probe with eq:abprior narrowed, if this arm narrows it.
+
+        replace() re-runs __post_init__, so a width that breaks an invariant is
+        caught here rather than at the first gradient.
+        """
+        pr = probe.load(n_cloud=n_cloud, **kw)
+        if a.sigma_a is None and a.sigma_b is None:
+            return pr
+        import dataclasses
+        pr.prior = dataclasses.replace(
+            pr.prior,
+            sigma_a=pr.prior.sigma_a if a.sigma_a is None else a.sigma_a,
+            sigma_b=pr.prior.sigma_b if a.sigma_b is None else a.sigma_b)
+        print("  eq:abprior narrowed: sigma_a %.3g, sigma_b %.3g"
+              % (pr.prior.sigma_a, pr.prior.sigma_b))
+        return pr
+
     out = None if a.out is None else (probe.VPOP / a.out)
     # probe.smoke would rerun the sampling verbatim at the small cloud, and the
     # sampling IS the expensive half here. Same coverage, own budget.
     print("######## smoke, n_cloud=%d" % probe.SMOKE_CLOUD)
     try:
-        run(probe.load(n_cloud=probe.SMOKE_CLOUD, **kw), a.sampler, 20, 20,
+        run(_load(probe.SMOKE_CLOUD), a.sampler, 20, 20,
             a.chains, a.cores, a.adaptation, a.seed, a.maxdepth, a.cutoff,
             a.gamma, a.metric, a.jitter, 10, 20, None)
     except Exception as exc:
         raise SystemExit("smoke pass failed at n_cloud=%d: %s: %s"
                          % (probe.SMOKE_CLOUD, type(exc).__name__, exc))
     print("\n######## real")
-    run(probe.load(n_cloud=a.n_cloud, **kw), a.sampler, a.draws, a.tune, a.chains, a.cores,
+    run(_load(a.n_cloud), a.sampler, a.draws, a.tune, a.chains, a.cores,
         a.adaptation, a.seed, a.maxdepth, a.cutoff, a.gamma, a.metric,
         a.jitter, a.refresh, a.map_steps, out, early_stop=not a.no_early_stop)

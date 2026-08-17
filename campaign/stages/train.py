@@ -32,10 +32,11 @@ from pathlib import Path
 import numpy as np
 
 from campaign.config import Config
-from vpop.ladder import read_meta, sha256_config, stage_dir, write_meta
+from vpop.ladder import (Barrier, read_meta, sha256_config, stage_dir,
+                         write_meta)
 from campaign.stages import pool as pool_stage
 
-__all__ = ["run", "arm_names", "load_table"]
+__all__ = ["run", "train_one", "arm_names", "load_table"]
 
 
 def arm_names(cfg: Config) -> list[str]:
@@ -100,65 +101,125 @@ def load_table(path: Path, log_theta, n_design: int | None):
     return X, Y, status, score_index, [c[len("sp:"):] for c in targets]
 
 
-def run(cfg: Config) -> Path:
-    """Train every arm, gate on the independent score, save the checkpoints."""
+def _train_command(cfg: Config, arms: list[str], absent: list[str]) -> str:
+    """What to submit, with this campaign's own paths filled in."""
+    return (
+        f"{len(absent)} of {len(arms)} arms have no score yet: "
+        f"{', '.join(absent)}.\n\n"
+        f"  cd $REPO && sbatch --array=0-{len(arms) - 1} \\\n"
+        f"      campaign/sbatch/train_arms.sbatch\n\n"
+        "One task per arm. They are independent given the pool -- same X,\n"
+        "different Y -- and on eight cores a single arm already saturates its\n"
+        "allocation, so the parallelism has to come from tasks rather than from\n"
+        "threads. REPO, VENV and VPOP are read from the environment exactly as\n"
+        "climb.sbatch reads them.\n\n"
+        "Then climb again to apply the gate. slurm will chain the two for you:\n\n"
+        "  jid=$(sbatch --parsable --array=0-4 campaign/sbatch/train_arms.sbatch)\n"
+        "  STAGE=train ... sbatch --dependency=afterok:$jid --mem=8G \\\n"
+        "      campaign/sbatch/climb.sbatch\n\n"
+        "The gate is applied HERE and not in a task, because min_r2 is a "
+        "statement\nabout the campaign rather than about an arm: a task that "
+        "refused its own\nwould leave the other four running and the decision "
+        "half made.")
+
+
+def _pool(cfg: Config):
+    """``(log_theta, param_names, n_design)``, checked against pool_meta."""
     from vpop.pool import read_pool
-    from vpop.surrogate.train import save_arm, train_arm
 
     pmeta = pool_stage.load_meta(cfg)
-    n_design = pmeta.get("n_design")
-    # LOG theta, from the pool stage 1 wrote. Read once and shared by every arm,
-    # which is also what makes an arm-to-arm disagreement in the parameter vector
-    # impossible rather than merely checked.
+    # LOG theta, from the pool stage 1 wrote. Every arm reads the SAME array,
+    # which is what makes an arm-to-arm disagreement in the parameter vector
+    # impossible rather than merely checked -- including across array tasks,
+    # which never see each other.
     log_theta, param_names, _ = read_pool(cfg.out / "pool" / "theta.csv")
     declared = list(pmeta["param_names"])
     if list(param_names) != declared:
         raise SystemExit(
             f"theta.csv names {len(param_names)} parameters and pool_meta.json "
             f"declares {len(declared)}; they are the same pool or neither is.")
+    return log_theta, list(param_names), pmeta.get("n_design")
+
+
+def train_one(cfg: Config, arm: str) -> Path:
+    """Train ONE arm and write its checkpoint and its score.
+
+    The unit of work, so it is also the unit of an array task. It applies no
+    gate: a task that refused its own arm would leave the other four running and
+    the decision half-made, and the gate is a statement about the campaign rather
+    than about an arm.
+    """
+    from vpop.surrogate.train import save_arm, train_arm
+
+    log_theta, param_names, n_design = _pool(cfg)
     reject = tuple(int(c) for c in cfg.surrogate["reject_codes"])
-    min_r2 = float(cfg.surrogate["min_r2"])
     out = stage_dir(cfg, "train")
 
+    X, Y, status, score_index, targets = load_table(
+        cfg.out / "reduced" / f"train_{arm}.parquet", log_theta, n_design)
+
+    missing = sorted(set(reject) - set(np.unique(status).tolist()))
+    if missing:
+        # Not fatal: a class can be absent from one arm's rows and present in
+        # another's. Named because a reject code that never occurs is more often
+        # a wrong code than a clean campaign, and the status head cannot predict
+        # a class it never saw.
+        print(f"  {arm}: reject codes {missing} do not occur in these rows")
+
+    trained = train_arm(
+        X, Y, status, param_names=param_names, target_names=targets,
+        reject_codes=[c for c in reject if c in np.unique(status)],
+        score_index=score_index, seed=int(cfg.pool["seed"]),
+        max_epochs=int(cfg.surrogate["max_epochs"]))
+    save_arm(out / f"emulator_{arm}.npz", trained)
+
+    s = trained.scores
+    species = s.get("species_independent") or s.get("species_test") or {}
+    r2 = np.asarray(species.get("r2", [np.nan]), dtype=float)
+    med = float(np.nanmedian(r2)) if np.isfinite(r2).any() else float("nan")
+    st = s.get("status_independent") or s.get("status_test") or {}
+    score = {
+        "n_train": s.get("n_train"), "n_train_species": s.get("n_train_species"),
+        "epochs": s.get("epochs"), "epochs_status": s.get("epochs_status"),
+        "status_codes": s.get("status_codes"),
+        "reject_codes": list(trained.reject_codes or ()),
+        "species_r2_median": med,
+        "species_r2_p10": (float(np.nanpercentile(r2, 10))
+                           if np.isfinite(r2).any() else None),
+        "scored_on": "independent" if "species_independent" in s else "split",
+        "status_balanced_accuracy": st.get("balanced_accuracy"),
+    }
+    path = out / f"score_{arm}.json"
+    path.write_text(json.dumps(score, indent=2, default=float))
+    print(f"  {arm:<44} R2 {med:.3f} ({score['scored_on']}), status balanced "
+          f"{st.get('balanced_accuracy', float('nan')):.3f}")
+    return path
+
+
+def run(cfg: Config) -> Path:
+    """Gate the five trained arms, or say how to train the ones that are absent.
+
+    The training itself is :func:`train_one`, one arm per array task. This is the
+    aggregation: it reads what those wrote, applies ``min_r2`` once over the
+    campaign, and records the rung. Arms are independent given the pool -- same
+    X, different Y -- so nothing here has to be sequential, and on eight cores an
+    arm saturates the allocation by itself.
+    """
+    out = stage_dir(cfg, "train")
+    arms = arm_names(cfg)
+    absent = [a for a in arms if not (out / f"score_{a}.json").exists()]
+    if absent:
+        raise Barrier(_train_command(cfg, arms, absent))
+
+    min_r2 = float(cfg.surrogate["min_r2"])
     report, failed = {}, []
-    for arm in arm_names(cfg):
-        path = cfg.out / "reduced" / f"train_{arm}.parquet"
-        X, Y, status, score_index, targets = load_table(
-            path, log_theta, n_design)
-
-        missing = sorted(set(reject) - set(np.unique(status).tolist()))
-        if missing:
-            # Not fatal: a class can be absent from one arm's rows and present in
-            # another's. Named because a reject code that never occurs is more
-            # often a wrong code than a clean campaign, and the status head
-            # cannot predict a class it never saw.
-            print(f"  {arm}: reject codes {missing} do not occur in these rows")
-
-        trained = train_arm(
-            X, Y, status, param_names=list(param_names), target_names=targets,
-            reject_codes=[c for c in reject if c in np.unique(status)],
-            score_index=score_index, seed=int(cfg.pool["seed"]),
-            max_epochs=int(cfg.surrogate["max_epochs"]))
-        save_arm(out / f"emulator_{arm}.npz", trained)
-
-        s = trained.scores
-        species = s.get("species_independent") or s.get("species_test") or {}
-        r2 = np.asarray(species.get("r2", [np.nan]), dtype=float)
-        med = float(np.nanmedian(r2)) if np.isfinite(r2).any() else float("nan")
-        st = s.get("status_independent") or s.get("status_test") or {}
-        report[arm] = {
-            "n_train": s.get("n_train"), "epochs": s.get("epochs"),
-            "status_codes": s.get("status_codes"),
-            "reject_codes": list(trained.reject_codes or ()),
-            "species_r2_median": med,
-            "species_r2_p10": (float(np.nanpercentile(r2, 10))
-                               if np.isfinite(r2).any() else None),
-            "scored_on": "independent" if "species_independent" in s else "split",
-            "status_balanced_accuracy": st.get("balanced_accuracy"),
-        }
+    for arm in arms:
+        report[arm] = json.loads((out / f"score_{arm}.json").read_text())
+        med = report[arm]["species_r2_median"]
         mark = "" if med >= min_r2 else f"  BELOW min_r2 {min_r2}"
         print(f"  {arm:<44} R2 {med:.3f} ({report[arm]['scored_on']}), "
-              f"status balanced {st.get('balanced_accuracy', float('nan')):.3f}"
+              f"status balanced "
+              f"{report[arm].get('status_balanced_accuracy', float('nan')):.3f}"
               f"{mark}")
         if not med >= min_r2:
             failed.append((arm, med))
@@ -206,3 +267,44 @@ def run(cfg: Config) -> Path:
     })
     print(f"  -> {out}")
     return out
+
+
+def main(argv=None) -> int:
+    """``python -m campaign.stages.train --arm <name>``, one array task.
+
+    Takes the arm by NAME rather than by index where it can, so a log says which
+    arm it trained. ``--index`` is for a slurm array, whose task id is a number;
+    it resolves against the same sorted list the aggregation reads.
+    """
+    import argparse
+
+    from campaign.config import load_config
+
+    ap = argparse.ArgumentParser(description=main.__doc__)
+    ap.add_argument("--config", type=Path,
+                    default=Path(__file__).resolve().parents[1] / "campaign.yaml")
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--arm")
+    g.add_argument("--index", type=int, help="SLURM_ARRAY_TASK_ID")
+    args = ap.parse_args(argv)
+
+    cfg = load_config(args.config)
+    arms = arm_names(cfg)
+    if args.arm is not None:
+        if args.arm not in arms:
+            raise SystemExit(f"unknown arm {args.arm!r}; the reduce wrote {arms}")
+        arm = args.arm
+    else:
+        if not 0 <= args.index < len(arms):
+            raise SystemExit(
+                f"--index {args.index} against {len(arms)} arms {arms}. The "
+                f"array must be --array=0-{len(arms) - 1}.")
+        arm = arms[args.index]
+    train_one(cfg, arm)
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+
+    sys.exit(main())

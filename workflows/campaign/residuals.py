@@ -171,9 +171,15 @@ if __name__ == "__main__":
                     help="regenerate this synthetic arm's rows instead of the corpus")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--consensus-dir", default=None)
+    # A gated fit has to be read through a gated build: tau weights itself off
+    # mech.w_fn, so without these the residuals would be taken against the
+    # unweighted rows, which is not the model the chains were sampled from.
+    ap.add_argument("--eligibility", action="store_true")
+    ap.add_argument("--gate", type=Path, default=None)
     a = ap.parse_args()
     kw = dict(pinned=False, fix_s=True, mu_basis=a.mu_basis,
-              fix_omega=tuple(a.fix_omega))
+              fix_omega=tuple(a.fix_omega),
+              eligibility=a.eligibility, gate=a.gate)
     # probe.smoke passes n_cloud itself, so it cannot also take one here.
     args = (probe.VPOP / a.fit, list(a.chains), not a.no_truth, a.arm, a.seed,
             a.consensus_dir)

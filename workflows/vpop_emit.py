@@ -32,12 +32,25 @@ on the 2026-08d scoring block.
   --gate weight   keep everyone and carry w as a sample weight.
   --gate none     the unconditioned population of eq:pop.
 
-Read the caveat this prints: the fit itself ran WITHOUT eligibility, so the
-posterior is the one that treated cohorts as unconditioned. Gating here applies a
-correction the fit did not, which is defensible for a deliverable and is not the
-posterior predictive of the model as fitted.
+``--gate`` says which population comes out. Whether the FIT accounted for
+selection is a separate question, it is a property of the chains, and the two
+compose:
 
-    python vpop_emit.py --fit levels_08e_122 --mu-basis basis_w_k16_122.npz \
+  fit gated      eq:pop is the population BEFORE selection. --gate none emits
+                 it, --gate reject/weight emits the diagnosed subset. Both are
+                 the model as fitted.
+  fit ungated    eq:pop is ALREADY the diagnosed population, selection fused in
+                 and unnamed. Gating here applies a correction the fit did not,
+                 defensible for a deliverable but not the posterior predictive,
+                 and --gate none does NOT recover the population before
+                 selection.
+
+Read off ``used_eligibility`` in the chains, which alt_sampler records. Chains
+written before it did say "unknown" and are not guessed at: a gated and an
+ungated fit have identical latent spaces, so nothing else in the file
+distinguishes them.
+
+    python vpop_emit.py --fit wnfull_diam --mu-basis basis_w_k16_122.npz \
         --draws 200 --patients 500 --gate reject --out vpop_122
 """
 from __future__ import annotations
@@ -61,6 +74,23 @@ def _fresh_cloud(p, mu, omega, z):
     zL = jnp.asarray(z @ L_R.T)
     return np.asarray(apply_margins(jnp.asarray(mu), jnp.asarray(omega), zL,
                                     p.mech.logit), dtype=float)
+
+
+def _used_eligibility(fit) -> bool | None:
+    """Did the FIT run with eq:elig on? ``None`` when the chains do not say.
+
+    Not recoverable from the sites: a gated and an ungated fit have identical
+    latent spaces, so this is only knowable if the sampler recorded it.
+    alt_sampler writes ``used_eligibility``; chains from before that do not
+    carry it and get an honest "unknown" rather than a guess.
+    """
+    ps = sorted(glob.glob(str(fit / "chain_*.npz")))
+    if not ps:
+        return None
+    d = np.load(ps[0], allow_pickle=True)
+    if "used_eligibility" not in d.files:
+        return None
+    return bool(np.asarray(d["used_eligibility"]).item())
 
 
 def run(p, fit, n_draws, n_pat, gate, seed, out, scenarios):
@@ -99,6 +129,9 @@ def run(p, fit, n_draws, n_pat, gate, seed, out, scenarios):
     arm_name = p.parts["table"].scenarios[0][0]
     arm = p.parts["arms"][arm_name]
     print("  eq:elig status head from arm %r" % arm_name)
+    used = _used_eligibility(fit)
+    print("  fit used eq:elig: %s"
+          % ("unknown, the chains do not record it" if used is None else used))
 
     for j, i in enumerate(ix):
         sites = {k: jnp.asarray(v[i]) for k, v in pooled.items()}
@@ -157,14 +190,31 @@ def run(p, fit, n_draws, n_pat, gate, seed, out, scenarios):
         meta = {"fit": str(fit), "draws": int(S), "patients": int(n_pat),
                 "gate": gate, "seed": int(seed),
                 "eq": "vpop; eq:disc NOT applied; fresh z, not the frozen CRN",
-                "fit_used_eligibility": False}
+                "fit_used_eligibility": used}
         open(str(out) + ".json", "w").write(json.dumps(meta, indent=2))
         print("\n  wrote %s.npz and %s.json" % (out, out))
 
-    print("\n  CAVEAT the fit ran without --eligibility, so the posterior treated "
-          "each cohort as unconditioned. Gating here applies a correction the "
-          "fit did not: defensible for a deliverable, not the posterior "
-          "predictive of the model as fitted.")
+    # Which of these applies is a property of the FIT, not of --gate, and the
+    # two are easy to confuse: --gate says which population is emitted, this
+    # says whether the posterior already accounted for selection.
+    if used is None:
+        print("\n  CAVEAT these chains do not record whether the fit used "
+              "--eligibility, so it is UNKNOWN which of the two cases below "
+              "applies. Refit, or read the job that produced them, before "
+              "publishing anything from this file.")
+    elif used:
+        print("\n  The fit ran WITH --eligibility, so the posterior already "
+              "treats each cohort as conditioned on diagnosis and eq:pop is the "
+              "population before selection. --gate none emits that population, "
+              "--gate reject/weight emits the diagnosed subset. Both are the "
+              "model as fitted.")
+    else:
+        print("\n  CAVEAT the fit ran WITHOUT --eligibility, so the posterior "
+              "treated each cohort as unconditioned and eq:pop is already the "
+              "diagnosed population. Gating here applies a correction the fit "
+              "did not: defensible for a deliverable, not the posterior "
+              "predictive of the model as fitted, and --gate none does NOT "
+              "recover the population before selection.")
 
 
 def main():

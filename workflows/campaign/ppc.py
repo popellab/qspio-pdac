@@ -228,10 +228,15 @@ def main():
     # A gated fit has to be read through a gated build: tau weights itself off
     # mech.w_fn, so without these the rows would be the unweighted ones and the
     # check would be against a model the chains were not sampled from.
+    # A pinned fit has no a, b_free or log_R sites, so a build that
+    # expects them cannot rebuild phi from its chains at all. Same
+    # class of mismatch as --eligibility: the latent space has to be
+    # the one the sampler wrote.
+    ap.add_argument("--pinned", action="store_true")
     ap.add_argument("--eligibility", action="store_true")
     ap.add_argument("--gate", type=Path, default=None)
     a = ap.parse_args()
-    kw = dict(pinned=False, fix_s=True, fix_omega=("initial_tumour_diameter",),
+    kw = dict(pinned=a.pinned, fix_s=True, fix_omega=("initial_tumour_diameter",),
               mu_basis=probe.VPOP / a.mu_basis,
               eligibility=a.eligibility, gate=a.gate)
     fit = probe.VPOP / a.fit

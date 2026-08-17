@@ -46,7 +46,7 @@ on a different parameter vector. Those are the design, not breakage.
 | 2 | `pool` | vpop | the mixture design the simulator runs |
 | 3 | `simulate` | pdac | the C++ model over the pool **[cluster barrier]** |
 | 4 | `reduce` | pdac | chunks → one training table per arm **[cluster barrier]** |
-| 5 | `train` | vpop | the surrogate, one arm per scenario, gated on held-out R² |
+| 5 | `train` | vpop | the surrogate, one arm per array task **[cluster]**, gated on held-out R² |
 | 6 | `mechanism` | pdac | eq:crn through eq:readout, assembled and checked |
 | 7 | `problem` | vpop | rows, blocks, `V^boot` and `E_B` |
 | 8 | `basis` | vpop | the directions 122 rows can determine, of 271 |
@@ -64,12 +64,12 @@ convention that only checked for an artifact's existence would serve the old one
 and be wrong in a way nothing downstream could see — every array would still have
 the right shape and every value would still be plausible.
 
-**Two rungs run elsewhere.** `simulate` and `reduce` go through qsp_hpc's own
-submission, so the ladder prints the command with this campaign's own paths
-filled in and stops. Climb again when their output appears and it picks up where
-it left off. The paths it fills in are the paths of the run that printed them, so
-climb on the cluster (see below) — `simulate`'s command is then correct as
-printed, though `submit.py` itself is run from your laptop against it.
+**Three rungs run elsewhere.** `simulate` and `reduce` go through qsp_hpc's own
+submission; `train` is a slurm array, one task per arm. Each prints the command
+with this campaign's own paths filled in and stops, and picks up where it left
+off when the output appears. The paths it fills in are the paths of the run that
+printed them, so climb on the cluster (see below) — `simulate`'s command is then
+correct as printed, though `submit.py` itself runs from your laptop against it.
 
 Everything else is configured in [`campaign.yaml`](campaign.yaml) — 31 keys in 9
 sections, each carrying the reason it holds that value. The driver this folder
@@ -101,9 +101,25 @@ default pointing at one person's home directory is what makes a job file
 unrunnable by anyone else — and both commits are printed into the log, since an
 artifact's fingerprint says an input moved without saying what read it.
 
-Asking for a rung above `simulate` or `reduce` prints the command to run and
-exits 2, which in a batch job is the right failure: the log holds the next
+Asking for a rung above one of the three that run elsewhere prints the command
+and exits 2, which in a batch job is the right failure: the log holds the next
 command rather than a traceback.
+
+**`train` is an array over the arms**, which are independent given the pool —
+same `X`, different `Y`. Parallelising them inside one job would buy nothing,
+because torch already takes every core it is given: the last sequential run
+measured `user 63m45s` against `real 8m22s` on 8 cores, which is 7.6×. The cores
+were saturated, so the parallelism has to come from more of them. slurm will
+chain the array to the gate:
+
+```bash
+jid=$(REPO=$R VENV=$V VPOP=$P sbatch --parsable --array=0-4         campaign/sbatch/train_arms.sbatch)
+STAGE=train REPO=$R VENV=$V VPOP=$P   sbatch --dependency=afterok:$jid --mem=8G campaign/sbatch/climb.sbatch
+```
+
+The gate is applied by the climb and never by a task: `min_r2` is a statement
+about the campaign rather than about an arm, and a task that refused its own
+would leave the other four running and the decision half made.
 
 Costs on 8 cores, measured over the 2026-08 campaign at 271 parameters and a
 139,264-row pool: `prior`/`corpus`/`pool` 32 s at 0.9 G peak, `reduce` 4 min at
