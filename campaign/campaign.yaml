@@ -126,15 +126,18 @@ fit:
   # most identified of 271.
   hold: [initial_tumour_diameter]
   chains: 4
-  # How far apart the chains start, in prior sd. Overdispersion is meant to be
-  # relative to the POSTERIOR -- that is what makes between-chain variance a
-  # test of mixing rather than of nothing -- and this posterior contracts to
-  # 0.43-0.50 of the prior width, so 0.5 is about one posterior sd.
+  # How far from the plug-in a chain starts, as a DISTANCE in prior sd.
   #
-  # Not larger: the pool covers a shell at radius ~26 in prior sd while the
-  # fit's cloud sits at ~6.5, so a start far out on that shell is where the
-  # emulator extrapolates and the online mass estimate goes non-finite.
-  jitter: 0.5
+  # It was read as a per-coordinate scale until 2026-08-17, which over 271
+  # parameters is a factor of sqrt(271) = 16.5: the 0.5 written here as "about
+  # one posterior sd" started the chains 8.2 out, past the ~6.5 the fit's own
+  # cloud sits at and most of the way to the 19 that walnutpie's own default
+  # start lands at, where the emulator extrapolates. Measured, it cost 12 s an
+  # iteration against 3.3 and an OOM kill in warmup; see vpop.samplers.JITTER.
+  #
+  # 2.0 is 2.4x the spread this campaign has actually sampled at, and inside
+  # the region the emulator was trained to cover.
+  jitter: 2.0
   warmup: 500
   samples: 500
   seed: 20260804                        # z is drawn once and frozen, eq:crn
