@@ -1,0 +1,75 @@
+# The campaign, configured. Every key here is one a reader of the paper could
+# reasonably want to change; everything else is settled in code with the
+# measurement that settled it written beside it. See campaign/README.md.
+#
+# Paths are relative to THIS FILE, so the campaign runs the same from anywhere.
+
+root: ..                                # the checkout whose parameters/ and
+                                        # calibration_targets/ everything reads
+out: ../artifacts/campaign_2026-08      # where each stage writes its artifact
+
+# ---------------------------------------------------------------- stage 1, pool
+pool:
+  # Sized by what the SPECIES head needs, not by the row count: rejected and
+  # solver-failed rows train the trunk and the status head but carry no species,
+  # and at the ~22% survival this design runs at only about one row in five
+  # reaches the regression.
+  n_design: 65536
+  # Appended past the design, drawn from the same law rather than carved out of
+  # it. Half sit at mixture component 0 -- the operating point -- because the
+  # held-out score and the surrogate error term are both questions about where
+  # the fit runs, not about the hedge.
+  n_score: 8192
+  seed: 2025
+
+# ------------------------------------------------------------- stage 4, surrogate
+surrogate:
+  # Held-out species R2 (median over targets, on the independent block) the arm
+  # must clear before the campaign will fit on it. A gate, not a target: below
+  # it the run stops and says so rather than producing a posterior whose
+  # emulator error term is doing the work.
+  min_r2: 0.90
+  # The status classes that mean THIS PATIENT WAS INELIGIBLE. eq:elig weights by
+  # P(eligible), and a solver failure is a statement about our integrator rather
+  # than about the patient: counting it as an exclusion tilts the population by
+  # whether the ODE converged and biases the widths down. For a qsp_hpc campaign
+  # this is STATUS_INIT_REJECTED_ALL and NOT the solver failures (1, 2).
+  reject_codes: [3, 4, 5, 6]
+  max_epochs: 300
+
+# ------------------------------------------------------- stages 5-6, problem and fit
+fit:
+  # Patients per cloud, eq:crn. Per-gradient cost is linear in this and the
+  # emulator forward pass is ~84% of it, so it is the only large knob: measured
+  # on this corpus at 138 rows and 8 cores, 2000 -> 160 ms/gradient, 500 -> 42.
+  # eq:Vsplit folds the cloud's own Monte Carlo error into V, so shrinking it
+  # widens a few rows' error bars rather than biasing them.
+  n_cloud: 2000
+  n_boot: 2000                          # resamples behind V^boot, eq:V
+  n_diff: 200                           # clouds behind E_B, eq:Ec
+  # Rank of the width basis. 122 rows constrain about 15 directions of 302, so
+  # the basis is what keeps the latent space near what the corpus can determine.
+  basis_rank: 16
+  chains: 4
+  warmup: 500
+  samples: 500
+  seed: 20260804                        # z is drawn once and frozen, eq:crn
+  max_tree_depth: 8
+
+# ------------------------------------------------------------ stage 0, prior hypers
+# eq:muprior through eq:auxprior. Every one of these is asserted, not fitted.
+prior:
+  tau_s: 0.30                           # eq:omegaassumed, the global width level
+  tau_u: 0.30                           # per-parameter width deviations
+  sigma_a: 0.29                         # eq:disc, additive, log units
+  sigma_b: 0.29                         # eq:disc, multiplicative, on log kappa
+  tau_beta: 0.15                        # eq:betaprior
+  tau_eta: 0.0                          # eq:studyeff. 0 is OFF
+
+# ------------------------------------------------------------- stage 7, emit
+emit:
+  n_patients: 1000                      # patients per posterior draw
+  draws: 200                            # posterior draws turned into populations
+  # 'weight' carries eq:elig's probability alongside every patient; 'reject'
+  # thins by it and returns the enrolled; 'none' emits the population itself.
+  gate: weight
