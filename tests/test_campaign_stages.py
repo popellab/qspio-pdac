@@ -297,3 +297,39 @@ def test_an_array_task_resolves_its_arm_from_the_same_list_the_gate_reads(
         train_stage.main(["--config", str(cfgfile), "--index", "5"])
     with pytest.raises(SystemExit, match="unknown arm"):
         train_stage.main(["--config", str(cfgfile), "--arm", "nope"])
+
+
+def test_a_surrogate_that_clears_the_gate_records_the_rung(campaign, monkeypatch):
+    """The PASSING path, which nothing exercised.
+
+    Every earlier test here stops at a refusal, and a refusal raises before
+    write_meta -- so a NameError sitting in the success branch survived a full
+    test run and only surfaced on the cluster, after five arms had trained.
+    """
+    pytest.importorskip("pandas")
+    from campaign.stages import train as train_stage
+    from vpop.ladder import read_meta
+
+    _prepare_train(campaign)
+
+    class _Good(_Stub):
+        scores = dict(_Stub.scores,
+                      species_operating={"r2": [0.97, 0.95]},
+                      species_hedge={"r2": [0.88, 0.86]},
+                      species_independent={"r2": [0.92, 0.90]})
+        reject_codes = (4, 5)
+
+    monkeypatch.setattr("vpop.surrogate.train.train_arm", lambda *a, **k: _Good())
+    monkeypatch.setattr("vpop.surrogate.train.save_arm",
+                        lambda p, arm: Path(p).write_text(""))
+
+    train_stage.train_one(campaign, "only_arm")
+    train_stage.run(campaign)
+
+    meta = read_meta(campaign, "train")
+    assert meta["arms"] == ["only_arm"]
+    assert meta["reject_codes"] == [4, 5]
+    # gated on the operating point, not the blend: 0.96 rather than 0.91
+    assert meta["gated_on"] == "operating"
+    assert meta["scores"]["only_arm"]["species_r2_median"] == pytest.approx(0.96)
+    assert meta["fingerprint"] and len(meta["fingerprint"]) == 16

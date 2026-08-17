@@ -319,8 +319,13 @@ def run(cfg: Config) -> Path:
                   "config:surrogate": sha256_config(cfg, "surrogate"),
                   # the trainer's seed comes off pool.seed
                   "config:pool": sha256_config(cfg, "pool")},
-        "arms": sorted(report), "reject_codes": list(reject),
-        "min_r2": min_r2, "scores": report,
+        "arms": sorted(report),
+        # From the score files rather than from the config: what the arms were
+        # actually trained under, which is what a later reader wants to know.
+        "reject_codes": sorted({c for r in report.values()
+                                for c in r.get("reject_codes", ())}),
+        "min_r2": min_r2, "gated_on": report[arms[0]].get("gated_on"),
+        "scores": report,
     })
     print(f"  -> {out}")
     return out
