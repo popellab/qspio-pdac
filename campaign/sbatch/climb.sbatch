@@ -21,13 +21,15 @@
 #   reduce                sbatch --time=02:00:00 --mem=8G ...    0.8G, 4 min
 #   train                 sbatch --time=08:00:00 --mem=8G ...    2.0G, 8-12 min
 #
+#   fit                   the defaults                           5-9G measured,
+#                                                                 hours to a day
+#
 # NOT yet measured -- these are estimates and should be replaced with the peak
 # RSS the first real run reports (`sacct -j <id> --format=MaxRSS`):
 #
-#   problem               sbatch --time=02:00:00 --mem=32G ...   40k cloud, V^boot
-#   basis                 sbatch --time=02:00:00 --mem=32G ...   one Jacobian
-#   fit                   the defaults                           hours to a day
-#   emit                  sbatch --time=01:00:00 --mem=16G ...
+#   problem               sbatch --time=02:00:00 --mem=16G ...   40k cloud, V^boot
+#   basis                 sbatch --time=02:00:00 --mem=16G ...   one Jacobian
+#   emit                  sbatch --time=01:00:00 --mem=8G ...
 #
 # Asking for far more than a stage uses is not free on a shared partition: the
 # request is what is reserved, so it sits in the queue behind nothing and holds
@@ -48,13 +50,19 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-# For `fit`, which is the only rung this default is right for and the one this
-# script is normally submitted with. It is NOT measured -- see the table above --
-# and it is deliberately the generous side of unknown, because a day-long fit
-# killed at hour six costs more than a reservation nobody else could use. Replace
-# it with the peak RSS the first completed fit reports; every cheaper rung should
-# pass its own --mem rather than inherit this one.
-#SBATCH --mem=64G
+# For `fit`, the only rung this default is right for. 24G is roughly 2.5x the
+# largest fit this project has run, from sacct rather than from a guess:
+#
+#   etafit      3.5-4.8G   (10-task array, asked 16G)
+#   walnuts     5.3G       (asked 32G)
+#   walnutgate  5.5-7.9G   (asked 64G)
+#   walnut4     6.0-9.0G   (asked 128G)
+#
+# The cost scales with n_cloud x P and the emulator's activations, not with the
+# corpus, so 2000 x 271 through a (512, 512, 256) net over five arms is tens of
+# megabytes of tape per gradient -- nowhere near the 64G this asked for before
+# anyone checked. Every cheaper rung should pass its own --mem; see the table.
+#SBATCH --mem=24G
 #SBATCH --time=24:00:00
 #SBATCH --output=%x-%j.out
 
