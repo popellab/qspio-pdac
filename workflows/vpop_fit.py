@@ -1240,15 +1240,58 @@ def pool_readouts(pool_dir: Path, mech, parts, *, width: float,
             f"so --pool-width would select the wrong cloud. Redraw with "
             f"campaign/make_pool.py."
         )
-    for key, got in (("omega_0_sha", hashlib.sha256(
-                          np.asarray(parts["omega_0"]).tobytes()).hexdigest()[:16]),
-                     ("R_bp_sha", hashlib.sha256(
-                          np.asarray(parts["R_bp"]).tobytes()).hexdigest()[:16])):
-        if meta[key] != got:
+    got = hashlib.sha256(np.asarray(parts["R_bp"]).tobytes()).hexdigest()[:16]
+    if meta["R_bp_sha"] != got:
+        raise SystemExit(
+            f"{pool_dir} was drawn under a different R_bp_sha ({meta['R_bp_sha']} "
+            f"against {got}). eq:crn's geometry moved since, so these patients "
+            f"are not the ones the fit draws."
+        )
+
+    # omega_0 is checked BY DIRECTION, not by hash. A hash refuses both ways and
+    # only one of them is a hazard. Widening puts the fit's cloud outside the pool
+    # the emulator was trained over, which is the case this guard exists for.
+    # Narrowing makes the cloud a subset of the pool: the emulator still
+    # interpolates, and E_B measured on the wider cloud overstates its own error,
+    # which inflates V rather than flattering it. Refusing that too meant a width
+    # could never be tightened without redrawing a campaign, and the one width
+    # here that is measured rather than assigned sat at its role default for
+    # exactly that reason.
+    now = np.asarray(parts["omega_0"], dtype=float)
+    if "omega_0" in meta:
+        was = np.asarray(meta["omega_0"], dtype=float)
+        if was.shape != now.shape:
             raise SystemExit(
-                f"{pool_dir} was drawn under a different {key} ({meta[key]} "
-                f"against {got}). eq:crn's geometry moved since, so these "
-                f"patients are not the ones the fit draws."
+                f"{pool_dir} carries {was.size} omega_0 entries against this "
+                f"run's {now.size}, so the parameter vector itself moved."
+            )
+        # 1e-9 absorbs the json round trip; anything real is orders above it.
+        wider = np.flatnonzero(now > was * (1.0 + 1e-9))
+        if wider.size:
+            names = list(parts["param_names"])
+            worst = wider[np.argmax((now / was)[wider])]
+            shown = ", ".join(str(names[j]) for j in wider[:6])
+            raise SystemExit(
+                f"{pool_dir} was drawn with narrower widths than this run asks "
+                f"for, on {wider.size} parameter(s): {shown}"
+                f"{' ...' if wider.size > 6 else ''}. The worst is "
+                f"{names[worst]} at "
+                f"{now[worst]:.4g} against the pool's {was[worst]:.4g}. The "
+                f"cloud would leave the region the emulator was trained over, so "
+                f"redraw with campaign/make_pool.py. Narrowing a width needs no "
+                f"redraw and is permitted."
+            )
+    else:
+        # Pools drawn before omega_0 travelled as a vector can only be compared
+        # as a block, so they keep the old contract rather than being trusted.
+        got = hashlib.sha256(now.tobytes()).hexdigest()[:16]
+        if meta["omega_0_sha"] != got:
+            raise SystemExit(
+                f"{pool_dir} predates omega_0 travelling as a vector, so its "
+                f"widths can only be compared as a hash, and it was drawn under "
+                f"a different one ({meta['omega_0_sha']} against {got}). Redraw "
+                f"with campaign/make_pool.py, or add the pool's own omega_0 to "
+                f"its pool_meta.json to have the change checked by direction."
             )
 
     # mu_0 is checked as a DISTANCE, not as a hash. It is a stage-1 posterior and

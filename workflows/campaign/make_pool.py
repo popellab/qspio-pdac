@@ -318,6 +318,14 @@ def main() -> None:
         # The denominator of that distance.
         "coverage_sd": [float(s) for s in np.log(theta).std(axis=0)],
         "omega_0_sha": hashlib.sha256(np.asarray(omega_0).tobytes()).hexdigest()[:16],
+        # Beside the hash, because a hash cannot say WHICH WAY a width moved and
+        # the two directions are not the same risk. Widening puts the fit's cloud
+        # outside the pool the emulator learned, which is what the hash exists to
+        # stop. Narrowing makes it a subset: the emulator still interpolates, and
+        # E_B measured on the wider cloud overstates its own error, so V comes out
+        # inflated rather than flattered. A width that only ever tightens should
+        # not strand a pool that cost a campaign to draw.
+        "omega_0": [float(w) for w in np.asarray(omega_0)],
         "R_bp_sha": hashlib.sha256(np.asarray(R_bp).tobytes()).hexdigest()[:16],
         "bp_axes": bp_axes,
         "n_logit": int(logit_mask.sum()),

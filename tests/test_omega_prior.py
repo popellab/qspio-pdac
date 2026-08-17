@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import csv
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -151,24 +150,28 @@ def test_genuine_drivers_are_wide():
     assert all(e.level == "role" and e.role == "patient_trait" for e in prov)
 
 
-def test_the_gate_width_is_roled_while_its_derivation_waits_on_the_pool_hash():
+def test_the_gate_width_is_the_derived_one_and_not_its_role():
     """``initial_tumour_diameter`` left the list above when it stopped being inferred.
 
     It is the diameter ``evolve_to_diagnosis`` integrates to, so it says when a
     patient was observed rather than how they behave, and the fit holds both its
-    centre and its width. Its row derives 0.40 from the presentation-size
-    literature but leaves the column empty, because omega_0 is hashed into
-    pool_meta.json and build_problem refuses a moved hash in either direction.
-    This holds the two consistent: the day the column is filled, this test is
-    what says the pool guard had to be settled first.
+    centre and its width. That makes it the one width here that is measured
+    rather than assigned, and it now ships at the measurement: 0.40 from the
+    presentation-size literature, against a ``patient_trait`` role value of 0.70
+    that asserted a 95% range of 0.8-12.6 cm.
+
+    The column stood empty while ``omega_0`` was hashed into pool_meta.json and
+    the pool guard refused a moved hash in EITHER direction, which stranded a
+    tightening as surely as a widening. That guard reads direction now, so this
+    asserts the value rather than the reason it could not be written.
     """
     omega, prov = build_omega_center(["initial_tumour_diameter"])
     assert prov[0].role == "patient_trait"
-    assert prov[0].level == "role"
-    assert omega[0] == pytest.approx(ROLE_OMEGA["patient_trait"])
-    row = (Path(__file__).resolve().parents[1]
-           / "parameters" / "omega_priors.csv").read_text()
-    assert "DERIVED AT 0.40, COLUMN LEFT EMPTY" in row
+    # Explicit, not roled: the number is the derivation's, and does not move if
+    # somebody retunes what a patient_trait is worth.
+    assert prov[0].level == "explicit"
+    assert omega[0] == pytest.approx(0.40)
+    assert omega[0] < ROLE_OMEGA["patient_trait"]
 
 
 def test_the_role_table_spans_both_directions():
