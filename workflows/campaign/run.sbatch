@@ -7,13 +7,18 @@
 # Not the login node, and not `transport.exec`: numpy and torch each default to
 # every visible core, and exec has a 30s timeout whose retry re-runs the command
 # rather than reattaching, so anything slower than that silently duplicates.
+#
+# 8G because the reduce -- the only thing that runs through here -- peaked at
+# 0.78G on 139,264 rows and 1,168 chunks per arm, and was being given 64G. On a
+# shared partition the request is what is reserved. Override on the command line
+# for a step that genuinely needs more.
 #SBATCH --job-name=vpop_campaign
 #SBATCH --partition=shared
 #SBATCH --account=apopel1
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
-#SBATCH --mem=64G
+#SBATCH --mem=8G
 #SBATCH --time=04:00:00
 #SBATCH --output=%x-%j.out
 

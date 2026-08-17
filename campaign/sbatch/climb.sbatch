@@ -48,6 +48,12 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
+# For `fit`, which is the only rung this default is right for and the one this
+# script is normally submitted with. It is NOT measured -- see the table above --
+# and it is deliberately the generous side of unknown, because a day-long fit
+# killed at hour six costs more than a reservation nobody else could use. Replace
+# it with the peak RSS the first completed fit reports; every cheaper rung should
+# pass its own --mem rather than inherit this one.
 #SBATCH --mem=64G
 #SBATCH --time=24:00:00
 #SBATCH --output=%x-%j.out
