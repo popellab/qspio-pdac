@@ -328,7 +328,7 @@ def run(cfg: Config) -> Path:
     captured = dbar_absorption(
         parts["E_means"], parts["cov"].chol, problem.plans,
         problem.specs_by_cohort, mech.measurement.Z_a, mech.measurement.Z_b,
-        {r: i for i, r in enumerate(mech.readouts)})
+        {r: i for i, r in enumerate(mech.surrogate.readouts)})
     k = sum(len(o) for o in parts["observed"])
 
     write_meta(cfg, "problem", {
