@@ -18,18 +18,14 @@ stops. It picks up where it left off when their output appears.
 """
 from __future__ import annotations
 
-import argparse
-import json
 import sys
 from pathlib import Path
 
 from campaign.config import Config, load_config
+from vpop.ladder import Barrier
+from vpop.ladder import main as ladder_main
 
-__all__ = ["LADDER", "plan", "main"]
-
-
-class Barrier(RuntimeError):
-    """A rung that runs elsewhere. Carries the command to run."""
+__all__ = ["LADDER", "BARRIERS", "main"]
 
 
 def _simulate(cfg: Config):
@@ -77,19 +73,35 @@ def _reduce(cfg: Config):
 #: The second column is for the reader porting this to their own model, and it is
 #: the honest answer to "how much of this is mine to write". ``vpop`` marks a rung
 #: that composes library calls and carries no pdac in it beyond the config, so it
-#: transfers unchanged. ``pdac`` marks a rung that parses this project's own file
-#: formats or drives its cluster, and every one of those is a rung a different
-#: project rewrites. There are four; they are the two ENDS of the pipeline, and
-#: everything between them is generic. That is the claim the paper makes about
-#: vpop, stated here where a reader can check it rather than only asserted.
+#: transfers unchanged. ``pdac`` marks a rung a different project rewrites.
+#:
+#: There are five, and they are exactly the three places vpop declines to have an
+#: opinion. The two ENDS of the pipeline -- how a project arrives at a prior, and
+#: how it runs its own simulator -- plus ``mechanism``, where a model states what
+#: its published quantities ARE. vpop has no observable compiler on purpose, so
+#: ``readouts_of`` is the one function every user writes; see :mod:`readouts`,
+#: which opens by showing what it collapses to when your readouts are not
+#: delivered as source code. Everything else is generic. That is the claim the
+#: paper makes about vpop, stated where a reader can check it rather than
+#: asserted.
+#:
+#: One qualification, so the column is not read as more than it claims: `problem`
+#: is marked vpop and contains three lines that are not -- `study_of_cohort`
+#: reads this corpus's `<author><year>_<arm>` naming to group a trial's arms for
+#: eq:studyeff. It is inert at the tau_eta this campaign runs, and it is the only
+#: project convention in a rung marked vpop.
 LADDER: tuple[tuple[str, str, str], ...] = (
     ("prior",     "pdac", "the elicitation, reduced to eq:pop's five arrays"),
+    # Before the cluster and not after it. The corpus reads no artifact of the
+    # simulation chain, and putting it downstream of the barriers would mean a
+    # corpus typo could not be found without a campaign -- the same argument the
+    # ladder exists for, applied to its own order.
+    ("corpus",    "pdac", "the extraction records, as a vpop corpus"),
     ("pool",      "vpop", "the design the simulator runs"),
     ("simulate",  "pdac", "the C++ model over the pool            [cluster]"),
     ("reduce",    "pdac", "chunks -> per-arm training tables      [cluster]"),
     ("train",     "vpop", "the surrogate, one arm per scenario"),
-    ("corpus",    "pdac", "published summaries -> rows and blocks"),
-    ("mechanism", "vpop", "eq:crn through eq:readout, assembled"),
+    ("mechanism", "pdac", "eq:crn through eq:readout, assembled"),
     ("problem",   "vpop", "rows, blocks, V^boot and E_B"),
     ("basis",     "vpop", "the directions the corpus can determine"),
     ("fit",       "vpop", "the posterior, as InferenceData"),
@@ -99,110 +111,20 @@ LADDER: tuple[tuple[str, str, str], ...] = (
 BARRIERS = {"simulate": _simulate, "reduce": _reduce}
 
 
-def _stage_module(name: str):
+def _module(name: str):
     import importlib
 
     return importlib.import_module(f"campaign.stages.{name}")
 
 
-def _now(cfg: Config, key: str):
-    """What an input hashes to at this moment, or None if it cannot be read.
-
-    A ``reads`` key is namespaced, ``stage:<rung>`` or ``file:<input>``, and the
-    prefix is what says where to look. Unprefixed it would have to be GUESSED --
-    try the artifact directory, fall back to the input table -- and a rung whose
-    name collided with an input name would silently compare the wrong two hashes
-    and report "current" for a stale artifact. That is the exact failure the
-    fingerprints exist to catch, so the kind is declared rather than inferred.
-    """
-    from campaign.config import sha256_file
-
-    kind, _, rest = key.partition(":")
-    if kind == "stage":
-        meta = cfg.out / rest / "meta.json"
-        return (json.loads(meta.read_text()).get("fingerprint")
-                if meta.exists() else None)
-    if kind == "file":
-        path = cfg.inputs.get(rest)
-        return sha256_file(path) if path and Path(path).exists() else None
-    raise SystemExit(
-        f"a stage recorded the un-namespaced dependency {key!r}. Every entry in "
-        f"a meta.json 'reads' has to be 'stage:<rung>' or 'file:<input>'.")
-
-
-def _is_current(cfg: Config, name: str) -> tuple[bool, str]:
-    """``(skip, why)``. Current means the artifact exists AND every fingerprint
-    it recorded still matches what that input hashes to now."""
-    meta_path = cfg.out / name / "meta.json"
-    if not meta_path.exists():
-        return False, "no artifact"
-    meta = json.loads(meta_path.read_text())
-    for key, was in (meta.get("reads") or {}).items():
-        now = _now(cfg, key)
-        if now is not None and now != was:
-            return False, f"{key} changed ({was} -> {now})"
-    return True, "current"
-
-
-def plan(cfg: Config, target: str, *, force: bool) -> list[tuple[str, str]]:
-    """Which rungs would run, up to and including ``target``, and why."""
-    names = [n for n, _, _ in LADDER]
-    if target not in names:
-        raise SystemExit(f"unknown stage {target!r}. The ladder is: "
-                         + " -> ".join(names))
-    out = []
-    for name in names[:names.index(target) + 1]:
-        if force and name == target:
-            out.append((name, "forced"))
-            continue
-        current, why = _is_current(cfg, name)
-        out.append((name, "skip: current" if current else f"run: {why}"))
-    return out
-
-
 def main(argv=None) -> int:
-    here = Path(__file__).resolve().parent
-    ap = argparse.ArgumentParser(
-        description=__doc__.splitlines()[0],
-        formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=("stages (owner: vpop = library calls, portable as they are; "
-                "pdac = this\nproject's file formats or cluster, yours to "
-                "replace):\n"
-                + "\n".join(f"  {n:<10} {o:<5} {d}" for n, o, d in LADDER)))
-    ap.add_argument("stage", help="run up to and including this rung")
-    ap.add_argument("--config", default=here / "campaign.yaml", type=Path)
-    ap.add_argument("--force", action="store_true",
-                    help="rerun the target rung even if its artifact is current")
-    ap.add_argument("--replan", action="store_true",
-                    help="print what would run, and do nothing")
-    args = ap.parse_args(argv)
-
-    cfg = load_config(args.config)
-    steps = plan(cfg, args.stage, force=args.force)
-
-    print(f"campaign       {args.config}")
-    print(f"  root         {cfg.root}")
-    print(f"  out          {cfg.out}")
-    owner = {n: o for n, o, _ in LADDER}
-    for name, why in steps:
-        print(f"  {name:<10} {owner[name]:<5} {why}")
-    print()
-    if args.replan:
-        return 0
-
-    for name, why in steps:
-        if why.startswith("skip"):
-            continue
-        if name in BARRIERS:
-            try:
-                BARRIERS[name](cfg)
-            except Barrier as stop:
-                print(f"-- {name} ".ljust(72, "-"))
-                print(stop)
-                print("\nRun that, then climb again; the ladder picks up here.")
-                return 2
-        _stage_module(name).run(cfg)
-    return 0
+    return ladder_main(
+        argv, ladder=LADDER, barriers=BARRIERS, load_config=load_config,
+        default_config=Path(__file__).resolve().parent / "campaign.yaml",
+        module=_module, doc=__doc__,
+        owner_legend=("stages (owner: vpop = library calls, portable as they "
+                      "are; pdac = this\nproject's file formats or cluster, "
+                      "yours to replace):\n"))
 
 
 if __name__ == "__main__":

@@ -42,7 +42,8 @@ from pathlib import Path
 
 import numpy as np
 
-from campaign.config import Config, sha256_array, sha256_file, stage_dir, write_meta
+from campaign.config import Config
+from vpop.ladder import (sha256_array, sha256_file, stage_dir, write_meta)
 
 __all__ = ["build", "load", "run"]
 
@@ -173,7 +174,7 @@ def load(cfg: Config):
     """The frozen prior. Every stage after 0 comes through here."""
     from vpop.prior import Prior
 
-    from campaign.config import read_meta
+    from vpop.ladder import read_meta
 
     read_meta(cfg, "prior")            # refuses with the stage to run
     z = np.load(cfg.out / "prior" / "prior.npz")

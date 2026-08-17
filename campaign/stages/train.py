@@ -30,7 +30,8 @@ from pathlib import Path
 
 import numpy as np
 
-from campaign.config import Config, read_meta, stage_dir, write_meta
+from campaign.config import Config
+from vpop.ladder import read_meta, stage_dir, write_meta
 from campaign.stages import pool as pool_stage
 
 __all__ = ["run", "arm_names", "load_table"]
@@ -49,21 +50,32 @@ def arm_names(cfg: Config) -> list[str]:
     return arms
 
 
-def load_table(path: Path, n_design: int | None):
+def load_table(path: Path, n_design: int | None, param_names: list[str]):
     """``(X, Y, status, score_index, param_names, target_names)`` from one arm.
 
-    ``param:`` and ``sp:`` columns, sorted, plus ``status`` and ``sample_index``.
-    Sorted rather than in file order because the column order IS the parameter
-    vector: two arms disagreeing about it would train nets that read different
-    quantities from the same slot, and nothing downstream could tell.
+    ``param:`` and ``sp:`` columns, plus ``status`` and ``sample_index``.
+
+    The parameters are taken in the POOL's order, not the file's and not sorted.
+    The column order IS the parameter vector, so it has to be one thing
+    everywhere: two arms disagreeing would train nets reading different
+    quantities from the same slot, and the prior disagreeing with both would hand
+    the fit a theta whose coordinates mean something else again. Sorting fixes
+    only the first of those. Taking the pool's order fixes all three, since the
+    pool was drawn from the prior and every arm was simulated over the pool --
+    which is what lets the mechanism stage feed a surrogate straight from
+    eq:crn's cloud instead of permuting a trained net's first layer.
     """
     import pandas as pd
 
     df = pd.read_parquet(path)
-    params = sorted(c for c in df.columns if c.startswith("param:"))
+    params = [f"param:{p}" for p in param_names]
     targets = sorted(c for c in df.columns if c.startswith("sp:"))
-    if not params or not targets:
-        raise SystemExit(f"{path}: expected param: and sp: columns")
+    absent = [c for c in params if c not in df.columns]
+    if absent or not targets:
+        raise SystemExit(
+            f"{path}: expected every pool parameter as a param: column, and "
+            f"sp: columns. Missing {len(absent)}: {absent[:5]}"
+            if absent else f"{path}: no sp: columns")
 
     X = df[params].to_numpy(dtype=float)
     Y = df[targets].to_numpy(dtype=float)
@@ -92,6 +104,7 @@ def run(cfg: Config) -> Path:
 
     pmeta = pool_stage.load_meta(cfg)
     n_design = pmeta.get("n_design")
+    param_names = list(pmeta["param_names"])
     reject = tuple(int(c) for c in cfg.surrogate["reject_codes"])
     min_r2 = float(cfg.surrogate["min_r2"])
     out = stage_dir(cfg, "train")
@@ -99,7 +112,8 @@ def run(cfg: Config) -> Path:
     report, failed = {}, []
     for arm in arm_names(cfg):
         path = cfg.out / "reduced" / f"train_{arm}.parquet"
-        X, Y, status, score_index, params, targets = load_table(path, n_design)
+        X, Y, status, score_index, params, targets = load_table(
+            path, n_design, param_names)
 
         missing = sorted(set(reject) - set(np.unique(status).tolist()))
         if missing:

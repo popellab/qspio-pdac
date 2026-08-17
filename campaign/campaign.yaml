@@ -37,7 +37,41 @@ surrogate:
   reject_codes: [3, 4, 5, 6]
   max_epochs: 300
 
-# ------------------------------------------------------- stages 5-6, problem and fit
+# -------------------------------------------------------------- stage 5, corpus
+corpus:
+  # Targets whose readout the REDUCE already composed, so the surrogate emits it
+  # as a column of its own and no observable body is compiled. Written as
+  # target_id -> readout name, which is all the distinction amounts to in
+  # vpop: the corpus names a readout and the surrogate defines it.
+  #
+  # tumor_doubling_time reads each patient's first and last timepoint, and the
+  # last is patient-dependent, so no fixed readout time expresses it. The reduce
+  # computes it where the trajectory still exists.
+  #
+  # It maps to itself here, which is not a no-op: the extraction and the reduce
+  # happened to choose the same name, and the mapping is what lets them not.
+  precomposed:
+    tumor_doubling_time: tumor_doubling_time
+
+# ----------------------------------------------------------- stage 6, mechanism
+mechanism:
+  # cohorts.yaml names the scenario a cohort's rows are evaluated under; the
+  # simulator names the protocol it encoded. They are different vocabularies --
+  # who the patients are against which arm was run -- so the corpus does not have
+  # to carry the campaign's tags, and this table maps between them.
+  #
+  # Written out in full rather than matched by prefix: `gvax_neoadjuvant` also
+  # prefixes the `gvax_neoadjuvant_longterm` scenario, which is a different
+  # experiment, and resolving to it would fit the right rows against the wrong
+  # arm with nothing to see.
+  arms:
+    baseline_no_treatment: baseline_no_treatment
+    clinical_progression: clinical_progression
+    gvax_neoadjuvant: gvax_neoadjuvant_zheng2022
+    gvax_nivo_neoadjuvant: gvax_nivo_neoadjuvant_zheng2022
+    gvax_nivo_urelumab_neoadjuvant: gvax_nivo_urelumab_neoadjuvant_heumann2023
+
+# ------------------------------------------------------- stages 7-9, problem and fit
 fit:
   # Patients per cloud, eq:crn. Per-gradient cost is linear in this and the
   # emulator forward pass is ~84% of it, so it is the only large knob: measured
@@ -50,11 +84,25 @@ fit:
   # Rank of the width basis. 122 rows constrain about 15 directions of 302, so
   # the basis is what keeps the latent space near what the corpus can determine.
   basis_rank: 16
+  # Parameters kept OUT of the span, and out of the fit's centre with them. Not
+  # a claim that the corpus cannot move them -- it moves this one easily, which
+  # is the problem. It is a claim about what the corpus is ENTITLED to infer.
+  #
+  # initial_tumour_diameter gates enrolment and moves every patient's readout
+  # time, and nothing in the corpus measures tumour size. eq:pop carries no
+  # truncation term, so a fit handed a cloud conditioned on surviving that gate
+  # is not told, and the cheapest way to recover the spread the censoring removed
+  # is to widen exactly this parameter: unheld it went to x3.55 of its own width
+  # while every other parameter contracted to x0.43-0.50, and it came out the 4th
+  # most identified of 271.
+  hold: [initial_tumour_diameter]
   chains: 4
   warmup: 500
   samples: 500
   seed: 20260804                        # z is drawn once and frozen, eq:crn
-  max_tree_depth: 8
+  # WALNUTS' trajectory cap, not numpyro's tree depth: this fit is gated, and
+  # vpop.samplers records why numpyro cannot sample a gated posterior at all.
+  max_doublings: 9
 
 # ------------------------------------------------------------ stage 0, prior hypers
 # eq:muprior through eq:auxprior. Every one of these is asserted, not fitted.
@@ -72,4 +120,16 @@ emit:
   draws: 200                            # posterior draws turned into populations
   # 'weight' carries eq:elig's probability alongside every patient; 'reject'
   # thins by it and returns the enrolled; 'none' emits the population itself.
+  # Which population comes out. Whether the FIT accounted for selection is a
+  # different question and the two compose; the emitted file carries the
+  # sentence that says which case holds.
   gate: weight
+  # The patients are a fresh draw, not the fit's frozen z -- eq:crn's cloud is
+  # N distinct patients repeated at every posterior draw -- so reproducing a
+  # shipped population needs this.
+  seed: 4242
+  # Marginals printed in natural units at the end of the run, so the file can be
+  # eyeballed before anything is computed from it. Nothing reads them; a name
+  # that is not a parameter prints as such rather than stopping the run.
+  show: [initial_tumour_diameter, k_C1_growth, k_CD8_T_pro, rho_Treg_max,
+         f_stroma_max]

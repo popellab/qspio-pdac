@@ -39,7 +39,8 @@ from pathlib import Path
 
 import numpy as np
 
-from campaign.config import Config, read_meta, sha256_array, stage_dir, write_meta
+from campaign.config import Config
+from vpop.ladder import read_meta, sha256_array, stage_dir, write_meta
 from campaign.stages import prior as prior_stage
 
 __all__ = ["run", "load_meta"]
