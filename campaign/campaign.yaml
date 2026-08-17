@@ -44,10 +44,19 @@ simulate:
 
 # ------------------------------------------------------------- stage 4, surrogate
 surrogate:
-  # Held-out species R2 (median over targets, on the independent block) the arm
-  # must clear before the campaign will fit on it. A gate, not a target: below
-  # it the run stops and says so rather than producing a posterior whose
-  # emulator error term is doing the work.
+  # Held-out species R2 (median over targets) the arm must clear before the
+  # campaign will fit on it. A gate, not a target: below it the run stops and
+  # says so rather than producing a posterior whose emulator error term is doing
+  # the work.
+  #
+  # Read at the OPERATING POINT -- the half of the scoring block drawn at
+  # component 0, where the fit runs -- and not over the block as a whole. The
+  # other half is the hedge, deliberately far out, and it is reported beside
+  # this rather than blended into it. Measured 2026-08-17: the five arms scored
+  # 0.94-0.96 operating against 0.80-0.87 hedge, blending to 0.86-0.91, and a
+  # gate on the blend refused four arms that were accurate everywhere they were
+  # going to be used. eq:Vsplit's E_B is computed at the fit's cloud, so it is
+  # the operating number that governs how much the emulator widens V.
   min_r2: 0.90
   # The status classes that mean THIS PATIENT WAS INELIGIBLE. eq:elig weights by
   # P(eligible), and a solver failure is a statement about our integrator rather

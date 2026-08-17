@@ -225,6 +225,8 @@ class _Stub:
     """A trained arm that scores far below any gate, without paying to train."""
 
     scores = {"species_independent": {"r2": [0.1, 0.2]},
+              "species_operating": {"r2": [0.1, 0.2]},
+              "species_hedge": {"r2": [0.05, 0.1]},
               "status_independent": {"balanced_accuracy": 0.3},
               "n_train": 10, "n_train_species": 4, "epochs": 1,
               "epochs_status": 1, "status_codes": [0]}

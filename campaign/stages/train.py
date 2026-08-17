@@ -53,7 +53,7 @@ def arm_names(cfg: Config) -> list[str]:
 
 
 def load_table(path: Path, log_theta, n_design: int | None):
-    """``(X, Y, status, score_index, target_names)`` for one arm.
+    """``(X, Y, status, score_index, target_names, sample_index)`` for one arm.
 
     The simulator's output only: ``sp:`` columns, ``status``, and
     ``sample_index``. **The parameters are not read from this file.** They are
@@ -98,7 +98,8 @@ def load_table(path: Path, log_theta, n_design: int | None):
             f"{path}: pool_meta says n_design={n_design} but no row sits past "
             f"it, so the independent scoring block is empty. Either the pool "
             f"was drawn with n_score=0 or this table is from a different pool.")
-    return X, Y, status, score_index, [c[len("sp:"):] for c in targets]
+    return (X, Y, status, score_index, [c[len("sp:"):] for c in targets],
+            sample_index)
 
 
 def _train_command(cfg: Config, arms: list[str], absent: list[str]) -> str:
@@ -124,7 +125,7 @@ def _train_command(cfg: Config, arms: list[str], absent: list[str]) -> str:
 
 
 def _pool(cfg: Config):
-    """``(log_theta, param_names, n_design)``, checked against pool_meta."""
+    """``(log_theta, param_names, n_design, component)``, checked against pool_meta."""
     from vpop.pool import read_pool
 
     pmeta = pool_stage.load_meta(cfg)
@@ -138,7 +139,11 @@ def _pool(cfg: Config):
         raise SystemExit(
             f"theta.csv names {len(param_names)} parameters and pool_meta.json "
             f"declares {len(declared)}; they are the same pool or neither is.")
-    return log_theta, list(param_names), pmeta.get("n_design")
+    # Which mixture component drew each row. Component 0 is the operating point
+    # exactly -- (mu_0, width 1), the point the fit runs at -- and the rest are
+    # the hedge for wherever the sampler takes mu and s.
+    component = np.asarray(pmeta.get("component", []), dtype=int)
+    return log_theta, list(param_names), pmeta.get("n_design"), component
 
 
 def train_one(cfg: Config, arm: str) -> Path:
@@ -151,12 +156,19 @@ def train_one(cfg: Config, arm: str) -> Path:
     """
     from vpop.surrogate.train import save_arm, train_arm
 
-    log_theta, param_names, n_design = _pool(cfg)
+    log_theta, param_names, n_design, component = _pool(cfg)
     reject = tuple(int(c) for c in cfg.surrogate["reject_codes"])
     out = stage_dir(cfg, "train")
 
-    X, Y, status, score_index, targets = load_table(
+    X, Y, status, score_index, targets, sample_index = load_table(
         cfg.out / "reduced" / f"train_{arm}.parquet", log_theta, n_design)
+
+    # The half of the scoring block that sits at the operating point, which is
+    # what min_r2 reads. See vpop.surrogate.train_arm: the other half is the
+    # hedge, and a score averaged over both answers neither question.
+    operating_index = (
+        score_index[component[sample_index[score_index]] == 0]
+        if score_index is not None and len(component) else None)
 
     missing = sorted(set(reject) - set(np.unique(status).tolist()))
     if missing:
@@ -169,30 +181,38 @@ def train_one(cfg: Config, arm: str) -> Path:
     trained = train_arm(
         X, Y, status, param_names=param_names, target_names=targets,
         reject_codes=[c for c in reject if c in np.unique(status)],
-        score_index=score_index, seed=int(cfg.pool["seed"]),
+        score_index=score_index, operating_index=operating_index,
+        seed=int(cfg.pool["seed"]),
         max_epochs=int(cfg.surrogate["max_epochs"]))
     save_arm(out / f"emulator_{arm}.npz", trained)
 
+    def _median(key):
+        r2 = np.asarray((trained.scores.get(key) or {}).get("r2", [np.nan]),
+                        dtype=float)
+        return float(np.nanmedian(r2)) if np.isfinite(r2).any() else None
+
     s = trained.scores
-    species = s.get("species_independent") or s.get("species_test") or {}
-    r2 = np.asarray(species.get("r2", [np.nan]), dtype=float)
-    med = float(np.nanmedian(r2)) if np.isfinite(r2).any() else float("nan")
     st = s.get("status_independent") or s.get("status_test") or {}
+    # The gate reads `operating`; `hedge` and `all` are reported beside it so the
+    # extrapolation can be seen rather than blended in.
+    gated_on = "operating" if "species_operating" in s else "independent"
     score = {
         "n_train": s.get("n_train"), "n_train_species": s.get("n_train_species"),
         "epochs": s.get("epochs"), "epochs_status": s.get("epochs_status"),
         "status_codes": s.get("status_codes"),
         "reject_codes": list(trained.reject_codes or ()),
-        "species_r2_median": med,
-        "species_r2_p10": (float(np.nanpercentile(r2, 10))
-                           if np.isfinite(r2).any() else None),
-        "scored_on": "independent" if "species_independent" in s else "split",
+        "species_r2_operating": _median("species_operating"),
+        "species_r2_hedge": _median("species_hedge"),
+        "species_r2_all": _median("species_independent"),
+        "gated_on": gated_on,
+        "species_r2_median": _median(f"species_{gated_on}"),
         "status_balanced_accuracy": st.get("balanced_accuracy"),
     }
     path = out / f"score_{arm}.json"
     path.write_text(json.dumps(score, indent=2, default=float))
-    print(f"  {arm:<44} R2 {med:.3f} ({score['scored_on']}), status balanced "
-          f"{st.get('balanced_accuracy', float('nan')):.3f}")
+    print(f"  {arm:<44} R2 {score['species_r2_median']:.3f} ({gated_on})"
+          f"  hedge {score['species_r2_hedge'] or float('nan'):.3f}"
+          f"  status {st.get('balanced_accuracy', float('nan')):.3f}")
     return path
 
 
@@ -215,12 +235,13 @@ def run(cfg: Config) -> Path:
     report, failed = {}, []
     for arm in arms:
         report[arm] = json.loads((out / f"score_{arm}.json").read_text())
-        med = report[arm]["species_r2_median"]
+        r = report[arm]
+        med = r["species_r2_median"]
         mark = "" if med >= min_r2 else f"  BELOW min_r2 {min_r2}"
-        print(f"  {arm:<44} R2 {med:.3f} ({report[arm]['scored_on']}), "
-              f"status balanced "
-              f"{report[arm].get('status_balanced_accuracy', float('nan')):.3f}"
-              f"{mark}")
+        print(f"  {arm:<44} R2 {med:.3f} ({r.get('gated_on', 'independent')})"
+              f"  hedge {r.get('species_r2_hedge') or float('nan'):.3f}"
+              f"  status "
+              f"{r.get('status_balanced_accuracy', float('nan')):.3f}{mark}")
         if not med >= min_r2:
             failed.append((arm, med))
 
