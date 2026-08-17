@@ -163,7 +163,27 @@ def run(cfg: Config) -> Path:
         if not med >= min_r2:
             failed.append((arm, med))
 
+    # Written whether or not the gate passed, because the scores are how you
+    # decide what to do about a failure.
     (out / "scores.json").write_text(json.dumps(report, indent=2, default=float))
+
+    # ...but the META is not, and the order matters. A meta.json makes the rung
+    # CURRENT, so writing one before the gate meant a failed climb left an
+    # artifact the next climb skipped over -- `train  skip: current` on a
+    # surrogate that had just been refused -- and mechanism took it. A gate the
+    # second attempt does not apply is not a gate.
+    if failed:
+        raise SystemExit(
+            "the surrogate does not clear the gate on "
+            + ", ".join(f"{a} (R2 {m:.3f})" for a, m in failed)
+            + f", against min_r2 {min_r2}.\n\n"
+            "A fit on this would put the emulator's error where the corpus's "
+            "should be. E_B widens V by that error, so the posterior would not "
+            "be WRONG so much as uninformative, and it would take a campaign to "
+            "find that out. Raise n_design, or lower min_r2 in campaign.yaml if "
+            "this arm is known to be hard and the widening is acceptable.\n\n"
+            f"The per-arm scores are in {out / 'scores.json'}.")
+
     write_meta(cfg, "train", {
         # The arms are what the fit consumes, so the artifact's identity is the
         # set of checkpoints and the scores they earned.
@@ -184,15 +204,5 @@ def run(cfg: Config) -> Path:
         "arms": sorted(report), "reject_codes": list(reject),
         "min_r2": min_r2, "scores": report,
     })
-    if failed:
-        raise SystemExit(
-            "the surrogate does not clear the gate on "
-            + ", ".join(f"{a} (R2 {m:.3f})" for a, m in failed)
-            + f", against min_r2 {min_r2}.\n\n"
-            "A fit on this would put the emulator's error where the corpus's "
-            "should be. E_B widens V by that error, so the posterior would not "
-            "be WRONG so much as uninformative, and it would take a campaign to "
-            "find that out. Raise n_design, or lower min_r2 in campaign.yaml if "
-            "this arm is known to be hard and the widening is acceptable.")
     print(f"  -> {out}")
     return out
