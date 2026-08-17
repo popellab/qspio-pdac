@@ -45,7 +45,7 @@ from pathlib import Path
 import yaml
 
 from campaign.config import Config
-from vpop.ladder import sha256_file, stage_dir, write_meta
+from vpop.ladder import sha256_config, sha256_file, stage_dir, write_meta
 
 __all__ = ["build", "load", "run"]
 
@@ -228,8 +228,9 @@ def run(cfg: Config) -> Path:
         # The corpus itself, so a downstream artifact is stale exactly when the
         # rows it was built on changed -- not when a target's prose did.
         "fingerprint": hashlib.sha256(text.encode()).hexdigest()[:16],
-        "reads": {f"file:{k}": sha256_file(cfg.inputs[k])
-                  for k in ("targets_dir", "cohorts", "auxiliary_config")},
+        "reads": {**{f"file:{k}": sha256_file(cfg.inputs[k])
+                     for k in ("targets_dir", "cohorts", "auxiliary_config")},
+                  "config:corpus": sha256_config(cfg, "corpus")},
         "n_targets": len(corpus.targets), "n_rows": len(rows),
         "n_cohorts": len(corpus.cohorts.cohorts),
         "scenarios": scenarios,

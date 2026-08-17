@@ -42,7 +42,8 @@ from pathlib import Path
 import numpy as np
 
 from campaign.config import Config
-from vpop.ladder import read_meta, sha256_array, stage_dir, write_meta
+from vpop.ladder import (read_meta, sha256_array, sha256_config, stage_dir,
+                         write_meta)
 from campaign.stages import mechanism as mechanism_stage
 from campaign.stages import pool as pool_stage
 from campaign.stages import train as train_stage
@@ -317,7 +318,10 @@ def run(cfg: Config) -> Path:
             [np.asarray(v).ravel() for v in parts["cov"].V])),
         "reads": {"stage:mechanism": read_meta(cfg, "mechanism")["fingerprint"],
                   "stage:pool": read_meta(cfg, "pool")["fingerprint"],
-                  "stage:train": read_meta(cfg, "train")["fingerprint"]},
+                  "stage:train": read_meta(cfg, "train")["fingerprint"],
+                  "config:fit": sha256_config(cfg, "fit"),
+                  # tau_eta, eq:studyeff
+                  "config:prior": sha256_config(cfg, "prior")},
         "n_rows": k, "n_blocks": len(plans),
         "blocks": [{"cohorts": list(p.cohort_ids),
                     "rows": len(o),

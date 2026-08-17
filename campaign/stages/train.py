@@ -31,7 +31,7 @@ from pathlib import Path
 import numpy as np
 
 from campaign.config import Config
-from vpop.ladder import read_meta, stage_dir, write_meta
+from vpop.ladder import read_meta, sha256_config, stage_dir, write_meta
 from campaign.stages import pool as pool_stage
 
 __all__ = ["run", "arm_names", "load_table"]
@@ -157,7 +157,10 @@ def run(cfg: Config) -> Path:
         # The arms are what the fit consumes, so the artifact's identity is the
         # set of checkpoints and the scores they earned.
         "fingerprint": json.dumps(sorted(report), sort_keys=True)[:16],
-        "reads": {"stage:pool": read_meta(cfg, "pool")["fingerprint"]},
+        "reads": {"stage:pool": read_meta(cfg, "pool")["fingerprint"],
+                  "config:surrogate": sha256_config(cfg, "surrogate"),
+                  # the trainer's seed comes off pool.seed
+                  "config:pool": sha256_config(cfg, "pool")},
         "arms": sorted(report), "reject_codes": list(reject),
         "min_r2": min_r2, "scores": report,
     })

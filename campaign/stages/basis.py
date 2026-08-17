@@ -37,7 +37,8 @@ from pathlib import Path
 import numpy as np
 
 from campaign.config import Config
-from vpop.ladder import read_meta, sha256_array, stage_dir, write_meta
+from vpop.ladder import (read_meta, sha256_array, sha256_config, stage_dir,
+                         write_meta)
 from campaign.stages import problem as problem_stage
 
 __all__ = ["build", "load", "run"]
@@ -118,7 +119,9 @@ def run(cfg: Config) -> Path:
 
     write_meta(cfg, "basis", {
         "fingerprint": sha256_array(B),
-        "reads": {"stage:problem": read_meta(cfg, "problem")["fingerprint"]},
+        "reads": {"stage:problem": read_meta(cfg, "problem")["fingerprint"],
+                  "config:fit": sha256_config(cfg, "fit"),
+                  "config:prior": sha256_config(cfg, "prior")},
         "k": k, "n_params": len(names), "n_rows": int(parts["A"].shape[0]),
         "held": [names[j] for j in held],
         "variance_captured": float(cum[k - 1]),

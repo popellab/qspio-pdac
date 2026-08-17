@@ -48,7 +48,7 @@ from pathlib import Path
 import numpy as np
 
 from campaign.config import Config
-from vpop.ladder import read_meta, stage_dir, write_meta
+from vpop.ladder import read_meta, sha256_config, stage_dir, write_meta
 from campaign.stages import corpus as corpus_stage
 from campaign.stages import prior as prior_stage
 from campaign.stages import train as train_stage
@@ -245,7 +245,10 @@ def run(cfg: Config) -> Path:
              list(design.columns)], sort_keys=True).encode()).hexdigest()[:16],
         "reads": {"stage:prior": read_meta(cfg, "prior")["fingerprint"],
                   "stage:corpus": read_meta(cfg, "corpus")["fingerprint"],
-                  "stage:train": read_meta(cfg, "train")["fingerprint"]},
+                  "stage:train": read_meta(cfg, "train")["fingerprint"],
+                  "config:mechanism": sha256_config(cfg, "mechanism"),
+                  # fit.n_cloud and fit.seed draw eq:crn's frozen z
+                  "config:fit": sha256_config(cfg, "fit")},
         "scenarios": [{"arm": a, "time": t} for a, t in parts["scenarios"]],
         "extra_outputs": {str(k): v for k, v in parts["extra"].items()},
         "n_readouts": len(mech.surrogate.readouts),

@@ -41,7 +41,7 @@ import numpy as np
 from campaign.config import Config
 from campaign.stages import basis as basis_stage
 from campaign.stages import problem as problem_stage
-from vpop.ladder import read_meta, stage_dir, write_meta
+from vpop.ladder import read_meta, sha256_config, stage_dir, write_meta
 
 __all__ = ["build", "load", "run"]
 
@@ -135,7 +135,9 @@ def run(cfg: Config) -> Path:
         "fingerprint": f"{int(idata.posterior.sizes['draw'])}"
                        f"x{int(idata.posterior.sizes['chain'])}",
         "reads": {"stage:problem": read_meta(cfg, "problem")["fingerprint"],
-                  "stage:basis": read_meta(cfg, "basis")["fingerprint"]},
+                  "stage:basis": read_meta(cfg, "basis")["fingerprint"],
+                  "config:fit": sha256_config(cfg, "fit"),
+                  "config:prior": sha256_config(cfg, "prior")},
         "sampler": "walnuts", "wall_seconds": round(wall, 1),
         "chains": int(idata.posterior.sizes["chain"]),
         "draws": int(idata.posterior.sizes["draw"]),

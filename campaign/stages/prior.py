@@ -43,7 +43,8 @@ from pathlib import Path
 import numpy as np
 
 from campaign.config import Config
-from vpop.ladder import (sha256_array, sha256_file, stage_dir, write_meta)
+from vpop.ladder import (sha256_array, sha256_config, sha256_file, stage_dir,
+                         write_meta)
 
 __all__ = ["build", "load", "run"]
 
@@ -156,9 +157,13 @@ def run(cfg: Config) -> Path:
         # two, and a change in either is a change in what a patient IS.
         "omega_0_sha": sha256_array(prior.omega_0),
         "R_bp_sha": sha256_array(prior.L_R),
-        "reads": {f"file:{k}": sha256_file(inp[k]) for k in
-                  ("priors_csv", "submodel_priors", "derived_priors",
-                   "omega_roles", "omega_axes", "omega_loadings")},
+        "reads": {**{f"file:{k}": sha256_file(inp[k]) for k in
+                     ("priors_csv", "submodel_priors", "derived_priors",
+                      "omega_roles", "omega_axes", "omega_loadings")},
+                  # Not read by build(), but recorded below, and a meta.json
+                  # asserting hyperparameters the config no longer holds is a
+                  # provenance record that lies. Seconds to redo.
+                  "config:prior": sha256_config(cfg, "prior")},
         "n_params": prov["P"],
         "n_logit_margins": prov["n_logit"],
         "n_independent_patients": prov["n_independent"],

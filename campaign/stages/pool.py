@@ -40,7 +40,8 @@ from pathlib import Path
 import numpy as np
 
 from campaign.config import Config
-from vpop.ladder import read_meta, sha256_array, stage_dir, write_meta
+from vpop.ladder import (read_meta, sha256_array, sha256_config, stage_dir,
+                         write_meta)
 from campaign.stages import prior as prior_stage
 
 __all__ = ["run", "load_meta"]
@@ -115,7 +116,8 @@ def run(cfg: Config) -> Path:
 
     write_meta(cfg, "pool", {
         "fingerprint": sha256_array(theta),
-        "reads": {"stage:prior": pmeta["fingerprint"]},
+        "reads": {"stage:prior": pmeta["fingerprint"],
+                  "config:pool": sha256_config(cfg, "pool")},
         "n_total": theta.shape[0], "n_design": n_design, "n_score": n_score,
         "n_params": P,
     })
