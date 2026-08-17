@@ -25,6 +25,7 @@ projection.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -156,8 +157,17 @@ def run(cfg: Config) -> Path:
     write_meta(cfg, "train", {
         # The arms are what the fit consumes, so the artifact's identity is the
         # set of checkpoints and the scores they earned.
-        "fingerprint": json.dumps(sorted(report), sort_keys=True)[:16],
+        # The SCORES, not the arm names: `json.dumps(sorted(report))[:16]` is
+        # `["baseline_no_tr` for every campaign training the same five arms, so
+        # a retrained surrogate looked identical to the one before it and
+        # nothing keyed on stage:train could go stale.
+        "fingerprint": hashlib.sha256(
+            json.dumps(report, sort_keys=True, default=float).encode()
+        ).hexdigest()[:16],
         "reads": {"stage:pool": read_meta(cfg, "pool")["fingerprint"],
+                  # The reduced tables are what this trains ON, and they move
+                  # with the tag while the pool does not.
+                  "stage:reduce": read_meta(cfg, "reduce")["fingerprint"],
                   "config:surrogate": sha256_config(cfg, "surrogate"),
                   # the trainer's seed comes off pool.seed
                   "config:pool": sha256_config(cfg, "pool")},

@@ -22,6 +22,18 @@ pool:
   n_score: 8192
   seed: 2025
 
+# --------------------------------------------------- stages 2-3, on the cluster
+simulate:
+  # The five simulation pools are named <tag>_<arm>, so this is the ONE string
+  # joining what submit.py writes to what the reduce reads. Give a smoke run its
+  # own tag: sharing one puts two batches in the same directories, and the
+  # reduce then sees the smoke's draws twice.
+  tag: vpop_gcorr_2026_08c
+  # Where qsp_hpc puts them. Named here rather than imported from the job manager
+  # so this driver's dependency surface stays the checkout, and so a reader can
+  # see what stage 3 will glob without running anything.
+  pool_root: /home/jeliaso2/data-apopel1/jeliaso2/qsp_simulations
+
 # ------------------------------------------------------------- stage 4, surrogate
 surrogate:
   # Held-out species R2 (median over targets, on the independent block) the arm

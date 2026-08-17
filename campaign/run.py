@@ -18,23 +18,59 @@ stops. It picks up where it left off when their output appears.
 """
 from __future__ import annotations
 
+import glob
+import json
 import sys
 from pathlib import Path
 
 from campaign.config import Config, load_config
-from vpop.ladder import Barrier
+from vpop.ladder import Barrier, read_meta, sha256_config, write_meta
 from vpop.ladder import main as ladder_main
 
 __all__ = ["LADDER", "BARRIERS", "main"]
 
 
+def _arms(cfg: Config) -> list[str]:
+    """The simulator's arm names, which are the values of the mechanism map."""
+    return sorted(set(cfg.mechanism["arms"].values()))
+
+
 def _simulate(cfg: Config):
+    """Satisfied when every arm has chunks under this campaign's tag.
+
+    A barrier rung still has to record that it ran, or it is never current and
+    the ladder re-prints its command forever -- which is what happened until
+    2026-08-17, when `train` could not be reached at all. What it records is the
+    tag, because that is the whole of what stage 2 was asked to do: fill the five
+    directories `<pool_root>/<tag>_<arm>`. Retag and both cluster rungs go stale,
+    which is right, since a different tag is a different campaign.
+
+    The check is EXISTENCE, not the row count. The reduce is where the count is
+    checked against `pool_meta.json`, and duplicating a strict check in the rung
+    before it would only give two places to disagree.
+    """
+    root, tag = cfg.simulate["pool_root"], cfg.simulate["tag"]
+    pools = {a: f"{root}/{tag}_{a}" for a in _arms(cfg)}
+    empty = sorted(a for a, p in pools.items()
+                   if not glob.glob(f"{p}/batch_*/chunk_*.parquet")
+                   and not glob.glob(f"{p}/batch_*.parquet"))
+    if not empty:
+        write_meta(cfg, "simulate", {
+            "fingerprint": sha256_config(cfg, "simulate"),
+            "reads": {"stage:pool": read_meta(cfg, "pool")["fingerprint"],
+                      "config:simulate": sha256_config(cfg, "simulate")},
+            "tag": tag, "pool_root": root, "arms": sorted(pools),
+        })
+        print(f"simulate       {len(pools)} arms under {tag} (on the cluster)")
+        return
+
     raise Barrier(
+        f"no chunks yet for {', '.join(empty)} under {root}/{tag}_*\n\n" +
         "Stage 2 runs on the simulation cluster, over the pool stage 1 drew.\n\n"
         f"  python workflows/campaign/submit.py \\\n"
         f"      --pool-dir {cfg.out / 'pool'} \\\n"
         f"      --cpp-branch <the pushed pdac-build branch> \\\n"
-        f"      --tag <campaign tag>\n\n"
+        f"      --tag {tag}\n\n"
         "That command runs from your LAPTOP -- it is control traffic over the "
         "job manager's ssh transport -- but --pool-dir is a path ON THE CLUSTER, "
         "which submit.py reads there. So climb to `pool` on the cluster and not "
@@ -59,13 +95,49 @@ def _simulate(cfg: Config):
 
 
 def _reduce(cfg: Config):
+    """Satisfied when the reduce wrote a table for every arm, at full height.
+
+    The height is the check that matters and it is `reduce_species`' own: a held
+    array task leaves a shorter table and nothing else. So this re-reads the
+    summary it wrote rather than trusting the file's presence, and refuses a
+    campaign whose rows do not match the pool it was drawn from -- the same
+    number stage 3 was given as `--pool-meta`.
+    """
+    summary = cfg.out / "reduced" / "reduce_summary.json"
+    if summary.exists():
+        got = json.loads(summary.read_text())
+        n = int(json.loads((cfg.out / "pool" / "pool_meta.json").read_text())
+                ["n_total"])
+        arms = _arms(cfg)
+        short = {a: got[a]["rows"] for a in arms
+                 if a in got and got[a]["rows"] != n}
+        absent = [a for a in arms if a not in got]
+        if not short and not absent:
+            write_meta(cfg, "reduce", {
+                "fingerprint": sha256_config(cfg, "simulate"),
+                "reads": {"stage:simulate": read_meta(cfg, "simulate")["fingerprint"],
+                          "config:simulate": sha256_config(cfg, "simulate")},
+                "rows": n,
+                "survival": {a: got[a]["survival"] for a in arms},
+                "ok": {a: got[a]["ok"] for a in arms},
+            })
+            ok = {a: got[a]["ok"] for a in arms}
+            print(f"reduce         {len(arms)} arms x {n} rows, "
+                  f"{min(ok.values())}-{max(ok.values())} ok "
+                  f"({min(got[a]['survival'] for a in arms):.1%}-"
+                  f"{max(got[a]['survival'] for a in arms):.1%})")
+            return
+        raise Barrier(
+            f"{summary} is not this pool's: "
+            + (f"absent arms {absent}. " if absent else "")
+            + (f"{short} rows against {n}. " if short else "")
+            + "Re-run stage 3 over the tag stage 2 wrote.")
+
     raise Barrier(
         "Stage 3 runs on the cluster, over what the simulator wrote.\n\n"
-        "  POOLS=$(python -c \"from qsp_hpc.batch.hpc_job_manager import "
-        "HPCJobManager; print(HPCJobManager(verbose=False).config"
-        ".simulation_pool_path)\")\n\n"
         "  MODULE=workflows.campaign.reduce_species \\\n"
-        "  ARGS=\"--pool-root $POOLS --tag <campaign tag> \\\n"
+        f"  ARGS=\"--pool-root {cfg.simulate['pool_root']} "
+        f"--tag {cfg.simulate['tag']} \\\n"
         f"        --out {cfg.out / 'reduced'} \\\n"
         f"        --pool-meta {cfg.out / 'pool' / 'pool_meta.json'}\" \\\n"
         "    sbatch workflows/campaign/run.sbatch\n\n"

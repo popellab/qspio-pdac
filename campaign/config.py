@@ -47,6 +47,13 @@ ROOT_INPUTS = (
 #: keys are refused rather than ignored; see :func:`~campaign.ladder.validate_sections`.
 SCHEMA = {
     "pool": ("n_design", "n_score", "seed"),
+    # The two cluster rungs are not run from here, but WHICH campaign they wrote
+    # is a number this driver reads: `tag` decides the five directories the
+    # simulator fills and the reduce then looks in, and pointing at a different
+    # one is as much a change of input as editing a widths file. Without it here
+    # neither rung could record what it consumed, so neither could ever be
+    # skipped and the ladder would re-print its barrier forever.
+    "simulate": ("tag", "pool_root"),
     "surrogate": ("min_r2", "reject_codes", "max_epochs"),
     "corpus": ("precomposed",),
     "mechanism": ("arms",),
@@ -64,6 +71,7 @@ class Config:
     root: Path
     out: Path
     pool: dict[str, Any]
+    simulate: dict[str, Any]
     surrogate: dict[str, Any]
     corpus: dict[str, Any]
     mechanism: dict[str, Any]
