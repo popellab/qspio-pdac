@@ -12,9 +12,17 @@ out: ../artifacts/campaign_2026-08      # where each stage writes its artifact
 pool:
   # Sized by what the SPECIES head needs, not by the row count: rejected and
   # solver-failed rows train the trunk and the status head but carry no species,
-  # and at the ~22% survival this design runs at only about one row in five
-  # reaches the regression.
-  n_design: 65536
+  # so only the survivors reach the regression. Measured on this design rather
+  # than assumed: 39.8% survive, of which 46.6% are eq:elig rejections and 13.6%
+  # are solver failures.
+  #
+  # 65536 gave ~21,000 species rows and a median log R2 of 0.86, against the
+  # 0.90 gate and the 0.939 the 2026-08d campaign reached on ~66,700. Doubled
+  # rather than quadrupled to that: the simulate is about an hour here, and the
+  # two port bugs fixed on 2026-08-17 -- a shared trunk, and training on natural
+  # theta -- were worth 0.20 of R2 between them, so the remaining 0.04 is a
+  # smaller gap than the row counts alone suggest.
+  n_design: 131072
   # Appended past the design, drawn from the same law rather than carved out of
   # it. Half sit at mixture component 0 -- the operating point -- because the
   # held-out score and the surrogate error term are both questions about where

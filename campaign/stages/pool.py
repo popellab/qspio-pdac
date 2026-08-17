@@ -73,7 +73,14 @@ def run(cfg: Config) -> Path:
     write_pool(out / "theta.csv", design)
 
     meta = {
-        "fingerprint": pmeta["fingerprint"],
+        # The DRAWN ROWS, not the prior they came from. The prior's fingerprint
+        # does not move when n_design does, so a pool redrawn at twice the size
+        # kept the same one -- and simulate, reduce and train all record
+        # `stage:pool` and would have read `skip: current` against chunks for a
+        # pool that no longer existed. Every array the right shape, every value
+        # plausible, and the surrogate trained on half a design.
+        "fingerprint": sha256_array(theta),
+        "prior_fingerprint": pmeta["fingerprint"],
         # Every row to simulate, so stage 2 needs no special handling. The design
         # is rows [0, n_design) and the scoring block is the tail.
         "n_total": theta.shape[0],
