@@ -130,13 +130,14 @@ fit:
   #
   # It was read as a per-coordinate scale until 2026-08-17, which over 271
   # parameters is a factor of sqrt(271) = 16.5: the 0.5 written here as "about
-  # one posterior sd" started the chains 8.2 out, past the ~6.5 the fit's own
-  # cloud sits at and most of the way to the 19 that walnutpie's own default
-  # start lands at, where the emulator extrapolates. Measured, it cost 12 s an
-  # iteration against 3.3 and an OOM kill in warmup; see vpop.samplers.JITTER.
+  # one posterior sd" would have started the chains 8.2 out, past the ~6.5 the
+  # fit's own cloud sits at and most of the way to the 19 that walnutpie's own
+  # default start lands at, where the emulator extrapolates.
   #
-  # 2.0 is 2.4x the spread this campaign has actually sampled at, and inside
-  # the region the emulator was trained to cover.
+  # No chain ever ran under it: fit_one was still leaving jitter unpassed, so
+  # every run to date used vpop's 0.05 default, which is 0.82. 2.0 is 2.4x that
+  # and inside the region the emulator was trained to cover.
+  # See vpop.samplers.JITTER for the units.
   jitter: 2.0
   warmup: 500
   samples: 500
