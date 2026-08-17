@@ -12,10 +12,11 @@ and be wrong in a way nothing downstream could see -- every array would still
 have the right shape and every value would still be plausible. ``--force`` reruns
 a rung regardless; ``--replan`` prints what would run and why, and does nothing.
 
-Three rungs need the cluster: the simulator, the reduce, and the surrogate --
-which trains one arm per array task, the arms being independent given the pool.
-Each prints the command with this campaign's own paths filled in and stops, and
-picks up where it left off when the output appears.
+Four rungs need the cluster: the simulator, the reduce, the surrogate (one arm
+per array task, the arms being independent given the pool) and the fit (one
+CHAIN per task, the chains being independent until R-hat). Each prints the
+command with this campaign's own paths filled in and stops, and picks up where
+it left off when the output appears.
 """
 from __future__ import annotations
 
@@ -187,7 +188,7 @@ LADDER: tuple[tuple[str, str, str], ...] = (
     ("mechanism", "pdac", "eq:crn through eq:readout, assembled"),
     ("problem",   "vpop", "rows, blocks, V^boot and E_B"),
     ("basis",     "vpop", "the directions the corpus can determine"),
-    ("fit",       "vpop", "the posterior, as InferenceData"),
+    ("fit",       "vpop", "the posterior, one chain per task    [cluster]"),
     ("emit",      "vpop", "virtual populations"),
 )
 

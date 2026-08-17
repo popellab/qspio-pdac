@@ -41,9 +41,10 @@ import numpy as np
 from campaign.config import Config
 from campaign.stages import basis as basis_stage
 from campaign.stages import problem as problem_stage
-from vpop.ladder import read_meta, sha256_config, stage_dir, write_meta
+from vpop.ladder import (Barrier, read_meta, sha256_config, stage_dir,
+                         write_meta)
 
-__all__ = ["build", "load", "run"]
+__all__ = ["build", "load", "run", "fit_one"]
 
 
 def build(cfg: Config):
@@ -80,40 +81,99 @@ def build(cfg: Config):
              "names": names})
 
 
-def run(cfg: Config) -> Path:
-    """Sample, and write the posterior with everything needed to read it."""
-    import arviz as az
+def _fit_command(cfg: Config, chains: int, absent: list[int]) -> str:
+    """What to submit, with this campaign's own numbers filled in."""
+    return (
+        f"{len(absent)} of {chains} chains have no draws yet: {absent}.\n\n"
+        f"  cd $REPO && sbatch --array=0-{chains - 1} \\\n"
+        f"      campaign/sbatch/fit_chains.sbatch\n\n"
+        "One task per chain. Chains are independent by construction -- that is\n"
+        "what makes R-hat a comparison between them -- so running four inside\n"
+        "one process bought nothing but a fourfold tape: it is why the 24G\n"
+        "default OOM-killed a fit that fits comfortably per chain.\n\n"
+        "Then climb again to combine them and read convergence. slurm will\n"
+        "chain the two:\n\n"
+        f"  jid=$(sbatch --parsable --array=0-{chains - 1} \\\n"
+        "          campaign/sbatch/fit_chains.sbatch)\n"
+        "  STAGE=fit ... sbatch --dependency=afterok:$jid --mem=16G \\\n"
+        "      campaign/sbatch/climb.sbatch\n\n"
+        "R-hat is computed HERE and never in a task: a chain cannot say whether\n"
+        "it agrees with the others, which is the whole of what convergence is."
+    )
 
-    from vpop.model.fit import site_spec
+
+def fit_one(cfg: Config, chain: int) -> Path:
+    """Sample ONE chain and write its draws. The unit of work and of a task.
+
+    Its seed is the config's plus the chain index, so the four start from
+    different jittered points around ``flat.initial`` exactly as the four-chain
+    call did -- and so a chain re-run alone reproduces itself rather than the
+    whole set.
+    """
     from vpop.samplers import walnuts
 
     spec, problem, V_chol, observed, labels, parts = build(cfg)
     out = stage_dir(cfg, "fit")
+    _report_setup(cfg, parts, observed)
+    print(f"  chain {chain}      seed {int(cfg.fit['seed']) + chain}")
+
+    t0 = time.time()
+    idata = walnuts(spec, problem, V_chol, observed, chains=1,
+                    warmup=int(cfg.fit["warmup"]),
+                    samples=int(cfg.fit["samples"]),
+                    seed=int(cfg.fit["seed"]) + chain,
+                    max_doublings=int(cfg.fit["max_doublings"]),
+                    labels=labels)
+    wall = time.time() - t0
+    path = out / f"chain_{chain}.nc"
+    idata.to_netcdf(path)
+    print(f"  -> {path}  ({wall / 60:.1f} min)")
+    return path
+
+
+def _report_setup(cfg: Config, parts, observed) -> float:
+    """What the fit is sampling and what the reduction costs. Returns the
+    median ``sqrt(trunc/V)``, which is that cost as one number."""
     k = int(np.asarray(parts["B"]).shape[1])
     rows = sum(len(o) for o in observed)
-
     # How much of V the truncation term is. Printed because it is the price of
     # the reduction, and a reader comparing a rank-16 fit to a full one should
     # see it rather than infer it.
     inflate = np.concatenate([
         np.sqrt(np.diag(np.asarray(t)) / np.maximum(np.diag(np.asarray(v)), 1e-300))
         for t, v in zip(parts["trunc"], parts["cov"].V)])
-
     print(f"fit            {rows} rows, {k} centre directions of "
           f"{len(parts['names'])} parameters")
     print(f"  truncation   sqrt(trunc/V) per row: median "
           f"{np.median(inflate):.3f}, p90 {np.percentile(inflate, 90):.3f}")
     print(f"  sampler      WALNUTS, {cfg.fit['chains']} chains, "
           f"{cfg.fit['warmup']} warmup + {cfg.fit['samples']} draws")
+    return float(np.median(inflate))
 
+
+def run(cfg: Config) -> Path:
+    """Combine the chains, read convergence across them, and write the posterior."""
+    import arviz as az
+
+    from vpop.model.fit import site_spec
+    from vpop.samplers import walnuts
+
+    out = stage_dir(cfg, "fit")
+    chains = int(cfg.fit["chains"])
+    absent = [c for c in range(chains) if not (out / f"chain_{c}.nc").exists()]
+    if absent:
+        raise Barrier(_fit_command(cfg, chains, absent))
+
+    spec, problem, V_chol, observed, labels, parts = build(cfg)
+    truncation_median = _report_setup(cfg, parts, observed)
+    k = int(np.asarray(parts["B"]).shape[1])
+    rows = sum(len(o) for o in observed)
+
+    # Concatenated along `chain`, which is what makes the R-hat below a
+    # comparison BETWEEN chains rather than a statement about one.
     t0 = time.time()
-    idata = walnuts(spec, problem, V_chol, observed,
-                    chains=int(cfg.fit["chains"]),
-                    warmup=int(cfg.fit["warmup"]),
-                    samples=int(cfg.fit["samples"]),
-                    seed=int(cfg.fit["seed"]),
-                    max_doublings=int(cfg.fit["max_doublings"]),
-                    labels=labels)
+    idata = az.concat(*[az.from_netcdf(out / f"chain_{c}.nc")
+                        for c in range(chains)], dim="chain")
     wall = time.time() - t0
     idata.to_netcdf(out / "posterior.nc")
 
@@ -138,20 +198,21 @@ def run(cfg: Config) -> Path:
                   "stage:basis": read_meta(cfg, "basis")["fingerprint"],
                   "config:fit": sha256_config(cfg, "fit"),
                   "config:prior": sha256_config(cfg, "prior")},
-        "sampler": "walnuts", "wall_seconds": round(wall, 1),
+        # The chains ran as separate jobs, so their wall clocks are in their
+        # own logs; this is the combine.
+        "sampler": "walnuts", "combine_seconds": round(wall, 1),
         "chains": int(idata.posterior.sizes["chain"]),
         "draws": int(idata.posterior.sizes["draw"]),
         "basis_rank": k, "n_rows": rows,
         "r_hat_max": float(r_hat.max()), "r_hat_max_at": str(worst),
         "ess_bulk_min": float(ess.min()), "ess_bulk_min_at": str(ess.idxmin()),
         "n_above_r_hat_1_01": int((r_hat > 1.01).sum()),
-        "truncation_median": float(np.median(inflate)),
+        "truncation_median": truncation_median,
         "step_size": [float(s) for s in
                       np.asarray(idata.sample_stats["step_size"])[:, 0]],
         "hold": [parts["names"][j] for j in parts["held"]],
     })
 
-    print(f"  -> {wall / 60:.1f} min")
     print(f"  R-hat        max {r_hat.max():.4f} ({worst}), "
           f"{int((r_hat > 1.01).sum())} of {len(r_hat)} above 1.01")
     print(f"  ESS bulk     min {ess.min():.0f} ({ess.idxmin()})")
@@ -167,3 +228,37 @@ def load(cfg: Config):
 
     read_meta(cfg, "fit")
     return az.from_netcdf(cfg.out / "fit" / "posterior.nc")
+
+
+def main(argv=None) -> int:
+    """``python -m campaign.stages.fit --chain <i>``, one array task.
+
+    ``--chain`` and nothing else: the seed is the config's plus the index, so
+    two tasks cannot be given the same one. Four chains at one seed look like
+    four chains and are one chain four times.
+    """
+    import argparse
+
+    from campaign.config import load_config
+
+    ap = argparse.ArgumentParser(description=main.__doc__)
+    ap.add_argument("--config", type=Path,
+                    default=Path(__file__).resolve().parents[1] / "campaign.yaml")
+    ap.add_argument("--chain", type=int, required=True,
+                    help="SLURM_ARRAY_TASK_ID")
+    args = ap.parse_args(argv)
+
+    cfg = load_config(args.config)
+    chains = int(cfg.fit["chains"])
+    if not 0 <= args.chain < chains:
+        raise SystemExit(
+            f"--chain {args.chain} against {chains} chains in campaign.yaml. "
+            f"The array must be --array=0-{chains - 1}.")
+    fit_one(cfg, args.chain)
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+
+    sys.exit(main())

@@ -50,7 +50,7 @@ on a different parameter vector. Those are the design, not breakage.
 | 6 | `mechanism` | pdac | eq:crn through eq:readout, assembled and checked |
 | 7 | `problem` | vpop | rows, blocks, `V^boot` and `E_B` |
 | 8 | `basis` | vpop | the directions 122 rows can determine, of 271 |
-| 9 | `fit` | vpop | the posterior, as ArviZ `InferenceData` (WALNUTS) |
+| 9 | `fit` | vpop | the posterior, one chain per array task **[cluster]** (WALNUTS) |
 | 10 | `emit` | vpop | virtual populations, eq:vpop |
 
 `corpus` sits before the cluster deliberately: it reads no artifact of the
@@ -64,8 +64,8 @@ convention that only checked for an artifact's existence would serve the old one
 and be wrong in a way nothing downstream could see — every array would still have
 the right shape and every value would still be plausible.
 
-**Three rungs run elsewhere.** `simulate` and `reduce` go through qsp_hpc's own
-submission; `train` is a slurm array, one task per arm. Each prints the command
+**Four rungs run elsewhere.** `simulate` and `reduce` go through qsp_hpc's own
+submission; `train` and `fit` are slurm arrays, one task per arm and per chain. Each prints the command
 with this campaign's own paths filled in and stops, and picks up where it left
 off when the output appears. The paths it fills in are the paths of the run that
 printed them, so climb on the cluster (see below) — `simulate`'s command is then
