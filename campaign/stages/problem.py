@@ -285,6 +285,7 @@ def build(cfg: Config):
 
 def run(cfg: Config) -> Path:
     """Build the fixed side and freeze it. Returns the artifact directory."""
+    from vpop.checks import width_shortfall
     from vpop.model.blocks import dbar_absorption, save_block_parts
 
     problem, parts = build(cfg)
@@ -324,6 +325,15 @@ def run(cfg: Config) -> Path:
     # eq:absorbfrac. Nothing subtracts the offset because eq:disc's `a` acts
     # directly on these rows and pays for whatever it can represent; this is how
     # much that is. Near 0 the offset lands on mu instead.
+    # eq:ratio, the draft's first check: can the model produce the spread the
+    # sources report? The prior predictive residual on the rows that carry
+    # width, at phi_0, so it needs no fit. `s` and `b_1` enter a scale row
+    # additively, so the widening available to the model is the prior sd of
+    # their sum.
+    budget = float(np.hypot(float(cfg.prior["tau_s"]), float(cfg.prior["sigma_b"])))
+    width = width_shortfall(parts["observed"], fit_spec(cfg, parts), problem,
+                            parts["cov"].V, budget=budget)
+
     mech = problem.mech
     captured = dbar_absorption(
         parts["E_means"], parts["cov"].chol, problem.plans,
@@ -363,6 +373,9 @@ def run(cfg: Config) -> Path:
         "n_studies": len(set(parts["study_of"].values())),
         "unhonoured_overlaps": list(parts["cov"].unhonoured),
         "emulator_offset_absorbed": captured,
+        "width_rows": width["n_width_rows"],
+        "width_mean_shortfall": width["mean_shortfall"],
+        "width_in_prior_sd": width["in_prior_sd"],
     })
 
     print(f"problem        {k} rows over {len(plans)} covariance blocks")
@@ -371,6 +384,14 @@ def run(cfg: Config) -> Path:
         print(f"  {'+'.join(p.cohort_ids)[:52]:<52} {len(o):3d} rows{mark}")
     print(f"  E_B          from {parts['n_pool']} held-out patients at the "
           f"operating point, {cfg.fit['n_diff']} clouds")
+    if width["n_width_rows"]:
+        print(f"  eq:ratio     {width['n_width_rows']} width rows, mean "
+              f"shortfall {width['mean_shortfall']:+.3f} log units = "
+              f"{width['in_prior_sd']:.2f} prior sd of the available widening"
+              f"{'  ABOVE 2' if width['in_prior_sd'] > 2 else ''}")
+        worst = int(np.argmax(np.abs(width["z"])))
+        print(f"               worst {width['labels'][worst]} "
+              f"{width['shortfall'][worst]:+.3f} (z {width['z'][worst]:+.2f})")
     print(f"  eq:absorb    {captured:.3f} of the offset is in col(a, b); "
           f"{np.sqrt(max(1 - captured ** 2, 0)):.3f} lands on mu")
     print(f"  |bias|/sd_V  median {np.median(bias_ratio):.3f}, "
