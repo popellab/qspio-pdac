@@ -53,7 +53,8 @@ def run(cfg: Config) -> Path:
 
     jax.config.update("jax_enable_x64", True)
 
-    from vpop.pool import MU_SCALE, N_COMPONENTS, POOL_TAU_S, training_pool
+    from vpop.pool import (MU_SCALE, N_COMPONENTS, POOL_TAU_S, training_pool,
+                           write_pool)
 
     prior = prior_stage.load(cfg)
     pmeta = read_meta(cfg, "prior")
@@ -66,13 +67,10 @@ def run(cfg: Config) -> Path:
     P = len(names)
     out = stage_dir(cfg, "pool")
 
-    # sample_index first, then one column per parameter: the format
-    # submit_cpp_jobs ships. Written with numpy rather than pandas so the stage
-    # carries no dependency the rest of the campaign does not already have.
-    header = "sample_index," + ",".join(names)
-    body = np.column_stack([np.arange(theta.shape[0], dtype=np.int64), theta])
-    np.savetxt(out / "theta.csv", body, delimiter=",", header=header,
-               comments="", fmt=["%d"] + ["%.17g"] * P)
+    # vpop writes it and vpop reads it back, so the natural units the simulator
+    # takes and the log units every consumer wants are one exp/log pair inside
+    # the library rather than a convention this stage has to keep.
+    write_pool(out / "theta.csv", design)
 
     meta = {
         "fingerprint": pmeta["fingerprint"],

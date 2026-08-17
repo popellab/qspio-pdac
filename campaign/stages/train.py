@@ -51,41 +51,45 @@ def arm_names(cfg: Config) -> list[str]:
     return arms
 
 
-def load_table(path: Path, n_design: int | None, param_names: list[str]):
-    """``(X, Y, status, score_index, param_names, target_names)`` from one arm.
+def load_table(path: Path, log_theta, n_design: int | None):
+    """``(X, Y, status, score_index, target_names)`` for one arm.
 
-    ``param:`` and ``sp:`` columns, plus ``status`` and ``sample_index``.
+    The simulator's output only: ``sp:`` columns, ``status``, and
+    ``sample_index``. **The parameters are not read from this file.** They are
+    the pool's own rows, indexed by ``sample_index``, which is the same array
+    :func:`~vpop.pool.read_pool` returned and therefore in the pool's order and
+    in log units by construction.
 
-    The parameters are taken in the POOL's order, not the file's and not sorted.
-    The column order IS the parameter vector, so it has to be one thing
-    everywhere: two arms disagreeing would train nets reading different
-    quantities from the same slot, and the prior disagreeing with both would hand
-    the fit a theta whose coordinates mean something else again. Sorting fixes
-    only the first of those. Taking the pool's order fixes all three, since the
-    pool was drawn from the prior and every arm was simulated over the pool --
-    which is what lets the mechanism stage feed a surrogate straight from
-    eq:crn's cloud instead of permuting a trained net's first layer.
+    Taking them from here instead was the bug of 2026-08-17: the column is the
+    natural value the simulator was handed, and passing it to a trainer that
+    documents log theta cost a campaign. The parameter ORDER has the same shape
+    of failure -- two arms disagreeing would train nets reading different
+    quantities from the same slot -- and both go away when the matrix is never
+    reconstructed. The echoed ``param:`` columns are left in the file; nothing
+    reads them.
     """
     import pandas as pd
 
-    df = pd.read_parquet(path)
-    params = [f"param:{p}" for p in param_names]
+    df = pd.read_parquet(path, columns=None)
     targets = sorted(c for c in df.columns if c.startswith("sp:"))
-    absent = [c for c in params if c not in df.columns]
-    if absent or not targets:
+    if not targets:
+        raise SystemExit(f"{path}: no sp: columns")
+    if "sample_index" not in df:
         raise SystemExit(
-            f"{path}: expected every pool parameter as a param: column, and "
-            f"sp: columns. Missing {len(absent)}: {absent[:5]}"
-            if absent else f"{path}: no sp: columns")
+            f"{path}: no sample_index, so its rows cannot be matched to the "
+            f"pool they were simulated from.")
 
-    X = df[params].to_numpy(dtype=float)
+    sample_index = df["sample_index"].to_numpy().astype(np.int64)
+    if sample_index.max(initial=-1) >= len(log_theta):
+        raise SystemExit(
+            f"{path}: sample_index reaches {sample_index.max()} against a pool "
+            f"of {len(log_theta)} rows, so this table is from a different pool.")
+
+    X = log_theta[sample_index]
     Y = df[targets].to_numpy(dtype=float)
     status = df["status"].to_numpy().astype(int)
-    # The row's position in the shared theta pool, which is what makes the
-    # scoring block identifiable at all: it is the tail of the POOL, not the tail
-    # of this arm's surviving rows.
-    sample_index = (df["sample_index"].to_numpy()
-                    if "sample_index" in df else np.arange(len(df)))
+    # The scoring block is the tail of the POOL, not the tail of this arm's
+    # surviving rows, which is what makes it identifiable at all.
     score_index = (np.flatnonzero(sample_index >= n_design)
                    if n_design is not None else None)
     if score_index is not None and not len(score_index):
@@ -93,19 +97,25 @@ def load_table(path: Path, n_design: int | None, param_names: list[str]):
             f"{path}: pool_meta says n_design={n_design} but no row sits past "
             f"it, so the independent scoring block is empty. Either the pool "
             f"was drawn with n_score=0 or this table is from a different pool.")
-    return (X, Y, status,
-            score_index,
-            [c[len("param:"):] for c in params],
-            [c[len("sp:"):] for c in targets])
+    return X, Y, status, score_index, [c[len("sp:"):] for c in targets]
 
 
 def run(cfg: Config) -> Path:
     """Train every arm, gate on the independent score, save the checkpoints."""
+    from vpop.pool import read_pool
     from vpop.surrogate.train import save_arm, train_arm
 
     pmeta = pool_stage.load_meta(cfg)
     n_design = pmeta.get("n_design")
-    param_names = list(pmeta["param_names"])
+    # LOG theta, from the pool stage 1 wrote. Read once and shared by every arm,
+    # which is also what makes an arm-to-arm disagreement in the parameter vector
+    # impossible rather than merely checked.
+    log_theta, param_names, _ = read_pool(cfg.out / "pool" / "theta.csv")
+    declared = list(pmeta["param_names"])
+    if list(param_names) != declared:
+        raise SystemExit(
+            f"theta.csv names {len(param_names)} parameters and pool_meta.json "
+            f"declares {len(declared)}; they are the same pool or neither is.")
     reject = tuple(int(c) for c in cfg.surrogate["reject_codes"])
     min_r2 = float(cfg.surrogate["min_r2"])
     out = stage_dir(cfg, "train")
@@ -113,8 +123,8 @@ def run(cfg: Config) -> Path:
     report, failed = {}, []
     for arm in arm_names(cfg):
         path = cfg.out / "reduced" / f"train_{arm}.parquet"
-        X, Y, status, score_index, params, targets = load_table(
-            path, n_design, param_names)
+        X, Y, status, score_index, targets = load_table(
+            path, log_theta, n_design)
 
         missing = sorted(set(reject) - set(np.unique(status).tolist()))
         if missing:
@@ -125,7 +135,7 @@ def run(cfg: Config) -> Path:
             print(f"  {arm}: reject codes {missing} do not occur in these rows")
 
         trained = train_arm(
-            X, Y, status, param_names=params, target_names=targets,
+            X, Y, status, param_names=list(param_names), target_names=targets,
             reject_codes=[c for c in reject if c in np.unique(status)],
             score_index=score_index, seed=int(cfg.pool["seed"]),
             max_epochs=int(cfg.surrogate["max_epochs"]))
