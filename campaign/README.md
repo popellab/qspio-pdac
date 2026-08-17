@@ -1,0 +1,178 @@
+# The PDAC virtual population, end to end
+
+Fits a Bayesian virtual population to 122 numbers published about 28 PDAC
+cohorts, and emits an ensemble of populations: `S` posterior draws × `N`
+patients × 271 parameters, one population per draw and never pooled. Eleven
+rungs, from the submodel elicitation to that file.
+
+The model is specified in `docs/model-draft.tex`. Every docstring here cites its
+`eq:` labels (`eq:pop`, `eq:crn`, `eq:elig`, `eq:disc`, `eq:V`, `eq:Vsplit`,
+`eq:post`, `eq:vpop`) rather than restating it; read that first if a stage's
+reasoning does not land. The library is [vpop](../../vpop), whose `notes/design.md`
+carries the evidence behind each of its decisions.
+
+## Start here
+
+```bash
+uv pip install -e ../../vpop           # or export PYTHONPATH=/path/to/vpop/src
+python -m campaign.run emit --replan   # every rung and input, resolved; runs nothing
+python -m campaign.run corpus          # seconds, and the cheapest real check
+```
+
+`--replan` reads every input path and every artifact and does nothing, so it is
+the fastest way to find out that a file moved. Then climb:
+
+```bash
+python -m campaign.run corpus          # get me this far, and stop
+python -m campaign.run problem --force # rerun the target rung regardless
+```
+
+A rung runs everything before it and then stops, so a rung name is a request for
+"get me this far". Start low — there is no reason to debug a corpus typo from
+inside a NUTS run, and the expensive rungs are all at the top.
+
+**When a stage refuses, read the message.** Every stage here fails loudly and
+early rather than producing a plausible wrong answer, and the refusal names what
+to do: a cohort the registry does not declare, a scenario `campaign.yaml` does
+not map to an arm, a `precomposed` entry no live target matches, an arm trained
+on a different parameter vector. Those are the design, not breakage.
+
+## The ladder
+
+| # | rung | owner | what it does |
+|---|---|---|---|
+| 0 | `prior` | pdac | the submodel elicitation, reduced to eq:pop's five arrays |
+| 1 | `corpus` | pdac | 48 extraction records → a `vpop.corpus.Corpus`, 122 rows |
+| 2 | `pool` | vpop | the mixture design the simulator runs |
+| 3 | `simulate` | pdac | the C++ model over the pool **[cluster barrier]** |
+| 4 | `reduce` | pdac | chunks → one training table per arm **[cluster barrier]** |
+| 5 | `train` | vpop | the surrogate, one arm per scenario, gated on held-out R² |
+| 6 | `mechanism` | pdac | eq:crn through eq:readout, assembled and checked |
+| 7 | `problem` | vpop | rows, blocks, `V^boot` and `E_B` |
+| 8 | `basis` | vpop | the directions 122 rows can determine, of 271 |
+| 9 | `fit` | vpop | the posterior, as ArviZ `InferenceData` (WALNUTS) |
+| 10 | `emit` | vpop | virtual populations, eq:vpop |
+
+`corpus` sits before the cluster deliberately: it reads no artifact of the
+simulation chain, and putting it downstream would mean a corpus typo could not be
+found without a campaign.
+
+**A rung is skipped when its artifact exists *and* the fingerprints it recorded
+still match what its inputs hash to now.** That second half is the point.
+Re-running after editing `omega_priors.csv` has to redraw the pool, and a
+convention that only checked for an artifact's existence would serve the old one
+and be wrong in a way nothing downstream could see — every array would still have
+the right shape and every value would still be plausible.
+
+**Two rungs run elsewhere.** `simulate` and `reduce` go through qsp_hpc's own
+submission, so the ladder prints the command with this campaign's own paths
+filled in and stops. Climb again when their output appears and it picks up where
+it left off.
+
+Everything else is configured in [`campaign.yaml`](campaign.yaml) — 31 keys in 9
+sections, each carrying the reason it holds that value. The driver this folder
+replaces had 35 command-line flags; nineteen were settled experiments, and those
+now sit in code with the measurement that settled them written beside them.
+
+## On the cluster
+
+Everything from `train` up wants a compute node, and one script serves all of
+them — the ladder already skips whatever is current, so submitting `STAGE=fit`
+after `problem` has run costs the fit alone:
+
+```bash
+STAGE=fit REPO=~/qsp-projects/pdac-build VENV=~/qsp-projects/.venv/hpc-qsp-312 \
+  VPOP=~/qsp-projects/vpop sbatch campaign/sbatch/climb.sbatch
+```
+
+Its defaults are sized for `fit`; the header carries the `--time`/`--mem`
+overrides for the cheaper rungs, which slurm's command line takes over a
+`#SBATCH` directive. `REPO`, `VENV` and `VPOP` have no defaults on purpose — a
+default pointing at one person's home directory is what makes a job file
+unrunnable by anyone else — and both commits are printed into the log, since an
+artifact's fingerprint says an input moved without saying what read it.
+
+Asking for a rung above `simulate` or `reduce` prints the command to run and
+exits 2, which in a batch job is the right failure: the log holds the next
+command rather than a traceback.
+
+Rough costs on 8 cores, from the runs this replaces: `prior`/`corpus`/`pool`
+seconds, `train` a few hours across the five arms, `problem` about twenty minutes
+(a 40k-patient cloud, `V^boot` at 2000 resamples over 23 blocks, and `E_B` over
+200), `basis` one Jacobian, `fit` hours to a day.
+
+## Artifacts
+
+Everything lands under `out:` from `campaign.yaml`, one directory per rung, each
+with a `meta.json` carrying its own fingerprint and the fingerprints it read.
+Four are worth opening directly.
+
+**`corpus/corpus.yaml`** — the distilled corpus in vpop's schema, 48 targets and
+122 rows. This is the corpus table of the paper.
+
+**`problem/rows.csv`** — every fitted row with its cohort, statistic, scale and
+printed value, in the order `V` is blocked in.
+
+**`fit/posterior.nc`** — everything ArviZ does works on it: `az.summary`,
+`plot_trace`, `plot_pair`, `loo`, `compare`. A reduced-rank fit carries both `mu`
+(the span's complement held at `mu_0`, the centre the likelihood conditioned on)
+and `mu_pop` (that complement restored from its prior). **Quote `mu_pop`; read
+convergence on `mu_c`.**
+
+**`emit/populations.npz`** — the deliverable, with `emit/summary.json` beside it
+carrying the sentence that says which population it is:
+
+```python
+from campaign.config import load_config
+from campaign.stages import emit, prior as prior_stage
+
+cfg = load_config("campaign/campaign.yaml")
+vp = emit.load(cfg)                            # a VirtualPopulations
+print(vp.caveat)                               # what this ensemble IS
+theta = vp.natural(prior_stage.load(cfg).logit)   # (S, N, P), natural units
+```
+
+`vp.caveat` is not decoration. `gate` says which population comes out; whether
+the *fit* accounted for selection is a different question, the two compose three
+ways, and the answer is not recoverable from the arrays — a gated and an ungated
+fit have identical latent spaces.
+
+To simulate a population, write one of its `S` slices in the same
+`sample_index,<param>...` layout `pool/theta.csv` uses; that is what
+`workflows/campaign/submit.py` reads.
+
+## What is ours and what is the library's
+
+The `owner` column above is the honest answer to "how much of this is mine to
+write", and it is worth stating precisely, because the folder looks larger than
+the job is.
+
+| | code lines | who writes it |
+|---|---|---|
+| `vpop.ladder` | 0 here | the library. Artifacts, staleness, the CLI |
+| `campaign/config.py` | 56 | **ours**: 11 input paths, 9 config sections |
+| `campaign/run.py` | 70 | **ours**: the 11 rungs and 2 barrier messages |
+| `campaign/stages/` | 1,065 | see below |
+| `readouts.py` | 99 | **ours**: `h_r`, because our observables arrive as source |
+| `elicitation/` | 506 | **ours**: the copula prior and the omega layering |
+
+Of the 1,065 lines in `stages/`, about 350 are adapters for file formats that are
+ours and nobody else's — maple calibration targets (158), qsp_hpc parquet tables
+(107 in `train`, 44 in `problem`), and 39 in `readouts.py` for observable bodies
+that arrive as numpy source. Most of the rest is reporting: the numbers each
+stage prints so a reader can check it rather than trust it.
+
+**The five `pdac` rungs sit at exactly the three places vpop declines to have an
+opinion:** how a project arrives at a prior (`prior`, `corpus`), how it runs its
+own simulator (`simulate`, `reduce`), and where a model states what its published
+quantities *are* (`mechanism`). vpop has no observable compiler on purpose —
+`Surrogate.readouts_of` is the one function every user writes, and
+[`readouts.py`](../readouts.py) opens by showing what it collapses to when your
+readouts are not delivered as Python source (about four lines).
+
+**A first fit needs none of this.** `examples/recovery.py` in vpop goes from a
+corpus to a posterior in 42 code lines, plus a `species` function, a
+`readouts_of` and a `p_ok` — call it 60 lines end to end. This folder is larger
+because it also fingerprints its artifacts, survives a cluster round trip, and
+parses two foreign formats. Start from that example; come here when a run costs
+enough that you mind repeating it.
