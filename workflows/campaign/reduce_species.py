@@ -199,8 +199,26 @@ def main() -> None:
         df = reduce_arm(chunks, READOUT_TIMES[arm], arm in VDT_ARMS)
 
         if expected is not None and len(df) != expected:
-            have = set(df["sample_index"].tolist())
-            gaps = sorted(set(range(expected)) - have)
+            idx = df["sample_index"]
+            gaps = sorted(set(range(expected)) - set(idx.tolist()))
+            n_dup = int(idx.duplicated().sum())
+
+            # A surplus and a shortfall are OPPOSITE faults, and reporting a
+            # surplus as '0 draws absent' sends you looking for a failed array
+            # task that does not exist. A duplicate means two batches sit under
+            # one tag -- a smoke run and the full array, most often -- and
+            # --allow-incomplete must NOT wave it through: the same draw counted
+            # twice reweights the training set toward whichever prefix the smoke
+            # covered, and every column still looks perfectly ordinary.
+            if n_dup:
+                dups = sorted(idx[idx.duplicated()].unique().tolist())
+                head = ", ".join(map(str, dups[:8])) + ("..." if len(dups) > 8 else "")
+                raise SystemExit(
+                    f"{arm}: {len(df)} rows, expected {expected}. {n_dup} "
+                    f"duplicated draws ({head}). Two batches under one tag: "
+                    f"list {pool}/batch_*/ and move the older one aside, then "
+                    f"reduce again. --allow-incomplete does not cover this.")
+
             head = ", ".join(map(str, gaps[:8])) + ("..." if len(gaps) > 8 else "")
             msg = (f"{arm}: {len(df)} rows, expected {expected}. "
                    f"{len(gaps)} draws absent ({head}). A held or failed array "
