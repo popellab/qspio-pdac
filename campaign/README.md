@@ -105,10 +105,17 @@ Asking for a rung above `simulate` or `reduce` prints the command to run and
 exits 2, which in a batch job is the right failure: the log holds the next
 command rather than a traceback.
 
-Rough costs on 8 cores, from the runs this replaces: `prior`/`corpus`/`pool`
-seconds, `train` a few hours across the five arms, `problem` about twenty minutes
-(a 40k-patient cloud, `V^boot` at 2000 resamples over 23 blocks, and `E_B` over
-200), `basis` one Jacobian, `fit` hours to a day.
+Costs on 8 cores, measured over the 2026-08 campaign at 271 parameters and a
+139,264-row pool: `prior`/`corpus`/`pool` 32 s at 0.9 G peak, `reduce` 4 min at
+0.8 G, `train` 8–12 min across the five arms at 2.0 G. `simulate` is the cluster
+array, about 30 min for 74k draws over five fused arms at ~160 concurrent tasks.
+
+`problem`, `basis`, `fit` and `emit` have not been measured on this pipeline
+yet; `problem` was about twenty minutes on the driver this replaces (a
+40k-patient cloud, `V^boot` at 2000 resamples over 23 blocks, `E_B` over 200) and
+`fit` hours to a day. **Ask for what a stage uses.** The first three above were
+being submitted at 16–64 G against measurements under 2 G, and on a shared
+partition the request is what is reserved.
 
 ## Artifacts
 

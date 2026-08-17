@@ -11,14 +11,28 @@
 #
 # The defaults below are sized for `fit`, which is the rung anyone actually
 # submits. Override on the command line for the cheaper ones -- slurm's CLI beats
-# a #SBATCH directive -- and the numbers are what the runs measured, not guesses:
+# a #SBATCH directive.
 #
-#   corpus, prior, pool   sbatch --time=00:20:00 --mem=16G ...   seconds
-#   train                 sbatch --time=08:00:00 --mem=64G ...   one net per arm
-#   problem               sbatch --time=02:00:00 --mem=96G ...   40k cloud, V^boot
-#   basis                 sbatch --time=02:00:00 --mem=96G ...   one Jacobian
+# MEASURED, as peak RSS over the 2026-08 campaign at 271 parameters and a
+# 139,264-row pool. The request is roughly 4x the measurement, which is headroom
+# for a bigger corpus rather than a guess:
+#
+#   corpus, prior, pool   sbatch --time=00:20:00 --mem=8G ...    0.9G, seconds
+#   reduce                sbatch --time=02:00:00 --mem=8G ...    0.8G, 4 min
+#   train                 sbatch --time=08:00:00 --mem=8G ...    2.0G, 8-12 min
+#
+# NOT yet measured -- these are estimates and should be replaced with the peak
+# RSS the first real run reports (`sacct -j <id> --format=MaxRSS`):
+#
+#   problem               sbatch --time=02:00:00 --mem=32G ...   40k cloud, V^boot
+#   basis                 sbatch --time=02:00:00 --mem=32G ...   one Jacobian
 #   fit                   the defaults                           hours to a day
-#   emit                  sbatch --time=01:00:00 --mem=32G ...
+#   emit                  sbatch --time=01:00:00 --mem=16G ...
+#
+# Asking for far more than a stage uses is not free on a shared partition: the
+# request is what is reserved, so it sits in the queue behind nothing and holds
+# an allocation nothing else can use. The first three above were requested at
+# 16-64G against measurements under 2G before anyone looked.
 #
 # `simulate` and `reduce` are BARRIERS: they run through qsp_hpc's own submission
 # and this script cannot do them. Asking for a rung above one that has not run
