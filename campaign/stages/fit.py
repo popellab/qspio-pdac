@@ -222,8 +222,10 @@ def _report_setup(cfg: Config, parts, observed) -> float:
     k_u = int(np.asarray(parts["B_u"]).shape[1])
     print(f"fit            {rows} rows, {k} centre and {k_u} width directions "
           f"of {len(parts['names'])} parameters")
-    share = [float(np.diag(np.asarray(t)).sum()) for t in
-             (parts["trunc_mu"], parts["trunc_u"])]
+    # Each is a LIST of per-block matrices, one per plan, so the trace is summed
+    # across blocks rather than taken of the list.
+    share = [sum(float(np.diag(np.asarray(block)).sum()) for block in term)
+             for term in (parts["trunc_mu"], parts["trunc_u"])]
     print(f"  truncation   sqrt(trunc/V) per row: median "
           f"{np.median(inflate):.3f}, p90 {np.percentile(inflate, 90):.3f}"
           f"  ({share[0] / max(sum(share), 1e-300):.0%} centre, "
