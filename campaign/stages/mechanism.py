@@ -277,7 +277,12 @@ def run(cfg: Config) -> Path:
                   **({"stage:gate": read_meta(cfg, "gate")["fingerprint"]}
                      if cfg.mechanism["gate"] else {}),
                   # fit.n_cloud and fit.seed draw eq:crn's frozen z
-                  "config:fit": sha256_config(cfg, "fit")},
+                  # Only the keys this stage READS. eq:crn's cloud is
+                  # n_cloud patients at a frozen seed; how long a chain then
+                  # runs on it is not an input to building it, and hashing
+                  # the whole section made every smoke rebuild this.
+                  "config:fit": sha256_config(cfg, "fit",
+                                              ("n_cloud", "seed"))},
         "scenarios": [{"arm": a, "time": t} for a, t in parts["scenarios"]],
         "extra_outputs": {str(k): v for k, v in parts["extra"].items()},
         "n_readouts": len(mech.surrogate.readouts),

@@ -280,7 +280,10 @@ def run(cfg: Config) -> Path:
                        f"x{int(idata.posterior.sizes['chain'])}",
         "reads": {"stage:problem": read_meta(cfg, "problem")["fingerprint"],
                   "stage:basis": read_meta(cfg, "basis")["fingerprint"],
-                  "config:fit": sha256_config(cfg, "fit"),
+                  # The sampler half, which is all this rung adds over basis.
+                  "config:fit": sha256_config(
+                      cfg, "fit", ("chains", "warmup", "samples", "seed",
+                                   "max_doublings", "jitter")),
                   "config:prior": sha256_config(cfg, "prior")},
         # The chains ran as separate jobs, so their wall clocks are in their
         # own logs; this is the combine.

@@ -353,7 +353,8 @@ def run(cfg: Config) -> Path:
         "reads": {"stage:mechanism": read_meta(cfg, "mechanism")["fingerprint"],
                   "stage:pool": read_meta(cfg, "pool")["fingerprint"],
                   "stage:train": read_meta(cfg, "train")["fingerprint"],
-                  "config:fit": sha256_config(cfg, "fit"),
+                  "config:fit": sha256_config(cfg, "fit",
+                                              ("n_boot", "n_diff")),
                   # tau_eta, eq:studyeff
                   "config:prior": sha256_config(cfg, "prior")},
         "n_rows": k, "n_blocks": len(plans),
