@@ -147,11 +147,20 @@ def build_metric(cfg: Config) -> Path:
     spec, problem, V_chol, observed, _labels, _parts = build(cfg)
     out = stage_dir(cfg, "fit")
     (dense,) = laplace_inverse_mass(spec, problem, V_chol).values()
-    inv = np.diag(np.asarray(dense))
+    # DENSE, not its diagonal. walnutpie takes only a diagonal metric, so vpop
+    # applies this one as a change of variables instead; np.diag here kept the
+    # scales and discarded the correlations among the directions the corpus
+    # informs, which is where mu_c's mixing was going.
+    inv = np.asarray(dense)
     path = out / "metric.npz"
     np.savez(path, inv_metric=inv)
-    print(f"metric         Gauss-Newton diagonal, {inv.size} coordinates, "
-          f"condition {inv.max() / max(inv.min(), 1e-300):.3g}")
+    ev = np.linalg.eigvalsh(inv)
+    print(f"metric         Gauss-Newton dense, {inv.shape[0]} coordinates, "
+          f"condition {ev.max() / max(ev.min(), 1e-300):.3g}")
+    off = inv - np.diag(np.diag(inv))
+    scale = np.sqrt(np.outer(np.diag(inv), np.diag(inv)))
+    print(f"  correlation  max |off-diagonal| {np.abs(off / scale).max():.3f}, "
+          f"median {np.median(np.abs(off / scale)):.3f} -- what np.diag dropped")
     print(f"  -> {path}")
     return path
 
