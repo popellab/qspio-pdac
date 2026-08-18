@@ -47,11 +47,19 @@ on a different parameter vector. Those are the design, not breakage.
 | 3 | `simulate` | pdac | the C++ model over the pool **[cluster barrier]** |
 | 4 | `reduce` | pdac | chunks → one training table per arm **[cluster barrier]** |
 | 5 | `train` | vpop | the surrogate, one arm per array task **[cluster]**, gated on held-out R² |
-| 6 | `mechanism` | pdac | eq:crn through eq:readout, assembled and checked |
-| 7 | `problem` | vpop | rows, blocks, `V^boot` and `E_B` |
-| 8 | `basis` | vpop | the directions 122 rows can determine, of 271 |
-| 9 | `fit` | vpop | the posterior, one chain per array task **[cluster]** (WALNUTS) |
-| 10 | `emit` | vpop | virtual populations, eq:vpop |
+| 6 | `gate` | pdac | eq:elig as a window on the gated axis, scored against the status head |
+| 7 | `mechanism` | pdac | eq:crn through eq:readout, assembled and checked |
+| 8 | `problem` | vpop | rows, blocks, `V^boot` and `E_B` |
+| 9 | `basis` | vpop | the directions 122 rows can determine, of 271 |
+| 10 | `fit` | vpop | the posterior, one chain per array task **[cluster]** (WALNUTS) |
+| 11 | `emit` | vpop | virtual populations, eq:vpop |
+
+`gate` sits after `train` because it is *scored against* the status head, not
+because it needs one — what it fits is the reduce's status column. Which of the
+two eq:elig reads is `mechanism.gate`, and the rung prints the evidence rather
+than deciding: they answer the same question, and the structural argument for the
+window (the gated parameter is not an input, so the weight has no gradient in the
+coordinate both spans hold out) does not reduce to a score.
 
 `corpus` sits before the cluster deliberately: it reads no artifact of the
 simulation chain, and putting it downstream would mean a corpus typo could not be
