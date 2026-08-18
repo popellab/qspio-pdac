@@ -217,8 +217,13 @@ fit:
   # and inside the region the emulator was trained to cover.
   # See vpop.samplers.JITTER for the units.
   jitter: 2.0
-  warmup: 500
-  samples: 500
+  # 1000 + 1000 at 4 chains. Measured on this problem at 4.2 s/gradient-step
+  # (2-chain smoke, 200+200, dense metric), so ~2.3 h per chain and four in
+  # parallel. The smoke put R-hat max at 1.11 over 45 coordinates with ESS bulk
+  # median 89, which is a chain that is short rather than one that is stuck --
+  # 5x the draws is the fix for that, and nothing in the geometry changed.
+  warmup: 1000
+  samples: 1000
   seed: 20260804                        # z is drawn once and frozen, eq:crn
   # WALNUTS' trajectory cap, not numpyro's tree depth: this fit is gated, and
   # vpop.samplers records why numpyro cannot sample a gated posterior at all.
