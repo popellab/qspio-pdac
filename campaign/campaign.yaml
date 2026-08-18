@@ -119,8 +119,15 @@ fit:
   # and it is why initial_tumour_diameter was only half held: out of the centre's
   # span by `hold` below, and free to move as a width.
   #
-  # Provisional. The basis stage prints the u spectrum beside the centre's, and
-  # this should be set from it the way 16 was set from mu's.
+  # Set from the measured spectrum on the same standard as basis_rank above:
+  # 12 captures 0.9367 of the width sensitivity against the centre's 16 at
+  # 0.9436. The u spectrum needs 10 directions for 90% and 14 for 95%, against
+  # 13 and 17 for mu, and its sigma_1 is 3.08 against 32.6 -- the rows move an
+  # order of magnitude less with a width than with the centre, which is why the
+  # ranks are close even though the sensitivities are not.
+  #
+  # Together with basis_rank this takes the sampled space from 304 coordinates
+  # to 45: mu_c 16, u_c 12, a 8, b 8, log_R 1.
   u_basis_rank: 12
   # Parameters kept OUT of the span, and out of the fit's centre with them. Not
   # a claim that the corpus cannot move them -- it moves this one easily, which
