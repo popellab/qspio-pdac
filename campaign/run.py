@@ -185,6 +185,11 @@ LADDER: tuple[tuple[str, str, str], ...] = (
     ("simulate",  "pdac", "the C++ model over the pool            [cluster]"),
     ("reduce",    "pdac", "chunks -> per-arm training tables      [cluster]"),
     ("train",     "vpop", "the surrogate, one arm per array task  [cluster]"),
+    # After `train` because it is scored AGAINST the status head, not because it
+    # needs one: the labels it fits are the reduce's status column. Skipped
+    # where no asserted parameter is `gated`, which is a project without a
+    # window to fit rather than one that declined to fit it.
+    ("gate",      "pdac", "eq:elig as a window on the gated axis"),
     ("mechanism", "pdac", "eq:crn through eq:readout, assembled"),
     ("problem",   "vpop", "rows, blocks, V^boot and E_B"),
     ("basis",     "vpop", "the directions the corpus can determine"),

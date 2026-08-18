@@ -58,12 +58,29 @@ surrogate:
   # going to be used. eq:Vsplit's E_B is computed at the fit's cloud, so it is
   # the operating number that governs how much the emulator widens V.
   min_r2: 0.90
-  # The status classes that mean THIS PATIENT WAS INELIGIBLE. eq:elig weights by
-  # P(eligible), and a solver failure is a statement about our integrator rather
-  # than about the patient: counting it as an exclusion tilts the population by
-  # whether the ODE converged and biases the widths down. For a qsp_hpc campaign
-  # this is STATUS_INIT_REJECTED_ALL and NOT the solver failures (1, 2).
-  reject_codes: [3, 4, 5, 6]
+  # The status classes that mean THIS PATIENT WAS INELIGIBLE, split by WHICH END
+  # of the enrolment window refused them. eq:elig weights by P(eligible), and a
+  # solver failure is a statement about our integrator rather than about the
+  # patient: counting it as an exclusion tilts the population by whether the ODE
+  # converged and biases the widths down. So these are STATUS_INIT_REJECTED_ALL
+  # and NOT the solver failures (1, 2).
+  #
+  # The split is what lets the gate fit an INTERVAL instead of an indicator.
+  # evolve_to_diagnosis lays down a healthy IC and integrates until the tumour
+  # crosses initial_tumour_diameter, which it reads as the DIAGNOSIS size; the
+  # three refusals are the three ways that can fail and two of them are the same
+  # side of the same window:
+  #
+  #   4  EVOLVE_TOO_FAST    crossed before min_days     -> target too small
+  #   6  EVOLVE_DEGENERATE  d0 >= target at t = 0       -> target too small
+  #   5  EVOLVE_TOO_SLOW    not crossed by max_days     -> target too large
+  #
+  # so enrolment is exactly d in [max(d0, D(theta;120)), D(theta;7300)], and each
+  # end gets its own supervision instead of both being inferred from one bit.
+  # 3 is STATUS_INIT_REJECTED, the hook's unrecognised-reason code, and it does
+  # not occur in this campaign -- it has no side, so it is in neither list.
+  reject_below: [4, 6]
+  reject_above: [5]
   max_epochs: 300
 
 # -------------------------------------------------------------- stage 5, corpus
@@ -105,32 +122,37 @@ mechanism:
   # the weight cannot absorb a run our integrator lost -- which `reject_codes`
   # can only assume.
   #
-  # NULL, because the only gate that exists was trained on the 2026-08d pool and
-  # does NOT transfer to this one. Measured on 8192 held-out rows of this
-  # campaign, against the status head it would replace:
+  # TRUE reads the gate the `gate` rung trained on THIS pool. False falls back
+  # to the surrogate's status head, which answers the same question from all 271
+  # parameters at once and is what ran before 2026-08-18.
+  #
+  # It is a switch and not a path on purpose. The gate this replaced was the
+  # 2026-08d one, pointed at by path, and it did not transfer -- measured on
+  # 8192 held-out rows of this campaign, against the status head:
   #
   #                  AUC     Brier    NLL     ECE     mean p  (observed 0.552)
   #   gate (08d)     0.757   0.221    0.869   0.123   0.461
   #   status head    0.930   0.107    0.335   0.016   0.551
   #
-  # Its lowest decile predicts 0.002 where 0.355 are eligible, so eq:elig would
-  # give ~14k patients a weight of 0.002 and a third of them belong in the
-  # cloud. "It models the simulator's enrolment rule so it transfers" was the
-  # argument for reusing it, and this is the measurement that refused it.
-  #
-  # The STRUCTURAL case for a gate stands and is why the wiring is here: the
-  # diameter is not an input, so the weight has no gradient in the coordinate
-  # `fit.hold` keeps out of the fit, and enrolment and solver failure are
-  # separate heads rather than an assumption in reject_codes. What is missing is
-  # a gate trained on THIS pool. Until there is one the status head is both
-  # better calibrated and honest about what it is.
-  gate: null
+  # Its lowest decile predicted 0.002 where 0.355 were eligible. A path is what
+  # made borrowing one possible; the rung is what makes retraining it cheaper
+  # than borrowing.
+  gate: true
   arms:
     baseline_no_treatment: baseline_no_treatment
     clinical_progression: clinical_progression
     gvax_neoadjuvant: gvax_neoadjuvant_zheng2022
     gvax_nivo_neoadjuvant: gvax_nivo_neoadjuvant_zheng2022
     gvax_nivo_urelumab_neoadjuvant: gvax_nivo_urelumab_neoadjuvant_heumann2023
+
+# ------------------------------------------------- stage 6b, the eligibility gate
+gate:
+  # Two small layers over the OTHER 270 parameters, predicting where the
+  # enrolment window falls on the diameter. Far smaller than the species net --
+  # two numbers out, against 96 species -- and the campaign's own held-out block
+  # is what says whether it is enough.
+  hidden: [256, 128]
+  max_epochs: 300
 
 # ------------------------------------------------------- stages 7-9, problem and fit
 fit:
@@ -161,18 +183,6 @@ fit:
   # Together with basis_rank this takes the sampled space from 304 coordinates
   # to 45: mu_c 16, u_c 12, a 8, b 8, log_R 1.
   u_basis_rank: 12
-  # Parameters kept OUT of the span, and out of the fit's centre with them. Not
-  # a claim that the corpus cannot move them -- it moves this one easily, which
-  # is the problem. It is a claim about what the corpus is ENTITLED to infer.
-  #
-  # initial_tumour_diameter gates enrolment and moves every patient's readout
-  # time, and nothing in the corpus measures tumour size. eq:pop carries no
-  # truncation term, so a fit handed a cloud conditioned on surviving that gate
-  # is not told, and the cheapest way to recover the spread the censoring removed
-  # is to widen exactly this parameter: unheld it went to x3.55 of its own width
-  # while every other parameter contracted to x0.43-0.50, and it came out the 4th
-  # most identified of 271.
-  hold: [initial_tumour_diameter]
   chains: 4
   # How far from the plug-in a chain starts, as a DISTANCE in prior sd.
   #
@@ -193,6 +203,51 @@ fit:
   # WALNUTS' trajectory cap, not numpyro's tree depth: this fit is gated, and
   # vpop.samplers records why numpyro cannot sample a gated posterior at all.
   max_doublings: 9
+
+# ------------------------------------------------- asserted marginals, stage 0
+#
+# Parameters this project STATES rather than elicits, and which the corpus is
+# therefore not entitled to infer. One declaration, and it is what holds them out
+# of eq:muprior's span, out of the width span, and -- for the gated one -- what
+# says which axis eq:elig's window is on. Until 2026-08-18 those were three
+# separate assertions in three files, and a disagreement between any two of them
+# is silent.
+#
+# They live here and not in parameters/pdac_priors.csv or omega_priors.csv
+# because those files are the ELICITATION: a fitted submodel marginal, a role
+# table, an axis loading. A number nobody elicited does not belong in them, and
+# the diameter's row in omega_priors.csv had spent months saying so in its own
+# comment while sitting there.
+asserted:
+  initial_tumour_diameter:
+    # Presentation size: it is the target evolve_to_diagnosis integrates to, so
+    # it sets WHEN a patient is observed. It is an input to the population
+    # rather than a parameter of it, and nothing in the corpus measures tumour
+    # size -- an unheld fit drove it to x3.55 of its own width while every other
+    # parameter contracted to x0.43-0.50, and it came out the 4th most
+    # identified of 271. eq:pop carries no truncation term, so a fit handed a
+    # cloud conditioned on surviving the gate is not told, and widening exactly
+    # this parameter is the cheapest way to recover the spread the censoring
+    # removed.
+    median: 3.2                         # cm
+    # eq:muprior. From the marginal it replaces; the epistemic row is already
+    # uncorrelated with all 270 others, which is what makes holding it a hold
+    # rather than a fiction.
+    log_sd: 0.31
+    # eq:crn, between-patient. Presentation size is a mixture of head (~3 cm) and
+    # body/tail (~6 cm) at roughly 70/30, contributing sqrt(.7*.3)*ln(6/3) = 0.32
+    # in location alone, against a within-group spread of 0.24 (37 +/- 9 mm over
+    # 64 patients, CV 0.24). In quadrature, 0.40. At a median of 3.2 cm that puts
+    # the central 80% at 1.9-5.3 cm, and the implied mean of 3.5 cm sits just
+    # under SEER's 3.7-4.0 cm over 13131 patients -- SEER counts metastatic
+    # disease that a tumour-tissue corpus does not. The role value it replaced
+    # was 0.70, which put the same 2-5 cm span at only 1 sd and so asserted a 95%
+    # range of 0.8-12.6 cm; an unpinned fit drove it to 2.48 and a range of
+    # 0.02-259 cm, which is what a width does when it is the cheapest absorber in
+    # the model rather than a measurement.
+    omega: 0.40
+    # eq:elig's window is on this axis. At most one parameter may say so.
+    gated: true
 
 # ------------------------------------------------------------ stage 0, prior hypers
 # eq:muprior through eq:auxprior. Every one of these is asserted, not fitted.

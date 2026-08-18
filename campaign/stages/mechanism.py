@@ -164,27 +164,26 @@ def build(cfg: Config):
                       scenario_of=scenario_of, precomposed_col=precomposed_col,
                       widths=widths, aux_order=aux["names"])
 
-    # eq:elig, from a diameter-space gate when one is named and from the status
-    # head otherwise. They answer the same question differently and the gate is
-    # the better object here: enrolment is a window on initial_tumour_diameter,
-    # so a net over the OTHER parameters predicts the window and the diameter
-    # enters only through the comparison -- which means the weight has no
-    # gradient in the coordinate `fit.hold` keeps out of the fit. A status head
-    # takes all 271 and does, so the fit can move it through the weight while
-    # the basis says it may not. See vpop.surrogate.gate.
+    # eq:elig, from the diameter-space gate when `mechanism.gate` is on and from
+    # the surrogate's status head otherwise. They answer the same question
+    # differently and the gate is the better object here: enrolment is a window
+    # on initial_tumour_diameter, so a net over the OTHER parameters predicts
+    # the window and the diameter enters only through the comparison -- which
+    # means the weight has no gradient in the coordinate the prior asserts and
+    # both spans hold out. A status head takes all 271 and does, so the fit can
+    # move it through the weight while the basis says it may not. See
+    # vpop.surrogate.gate, and campaign/stages/gate.py for how it is fitted.
     #
-    # The gate is fingerprinted by its PATH, not its contents: a rewritten gate
-    # at the same path will not re-trigger this rung. Its meta is printed so a
-    # run log at least records which one it was.
-    gate = None
-    if cfg.mechanism.get("gate"):
-        from vpop.surrogate import read_gate
+    # It comes off the `gate` RUNG rather than a path in the config. A path is
+    # what made borrowing the 2026-08d gate possible, and that one did not
+    # transfer; the rung is fingerprinted by its own scores, so a retrained gate
+    # re-triggers this stage where a rewritten file at the same path did not.
+    from campaign.stages import gate as gate_stage
 
-        gate = read_gate(cfg.mechanism["gate"], names=list(prior.names))
-        print(f"  eq:elig      gate {Path(cfg.mechanism['gate']).name}, window "
-              f"on {prior.names[gate.gate_index]!r} from the other "
-              f"{len(gate.keep)} parameters")
-        print(f"               {gate.meta}")
+    gate = gate_stage.load(cfg)
+    if gate is not None:
+        print(f"  eq:elig      window on {prior.names[gate.gate_index]!r} from "
+              f"the other {len(gate.keep)} parameters, sigma {gate.sigma:.4f}")
 
     surrogate = Emulator.of(
         arms, scenarios, states, order, h_fn,
@@ -272,6 +271,11 @@ def run(cfg: Config) -> Path:
                   "stage:corpus": read_meta(cfg, "corpus")["fingerprint"],
                   "stage:train": read_meta(cfg, "train")["fingerprint"],
                   "config:mechanism": sha256_config(cfg, "mechanism"),
+                  # By its SCORES, so a retrained gate re-triggers this rung.
+                  # Absent when eq:elig runs on the status head, which is the
+                  # honest record: no gate was read.
+                  **({"stage:gate": read_meta(cfg, "gate")["fingerprint"]}
+                     if cfg.mechanism["gate"] else {}),
                   # fit.n_cloud and fit.seed draw eq:crn's frozen z
                   "config:fit": sha256_config(cfg, "fit")},
         "scenarios": [{"arm": a, "time": t} for a, t in parts["scenarios"]],

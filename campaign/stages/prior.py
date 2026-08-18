@@ -116,6 +116,46 @@ def build(cfg: Config):
                   omega_0=np.asarray(omega_0, dtype=float),
                   L_R=np.linalg.cholesky(np.asarray(R_bp, dtype=float)),
                   logit=logit)
+
+    # The asserted marginals, applied LAST so they overwrite whatever the
+    # elicitation happened to produce for those parameters rather than being
+    # blended with it. A parameter is in this block precisely because nobody
+    # elicited it, and until 2026-08-18 its three numbers were carried in the
+    # elicitation files themselves -- where they were indistinguishable from
+    # fitted ones, and where the omega row's own comment had to say in prose
+    # that it was not.
+    # The CSV's own declaration of which rows carry no elicited numbers, checked
+    # against the config's, both ways. A row marked `asserted` that nothing
+    # asserts would reach the fit on the standard-normal placeholder the loader
+    # substitutes -- finite, plausible, and nobody's claim.
+    import csv as _csv
+
+    with open(inp.priors_csv, encoding="utf-8") as f:
+        marked = {r["name"] for r in _csv.DictReader(f)
+                  if (r.get("distribution") or "").strip() == "asserted"}
+    if marked != set(cfg.asserted):
+        raise SystemExit(
+            f"{inp.priors_csv} marks {sorted(marked)} as `asserted` and "
+            f"campaign.yaml asserts {sorted(cfg.asserted)}. They are two halves "
+            f"of one statement: the CSV says the parameter exists and carries "
+            f"no elicited numbers, the config supplies them. A row marked and "
+            f"not asserted gets a standard-normal placeholder; a parameter "
+            f"asserted and not marked has its elicited numbers silently "
+            f"overwritten.")
+
+    where = {n: j for j, n in enumerate(names)}
+    for name, m in cfg.asserted.items():
+        if name not in where:
+            raise SystemExit(
+                f"campaign.yaml asserts {name!r}, which is not a parameter of "
+                f"this prior. The parameter VECTOR and its ORDER are "
+                f"parameters/pdac_priors.csv: asserting a marginal states three "
+                f"numbers about a parameter, it does not add one, and appending "
+                f"one would shift every index after it in a pool that has "
+                f"already been simulated.")
+        prior = prior.assert_marginal(name, median=float(m["median"]),
+                                      log_sd=float(m["log_sd"]),
+                                      omega=float(m["omega"]))
     return prior, {"omega_prov": prov, "bp_axes": axes, "P": P,
                    "n_logit": int(logit.sum()),
                    "n_independent": int((np.abs(np.asarray(R_bp)
@@ -161,7 +201,8 @@ def run(cfg: Config) -> Path:
                   # Not read by build(), but recorded below, and a meta.json
                   # asserting hyperparameters the config no longer holds is a
                   # provenance record that lies. Seconds to redo.
-                  "config:prior": sha256_config(cfg, "prior")},
+                  "config:prior": sha256_config(cfg, "prior"),
+                  "config:asserted": sha256_config(cfg, "asserted")},
         "n_params": prov["P"],
         "n_logit_margins": prov["n_logit"],
         "n_independent_patients": prov["n_independent"],
@@ -169,6 +210,9 @@ def run(cfg: Config) -> Path:
     })
     print(f"prior          {prov['P']} parameters, {prov['n_logit']} on a logit "
           f"margin, {prov['n_independent']} independent between patients")
+    if prior.asserted:
+        print(f"  asserted     {', '.join(prior.asserted)}"
+              f"{'  (gated: ' + cfg.gated + ')' if cfg.gated else ''}")
     print(f"  -> {out}")
     return out
 

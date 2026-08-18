@@ -212,7 +212,10 @@ def _csv_log_marginal(csv_row: dict):
     dist = csv_row["distribution"]
     p1 = csv_row["p1"]
     p2 = csv_row["p2"]
-    if dist == "lognormal":
+    if dist in ("lognormal", "asserted"):
+        # `asserted`: a standard normal placeholder, overwritten downstream. It
+        # has to be a valid marginal because it is one of P in a composite that
+        # is built before anything knows which rows the config will assert.
         return stats.norm(loc=p1, scale=p2)
     if dist == "normal":
         marginal_spec = {"distribution": "normal", "mu": p1, "sigma": p2}
@@ -223,7 +226,8 @@ def _csv_log_marginal(csv_row: dict):
     else:
         raise ValueError(
             f"_csv_log_marginal: unsupported CSV distribution '{dist}' "
-            f"for parameter '{csv_row.get('name', '?')}'"
+            f"for parameter '{csv_row.get('name', '?')}'. Use 'asserted' for a "
+            "parameter whose marginal the caller states rather than elicits."
         )
     orig = _build_scipy_marginal(marginal_spec)
     samples = orig.rvs(size=200_000, random_state=42)
@@ -373,12 +377,20 @@ def load_composite_prior_log(
     with open(csv_path, "r", encoding="utf-8") as f:
         reader = csv_mod.DictReader(f)
         for row in reader:
+            dist = row.get("distribution", "lognormal").strip()
+            # `asserted` is a row that carries NO elicited numbers: the
+            # parameter exists, in this position, and its marginal is stated by
+            # the campaign config instead. The placeholder below is overwritten
+            # by Prior.assert_marginal before anything reads it -- and the
+            # campaign refuses a row marked this way that nothing asserts, so
+            # the placeholder cannot reach a fit.
+            blank = dist == "asserted"
             csv_params.append(
                 {
                     "name": row["name"],
-                    "distribution": row.get("distribution", "lognormal").strip(),
-                    "p1": float(row["dist_param1"]),
-                    "p2": float(row["dist_param2"]),
+                    "distribution": dist,
+                    "p1": 0.0 if blank else float(row["dist_param1"]),
+                    "p2": 1.0 if blank else float(row["dist_param2"]),
                 }
             )
 

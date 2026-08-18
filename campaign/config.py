@@ -54,12 +54,23 @@ SCHEMA = {
     # neither rung could record what it consumed, so neither could ever be
     # skipped and the ladder would re-print its barrier forever.
     "simulate": ("tag", "pool_root"),
-    "surrogate": ("min_r2", "reject_codes", "max_epochs"),
+    # `reject_codes` is split by WHICH SIDE of the enrolment window refused a
+    # draw, because the gate fits an interval and each end needs its own
+    # supervision. Their union is the set the status head reads as "ineligible",
+    # so nothing is lost by the split and the campaign now states what it always
+    # knew. See campaign.yaml for what each code is.
+    "surrogate": ("min_r2", "reject_below", "reject_above", "max_epochs"),
+    "gate": ("hidden", "max_epochs"),
     "corpus": ("precomposed",),
     "mechanism": ("arms", "gate"),
+    # `hold` is gone: it named the parameters the corpus may not infer, which is
+    # what the `asserted` section below now says once, for the prior, the two
+    # spans and the gate's axis together. Two lists of the same thing is a
+    # disagreement waiting to happen and the failure is silent -- a gate reading
+    # an axis the fit is free to move puts back exactly the gradient it exists
+    # to remove, with every number still plausible.
     "fit": ("n_cloud", "n_boot", "n_diff", "basis_rank", "u_basis_rank",
-            "hold", "chains", "warmup", "samples", "seed", "max_doublings",
-            "jitter"),
+            "chains", "warmup", "samples", "seed", "max_doublings", "jitter"),
     "prior": ("tau_s", "tau_u", "sigma_a", "sigma_b", "tau_beta", "tau_eta"),
     "emit": ("n_patients", "draws", "gate", "seed", "show"),
 }
@@ -78,7 +89,13 @@ class Config:
     mechanism: dict[str, Any]
     fit: dict[str, Any]
     prior: dict[str, Any]
+    gate: dict[str, Any]
     emit: dict[str, Any]
+    #: Parameter -> the marginal this project STATES for it. Free-form because
+    #: the keys are parameter names, so `validate_sections` cannot enumerate
+    #: them; `vpop.prior.Prior` checks each one names a parameter, which is the
+    #: check that matters.
+    asserted: dict[str, Any]
     #: The sections as written, for the run log and the artifact meta. A run has
     #: to be able to say what it was configured with, not only what it did.
     raw: dict[str, Any]
@@ -86,6 +103,28 @@ class Config:
     @property
     def inputs(self) -> Inputs:
         return resolve_inputs(self.root, ROOT_INPUTS)
+
+    @property
+    def reject_codes(self) -> tuple[int, ...]:
+        """Both sides of the enrolment window, which is what the STATUS HEAD
+        reads: it answers eligible-or-not and has no notion of which end."""
+        return tuple(sorted({*self.surrogate["reject_below"],
+                             *self.surrogate["reject_above"]}))
+
+    @property
+    def gated(self) -> str | None:
+        """The one asserted parameter eq:elig's window is on, or None.
+
+        At most one: the window is an interval on a single axis, and a second
+        `gated: true` would silently pick whichever the YAML happened to order
+        first.
+        """
+        named = [k for k, v in self.asserted.items() if v.get("gated")]
+        if len(named) > 1:
+            raise SystemExit(
+                f"asserted marks {sorted(named)} as gated. eq:elig's window is "
+                f"an interval on ONE axis; two would resolve by YAML order.")
+        return named[0] if named else None
 
 
 def load_config(path: Path | str) -> Config:
@@ -96,11 +135,12 @@ def load_config(path: Path | str) -> Config:
     """
     path = Path(path).resolve()
     raw = load_yaml(path)
-    validate_sections(path, raw, SCHEMA, free=("root", "out"))
+    validate_sections(path, raw, SCHEMA, free=("root", "out", "asserted"))
     base = path.parent
     return Config(
         root=(base / raw.get("root", ".")).resolve(),
         out=(base / raw["out"]).expanduser().resolve() if "out" in raw
             else (base / "artifacts").resolve(),
+        asserted={k: dict(v) for k, v in (raw.get("asserted") or {}).items()},
         raw=raw, **{s: dict(raw[s]) for s in SCHEMA},
     )

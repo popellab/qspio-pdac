@@ -157,7 +157,7 @@ def train_one(cfg: Config, arm: str) -> Path:
     from vpop.surrogate.train import save_arm, train_arm
 
     log_theta, param_names, n_design, component = _pool(cfg)
-    reject = tuple(int(c) for c in cfg.surrogate["reject_codes"])
+    reject = cfg.reject_codes
     out = stage_dir(cfg, "train")
 
     X, Y, status, score_index, targets, sample_index = load_table(

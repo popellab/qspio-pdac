@@ -44,8 +44,15 @@ from campaign.stages import problem as problem_stage
 __all__ = ["build", "load", "run"]
 
 
-def _hold_indices(cfg: Config, spec, names) -> list[int]:
+def _hold_indices(cfg: Config, spec, names, asserted) -> list[int]:
     """The parameters kept out of the span, checked against ``Sigma_1``.
+
+    ``asserted`` is :attr:`vpop.prior.Prior.asserted` -- the parameters whose
+    marginal this project STATES rather than elicits -- and it is the whole of
+    what is held. There is no separate `fit.hold` any more: a coordinate the
+    corpus is not entitled to infer and a coordinate nobody elicited are the
+    same claim, and stating it twice is a disagreement waiting to happen with
+    every number still plausible on both sides.
 
     Zeroing a row of ``mu_raw`` is holding ``mu_j`` at ``mu_0[j]`` only when
     ``Sigma_1`` leaves that row uncorrelated -- otherwise the coordinate still
@@ -53,12 +60,12 @@ def _hold_indices(cfg: Config, spec, names) -> list[int]:
     this deliberately: whether a correlated hold is acceptable is a modelling
     question, and here the answer is no.
     """
-    want = tuple(cfg.fit["hold"] or ())
+    want = tuple(asserted)
     unknown = sorted(set(want) - set(names))
     if unknown:
         raise SystemExit(
-            f"campaign.yaml holds {unknown}, which are not parameters of this "
-            f"prior. A hold that matches nothing is a name that moved.")
+            f"the prior asserts {unknown}, which are not among its own "
+            f"parameter names. A hold that matches nothing is a name that moved.")
     index = {n: i for i, n in enumerate(names)}
     held = sorted(index[n] for n in want)
 
@@ -86,7 +93,7 @@ def build(cfg: Config):
     names = list(parts["prior"].names)
     k = int(cfg.fit["basis_rank"])
 
-    held = _hold_indices(cfg, spec, names)
+    held = _hold_indices(cfg, spec, names, parts["prior"].asserted)
     # A is d tau / d mu_raw in the ROWS' own units, which is what truncation_V
     # adds to V; truncated_basis whitens it by V and decomposes that.
     #
@@ -192,7 +199,8 @@ def run(cfg: Config) -> Path:
     print(f"basis          k = {k} of {len(names)} parameters, from "
           f"{parts['A'].shape[0]} rows")
     if held:
-        print(f"  held         {', '.join(names[j] for j in held)}")
+        print(f"  held         {', '.join(names[j] for j in held)}"
+              f"   (asserted, so out of both spans)")
     print(f"  spectrum     sigma_1 {sv[0]:.4g}, sigma_k {sv[k - 1]:.4g}, "
           f"ratio {sv[k - 1] / sv[0]:.3e}")
     print("  directions   " + ", ".join(

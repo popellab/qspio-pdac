@@ -36,12 +36,13 @@ simulate:
   pool_root: {pool_root}
 surrogate:
   min_r2: {min_r2}
-  reject_codes: [3, 4, 5, 6]
+  reject_below: [4, 6]
+  reject_above: [5]
   max_epochs: 5
 corpus:
   precomposed: {{}}
 mechanism:
-  gate: null
+  gate: false
   arms:
     only_arm: only_arm
 fit:
@@ -50,13 +51,15 @@ fit:
   n_diff: 4
   basis_rank: 2
   u_basis_rank: 2
-  hold: []
   chains: 1
   jitter: 0.5
   warmup: 2
   samples: 2
   seed: 0
   max_doublings: 3
+gate:
+  hidden: [8]
+  max_epochs: 5
 prior:
   tau_s: 0.3
   tau_u: 0.3
@@ -336,3 +339,31 @@ def test_a_surrogate_that_clears_the_gate_records_the_rung(campaign, monkeypatch
     assert meta["gated_on"] == "operating"
     assert meta["scores"]["only_arm"]["species_r2_median"] == pytest.approx(0.96)
     assert meta["fingerprint"] and len(meta["fingerprint"]) == 16
+
+
+def test_a_run_the_solver_lost_is_enrolled_and_an_unsided_code_is_refused(tmp_path):
+    """The gate's labels, where the campaign's own claim about them lives.
+
+    Selection happens at initialisation, before any integration, so a draw the
+    integrator later lost was ENROLLED. Folded in with the rejections instead,
+    eq:elig weights the population by whether our ODE converged -- which names
+    no population and biases the widths down, with every number finite.
+
+    And a rejection whose side nobody can name is refused rather than assigned
+    one. `STATUS_INIT_REJECTED` (3) is the hook's unrecognised-reason code; put
+    quietly on the lower end it would fit that end against draws that may have
+    failed at the upper one, and the window would come back plausible.
+    """
+    import numpy as np
+    import pytest
+
+    from campaign.config import load_config
+    from campaign.stages.gate import sides
+    from vpop.surrogate.train import ABOVE, BELOW, INSIDE
+
+    cfg = load_config(_write_config(tmp_path))
+    got = sides(cfg, [0, 1, 2, 4, 5, 6])
+    assert list(got) == [INSIDE, INSIDE, INSIDE, BELOW, ABOVE, BELOW]
+
+    with pytest.raises(SystemExit, match="in neither reject_below"):
+        sides(cfg, [0, 3, 4, 5])
