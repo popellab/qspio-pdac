@@ -137,7 +137,27 @@ mechanism:
   # Its lowest decile predicted 0.002 where 0.355 were eligible. A path is what
   # made borrowing one possible; the rung is what makes retraining it cheaper
   # than borrowing.
-  gate: true
+  # FALSE. The gate rung trains a window on this pool and it is a real object
+  # -- AUC 0.874 against the borrowed 2026-08d gate's 0.757 on these rows, and
+  # calibrated where that one was dangerous (lowest decile 0.015 predicted
+  # against 0.060 observed, where the borrowed one said 0.002 against 0.355).
+  # It still loses to the status head, and on both grounds it was tried:
+  #
+  #                  AUC     Brier    NLL     ECE     mean p  (observed 0.552)
+  #   gate (window)  0.874   0.144    0.450   0.029   0.538
+  #   status head    0.930   0.107    0.336   0.016   0.551
+  #
+  # and on SAMPLING, which is what the window was for. A 2-chain smoke at
+  # 200+200, everything else held: iteration cost is parity (4.20 s against
+  # 4.10) and ESS bulk median 59 against 89, down on all five sites. The
+  # adjacent mass gap eq:elig's roughness scales with is 0.625 members' mass
+  # under the gate at its fitted sigma against the head's 0.678 -- 8%, and 8%
+  # bought nothing.
+  #
+  # sigma is a dial the status head has no equivalent for: 1.5 takes the gap to
+  # 0.434 and 3.0 to 0.353. That is a selection-fidelity trade rather than a
+  # free win, so it is left unmade rather than tuned quietly.
+  gate: false
   arms:
     baseline_no_treatment: baseline_no_treatment
     clinical_progression: clinical_progression
