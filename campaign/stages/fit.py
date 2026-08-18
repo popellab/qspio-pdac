@@ -216,10 +216,18 @@ def _report_setup(cfg: Config, parts, observed) -> float:
     inflate = np.concatenate([
         np.sqrt(np.diag(np.asarray(t)) / np.maximum(np.diag(np.asarray(v)), 1e-300))
         for t, v in zip(parts["trunc"], parts["cov"].V)])
-    print(f"fit            {rows} rows, {k} centre directions of "
-          f"{len(parts['names'])} parameters")
+    # Both spans, and the split of the truncation between them. The width basis
+    # is a change to WHAT IS BEING FITTED, so a log that named only the centre's
+    # rank left a reader unable to tell which model produced the draws.
+    k_u = int(np.asarray(parts["B_u"]).shape[1])
+    print(f"fit            {rows} rows, {k} centre and {k_u} width directions "
+          f"of {len(parts['names'])} parameters")
+    share = [float(np.diag(np.asarray(t)).sum()) for t in
+             (parts["trunc_mu"], parts["trunc_u"])]
     print(f"  truncation   sqrt(trunc/V) per row: median "
-          f"{np.median(inflate):.3f}, p90 {np.percentile(inflate, 90):.3f}")
+          f"{np.median(inflate):.3f}, p90 {np.percentile(inflate, 90):.3f}"
+          f"  ({share[0] / max(sum(share), 1e-300):.0%} centre, "
+          f"{share[1] / max(sum(share), 1e-300):.0%} width)")
     print(f"  sampler      WALNUTS, {cfg.fit['chains']} chains, "
           f"{cfg.fit['warmup']} warmup + {cfg.fit['samples']} draws")
     return float(np.median(inflate))
