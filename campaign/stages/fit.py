@@ -200,6 +200,7 @@ def run(cfg: Config) -> Path:
     import arviz as az
 
     from vpop.model.fit import site_spec
+    from vpop.sample import concat_chains
     from vpop.samplers import walnuts
 
     out = stage_dir(cfg, "fit")
@@ -216,8 +217,7 @@ def run(cfg: Config) -> Path:
     # Concatenated along `chain`, which is what makes the R-hat below a
     # comparison BETWEEN chains rather than a statement about one.
     t0 = time.time()
-    idata = az.concat(*[az.from_netcdf(out / f"chain_{c}.nc")
-                        for c in range(chains)], dim="chain")
+    idata = concat_chains([out / f"chain_{c}.nc" for c in range(chains)])
     wall = time.time() - t0
     idata.to_netcdf(out / "posterior.nc")
 
