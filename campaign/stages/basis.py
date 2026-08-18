@@ -37,7 +37,7 @@ from pathlib import Path
 import numpy as np
 
 from campaign.config import Config
-from vpop.ladder import (read_meta, sha256_array, sha256_config, stage_dir,
+from vpop.ladder import (config_dep, read_meta, sha256_array, sha256_config, stage_dir,
                          write_meta)
 from campaign.stages import problem as problem_stage
 
@@ -179,8 +179,7 @@ def run(cfg: Config) -> Path:
         "fingerprint": sha256_array(B),
         "z_cost": zc["cost"], "z_cost_jacobian_rank": zc["rank"],
         "reads": {"stage:problem": read_meta(cfg, "problem")["fingerprint"],
-                  "config:fit": sha256_config(cfg, "fit",
-                                              ("basis_rank", "u_basis_rank")),
+                  **config_dep(cfg, "fit", ("basis_rank", "u_basis_rank")),
                   "config:prior": sha256_config(cfg, "prior")},
         "k": k, "n_params": len(names), "n_rows": int(parts["A"].shape[0]),
         "held": [names[j] for j in held],

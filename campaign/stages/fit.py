@@ -41,7 +41,7 @@ import numpy as np
 from campaign.config import Config
 from campaign.stages import basis as basis_stage
 from campaign.stages import problem as problem_stage
-from vpop.ladder import (Barrier, read_meta, sha256_config, stage_dir,
+from vpop.ladder import (Barrier, config_dep, read_meta, sha256_config, stage_dir,
                          write_meta)
 
 __all__ = ["build", "load", "run", "fit_one", "build_metric"]
@@ -281,9 +281,9 @@ def run(cfg: Config) -> Path:
         "reads": {"stage:problem": read_meta(cfg, "problem")["fingerprint"],
                   "stage:basis": read_meta(cfg, "basis")["fingerprint"],
                   # The sampler half, which is all this rung adds over basis.
-                  "config:fit": sha256_config(
-                      cfg, "fit", ("chains", "warmup", "samples", "seed",
-                                   "max_doublings", "jitter")),
+                  **config_dep(cfg, "fit", ("chains", "warmup", "samples",
+                                            "seed", "max_doublings",
+                                            "jitter")),
                   "config:prior": sha256_config(cfg, "prior")},
         # The chains ran as separate jobs, so their wall clocks are in their
         # own logs; this is the combine.

@@ -50,7 +50,7 @@ from pathlib import Path
 import numpy as np
 
 from campaign.config import Config
-from vpop.ladder import read_meta, sha256_config, stage_dir, write_meta
+from vpop.ladder import config_dep, read_meta, sha256_config, stage_dir, write_meta
 from campaign.stages import corpus as corpus_stage
 from campaign.stages import prior as prior_stage
 from campaign.stages import train as train_stage
@@ -281,8 +281,7 @@ def run(cfg: Config) -> Path:
                   # n_cloud patients at a frozen seed; how long a chain then
                   # runs on it is not an input to building it, and hashing
                   # the whole section made every smoke rebuild this.
-                  "config:fit": sha256_config(cfg, "fit",
-                                              ("n_cloud", "seed"))},
+                  **config_dep(cfg, "fit", ("n_cloud", "seed"))},
         "scenarios": [{"arm": a, "time": t} for a, t in parts["scenarios"]],
         "extra_outputs": {str(k): v for k, v in parts["extra"].items()},
         "n_readouts": len(mech.surrogate.readouts),
