@@ -105,12 +105,26 @@ mechanism:
   # the weight cannot absorb a run our integrator lost -- which `reject_codes`
   # can only assume.
   #
-  # This artefact carries its own standardisation and its own parameter names,
-  # both checked on read against the prior's. It was trained on the 2026-08d
-  # pool and transfers because it models the SIMULATOR's enrolment rule, whose
-  # parameter set is unchanged; its calibration should still be re-scored
-  # against this campaign's own status labels before it is believed.
-  gate: /scratch4/apopel1/jeliaso2/vpop/gates/gate_08d_wd1e-3.npz
+  # NULL, because the only gate that exists was trained on the 2026-08d pool and
+  # does NOT transfer to this one. Measured on 8192 held-out rows of this
+  # campaign, against the status head it would replace:
+  #
+  #                  AUC     Brier    NLL     ECE     mean p  (observed 0.552)
+  #   gate (08d)     0.757   0.221    0.869   0.123   0.461
+  #   status head    0.930   0.107    0.335   0.016   0.551
+  #
+  # Its lowest decile predicts 0.002 where 0.355 are eligible, so eq:elig would
+  # give ~14k patients a weight of 0.002 and a third of them belong in the
+  # cloud. "It models the simulator's enrolment rule so it transfers" was the
+  # argument for reusing it, and this is the measurement that refused it.
+  #
+  # The STRUCTURAL case for a gate stands and is why the wiring is here: the
+  # diameter is not an input, so the weight has no gradient in the coordinate
+  # `fit.hold` keeps out of the fit, and enrolment and solver failure are
+  # separate heads rather than an assumption in reject_codes. What is missing is
+  # a gate trained on THIS pool. Until there is one the status head is both
+  # better calibrated and honest about what it is.
+  gate: null
   arms:
     baseline_no_treatment: baseline_no_treatment
     clinical_progression: clinical_progression
