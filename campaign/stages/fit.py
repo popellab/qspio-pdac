@@ -59,17 +59,37 @@ def build(cfg: Config):
     from vpop.model.blocks import assemble_V, truncation_V
 
     problem, _cov, observed, parts = problem_stage.load(cfg)
-    B, A, held = basis_stage.load(cfg)
+    (B, A), (B_u, A_u), held = basis_stage.load(cfg)
+    sizes = [len(o) for o in observed]
 
-    # The prior variance of the directions the span drops, in the rows' own
+    # The prior variance of the directions each span drops, in the rows' own
     # units. `held` is excluded: a coordinate the corpus is not entitled to infer
     # is ASSERTED at mu_0, not dropped for economy, and inflating V for it would
     # say the fit is uncertain about a number the model states.
-    trunc = truncation_V(A, B, [len(o) for o in observed], held=held)
+    #
+    # Both blocks pay it. The widths were reduced too as of the u basis, and a
+    # reduction whose dropped directions do not reach V reports the intervals of
+    # a model that knows them exactly -- the same error for omega as for mu. The
+    # two complements are independent priors, so their contributions to tau's
+    # covariance add.
+    #
+    # B_u is augmented with the centring direction for this term only. It is not
+    # dropped for economy: build_omega centres u, so that direction maps to
+    # nothing and the level lives in s, which fix_s asserts at omega_0. Counting
+    # it as unmeasured would inflate V for a number the model states, which is
+    # exactly the distinction `held` exists to make -- expressed as a direction
+    # here because it is not a coordinate.
+    free = [j for j in range(B_u.shape[0]) if j not in set(held)]
+    centre = np.zeros(B_u.shape[0])
+    centre[free] = 1.0 / np.sqrt(len(free))
+    trunc_mu = truncation_V(A, B, sizes, held=held)
+    trunc_u = truncation_V(A_u, np.column_stack([B_u, centre]), sizes,
+                           held=held)
+    trunc = [tm + tu for tm, tu in zip(trunc_mu, trunc_u)]
     cov = assemble_V(problem.plans, parts["v_boot"], parts["E"],
                      eta=parts["eta"], trunc=trunc)
 
-    spec = problem_stage.fit_spec(cfg, parts, mu_basis=B)
+    spec = problem_stage.fit_spec(cfg, parts, mu_basis=B, u_basis=B_u)
     names = list(parts["prior"].names)
     design = parts["design"]
     labels = Labels(param=names, z_a=list(design.columns),
@@ -77,7 +97,8 @@ def build(cfg: Config):
 
     return (spec, problem, [jnp.asarray(L) for L in cov.chol],
             [jnp.asarray(o) for o in observed], labels,
-            {**parts, "cov": cov, "trunc": trunc, "B": B, "held": held,
+            {**parts, "cov": cov, "trunc": trunc, "trunc_mu": trunc_mu,
+             "trunc_u": trunc_u, "B": B, "B_u": B_u, "held": held,
              "names": names})
 
 

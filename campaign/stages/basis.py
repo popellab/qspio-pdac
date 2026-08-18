@@ -96,12 +96,34 @@ def build(cfg: Config):
     A = row_sensitivity(spec, problem, "mu_raw")
     B, sv, cumulative = truncated_basis(A, cov.chol, k, hold=held)
 
+    # The WIDTHS get the same treatment, and for the reason FitSpec gives: the
+    # corpus constrains directions in the width block too, and holding
+    # coordinates there is the wrong axis for the same reason it was wrong for
+    # the centre. Until this the campaign reduced mu to 16 directions and left
+    # omega at all 271, which is 89% of the sampled space carrying whatever the
+    # rows could not say.
+    #
+    # Centred over the free coordinates BEFORE the decomposition, so every
+    # column of B_u sums to zero. build_omega centres u, so a component along
+    # the all-ones direction maps to nothing and the global level lives in s
+    # alone; FitSpec refuses a basis carrying one. Centred here rather than
+    # projected afterwards because projecting would put weight back on the held
+    # coordinate and undo the hold.
+    k_u = int(cfg.fit["u_basis_rank"])
+    A_u = np.array(row_sensitivity(spec, problem, "u_raw"), dtype=float)
+    free = [j for j in range(A_u.shape[1]) if j not in set(held)]
+    A_u[:, free] -= A_u[:, free].mean(axis=1, keepdims=True)
+    B_u, sv_u, cumulative_u = truncated_basis(A_u, cov.chol, k_u, hold=held)
+
     # How much of each parameter the span can move. Nothing downstream reads it;
     # it is what lets a reader see which coordinates are effectively frozen even
     # though only one is named.
     reach = np.sqrt((B ** 2).sum(axis=1))
     return B, {**parts, "A": A, "sv": sv, "cumulative": cumulative,
                "held": held, "names": names, "reach": reach, "k": k,
+               "B_u": B_u, "A_u": A_u, "sv_u": sv_u,
+               "cumulative_u": cumulative_u, "k_u": k_u,
+               "reach_u": np.sqrt((B_u ** 2).sum(axis=1)),
                "problem": problem, "cov": cov, "spec": spec}
 
 
@@ -133,6 +155,10 @@ def run(cfg: Config) -> Path:
     save_basis(out / "basis.npz", Basis(
         B=B, A=parts["A"], singular_values=sv, cumulative=cum,
         names=tuple(names), held=tuple(held), reach=reach))
+    save_basis(out / "basis_u.npz", Basis(
+        B=parts["B_u"], A=parts["A_u"], singular_values=parts["sv_u"],
+        cumulative=parts["cumulative_u"], names=tuple(names),
+        held=tuple(held), reach=parts["reach_u"]))
 
     order = sorted(zc["cost"], key=lambda c: zc["cost"][c])
     print(f"  eq:zcost     mechanism move to imitate a Z column, in prior sd "
@@ -185,18 +211,39 @@ def run(cfg: Config) -> Path:
         print(f"    {names[t][:44]:<44} {reach[t]:.3f}")
     print(f"  median reach {np.median(reach):.3f}, below 0.05 for "
           f"{int((reach < 0.05).sum())} of {len(reach)}")
+
+    cum_u, k_u, sv_u = parts["cumulative_u"], parts["k_u"], parts["sv_u"]
+    print(f"\n  widths       u basis, {k_u} of {len(names)} directions")
+    print(f"    spectrum   sigma_1 {sv_u[0]:.4g}, sigma_k {sv_u[k_u - 1]:.4g}, "
+          f"ratio {sv_u[k_u - 1] / sv_u[0]:.3e}")
+    print("    directions " + ", ".join(
+        f"{int(np.searchsorted(cum_u, f) + 1)} for {f:.0%}"
+        for f in (0.90, 0.95, 0.99)))
+    print(f"    k = {k_u} captures {cum_u[k_u - 1]:.4f}; truncation_V carries "
+          f"the remaining {1 - cum_u[k_u - 1]:.4f} into V")
+    reach_u = parts["reach_u"]
+    order_u = np.argsort(-reach_u)
+    print("    best covered: " + ", ".join(
+        f"{names[t][:24]} {reach_u[t]:.2f}" for t in order_u[:4]))
+    print(f"    median reach {np.median(reach_u):.3f}, below 0.05 for "
+          f"{int((reach_u < 0.05).sum())} of {len(reach_u)}")
     print(f"  -> {out}")
     return out
 
 
 def load(cfg: Config):
-    """``(B, A, held)``: the frozen span, its sensitivity, and what it holds.
+    """``(centre, widths, held)``: the two frozen spans and what they hold.
 
-    ``A`` travels with ``B`` because :func:`~vpop.model.blocks.truncation_V`
-    needs both, and recomputing it means another Jacobian over the whole corpus.
+    Each span is ``(B, A)``. ``A`` travels with ``B`` because
+    :func:`~vpop.model.blocks.truncation_V` needs both, and recomputing it means
+    another Jacobian over the whole corpus.
+
+    ``held`` is shared: a coordinate the corpus is not entitled to infer is not
+    entitled to a width either, which is the asymmetry this pair removed.
     """
     from vpop.model.basis import read_basis
 
     read_meta(cfg, "basis")
     b = read_basis(cfg.out / "basis" / "basis.npz")
-    return b.B, b.A, list(b.held)
+    u = read_basis(cfg.out / "basis" / "basis_u.npz")
+    return (b.B, b.A), (u.B, u.A), list(b.held)

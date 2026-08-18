@@ -89,7 +89,7 @@ def _plug_in(prior, aux):
             jnp.asarray(aux) if len(aux) else None)
 
 
-def fit_spec(cfg: Config, parts, *, mu_basis=None):
+def fit_spec(cfg: Config, parts, *, mu_basis=None, u_basis=None):
     """eq:muprior through eq:auxprior as a :class:`~vpop.model.fit.FitSpec`.
 
     The other half of the fixed side, and it lives here rather than in stage 9
@@ -127,6 +127,11 @@ def fit_spec(cfg: Config, parts, *, mu_basis=None):
         # a -inf factor, which NUTS meets as a divergence rather than a wall.
         log_R_low=np.zeros(len(parts["log_R_0"])) if len(parts["log_R_0"]) else None,
         mu_basis=mu_basis,
+        # The widths get a span for the same reason the centre does; see the
+        # basis stage. FitSpec refuses u_basis beside fix_omega, which is the
+        # coordinate-wise reduction of the same block, so the diameter's width
+        # is held by the basis and not by a fix list.
+        u_basis=u_basis,
     )
 
 

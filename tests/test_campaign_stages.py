@@ -48,6 +48,7 @@ fit:
   n_boot: 8
   n_diff: 4
   basis_rank: 2
+  u_basis_rank: 2
   hold: []
   chains: 1
   jitter: 0.5

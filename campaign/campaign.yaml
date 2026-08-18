@@ -113,6 +113,15 @@ fit:
   # Rank of the width basis. 122 rows constrain about 15 directions of 302, so
   # the basis is what keeps the latent space near what the corpus can determine.
   basis_rank: 16
+  # Rank of the WIDTH basis, the same reduction applied to omega. Until
+  # 2026-08-17 mu was reduced to 16 directions and omega was left at all 271,
+  # which is 89% of the sampled space holding whatever the rows could not say --
+  # and it is why initial_tumour_diameter was only half held: out of the centre's
+  # span by `hold` below, and free to move as a width.
+  #
+  # Provisional. The basis stage prints the u spectrum beside the centre's, and
+  # this should be set from it the way 16 was set from mu's.
+  u_basis_rank: 12
   # Parameters kept OUT of the span, and out of the fit's centre with them. Not
   # a claim that the corpus cannot move them -- it moves this one easily, which
   # is the problem. It is a claim about what the corpus is ENTITLED to infer.
