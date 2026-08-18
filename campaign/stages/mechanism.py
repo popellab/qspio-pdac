@@ -41,6 +41,8 @@ this campaign would not know how to interpret.
 """
 from __future__ import annotations
 
+import dataclasses
+
 import hashlib
 import json
 from pathlib import Path
@@ -162,14 +164,37 @@ def build(cfg: Config):
                       scenario_of=scenario_of, precomposed_col=precomposed_col,
                       widths=widths, aux_order=aux["names"])
 
+    # eq:elig, from a diameter-space gate when one is named and from the status
+    # head otherwise. They answer the same question differently and the gate is
+    # the better object here: enrolment is a window on initial_tumour_diameter,
+    # so a net over the OTHER parameters predicts the window and the diameter
+    # enters only through the comparison -- which means the weight has no
+    # gradient in the coordinate `fit.hold` keeps out of the fit. A status head
+    # takes all 271 and does, so the fit can move it through the weight while
+    # the basis says it may not. See vpop.surrogate.gate.
+    #
+    # The gate is fingerprinted by its PATH, not its contents: a rewritten gate
+    # at the same path will not re-trigger this rung. Its meta is printed so a
+    # run log at least records which one it was.
+    gate = None
+    if cfg.mechanism.get("gate"):
+        from vpop.surrogate import read_gate
+
+        gate = read_gate(cfg.mechanism["gate"], names=list(prior.names))
+        print(f"  eq:elig      gate {Path(cfg.mechanism['gate']).name}, window "
+              f"on {prior.names[gate.gate_index]!r} from the other "
+              f"{len(gate.keep)} parameters")
+        print(f"               {gate.meta}")
+
     surrogate = Emulator.of(
         arms, scenarios, states, order, h_fn,
         names=tuple(f"{a}@{t:g}" for a, t in scenarios),
         logit_readout=h_fn.logit_readout,
-        # eq:elig. The arms agree about the screen, checked above, so which one
-        # is read does not matter and the first is taken.
+        # The arms agree about the screen, checked above, so which one is read
+        # does not matter and the first is taken. Ignored when `gate` is set.
         gate_arm=scenarios[0][0],
         extra_outputs={s: tuple(v) for s, v in extra.items()})
+    surrogate = dataclasses.replace(surrogate, gate=gate) if gate else surrogate
 
     # z is drawn once and frozen: eq:crn is a common-random-numbers
     # construction, so redrawing it per evaluation would make the likelihood

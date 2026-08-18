@@ -41,6 +41,7 @@ surrogate:
 corpus:
   precomposed: {{}}
 mechanism:
+  gate: null
   arms:
     only_arm: only_arm
 fit:

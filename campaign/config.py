@@ -56,7 +56,7 @@ SCHEMA = {
     "simulate": ("tag", "pool_root"),
     "surrogate": ("min_r2", "reject_codes", "max_epochs"),
     "corpus": ("precomposed",),
-    "mechanism": ("arms",),
+    "mechanism": ("arms", "gate"),
     "fit": ("n_cloud", "n_boot", "n_diff", "basis_rank", "u_basis_rank",
             "hold", "chains", "warmup", "samples", "seed", "max_doublings",
             "jitter"),

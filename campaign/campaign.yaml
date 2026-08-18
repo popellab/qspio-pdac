@@ -93,6 +93,24 @@ mechanism:
   # prefixes the `gvax_neoadjuvant_longterm` scenario, which is a different
   # experiment, and resolving to it would fit the right rows against the wrong
   # arm with nothing to see.
+  # eq:elig's weight, as a window on ONE parameter rather than a classifier over
+  # all of them. Null falls back to the surrogate's status head.
+  #
+  # Enrolment is T in [120, 7300] days, which for an assigned diameter is the
+  # same statement as d in [D(theta;120), D(theta;7300)] -- two smooth curves in
+  # the OTHER parameters and an exact comparison against the diameter. Two
+  # things follow that the status head cannot give. The diameter is not an input
+  # to the net, so eq:elig's weight has no gradient in the coordinate `fit.hold`
+  # keeps out of the fit; and enrolment and solver failure are separate heads, so
+  # the weight cannot absorb a run our integrator lost -- which `reject_codes`
+  # can only assume.
+  #
+  # This artefact carries its own standardisation and its own parameter names,
+  # both checked on read against the prior's. It was trained on the 2026-08d
+  # pool and transfers because it models the SIMULATOR's enrolment rule, whose
+  # parameter set is unchanged; its calibration should still be re-scored
+  # against this campaign's own status labels before it is believed.
+  gate: /scratch4/apopel1/jeliaso2/vpop/gates/gate_08d_wd1e-3.npz
   arms:
     baseline_no_treatment: baseline_no_treatment
     clinical_progression: clinical_progression
