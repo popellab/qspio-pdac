@@ -154,9 +154,11 @@ sim-cache-sentinel:
 # materials. Pipeline: D2 -> custom ELK layout -> SVG -> rsvg-convert -> PDF + PNG.
 SCHEMATIC_D2     := core/visualization/qsp_schematic.d2
 SCHEMATIC_RENDER := core/visualization/elk-renderer/render_schematic.mjs
-SCHEMATIC_SVG    := notes/paper/figures/qsp_schematic.svg
-SCHEMATIC_PDF    := notes/paper/figures/qsp_schematic.pdf
-SCHEMATIC_PNG    := notes/paper/figures/qsp_schematic.png
+# figures/ is gitignored; it used to be notes/paper/figures/, and notes/ went
+# on 2026-08-19. The rendered schematic is a build product either way.
+SCHEMATIC_SVG    := figures/qsp_schematic.svg
+SCHEMATIC_PDF    := figures/qsp_schematic.pdf
+SCHEMATIC_PNG    := figures/qsp_schematic.png
 
 schematic:
 	@if ! command -v node >/dev/null 2>&1; then \
@@ -169,6 +171,7 @@ schematic:
 	  echo "Installing elk-renderer node_modules..."; \
 	  (cd core/visualization/elk-renderer && npm install >/dev/null); \
 	fi
+	@mkdir -p $(dir $(SCHEMATIC_SVG))
 	node $(SCHEMATIC_RENDER) $(SCHEMATIC_SVG)
 	rsvg-convert -f pdf -o $(SCHEMATIC_PDF) $(SCHEMATIC_SVG)
 	rsvg-convert -f png -z 2 -o $(SCHEMATIC_PNG) $(SCHEMATIC_SVG)
