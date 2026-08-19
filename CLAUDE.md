@@ -17,8 +17,14 @@ mirror.
 So paths named in the mechanism notes below -- `calibration_targets/` (now
 `corpus/`), `notes/calibration/`, `parameters/pdac_priors.csv`,
 `submodel_targets/` -- refer to **the pdac-paper checkout**, not to this one.
-They are cited as provenance for a modelling decision, and the citations are
-left as they were written rather than rewritten in bulk. The sync checks that
+
+`notes/` was removed here on the same day, so citations of `notes/model/...`
+resolve in the frozen **`jeliason/pdac-build`** mirror. The design record they
+point at is preserved there in full: the mechanism reviews, the ECM and TLA
+investigations, the GPT-5 audit transcripts and the LaTeX audit documents.
+
+All of these are cited as provenance for a modelling decision, and the
+citations are left as they were written rather than rewritten in bulk. The sync checks that
 compare the two sides (`check-priors-sync`, `check-cpp-sync`,
 `check-observables-sync`) are run from pdac-paper with `MODEL_ROOT` pointing
 here.

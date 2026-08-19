@@ -22,6 +22,10 @@ that campaign were retired.
 | the fit, in `pdac-paper` | the corpus, `pdac_priors.csv`, the elicitation, the campaign ladder |
 | the pre-split tree | `jeliason/pdac-build`, frozen, for anything retired |
 
+The design record — mechanism reviews, the ECM and TLA investigations, the audit
+documents — was removed on 2026-08-19 and lives in that frozen mirror. Comments
+throughout `core/modules/*.m` still cite it by path; those resolve there.
+
 Nothing here depends on the analysis repository at run time. The checks that
 compare the two — priors against `parameters_PDAC.m`, the live priors against the
 C++ parameter XML, the generated observables against the SBML — are run from
@@ -63,7 +67,6 @@ resources/cpp/           # param_all.xml, the parameter file the simulator reads
 parameters/              # parameters_PDAC.m, posterior medians
 scenarios/               # treatment scenario YAMLs
 tests/                   # MATLAB<->C++ parity, evolve-to-diagnosis, qualitative behaviours
-notes/model/             # mechanism audits, structural reviews, the design record
 model_structure.json     # exported structure (parameters, species, rules)
 PDAC_model.sbml          # SBML export of the compiled model
 species_units.json       # species-to-unit mapping
