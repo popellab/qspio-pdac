@@ -48,7 +48,6 @@ batch_jobs
 cache
 
 sbi-logs
-morris-cache
 results/
 
 # Generated figures and slide previews
@@ -67,24 +66,12 @@ workflows/local_test.py
 
 validation-outputs
 
-# Audit report generated images
-notes/calibration/parameter_audit_report_files/*.png
-notes/calibration/parameter_audit_report_files/*.svg
-notes/priors/
-metadata-storage/to-review/
-
 jobs
 to-review
 
 .mcp.json
 
 # Submodel comparison cache
-calibration_targets/submodel_targets/.compare_cache/
-# Aggregate inference output written by qsp-inference's run_comparison()
-# into the same dir as schema-validated submodel targets — ignore locally
-# so the SubmodelTarget schema validator doesn't try to parse it (scope
-# creep to move it in qsp-inference; safe to ignore here).
-calibration_targets/submodel_targets/compare_inference_results.yaml
 
 # Office temp files
 ~$*
@@ -93,7 +80,6 @@ calibration_targets/submodel_targets/compare_inference_results.yaml
 work/
 
 # Source PDFs for submodel target extraction (large, per-paper subfolders)
-calibration_targets/submodel_targets/papers/
 
 # Rendered presentation HTML (build output of marp .md sources)
 presentations/*.html
@@ -110,7 +96,6 @@ artifacts/
 # inputs, and a 500 KB matrix in a diff is not reviewable either way.
 #   packs.json    <- elicit_omega.py pack, from pdac_priors + the .m + model_structure
 #   omega_corr.*  <- elicit_omega.py build-matrix, from loadings.json + omega_axes.yaml
-parameters/elicitation/packs.json
 parameters/omega_corr.csv
 parameters/omega_corr.npz
 .jax_cache/
@@ -119,3 +104,10 @@ parameters/omega_corr.npz
 # and briefly committed by a `git add -A` during it. They are process
 # artifacts of a review, not the model.
 notes/
+
+# Leftovers from the 2026-08-19 prunes, still on disk in working trees.
+# Ignored so a `git add -A` cannot sweep them back in.
+model_catalog.txt
+sbi-logs/
+workflows/
+presentations/

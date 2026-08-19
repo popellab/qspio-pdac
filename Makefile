@@ -32,7 +32,7 @@ CCACHE_FLAGS  := $(if $(CCACHE),-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_C
 .PHONY: help refresh-all refresh-model-artifacts \
         model-structure test-fast test-slow \
         export-sbml refresh-cpp parity hpc-status \
-        sim-cache-sentinel schematic
+        schematic
 
 help:
 	@echo "PDAC post-model-change targets"
@@ -58,7 +58,6 @@ help:
 	@echo "    refresh-observables, check-observables-sync"
 	@echo
 	@echo "  Utility"
-	@echo "    make sim-cache-sentinel       -- list SBI pools"
 	@echo "    make schematic                -- re-export qsp_schematic.{pdf,png} from drawio source"
 
 # ---------------- Orchestrators ----------------
@@ -143,10 +142,6 @@ hpc-status:
 	@$(PY) scripts/hpc_status.py
 
 # ---------------- Utility ----------------
-
-sim-cache-sentinel:
-	@ls cache/sbi_simulations/ 2>/dev/null | sort
-	@echo "(pools keyed by content hash of priors + test stats + model scripts + MODEL_VERSION)"
 
 # Re-render the auto-layout schematic used in the Lustgarten doc from its D2 source via the
 # custom Node + elkjs renderer in core/visualization/elk-renderer/. That renderer (not d2's
