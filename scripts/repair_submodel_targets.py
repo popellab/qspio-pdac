@@ -41,13 +41,13 @@ from pydantic_ai import Agent
 from maple.core.calibration.submodel_target import SubmodelTarget
 from maple.core.model_structure import ModelStructure
 from maple.extraction.pipeline import make_model, make_settings
-from qsp_inference.submodel import utils as fm_utils
-from qsp_inference.submodel.ppc_audit import (
+from qsp_submodel.submodel import utils as fm_utils
+from qsp_submodel.submodel.ppc_audit import (
     format_component,
     load_components,
     rank_by_miss,
 )
-from qsp_inference.submodel.refit_check import compare_edit
+from qsp_submodel.submodel.refit_check import compare_edit
 
 REPO = Path(__file__).resolve().parents[1]
 SUBMODEL_DIR = REPO / "calibration_targets" / "submodel_targets"

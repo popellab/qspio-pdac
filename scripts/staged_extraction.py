@@ -425,11 +425,11 @@ if TARGET_KIND == "submodel" and _promoted:
     print(f"Stage 3d: Posterior predictive check ({len(_promoted)} newly promoted)")
     print("=" * 60)
     try:
-        from qsp_inference.submodel.ppc_audit import format_component
-        from qsp_inference.submodel.refit_check import check_targets
+        from qsp_submodel.submodel.ppc_audit import format_component
+        from qsp_submodel.submodel.refit_check import check_targets
     except ImportError as e:
         print(
-            "  Skipped: qsp_inference.submodel.refit_check is not importable "
+            "  Skipped: qsp_submodel.submodel.refit_check is not importable "
             f"({e}). Upgrade qsp-inference to enable the fit check."
         )
     else:

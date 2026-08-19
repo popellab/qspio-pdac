@@ -11,7 +11,15 @@ maple @ git+https://github.com/popellab/maple.git@main
 # QSP HPC Tools (simulation pooling and HPC job management)
 qsp-hpc-tools @ git+ssh://git@github.com/popellab/qsp-hpc-tools.git@main
 
+# QSP Submodel (per-component MCMC/NPE calibration, aggregated into
+# notes/calibration/submodel_priors.yaml). Detached from qsp-inference on
+# 2026-08-19 because it writes a campaign ROOT_INPUTS entry and was the only
+# reason that package still had to be installable.
+qsp-submodel @ git+ssh://git@github.com/popellab/qsp-submodel.git@main
+
 # QSP Inference (Bayesian inference tools, OBED, diagnostics — replaces qsp-sbi)
+# Still required by workflows/ and the SBI-era scripts. NOT required by the
+# campaign, which imports nothing from it.
 qsp-inference @ git+ssh://git@github.com/popellab/qsp-inference.git@main
 
 # QSP Codegen (SBML→C++ ODE generator + sync_checks + parity harness;

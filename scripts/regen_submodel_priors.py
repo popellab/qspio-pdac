@@ -43,8 +43,8 @@ Usage:
 import argparse
 from pathlib import Path
 
-from qsp_inference.audit.report import (
-    AuditConfig,
+from qsp_submodel.submodel.aggregate import (
+    SubmodelConfig,
     _run_inference,
     _write_submodel_priors,
     load_freshness_by_component,
@@ -109,7 +109,7 @@ def main() -> int:
     )
     args = parser.parse_args()
 
-    config = AuditConfig(project_root=args.project_root)
+    config = SubmodelConfig(project_root=args.project_root)
     output = args.output or args.project_root / "notes" / "calibration" / "submodel_priors.yaml"
 
     cache_empty = not config.compare_cache.exists() or not any(
