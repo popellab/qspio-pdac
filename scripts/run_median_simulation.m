@@ -44,8 +44,6 @@ addParameter(p, 'paper_root', default_paper_root, @ischar);
 addParameter(p, 'priors_csv', '', @ischar);
 addParameter(p, 'submodel_yaml', '', @ischar);
 addParameter(p, 'apply_submodel', true, @islogical);
-addParameter(p, 'npe_summary', 'figures/sbi_multi/posterior_summary.csv', @ischar);
-addParameter(p, 'apply_posterior', true, @islogical);
 addParameter(p, 'param_overrides', struct(), @isstruct);
 addParameter(p, 'sim_time', [], @isnumeric);
 addParameter(p, 'verbose', true, @islogical);
@@ -61,8 +59,6 @@ if isempty(submodel_yaml)
     submodel_yaml = fullfile(paper_root, 'parameters', 'submodel_priors.yaml');
 end
 apply_submodel = p.Results.apply_submodel;
-npe_summary = p.Results.npe_summary;
-apply_posterior = p.Results.apply_posterior;
 param_overrides = p.Results.param_overrides;
 sim_time_input = p.Results.sim_time;
 verbose = p.Results.verbose;
@@ -72,7 +68,6 @@ verbose = p.Results.verbose;
 repo_root = fileparts(fileparts(mfilename('fullpath')));
 priors_csv = resolve_path(priors_csv, repo_root);
 submodel_yaml = resolve_path(submodel_yaml, repo_root);
-npe_summary = resolve_path(npe_summary, repo_root);
 
 %% Determine if baseline or scenario
 is_baseline = strcmpi(scenario_yaml, 'baseline');
@@ -183,35 +178,6 @@ if apply_submodel && ~isempty(submodel_yaml) && isfile(submodel_yaml)
     end
 elseif apply_submodel && verbose
     fprintf('Submodel priors not found (%s) — using base CSV priors only\n', submodel_yaml);
-end
-
-%% Overlay joint NPE posterior medians (the SBI calibration result) — final word
-% Uses the median (50% column) per parameter from the latest SBI run summary
-% (figures/sbi_multi/posterior_summary.csv by default; override npe_summary to
-% point at a promoted run). This is the joint posterior, distinct from the
-% per-component submodel shadow above. Extraction shared with any other consumer
-% via scripts/npe_posterior_medians.py.
-if apply_posterior && ~isempty(npe_summary) && isfile(npe_summary)
-    npe_json = [tempname, '.json'];
-    cleanup_npe = onCleanup(@() delete_if_exists(npe_json));
-    py = python_exe(repo_root);
-    exporter = fullfile(repo_root, 'scripts', 'npe_posterior_medians.py');
-    cmd = sprintf('"%s" "%s" --input "%s" --out-json "%s"', ...
-        py, exporter, npe_summary, npe_json);
-    [status, cmdout] = system(cmd);
-    if status ~= 0
-        warning('run_median_simulation:npe', ...
-            'Could not load NPE posterior medians (skipping joint layer):\n%s', cmdout);
-    else
-        npe_data = jsondecode(fileread(npe_json));
-        [n_post_p, n_post_s, ~] = apply_param_struct(model, npe_data.medians);
-        if verbose
-            fprintf('Overlaid %d NPE posterior medians from %s (%d param, %d species)\n', ...
-                n_post_p + n_post_s, npe_summary, n_post_p, n_post_s);
-        end
-    end
-elseif apply_posterior && verbose
-    fprintf('NPE posterior summary not found (%s) — skipping joint overlay\n', npe_summary);
 end
 
 %% Manual parameter overrides (HIGHEST precedence) — always printed so an

@@ -94,11 +94,6 @@ XMLs, `submodel_priors.yaml` refresh via
 `python -m workflows.sbi_runner --with-submodel-sync ...` invocation, and how
 to read joint reachability + pairwise tension from the prior-PC log).
 
-`scripts/parameter_audit.py` is a *user-facing* review tool — don't invoke it
-from agent debugging loops. Use `scripts/regen_submodel_priors.py` instead;
-it does the same component inference with `--invalidate` but skips the audit's
-PPC + Markdown report.
-
 ### PDAC-Specific Model Development
 1. Modify PDAC parameters in `parameters/`
 2. Update PDAC model configuration in `scripts/immune_oncology_model_PDAC.m`
