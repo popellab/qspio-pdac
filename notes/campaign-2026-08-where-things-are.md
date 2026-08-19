@@ -66,7 +66,13 @@ Converged. Sampled space is 45 coordinates: `mu_c` 16, `u_c` 12, `a` 8, `b` 8,
 ## Provenance
 
     pdac-build  ab1a5ed  feature/vpop-between-patient-correlation
-    vpop        9ea8e04  elig-screens-and-factor-correlation
+    vpop        9ea8e04  merged to main 2026-08-18 as 4cb0f79 (PR #1)
+
+The vpop branch is gone; the commit is not. `9ea8e04` is reachable from `main`,
+so `git checkout 9ea8e04` still gets you exactly what the chains ran under, and
+`git branch --contains 9ea8e04` says so. Named here because a branch name in a
+provenance record outlives the branch, and the failed checkout is the point at
+which someone assumes the artifacts are unreproducible.
 
 Two configuration facts worth having in front of you before reading anything
 from this fit:
