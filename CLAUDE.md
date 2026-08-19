@@ -4,13 +4,24 @@ This file contains instructions and context for Claude Code to help with develop
 
 ## Repository Overview
 
-QSPIO PDAC is a quantitative systems pharmacology (QSP) modeling framework specifically designed for pancreatic ductal adenocarcinoma (PDAC) immunotherapy simulation and analysis. This repository extends the core QSPIO framework with PDAC-specific implementations, parameters, and analysis workflows. The codebase is MATLAB-based with SimBiology models.
+QSPIO PDAC is a quantitative systems pharmacology (QSP) modeling framework specifically designed for pancreatic ductal adenocarcinoma (PDAC) immunotherapy simulation and analysis. This repository extends the core QSPIO framework with PDAC-specific implementations and parameters. The codebase is MATLAB-based with SimBiology models.
 
-### Running a population fit
+### Where things are since the 2026-08-19 split
 
-**[`workflows/campaign/README.md`](workflows/campaign/README.md)** is the operational guide, end to end: draw the pool, simulate, reduce, train the emulator, fit. It states the order, the arguments that have to agree between stages, and how to read the output. Read stage 5 before running `workflows/vpop_fit.py`.
+**This repository is the model.** The corpus, the priors, the elicitation and the
+virtual-population campaign moved to `pdac-paper`, and the SBI/NPE workflows that
+preceded the campaign were removed rather than moved -- they depended on the
+deprecated `qsp_inference` and are preserved in the frozen `jeliason/pdac-build`
+mirror.
 
-The model being fitted is specified in `qsp-inference/docs/model-draft.tex`, which is the only spec; the code's docstrings cite its `eq:` labels.
+So paths named in the mechanism notes below -- `calibration_targets/` (now
+`corpus/`), `notes/calibration/`, `parameters/pdac_priors.csv`,
+`submodel_targets/` -- refer to **the pdac-paper checkout**, not to this one.
+They are cited as provenance for a modelling decision, and the citations are
+left as they were written rather than rewritten in bulk. The sync checks that
+compare the two sides (`check-priors-sync`, `check-cpp-sync`,
+`check-observables-sync`) are run from pdac-paper with `MODEL_ROOT` pointing
+here.
 
 ## Key Commands
 
@@ -43,29 +54,20 @@ source .venv/bin/activate  # Activate virtual environment
   - `postprocessing/` - Analysis workflows
   - `model_compilation/` - Model compilation utilities
   - `utils/` - Helper functions
-- `scripts/` - PDAC analysis scripts
-  - PSA analysis scripts (PSA_script_PDAC.m, PSA_visualize_results.m, PSA_analyze_patients.m)
-  - Model validation scripts (single_patient_validation.m)
-  - Module testing scripts (test_*.m)
-  - Main model file (immune_oncology_model_PDAC.m)
-- `workflows/` - Python SBI/inference workflows
-  - sbi_workflow.py - Single-scenario SBI workflow (with PRCC tier filtering)
-  - multi_scenario_sbi_workflow.py - Multi-scenario SBI workflow
-  - sequential_sbi_workflow.py - SNPE-C multi-round focused inference
-  - hierarchical_sbi_workflow.py - Hierarchical SBI for virtual patient generation
-  - prcc_sensitivity.py - PRCC sensitivity analysis (parameter ranking)
-  - npe_capacity_sweep.py - NSF architecture search for NPE diagnostics
-  - ablation_study.py - Noise vs parameter count ablation
-- `parameters/` - PDAC-specific parameter files
+- `scripts/` - model assembly, export and diagnostics
+  - `immune_oncology_model_PDAC.m` - the main model file
+  - `export_sbml.m`, `export_model_metadata.m` - what the Makefile builds from
+  - `evolve_to_diagnosis.m`, `set_healthy_populations.m` - the diagnosis-state solve
+  - `trace_*.m`, `diag_*.m`, `smoke_*.m`, `toy_*.py` - mechanism traces and probes
+  - `run_median_simulation.m` - reads the priors from pdac-paper via `paper_root`
+  - `hpc_status.py` - cluster/local git drift report
+- `cpp/` - the generated C++ simulator (`cpp/qsp/ode`) and its CMake build (`cpp/sim`)
+- `resources/cpp/param_all.xml` - the parameter XML the simulator reads
+- `parameters/` - `parameters_PDAC.m` (the model's own defaults), posterior medians
 - `scenarios/` - Treatment scenario YAML configurations
-- `calibration_targets/` - Extracted calibration target YAMLs organized by scenario
-  - `baseline_no_treatment/` - Diagnosis-state TME targets (27 targets)
-  - `gvax_nivo_neoadjuvant/` - GVAX+nivo treatment response targets (10 targets)
-  - `gvax_neoadjuvant/` - GVAX monotherapy targets (6 targets)
-  - `clinical_progression/` - Clinical outcome targets (1 target)
-  - `submodel_targets/` - SubmodelTarget YAMLs constraining individual QSP parameters (44 targets across fibroblast, macrophage, T cell, ECM, and cytokine modules)
-  - `reference_values.yaml` - Shared physical constants for unit conversions
-- `batch_jobs/` - SSH cluster processing workflows
+- `notes/model/` - mechanism audits, structural reviews, the design record
+- `tests/` - the model's own tests: MATLAB<->C++ parity, evolve-to-diagnosis,
+  qualitative behaviours. The corpus and campaign tests moved to pdac-paper.
 - `tests/qualitative_bounds.py` - Pydantic model, loader, provenance validation (DOI/PMID), and snapshot bounds checker for qualitative bounds
 - `notes/` - Working notes and planning documents
 - `presentations/` - Marp markdown slides (build with `npx @marp-team/marp-cli --no-stdin`)
@@ -111,12 +113,6 @@ When adding new biological mechanisms (e.g., chemokine pathways, cell recruitmen
 3. Add module call in `scripts/immune_oncology_model_PDAC.m`
 4. Add parameters to priors CSV if they should be varied in SBI
 5. Document in `notes/model/pdac_changelog.md` with literature references
-
-### Extending PDAC Analysis
-- Add visualization functions in `core/visualization/`
-- Implement PDAC-specific analysis scripts in `scripts/PSA_*.m`
-- Create utility functions in `core/utils/`
-- Update batch processing workflows in `batch_jobs/`
 
 ### Visualization and Analysis
 - Core plotting functions in `core/visualization/`
@@ -202,21 +198,6 @@ See `notes/calibration/calibration_strategy.md` for calibration workflow, target
 
 ## PDAC Model Integration
 
-### Running PDAC Analysis
-```matlab
-% Full population analysis (50 patients)
-run scripts/PSA_script_PDAC
-
-% Single patient validation
-run scripts/single_patient_validation
-
-% Create comprehensive visualizations
-run scripts/PSA_visualize_results
-
-% Analyze individual patient trajectories
-run scripts/PSA_analyze_patients
-```
-
 ### PDAC Module Types
 - **Therapy modules**: GVAX, checkpoint inhibitors for PDAC
 - **Visualization modules**: PDAC-specific plotting and analysis functions
@@ -225,34 +206,12 @@ run scripts/PSA_analyze_patients
 
 ## Useful File Patterns
 
-### PDAC Analysis Scripts
-- `scripts/PSA_*.m` - PDAC population analysis scripts
-- `scripts/test_*.m` - PDAC module testing scripts
-- `scripts/single_patient_validation.m` - Individual patient validation
-- `scripts/immune_oncology_model_PDAC.m` - Main PDAC model file
-- `scripts/debug_*.m` - Debugging and visualization scripts
-
 ### Therapy Modules
 - `core/modules/*_module.m` - Therapy-specific modules (GVAX, checkpoint inhibitors, etc.)
 
-### Python Workflows
-- `workflows/sbi_workflow.py` - Multi-scenario joint SBI workflow (with PRCC tier filtering)
-- `workflows/multi_scenario_sbi_workflow.py` - Legacy multi-scenario SBI workflow (superseded by sbi_workflow.py)
-- `workflows/sequential_sbi_workflow.py` - SNPE-C multi-round focused inference
-- `workflows/hierarchical_sbi_workflow.py` - Standalone hierarchical SBI (infer population μ + ω; baseline-only, CI95-derived observed IQR — superseded by `sbi_runner.py --hierarchical`)
-- `workflows/hierarchical_runner.py` - `sbi_runner --hierarchical` dispatch: multi-scenario population (μ, ω) inference over the fused simulator. Draws cohort θ from a hyperprior (centered on the composite prior's log-marginals), simulates each patient once via `MultiScenarioRunner.simulate_with_parameters_all` shared across scenarios, trains an NPE on concatenated cohort `[median, IQR]` summaries, and generates virtual patients θ~LogNormal(μ,ω). Key upgrade over the standalone: the observed IQR half of the conditioning vector comes from each target's across-patient `samples` array (`population_spread: across_patient`, via `build_bootstrap_samples`) — the honest inter-patient spread — with a CI95-derived fallback only for `center_only` targets. Flags: `--hierarchical --n-cohort --n-training-cohorts --tau-mu --tau-omega`.
-- `workflows/emulator.py` + `scripts/compute_emulator.py` - θ→observable **surrogate emulators** for the `sbi_runner --hierarchical --emulate` path. Per scenario, a per-observable GBM regressor is fit on the current pool (`log θ → asinh(obs/scale)`; held-out R² 0.90–0.97 on ω-signal densities) so cohort observables come from the surrogate instead of the C++ sim — which makes **per-target-n** affordable: each target's `[median, IQR]` is computed from a subsample of its REAL published sample size (n=6…962, from the calibration df `sample_size`), not one global `n_cohort`. Low-n targets get noisy IQRs (loosely constrain ω), high-n tight ones. Pools bind to the current model via θ-hash matching to the newest-of-largest baseline pool (`resolve_current_pools`); observables map via `scenario_observable_map` = `load_calibration_targets(dirs) ++ cross_rows` (the fused-derive order — `ts:j`↔row j, cross `::role` columns excluded). The deterministic surrogate's approximation error is quantified per observable (`resid/within` → IQR-inflation "MC error" budget) and written to `figures/emulator_error_budget.csv` at build time + the run's `save_dir` at inference time. Artifact: `figures/emulators.joblib` (joblib: per-scenario GBMs + budget). `center_only` targets (no across-patient samples → CI95-derived observed IQR) use `per_target_n_default`. Flags: `--emulate --emulator-path --per-target-n-cap`.
-- `workflows/prcc_sensitivity.py` - PRCC sensitivity analysis → `results/prcc_sensitivity/`
-- `workflows/npe_capacity_sweep.py` - NSF architecture search → `figures/npe_capacity_sweep/`
-- `workflows/ablation_study.py` - Noise vs parameter count ablation
-
 ### Configuration Files
 - `parameters/*.m` - PDAC parameter files
-- `parameters/pdac_priors.csv` - Base prior distributions for SBI (read-only master — matches `parameters_PDAC.m` defaults; submodel target posteriors are composed at runtime, not baked in)
-- `calibration_targets/reference_values.yaml` - Shared physical constants (cell diameters, molecular weights, tissue densities) for calibration target unit conversions
-- `calibration_targets/submodel_targets/*.yaml` - SubmodelTarget YAMLs (44 targets) constraining individual QSP parameters via in vitro/ex vivo data. Covers fibroblast/ECM (24), macrophage (4), T cell trafficking (1), IL-2 division destiny (1), cytokine EC50s (5), and others
-- `calibration_targets/submodel_targets/submodel_config.yaml` - Submodel inference configuration: hierarchical parameter groups, cascade cuts, and per-target inference overrides (7 groups, 21 params). Groups of related parameters (e.g., CAF subtype death rates) share a latent base rate with per-member deviations. Members with submodel target data get pulled by observations; members without data shrink toward the group mean. `base_prior` is optional — when omitted, derived at runtime from CSV priors (recommended to avoid duplication).
-- `notes/calibration/pdac_cytokine_chemokine_targets.csv` - Deferred cytokine/chemokine targets (12 targets) with notes on submodel feasibility; extract after sensitivity analysis identifies which matter
+- `pdac-paper`'s `parameters/pdac_priors.csv` - the prior master, kept in step with `parameters_PDAC.m` by `make check-priors-sync` (run from there)
 - `tests/qualitative_bounds.yaml` - 20 literature-backed structural bounds on TME observables (with required `evidence_snippet` verbatim quotes and DOI/PMID provenance)
 - `scenarios/*.yaml` - Treatment scenario configurations
   - `baseline_no_treatment.yaml` - Diagnosis snapshot (stop_time=1, evolve_to_diagnosis)
@@ -269,84 +228,6 @@ run scripts/PSA_analyze_patients
 - Functions in `core/utils/` - General utilities
 
 ## PDAC-Specific Workflows
-
-### Parameter Sensitivity Analysis
-1. Configure parameters in `parameters/PSA_param_in_PDAC.m`
-2. Run analysis with `scripts/PSA_script_PDAC.m`
-3. Visualize results with `scripts/PSA_visualize_results.m`
-4. Analyze patient trajectories with `scripts/PSA_analyze_patients.m`
-
-### Batch Processing
-- SSH cluster integration in `batch_jobs/`
-- Input chunking for parallel processing
-- Job script generation and management
-- Output aggregation and analysis
-
-### Simulation-Based Inference (SBI)
-1. Configure scenarios in `workflows/sbi_workflow.py` (SCENARIOS dict maps scenario names → calibration target directories)
-2. Run SBI training: `python workflows/sbi_workflow.py`
-3. Simulation and prior management provided by the `maple` package
-6. Multi-scenario: simulates each scenario with the same theta draws (via `cache_sampling_seed`), applies joint NaN filter, then concatenates transformed observables for NPE training
-
-**PRCC tier filtering**: `sbi_workflow.py` supports PRCC-based parameter subsetting via `PRCC_TIER` config (1=top 30, 2=top 70, 3=all 112 significant, None=all 194). PRCC rankings from `results/prcc_sensitivity/aggregate_parameter_ranking.csv` (generated by `workflows/prcc_sensitivity.py`). The simulator still runs with all parameters from the pool — theta columns are subsetted for NPE training, and posterior predictive simulations embed the subset back into the full parameter space (non-selected params filled from prior). An NPE capacity sweep (`workflows/npe_capacity_sweep.py`) showed R² is flat across 15× NN capacity range, confirming the bottleneck is parameter degeneracy (correlated effects on shared observables), not network expressivity.
-
-**Observation noise injection**: The SBI workflow adds per-observable measurement noise to training data via `add_observation_noise()` (from `qsp-inference`). For each observable, the function auto-selects lognormal (multiplicative) or Gaussian (additive) noise based on CI95 asymmetry from calibration target YAMLs. This teaches the NPE that observations are noisy measurements, so targets with wide CIs constrain posteriors less than precise ones. Noise is only applied to training data; test data and coverage checks use raw simulator outputs.
-
-### Calibration Targets
-Calibration targets are extracted via `maple` with full provenance (DOI, value_snippet, experimental context). Two types:
-- **CalibrationTarget**: Full-model observables (IHC densities, cytokine concentrations, clinical outcomes)
-- **IsolatedSystemTarget**: Submodel-based targets from in vitro/ex vivo experiments constraining individual parameters
-
-**Deferred cytokine targets:** `notes/calibration/pdac_cytokine_chemokine_targets.csv` (12 rows) for cytokines/chemokines (CCL2, TGFb, IFNg, IL-10, IL-6, IL-12, VEGF, arginase, CXCL12, CCL5). These share a common mapping challenge: published data is typically IHC scores or RNA expression rather than the absolute nM concentrations the model uses. They are candidates for `IsolatedSystemTarget` extraction (submodel-based, constraining production/degradation rate parameters) once sensitivity analysis identifies which cytokine parameters drive clinically relevant outputs. Until then, cytokine axes are constrained indirectly through the cell density and ratio targets.
-
-**Extraction workflow:**
-1. Prepare targets CSV (`notes/targets.csv`) with parameter IDs, cancer type, and search guidance notes
-2. Run the staged extraction pipeline (`scripts/staged_extraction.py`) which uses `maple.extraction`
-3. Pipeline stages: lit search → PDF fetch → assessment → plan review → digitization → extraction → derivation review → validation
-4. Passing targets are automatically copied to `calibration_targets/submodel_targets/`
-
-**Manual targets from qualitative bounds:** 8 calibration targets in `calibration_targets/baseline_no_treatment/` were manually created from qualitative bounds sources (tagged `from-qualitative-bound`). These use the same `CalibrationTarget` schema but have `extraction_method: manual` and derive distributions from reported mean±SD or median(IQR). See `notes/calibration/qual_bounds_to_cal_targets_progress.md` for provenance details.
-
-**Validator gotcha — keep inputs in paper units:** The `CalibrationTarget` validator checks that each input's `value` appears in its `value_snippet`. When unit conversion is needed (e.g., nmol/mg → µM, mm → cm), keep inputs in original paper units and convert in `distribution_code`. Otherwise validation fails because the converted value doesn't match the snippet.
-
-**Legacy test statistics:** The old CSVs in `scenarios/test_statistics/` (now deleted) had unverified provenance and have been replaced by properly extracted calibration targets in `calibration_targets/`.
-
-**Unit conversion gotcha in forward models:** When converting between molar and mass concentrations in custom `code` fields, use MW in Daltons (Da), not kDa. The correct identities are: `1 nM × MW_Da = pg/mL` (equivalently `nM × MW_kDa = ng/mL`, NOT pg/mL). For the reverse: `ng/mL ÷ MW_kDa = nM` and `pg/mL ÷ MW_kDa = pM`. LLM-generated targets have historically confused ng/mL and pg/mL in this conversion. Prefer storing MW inputs in Da to avoid the ambiguity.
-
-**Parameter audit:** Run `python scripts/parameter_audit.py` to generate `notes/calibration/parameter_audit_report.md`. Use `--invalidate PARAM [PARAM ...]` to re-run inference for components containing those parameters. The audit reports posterior predictive coverage (PPC) — observables where the posterior 95% CI covers the observed data. Common PPC failure causes: (1) wrong prior scale for QSP parameters, (2) overly tight nuisance priors (sigma ≤ 0.2 effectively pins the parameter), (3) competing constraints in multi-target NPE components, (4) unit conversion bugs in forward model code.
-
-**Stage-2 (joint NPE) integration into the audit.** The audit also emits a "Stage 2: NPE posterior shifts" section when a stage-2 run is promoted. Workflow:
-
-1. Run a joint-NPE workflow (e.g., `workflows/delta/run_delta_analysis.sh`) — produces a run directory containing `posterior_samples.csv`, `local_calibration.csv`, `diagnostics/summary.json` (plus the usual plots / extra CSVs).
-2. Promote the run: `python scripts/promote_sbi_stage2.py <run_dir>` for a single run, or `python scripts/promote_sbi_stage2.py --scan <parent_dir>` to auto-pick the best cell of a sweep by `n_identified_local` (count of params with `contraction_local ≥ 0.5`) tie-broken by `best_val_loss`. Promotion creates a symlink at `figures/sbi_stage2_current` and writes provenance + selector stats to `figures/sbi_stage2_current.json`.
-3. Re-run `python scripts/parameter_audit.py` — the stage-2 section picks up the promoted run automatically. Use `--sbi-run-path <dir>` to override without changing the cache, or `scripts/promote_sbi_stage2.py --show` to inspect the current promotion.
-
-The stage-2 table is sorted by `contraction_local_shell` (mean contraction across a shell of test observations near x_obs — the trustworthy SBC-style metric). Rows flagged `artifact` have a tight single-point posterior at x_obs (`contraction_pre ≥ 50%`) that does not hold up under shell averaging (`contraction_local_shell < 20%`) — NPE over-concentration at the observation, not genuine identification. The extraction-priority cohort is rows with `contraction_local_shell < 10%` that are PRCC-significant and lack a submodel target.
-
-**Clinical predictive uncertainty (OBED-upstream) integration into the audit.** After promotion, predictive uncertainty for the 12 clinical endpoints per long-horizon scenario can be computed and attributed back to parameters. Workflow:
-
-1. Kick off the PPC run: `python workflows/run_ppc_clinical.py`
-   - Loads `figures/sbi_stage2_current/posterior_samples.csv` (2000 θ), runs a CppSimulator locally for each of `clinical_progression`, `gvax_neoadjuvant_longterm`, `gvax_nivo_neoadjuvant_longterm` at `t_end_days=1095`, and writes `figures/sbi_stage2_current/posterior_predictive_clinical.csv` in long format (`sample_index, status, scenario, endpoint, value`).
-   - Uses the training-time snapshot priors CSV under `delta_analysis/input/` — the live `parameters/pdac_priors.csv` carries 40 rows not yet in the C++ XML template and would fail simulator validation.
-   - Results are cached in a theta-hashed suffix pool under `cache/ppc_clinical/`; repeat runs hit the cache instantly.
-
-2. Re-run `python scripts/parameter_audit.py` — the "Clinical predictive uncertainty" section (qsp-inference `_section_predictive_uncertainty`) picks up `posterior_predictive_clinical.csv` automatically and emits:
-   - A CI95 table per (scenario, endpoint): p05/median/p95, CI95 width, CI95 / |median|.
-   - A driver-attribution table: top-5 PRCC-significant parameters by |Spearman(posterior, endpoint)| per (scenario, endpoint).
-   - Side artifacts next to the report: `ppc_endpoint_ci.csv` and `ppc_endpoint_correlations.csv`.
-
-The section is silently skipped when `posterior_predictive_clinical.csv` is absent, so older stage-2 promotions render without it.
-
-See `notes/calibration/obed_integration_handoff.md` for the full 5-phase OBED plan and `notes/calibration/calibration_strategy.md` for the broader calibration workflow (target extraction → sensitivity screening → modular SBI → joint refinement → validation → predictive uncertainty).
-
-**YAML Schema:**
-- `parameters`: Root-level field listing QSP model parameters constrained by this target
-- `submodel`: Optional ODE specification for submodel-based calibration
-- `empirical_data`: Observed data with median, CI95, units
-
-**Two calibration modes:**
-1. **Submodel mode** (`submodel.code` present): ODE-based calibration where parameters influence simulated dynamics
-2. **Direct mode** (no `submodel.code`): Empirical data directly constrains parameter values (e.g., EC50 measurements)
 
 ### Qualitative Bounds
 
@@ -372,25 +253,6 @@ Qualitative bounds (`tests/qualitative_bounds.yaml`) encode literature-backed th
 
 **Current coverage**: 20 bounds across 5 categories, all with evidence snippets and provenance.
 
-### Simulation Pooling for SBI/BayesFlow
-
-The repository implements simulation pooling to accumulate and reuse expensive QSP simulations across training runs. Simulations are organized into pools based on model configuration (priors, observables, model version) rather than specific batch parameters.
-
-#### Architecture
-
-```
-cache/sbi_simulations/
-└── {model_version}_{config_hash}/
-    ├── manifest.json          # Pool metadata + batch registry
-    ├── batch_YYYYMMDD_HHMMSS_Nsims_seedN.mat
-    └── ...
-```
-
-#### Model Versioning
-
-Version your models using **descriptive names** and bump version when configuration changes:
-
-```python
 # In bayesflow_workflow.py or sbi_workflow.py
 MODEL_VERSION = 'baseline_gvax'  # Descriptive version name
 MODEL_DESCRIPTION = 'PDAC baseline: 8 params, 12 observables, GVAX therapy'
