@@ -12,7 +12,7 @@ we avoid unnecessary writes.
 import json
 from pathlib import Path
 
-from qsp_inference.audit.report import export_posterior_medians
+from qsp_submodel.submodel.aggregate import export_posterior_medians
 
 ROOT = Path(__file__).resolve().parent.parent
 CACHE_DIR = ROOT / "calibration_targets" / "submodel_targets" / ".compare_cache"

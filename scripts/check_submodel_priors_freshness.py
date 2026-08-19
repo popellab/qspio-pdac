@@ -32,7 +32,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from qsp_inference.submodel.freshness import check_submodel_priors_freshness
+from qsp_submodel.submodel.freshness import check_submodel_priors_freshness
 
 
 def main() -> int:

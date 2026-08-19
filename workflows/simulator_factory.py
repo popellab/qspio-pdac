@@ -57,7 +57,7 @@ def _check_submodel_priors_freshness(
     no longer reflects the current submodel target / prior CSV / config.
     """
     try:
-        from qsp_inference.submodel.freshness import (
+        from qsp_submodel.submodel.freshness import (
             check_submodel_priors_freshness,
             load_stored_freshness,
         )
