@@ -55,6 +55,10 @@ def main() -> None:
     ap.add_argument("--start-offset", type=int, default=0,
                     help="skip the first n draws, e.g. to extend an existing pool")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--no-prune-pools", action="store_true",
+                    help="skip the startup prune of stale simulation pools")
+    ap.add_argument("--pool-retention-days", type=float, default=3.0,
+                    help="age threshold for the startup pool prune (default 3)")
     args = ap.parse_args()
 
     res = Path(args.resources_dir)
@@ -88,6 +92,31 @@ def main() -> None:
         for a in arms:
             print(f"  {a:44s} -> {args.tag}_{a}")
         return
+
+    # Disk hygiene, the same prune sbi_runner does at startup. The tag changes
+    # every campaign so old pools are never reused, and a campaign pool is tens
+    # of GB per arm: left alone they fill the allocation and a run dies mid-array
+    # on `Disk quota exceeded`, which is what happened to 2026-08d. This run's
+    # own pool ids are passed as `keep`; they are also too young to be pruned.
+    #
+    # No `keep_evolve_namespaces`: the namespace folds in the qsp_sim binary and
+    # the healthy state, both of which live on the cluster, so submit cannot name
+    # it. Age spares it instead, since a live namespace keeps taking fresh shards.
+    # A campaign after a long idle period re-evolves rather than losing anything.
+    #
+    # Retention is 3 days rather than sbi_runner's 2. A campaign pool costs hours
+    # to regenerate and the previous campaign's is the fallback if this one fails.
+    if not args.no_prune_pools:
+        try:
+            pruned = jm.prune_simulation_pools(
+                keep={f"{args.tag}_{a}" for a in arms},
+                retention_days=args.pool_retention_days,
+            )
+            print(f"  pool prune: deleted {len(pruned['deleted'])}, "
+                  f"kept {len(pruned['kept'])} "
+                  f"(retention {args.pool_retention_days}d)")
+        except Exception as exc:  # noqa: BLE001 -- hygiene, never fatal
+            print(f"  pool prune skipped (non-fatal): {exc}")
 
     # Fusion reads every shared input from HPC paths, so they are uploaded once
     # here rather than per scenario by submit_cpp_jobs.

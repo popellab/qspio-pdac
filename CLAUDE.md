@@ -6,6 +6,12 @@ This file contains instructions and context for Claude Code to help with develop
 
 QSPIO PDAC is a quantitative systems pharmacology (QSP) modeling framework specifically designed for pancreatic ductal adenocarcinoma (PDAC) immunotherapy simulation and analysis. This repository extends the core QSPIO framework with PDAC-specific implementations, parameters, and analysis workflows. The codebase is MATLAB-based with SimBiology models.
 
+### Running a population fit
+
+**[`workflows/campaign/README.md`](workflows/campaign/README.md)** is the operational guide, end to end: draw the pool, simulate, reduce, train the emulator, fit. It states the order, the arguments that have to agree between stages, and how to read the output. Read stage 5 before running `workflows/vpop_fit.py`.
+
+The model being fitted is specified in `qsp-inference/docs/model-draft.tex`, which is the only spec; the code's docstrings cite its `eq:` labels.
+
 ## Key Commands
 
 ### Testing

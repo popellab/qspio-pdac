@@ -13,7 +13,7 @@ real statistical power.
 All families are fitted with 2 free parameters so AIC is a fair comparison
 (lognormal/gamma pinned with floc=0, beta with floc=0/fscale=1).
 
-    python -m workflows.vpop_fit_families
+    python -m workflows.target_family_fit
 """
 
 from __future__ import annotations

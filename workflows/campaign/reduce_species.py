@@ -6,8 +6,16 @@ about 3.7 GB across the campaign. The emulator needs 30 species at that arm's
 readout times, so this is what makes the raw pool disposable: once it has run,
 ``prune_pools`` reaching those directories costs nothing.
 
-Failed solves are KEPT, with their status, because the emulator and the eq:elig
-fit read the same file and the failures are the only data eq:elig has.
+Failures are KEPT, with their status code, so a later join against the pool has a
+row for every draw and so the rejected/failed split survives to where it can be
+counted. ``status`` distinguishes a theta the evolve hook rejected as not a
+diagnosable patient from one the solver could not integrate; see
+``qsp_hpc.cpp.batch_runner.STATUS_LABELS``.
+
+The first of those is a selection effect on the modelled population and has no
+representation in the fit today. It is not eq:elig: that one weights a patient by
+a reported readout falling in a cohort's enrolment interval, and a rejected theta
+has no readout to weight.
 """
 from __future__ import annotations
 
@@ -18,6 +26,8 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from qsp_hpc.cpp.batch_runner import STATUS_LABELS
 
 # Closure of the 54 live targets' 35 declared symbols over the SBML assignment
 # rules, including the aggregates from d35aaca. V_T and V_C are NOT here: the
@@ -159,6 +169,46 @@ def reduce_arm(chunks: list[str], times: list[float], emit_vdt: bool) -> pd.Data
     return pd.concat(frames, ignore_index=True).sort_values("sample_index")
 
 
+def check_complete(arm: str, sample_index, expected, pool="the pool dir", *,
+                   allow_incomplete: bool = False) -> None:
+    """Refuse a reduced arm whose rows are not the pool's, one draw for one row.
+
+    A surplus and a shortfall are OPPOSITE faults and the count alone cannot
+    tell them apart. Reporting a surplus as ``0 draws absent`` sends you looking
+    for a failed array task that does not exist -- which is what it did on
+    2026-08-17, when a smoke run and the full array had shared a tag and draws
+    0-511 were reduced twice.
+
+    ``allow_incomplete`` covers a GAP, which is a held or failed task and leaves
+    no other trace than a shorter table. It must never cover a duplicate: the
+    same draw counted twice reweights the training set toward whichever prefix
+    the extra batch happened to cover, and every column still looks ordinary.
+    """
+    if expected is None or len(sample_index) == expected:
+        return
+    n = len(sample_index)
+    idx = sample_index
+    n_dup = int(idx.duplicated().sum())
+    if n_dup:
+        dups = sorted(idx[idx.duplicated()].unique().tolist())
+        head = ", ".join(map(str, dups[:8])) + ("..." if len(dups) > 8 else "")
+        raise SystemExit(
+            f"{arm}: {n} rows, expected {expected}. {n_dup} duplicated draws "
+            f"({head}). Two batches under one tag: list {pool}/batch_*/ and "
+            f"move the older one aside, then reduce again. --allow-incomplete "
+            f"does not cover this.")
+
+    gaps = sorted(set(range(expected)) - set(idx.tolist()))
+    head = ", ".join(map(str, gaps[:8])) + ("..." if len(gaps) > 8 else "")
+    msg = (f"{arm}: {n} rows, expected {expected}. {len(gaps)} draws absent "
+           f"({head}). A held or failed array task leaves no other trace than "
+           f"this.")
+    if not allow_incomplete:
+        raise SystemExit(msg + "\n  Re-run those tasks, or pass "
+                               "--allow-incomplete to accept the gap.")
+    print("  WARNING " + msg)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--pool-root", required=True, help="dir holding the per-arm pool dirs")
@@ -188,27 +238,27 @@ def main() -> None:
             raise SystemExit(f"no chunks under {pool}")
         df = reduce_arm(chunks, READOUT_TIMES[arm], arm in VDT_ARMS)
 
-        if expected is not None and len(df) != expected:
-            have = set(df["sample_index"].tolist())
-            gaps = sorted(set(range(expected)) - have)
-            head = ", ".join(map(str, gaps[:8])) + ("..." if len(gaps) > 8 else "")
-            msg = (f"{arm}: {len(df)} rows, expected {expected}. "
-                   f"{len(gaps)} draws absent ({head}). A held or failed array "
-                   f"task leaves no other trace than this.")
-            if not args.allow_incomplete:
-                raise SystemExit(msg + "\n  Re-run those tasks, or pass "
-                                       "--allow-incomplete to accept the gap.")
-            print("  WARNING " + msg)
+        check_complete(arm, df["sample_index"], expected, pool,
+                       allow_incomplete=args.allow_incomplete)
 
         path = args.out / f"train_{arm}.parquet"
         df.to_parquet(path, index=False)
 
         ok = int((df["status"] == 0).sum())
+        counts = {STATUS_LABELS.get(int(s), f"status_{int(s)}"): int(n)
+                  for s, n in df["status"].value_counts().items()}
+        rejected = sum(n for s, n in counts.items() if s.startswith("rejected"))
         summary[arm] = {"rows": len(df), "ok": ok, "failed": len(df) - ok,
                         "survival": round(ok / max(len(df), 1), 4),
+                        # A rejected theta is not an integration failure, and one
+                        # survival number cannot say which of the two a run hit.
+                        "rejected": rejected,
+                        "status_counts": counts,
                         "columns": len(df.columns), "path": str(path)}
         print(f"{arm:44s} {len(df):6d} rows  {ok:6d} ok  "
               f"({summary[arm]['survival']:.1%})  -> {path.name}")
+        print(f"{'':44s} {'':6s}        " + "  ".join(
+            f"{k} {v}" for k, v in sorted(counts.items()) if k != "ok"))
     (args.out / "reduce_summary.json").write_text(json.dumps(summary, indent=2))
 
 

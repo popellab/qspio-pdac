@@ -10,12 +10,21 @@
 # for biological between-subject variability). Blank `omega` = take the role's
 # default; an explicit `omega` overrides the role.
 #
-# The four parameters that used to sit in a "deliberately NOT listed" note here --
-# f_stroma_max, K_stiff_niche, initial_tumour_diameter, E_ref -- are now
+# The parameters that used to sit in a "deliberately NOT listed" note here --
+# f_stroma_max, K_stiff_niche, E_ref -- are now
 # `patient_trait` rows below. The note said they vary hugely across patients and
 # then left them at the default, so the file argued one thing and asserted another.
 # A role that only ever goes tighter than default cannot express a parameter that
 # is genuinely wide.
+#
+# initial_tumour_diameter was the fourth, and it left this file on 2026-08-18 for
+# campaign/campaign.yaml's `asserted` block. It never belonged: its own row here
+# said, in prose, that it "is an input to the population rather than something
+# the corpus infers". This file is the elicitation -- a role table over widths
+# somebody argued for -- and a number nobody elicited reads here as one that was.
+# The move also puts its three numbers in ONE place: the same declaration now
+# holds it out of eq:muprior's span, out of the width span, and names it as the
+# axis eq:elig's window is on.
 #
 # `patient_trait` and `lumped` were one role (`high`) until they were split: a
 # clinician observing a trait vary and a model being too coarse to resolve one are
@@ -38,10 +47,13 @@
 #      CCL5_50_Treg     material_constant 2 / default 2 / lumped 1
 #      rho_Thexh_max    a four-way split; stays packing_limit
 #
-# 2. Emax_ArgI_Treg keeps `logit` AGAINST the elicitation, which called it
-#    unbounded 3/5 in two consecutive runs. At median 0.75 a lognormal margin puts
-#    21% of patients above complete inhibition, which is not a width question. It
-#    is the standing example that this file is reviewed and not generated.
+# 2. Emax_ArgI_Treg was given `logit` by hand AGAINST the elicitation and that was
+#    WRONG. It reads like a fractional maximum effect and is not one: the rate law
+#    is (1 + Emax_ArgI_Treg*H_ArgI_Treg), an amplification, so nothing bounds it at
+#    1 and a value of 2 just means arginase doubles Th->Treg conversion. The
+#    elicitation called it unbounded 3/5 in two consecutive runs and was right both
+#    times. Reverted to `log`. The standing lesson is the one the rubric already
+#    states and the reviewer failed to apply: check the rate law, not the name.
 #
 # 3. BOUNDED, BUT NOT BY 1, and the machinery has no margin for it:
 #      rho_CD8_max, rho_Th_max, rho_Mac_max, rho_pex_max   bounded by cell packing
@@ -66,10 +78,54 @@
 # the role: the role says how wide, the scale says on what. Blank = `log`, the
 # lognormal margin everything used to get. `logit` is for a quantity bounded on
 # (0,1), where no width keeps a lognormal inside the bound -- a fractional maximum
-# effect at median 0.80 puts a quarter of the population above complete inhibition
+# effect at median 0.79 puts a quarter of the population above complete inhibition
 # at omega 0.35, and the only omega that fixes that is one denying it varies at all.
 # The median is unchanged under either margin, so mu and the stage-1 copula are
 # untouched; only the spread moves to log-odds.
+#
+# THE ROLE DOES NOT FIX THE REALISED SPREAD ON A LOGIT ROW. Read this before
+# reading a `logit` row's role as a width. At omega 0.35 the realised CV is
+#
+#     median   0.79   0.50   0.25   0.10   0.03
+#     log      0.361  0.361  0.361  0.361  0.361
+#     logit    0.075  0.170  0.257  0.316  0.347
+#
+# so Emax_Cy_Treg carries `default`, whose rubric entry reads ~36% CV, and gets
+# about 7.5%. That is not a bug: a maximum fractional suppression sitting at 0.79
+# genuinely cannot vary by 36% without leaving its own bound, and it is the log
+# margin that was quietly asserting variation the quantity cannot have. But the
+# number a reader takes from the role is wrong by 5x here, so the role and the
+# scale have to be read together.
+#
+# The same table is why only four parameters carry `logit`. Below a median of
+# about 0.1 the two margins agree to within a few percent, so the transform buys
+# nothing it does not also cost in machinery. These eleven are bounded on (0,1)
+# and are deliberately left on a log margin for that reason:
+#
+#   Ve_T, f_CD137_func, f_act_base, f_active_TGFb, f_apCAF_of_total, f_col_basal,
+#   f_help_indep, f_iCAF_of_non_apCAF, f_nTreg, phi_col_ref, phi_cross_50
+#
+# Eight of them then held no deviation at all and left this file, which records
+# deviations only. Their boundedness is recorded here and in
+# parameters/elicitation/role/votes.json (`bounds: unit_interval`), not in a row.
+#
+# A logit row also moves eq:muprior into a different coordinate. mu is the LOGIT
+# of the population median on these rows and its log on every other, so
+# sigmoid(mu) is inside (0,1) for every real mu and eq:muprior is the Gaussian the
+# draft states, untruncated. vpop.predict.logit_median_coords is what moves a
+# marginal stated on the log scale into that coordinate: the median is preserved
+# exactly and the spread carried by the delta method, d logit(m)/d log(m) =
+# 1/(1-m), so a median near the bound widens most. Both the fit and the emulator
+# pool call it, which is what keeps them in one coordinate.
+#
+# This replaced a rejection scheme, and the reason is worth keeping. Holding mu on
+# the log scale and rejecting exp(mu) >= 1 with -inf reads as free, since the
+# factor is piecewise constant and its gradient is zero, but the gradient is never
+# consulted: a leapfrog step into the excluded region gives infinite energy error
+# and NUTS discards the whole trajectory as divergent. These four put 33.7% of the
+# prior mass there jointly -- `any` over them, not the 15% phi_col_max carries
+# alone -- and the chain diverged on 275 of 300 draws. A bound the coordinate
+# cannot violate has no wall to hit. See eq:muprior in docs/model-draft.tex.
 #
 # role: patient_trait (0.70) | lumped (0.50) | default (0.35) | packing_limit (0.15)
 #       | material_constant (0.10) | structural (0.05)
@@ -86,7 +142,6 @@ EC50_P1_mature,lumped,,,"This antigen-dependent APC maturation EC50 is an effect
 E_50_Texh,lumped,,,"The half-maximal bulk stiffness for T-cell exhaustion absorbs cell-scale mechanosensing, PD-L1 induction, and spatial stiffness heterogeneity not resolved by the model."
 E_50_fib,lumped,,,A single bulk stiffness threshold for YAP/TAZ fibroblast activation stands in for unresolved local matrix mechanics and CAF-state signalling.
 E_ref,patient_trait,,,"Reference tissue stiffness. Varies with the fibrosis it accompanies rather than independently of it (design doc 5.1 corrects an earlier draft that called this a constant), so it inherits f_stroma_max's spread."
-Emax_ArgI_Treg,default,,logit,"Fractional maximum arginase amplification of Th-to-Treg transdifferentiation. Median 0.75 breaches 1.0 for 21% of patients on a lognormal margin. Found by hand: the elicitation returned `default` here with no bound flagged, so it is in the held-out scoring set."
 Emax_Cy_Treg,default,,logit,"Fractional maximum suppression of tumour-Treg proliferation, bounded by complete inhibition. At median 0.80 a lognormal margin puts 26% of patients above 1.0, which is more than complete; the bound is the fix, not a narrower width."
 HMGB1_50,structural,,,"This half-max death-flux gate was deliberately centered on the operating killing flux to keep the DAMP/IL-12 gate responsive, so it is a numerical model-control parameter rather than a physical HMGB1 concentration threshold."
 HMGB1_50_ID,structural,,,"The note explicitly sets this depot half-maximal death-flux threshold to keep the injection-site DAMP gate responsive around the GVAX clearance flux, making it a numerical gate on a proxy rather than a patient-level physical quantity."
@@ -107,26 +162,18 @@ Th_50_div,lumped,,,"This division-destiny helper EC50 is a scale-centered effect
 Th_50_help,lumped,,,A bulk LN Th-cell EC50 for cDC1 licensing absorbs unresolved spatial CD4-APC contact and CD40L licensing structure rather than being a directly observed patient trait.
 VEGF_50,lumped,,,"This half-maximal VEGF threshold is an effective well-mixed angiogenesis response parameter that absorbs unresolved VEGF bioavailability, vascular spatial structure, and tumour capacity biology rather than a directly conserved molecular EC50."
 V_niche,lumped,,,A single QSS niche volume substitutes for unresolved IL-2 diffusion-consumption spatial structure rather than representing an observed patient-level compartment volume.
-Ve_T,patient_trait,,logit,"Tumour cellularity versus extracellular/desmoplastic space is a real PDAC tissue feature that differs substantially between resections, even though this parameter is also entangled with the model's ECM volume calibration."
+Ve_T,patient_trait,,,"Tumour cellularity versus extracellular/desmoplastic space is a real PDAC tissue feature that differs substantially between resections, even though this parameter is also entangled with the model's ECM volume calibration. Bounded on (0,1) and left on a log margin: at this median logit and log are within a few percent of each other, so the transform would buy nothing it does not also cost in machinery."
 alpha_PD1_costim,default,,logit,Bounded fractional co-stimulation term; 2.4% above 1.0 at median 0.50 on a lognormal margin.
 cDC1_recruit_target_T,lumped,,,"The note explicitly says this is not a realized tissue density but a recruitment-rate numerator calibrated through pore exclusion and maturation drain, so its variability is model coarseness rather than directly seen cDC1 density."
 cDC2_recruit_target_T,lumped,,,"The note explicitly says this is not a realized tissue density but a recruitment-rate numerator calibrated through pore exclusion and maturation drain, so its variability is model coarseness rather than directly seen cDC2 density."
 d_crit_APC,packing_limit,,,"The APC migration-arrest threshold is a pore-size/cell-geometry quantity, not a broad patient trait or a soluble-factor rate."
 d_crit_T,packing_limit,,,"The critical pore diameter is set by T-cell/nuclear geometry and deformability, which is much closer to a geometric constraint than to a variable tumour phenotype."
 d_pore_ref,lumped,,,"A single effective pore size at the reference collagen fraction collapses unresolved ECM architecture, channels, and fiber-bundle gaps into one bulk parameter."
-f_CD137_func,default,,logit,"The role is ordinary biological fate-split variability, but the quantity itself is explicitly the 0-1 fraction of CD137-driven Tpex exit becoming functional CD8."
 f_IL6_iCAF,lumped,,,The fold-enhancement collapses the unresolved autocrine JAK/STAT3 feedback loop into one efficacy multiplier rather than representing a directly measured patient trait.
-f_act_base,default,,logit,"This is a baseline fractional activation drive inside a convex mixture with the CD137 latch, so it is genuinely constrained to 0–1."
-f_active_TGFb,lumped,,logit,"The active TGFβ fraction is a total-to-bioactive scaling factor that absorbs unresolved latent activation by matrix, integrins, and MMPs, so its width is lumped rather than a direct patient trait."
-f_apCAF_of_total,default,,logit,"This is a stick-breaking share of the CAF budget, so it is genuinely constrained to lie between 0 and 1 even though I am not using subtype-share data as a wide patient-trait warrant."
-f_col_basal,default,,logit,"It is a biological fraction of collagen secretion that is TGFb-independent, so its support is genuinely 0 to 1 even though the variability role is otherwise ordinary."
+f_active_TGFb,lumped,,,"The active TGFβ fraction is a total-to-bioactive scaling factor that absorbs unresolved latent activation by matrix, integrins, and MMPs, so its width is lumped rather than a direct patient trait. Bounded on (0,1) and left on a log margin: at this median logit and log are within a few percent of each other, so the transform would buy nothing it does not also cost in machinery."
 f_epitope_spread_CD4,lumped,,,"This fold-broadening parameter stands in for unmodelled vaccine antigen repertoire, MHC-II presentation breadth, and helper clone recruitment structure rather than a directly measured patient trait."
 f_epitope_spread_CD8,lumped,,,"This fold-broadening parameter collapses antigen repertoire, cDC1 cross-presentation, clone recruitment, and vaccine context into one effective multiplier rather than measuring a single conserved cell process."
-f_help_indep,default,,logit,"It is a true floor fraction for CD4-help-independent priming, so the support is bounded on (0,1) even though the variability warrant is otherwise ordinary biology."
-f_iCAF_of_non_apCAF,default,,logit,"This is a stick-breaking share of the non-apCAF CAF budget, so it is genuinely constrained to lie between 0 and 1 even though I am not using subtype-share data as a wide patient-trait warrant."
-f_nTreg,default,,logit,"It is a genuine fraction splitting naturally occurring from induced Tregs, so the support is 0 to 1 even though the biological variability role is otherwise default."
 f_stroma_max,patient_trait,,,"CAF per cancer cell. Desmoplasia is the defining and most variable feature of PDAC histology, running from near-absent to stroma-dominant tumours in the same stage."
-initial_tumour_diameter,patient_trait,,,"Presentation size. One of the largest real patient axes and the one a clinician sees first: resectable PDAC spans roughly 2-5 cm at diagnosis, which is most of a log unit before any biology varies."
 k_C1_growth,patient_trait,,,"The cancer-cell net growth constant is anchored to clinical PDAC volume-doubling behaviour, which is a tumour-level trait observed to vary between patients."
 k_CAF_encounter,lumped,,,This encounter term represents unresolved tumour expansion through pancreatic tissue and resident PSC geometry rather than a direct cellular rate constant.
 k_CCR5_Treg_rec,lumped,,,"The CCR5-dependent recruitment coefficient collapses chemokine gradients, vascular adhesion, tissue access, and homing efficiency into one effective tumour-entry parameter."
@@ -168,8 +215,8 @@ p1_II_50,lumped,,,"The note explicitly says the MHC-II loading and display geome
 p_T_kill_per_contact,default,,logit,"A per-contact kill probability, so bounded by construction; 1.1% above 1.0 at median 0.45."
 phi_col_50_Kmax,lumped,,,This is an effective collagen-volume-fraction threshold for a bulk carrying-capacity penalty and absorbs unresolved stromal architecture rather than a directly measured patient trait.
 phi_col_max,packing_limit,,logit,"Maximum collagen volume fraction -- a physical packing ceiling, not a patient trait. Bounded by 1 as a fraction and well below it in fact, so it takes a logit margin; the role was never the problem, the margin was (2.4% of patients above 1.0 on a lognormal)."
-phi_col_ref,patient_trait,,logit,"As the histologic collagen-fraction anchor for the ECM module, this is where the visibly large between-case variation in pancreatic fibrosis/desmoplasia is being carried rather than in rho_collagen."
-phi_cross_50,lumped,,logit,"This effective collagen-fraction threshold stands in for unresolved LOX crosslinking, collagen age, and spatial maturation structure, and it is a volume fraction bounded between 0 and 1."
+phi_col_ref,patient_trait,,,"As the histologic collagen-fraction anchor for the ECM module, this is where the visibly large between-case variation in pancreatic fibrosis/desmoplasia is being carried rather than in rho_collagen. Bounded on (0,1) and left on a log margin: at this median logit and log are within a few percent of each other, so the transform would buy nothing it does not also cost in machinery."
+phi_cross_50,lumped,,,"This effective collagen-fraction threshold stands in for unresolved LOX crosslinking, collagen age, and spatial maturation structure, and it is a volume fraction bounded between 0 and 1. Bounded on (0,1) and left on a log margin: at this median logit and log are within a few percent of each other, so the transform would buy nothing it does not also cost in machinery."
 phi_vic_kill,lumped,,,"A relative killing-quality multiplier absorbs unmodelled cytotoxic programming, localization, and survival-target linkage rather than representing a directly measured per-patient trait."
 rho_CD8_max,packing_limit,,,"Max CD8 density per mL: set by cell diameter (packing geometry). Its pdac_priors sigma of 1.5 is scale-degeneracy slack from the flat SBI fit, NOT ~180% between-patient diversity."
 rho_Mac_max,packing_limit,,,Max macrophage density per mL -- cell-packing limit set by cell size.

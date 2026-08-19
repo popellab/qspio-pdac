@@ -11,11 +11,13 @@ module and notes/calibration/unit_panel_spread_design.md 6.1.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
 
 from qsp_inference.targets import OmegaEntry, write_provenance
+from qsp_inference.targets.correlation import correlation_from_loadings
 from qsp_inference.targets.omega import (
     build_omega_center as _build_omega_center,
     load_omega_overrides as _load_omega_overrides,
@@ -23,6 +25,9 @@ from qsp_inference.targets.omega import (
 )
 
 DEFAULT_SUBMODEL_TARGETS_DIR = "calibration_targets/submodel_targets"
+DEFAULT_AXES_YAML = Path(__file__).resolve().parents[1] / "parameters" / "omega_axes.yaml"
+DEFAULT_LOADINGS = (Path(__file__).resolve().parents[1] / "parameters" / "elicitation"
+                    / "drivers" / "loadings.json")
 
 __all__ = [
     "OMEGA_GLOBAL_DEFAULT",
@@ -33,6 +38,7 @@ __all__ = [
     "load_omega_overrides",
     "load_population_n",
     "build_omega_center",
+    "build_omega_corr",
     "write_provenance",
 ]
 
@@ -116,3 +122,98 @@ def build_omega_center(
         population_n=population_n,
         tau=tau,
     )
+
+
+def build_omega_corr(
+    param_names: list[str],
+    *,
+    axes_path: Path | str = DEFAULT_AXES_YAML,
+    loadings_path: Path | str = DEFAULT_LOADINGS,
+) -> tuple[np.ndarray, list[str]]:
+    """eq:crn's ``R``: pdac's axis loadings resolved into a correlation matrix.
+
+    Derived at call time from the two committed inputs rather than read from a
+    stored matrix. A 271x271 matrix is not reviewable in a diff and would drift
+    from the loadings that justify it; these two files are what a reader can
+    actually argue with.
+
+    A parameter with no loading is uncorrelated with everything, which is the
+    common case and not a failure: 164 of the 271 carry none.
+    """
+    import json
+
+    import yaml
+
+    axes = [a["name"] for a in yaml.safe_load(Path(axes_path).read_text())["axes"]]
+    records = json.loads(Path(loadings_path).read_text())
+    loadings = {r["name"]: r["loadings"] for r in records}
+    R, _, unknown = correlation_from_loadings(param_names, loadings, axes)
+    if unknown:
+        raise ValueError(
+            f"axis loadings name axes that {axes_path} does not declare: "
+            f"{unknown}. An undeclared axis is a typo, and dropping it silently "
+            f"would remove a correlation someone asserted."
+        )
+    return R, axes
+
+
+def elicitation_report(names, prov, votes_path: Path) -> list[str]:
+    """What the omega roles rest on, per parameter, as lines to print.
+
+    ``omega_priors.csv`` records only deviations, so a parameter absent from it
+    is indistinguishable in that file from one nobody considered. The elicitation
+    does distinguish them: ``role/votes.json`` carries a verdict, five persona
+    votes and a consensus flag for every parameter.
+
+    Three things are worth saying out loud before a fit, because none of them is
+    visible in the width the fit ends up using:
+
+    - how many parameters take the global default, and whether the elicitation
+      agreed that they should;
+    - the parameters where the personas did NOT reach consensus. ``votes.json``
+      still records a majority role, but ``elicit_omega`` withholds a split
+      verdict from ``candidates.csv`` on purpose, so it never reaches the CSV and
+      the parameter runs at the default. Those are unresolved judgement calls
+      being settled by fallthrough, and they should be named;
+    - any parameter whose elicited role disagrees with the role in force.
+    """
+    votes_path = Path(votes_path)
+    lines = [f"omega roles     {len(names)} parameters"]
+    by_role: dict[str, int] = {}
+    for e in prov:
+        by_role[e.role] = by_role.get(e.role, 0) + 1
+    lines.append("  " + "  ".join(f"{k} {v}" for k, v in sorted(by_role.items())))
+
+    if not votes_path.exists():
+        lines.append(f"  NO ELICITATION at {votes_path}: every role above is a "
+                     f"rubric default nobody voted on")
+        return lines
+
+    votes = {v["name"]: v for v in json.loads(votes_path.read_text())}
+    missing = [n for n in names if n not in votes]
+    if missing:
+        lines.append(f"  {len(missing)} parameters carry no vote at all: "
+                     f"{missing[:6]}{' ...' if len(missing) > 6 else ''}")
+
+    split, disagree = [], []
+    for n, e in zip(names, prov):
+        v = votes.get(n)
+        if v is None:
+            continue
+        if not v.get("consensus"):
+            split.append((n, v.get("role"), e.role, v.get("votes")))
+        elif v.get("role") and v["role"] != e.role:
+            disagree.append((n, v["role"], e.role))
+
+    lines.append(f"  elicited, consensus reached   "
+                 f"{sum(1 for n in names if votes.get(n, {}).get('consensus'))}")
+    if split:
+        lines.append(f"  NO CONSENSUS, running at the role in force: {len(split)}")
+        for n, want, got, tally in split:
+            lines.append(f"    {n:<28} majority {want or '-':<18} in force {got:<18} {tally}")
+    if disagree:
+        lines.append(f"  ELICITED ROLE NOT IN FORCE: {len(disagree)} "
+                     f"(consensus reached and omega_priors.csv does not carry it)")
+        for n, want, got in disagree:
+            lines.append(f"    {n:<28} elicited {want:<18} in force {got}")
+    return lines

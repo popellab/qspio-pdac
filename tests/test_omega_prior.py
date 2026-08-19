@@ -144,10 +144,34 @@ def test_genuine_drivers_are_wide():
     and on that role rather than ``lumped``, since the warrant here is that a
     clinician observes the variation, not that the model is coarse.
     """
-    names = ["f_stroma_max", "E_ref", "initial_tumour_diameter", "K_stiff_niche"]
+    names = ["f_stroma_max", "E_ref", "K_stiff_niche"]
     omega, prov = build_omega_center(names)
     assert np.all(omega == pytest.approx(ROLE_OMEGA["patient_trait"]))
     assert all(e.level == "role" and e.role == "patient_trait" for e in prov)
+
+
+def test_the_gate_width_is_the_derived_one_and_not_its_role():
+    """``initial_tumour_diameter`` left the list above when it stopped being inferred.
+
+    It is the diameter ``evolve_to_diagnosis`` integrates to, so it says when a
+    patient was observed rather than how they behave, and the fit holds both its
+    centre and its width. That makes it the one width here that is measured
+    rather than assigned, and it now ships at the measurement: 0.40 from the
+    presentation-size literature, against a ``patient_trait`` role value of 0.70
+    that asserted a 95% range of 0.8-12.6 cm.
+
+    The column stood empty while ``omega_0`` was hashed into pool_meta.json and
+    the pool guard refused a moved hash in EITHER direction, which stranded a
+    tightening as surely as a widening. That guard reads direction now, so this
+    asserts the value rather than the reason it could not be written.
+    """
+    omega, prov = build_omega_center(["initial_tumour_diameter"])
+    assert prov[0].role == "patient_trait"
+    # Explicit, not roled: the number is the derivation's, and does not move if
+    # somebody retunes what a patient_trait is worth.
+    assert prov[0].level == "explicit"
+    assert omega[0] == pytest.approx(0.40)
+    assert omega[0] < ROLE_OMEGA["patient_trait"]
 
 
 def test_the_role_table_spans_both_directions():

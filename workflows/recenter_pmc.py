@@ -28,7 +28,7 @@ import pandas as pd
 
 from workflows.run_vpop import load_cloud, select_observables, DEFAULT_CLASSIFIER
 from workflows.run_config import DEFAULT_SCENARIOS as SCENARIOS, RunConfig
-from qsp_inference.vpop import fit_prevalence_weights
+from qsp_inference.legacy import fit_prevalence_weights
 from qsp_inference.inference.restriction import RestrictionClassifier
 
 OUT = Path("figures/recenter_pmc")

@@ -1,17 +1,17 @@
 """Fit each real target with its ASSIGNED family and record the parameters.
 
 The family per target is fixed by support and mechanism (see
-``vpop_fit_families.assigned_family``): lognormal for the ``_fc_`` ratios,
+``target_family_fit.assigned_family``): lognormal for the ``_fc_`` ratios,
 beta for the ``_pct_`` fractions of nucleated cells. It is deliberately NOT
 chosen per target by model selection -- at n=6-16 the candidates are
 indistinguishable (median dAIC to second-best 0.04, and the two best-powered
 targets tie to two decimals), so a per-row winner would be noise. Run
-``vpop_fit_families`` for the comparison that establishes this.
+``target_family_fit`` for the comparison that establishes this.
 
 Emits the fitted parameters, which are the point: these are the marginal
 families a virtual population is generated against.
 
-    python -m workflows.vpop_fit_assigned
+    python -m workflows.target_family_assign
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
-from workflows.vpop_fit_families import CSV, assigned_family, _fits
+from workflows.target_family_fit import CSV, assigned_family, _fits
 
 PARAM_NAMES = {"lognormal": ("shape", "loc", "scale"), "beta": ("a", "b", "loc", "scale")}
 

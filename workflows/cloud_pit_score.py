@@ -162,7 +162,7 @@ import os as _os
 from workflows.emulator import newest_pool_hash as _newest_pool_hash
 from workflows.run_vpop import MODEL_VERSION as _MODEL_VERSION
 _ANCHOR = _os.environ.get("VPOP_ANCHOR") or _newest_pool_hash("baseline_no_treatment", _MODEL_VERSION)
-print(f"[vpop_pit_fit] anchor θ-hash: {_ANCHOR}"
+print(f"[cloud_pit_score] anchor θ-hash: {_ANCHOR}"
       f"{'  (from $VPOP_ANCHOR)' if _os.environ.get('VPOP_ANCHOR') else '  (freshest by mtime)'}")
 theta, param_names, obs_frames = load_cloud(list(SCENARIOS), anchor_theta_hash=_ANCHOR)
 

@@ -30,6 +30,11 @@ static double current_vt_diameter_cm(const ODE_system& ode) {
 // qsp-codegen's qsp_sim_main.cpp so a single reader
 // (qsp_hpc.cpp.runner.read_binary_trajectory) handles both.
 
+// Every reject_reason opens with a machine token: EVOLVE_TOO_FAST,
+// EVOLVE_TOO_SLOW, EVOLVE_DEGENERATE. The driver returns 2 and writes the
+// reason to stderr, and qsp_hpc.cpp.batch_runner.INIT_REJECT_TOKENS reads the
+// token to tell a rejected patient from a dead solver. The prose after the
+// colon is free to change; the token is not.
 EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
     EvolveResult r;
     if (opts.yaml_path.empty()) {
@@ -62,7 +67,7 @@ EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
                   << " cm; initial V_T diameter = " << d0 << " cm\n";
     }
     if (d0 >= target_cm) {
-        r.reject_reason = "initial diameter already >= target";
+        r.reject_reason = "EVOLVE_DEGENERATE: initial diameter already >= target";
         r.diameter_cm = d0;
         return r;
     }
@@ -148,8 +153,8 @@ EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
         if (d >= target_cm) {
             if (t_days < min_days) {
                 std::ostringstream os;
-                os << "target reached too fast (" << t_days << " d < "
-                   << min_days << " d min)";
+                os << "EVOLVE_TOO_FAST: target reached too fast (" << t_days
+                   << " d < " << min_days << " d min)";
                 r.reject_reason = os.str();
                 r.diameter_cm = d;
                 r.t_diagnosis_days = t_days;
@@ -174,7 +179,7 @@ EvolveResult evolve_to_diagnosis(ODE_system& ode, const EvolveOpts& opts) {
     }
 
     std::ostringstream os;
-    os << "target diameter " << target_cm << " cm not reached by "
+    os << "EVOLVE_TOO_SLOW: target diameter " << target_cm << " cm not reached by "
        << max_days << " d (max=" << prev_d << " cm)";
     r.reject_reason = os.str();
     r.diameter_cm = prev_d;

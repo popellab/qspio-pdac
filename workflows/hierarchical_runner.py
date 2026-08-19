@@ -63,7 +63,7 @@ from qsp_inference.inference.gaussian_copula_transform import (
     compute_quantiles_from_array,
     transform_to_normal_from_array,
 )
-from qsp_inference.vpop.eigenbasis import (
+from qsp_inference.legacy.eigenbasis import (
     prior_covariance,
     prior_metric_eigenbasis,
 )
