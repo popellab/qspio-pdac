@@ -63,7 +63,6 @@ presentations/slide_previews/
 
 .coverage
 .qsp-hpc/
-model_catalog.txt
 workflows/local_test.py
 
 validation-outputs
