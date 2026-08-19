@@ -115,7 +115,6 @@ When adding new biological mechanisms (e.g., chemokine pathways, cell recruitmen
 5. Document in `notes/model/pdac_changelog.md` with literature references
 
 ### Visualization and Analysis
-- `simbio_plot` / `figure_defaults` in `core/visualization/`, called from `TCR_module`
 - RECIST response evaluation tools
 - Survival analysis capabilities
 
