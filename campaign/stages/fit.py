@@ -187,8 +187,13 @@ def fit_one(cfg: Config, chain: int) -> Path:
     with np.load(metric) as z:
         inv = z["inv_metric"]
     _report_setup(cfg, parts, observed)
+    # WHICH metric, not just that one was shared: a (n, n) array is applied as a
+    # change of variables and a (n,) one goes to walnutpie as a diagonal, and
+    # those are different samplers. A run log that says only "shared metric"
+    # cannot tell you which of the two produced its step size.
+    kind = "dense, as a change of variables" if inv.ndim == 2 else "diagonal"
     print(f"  chain {chain}      seed {int(cfg.fit['seed']) + chain}, "
-          f"jitter {cfg.fit['jitter']}, shared metric")
+          f"jitter {cfg.fit['jitter']}, shared metric ({kind})")
 
     t0 = time.time()
     idata = walnuts(spec, problem, V_chol, observed, chains=1,
