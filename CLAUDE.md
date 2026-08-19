@@ -62,7 +62,7 @@ source .venv/bin/activate  # Activate virtual environment
   - `utils/` - Helper functions
 - `scripts/` - model assembly, export and diagnostics
   - `immune_oncology_model_PDAC.m` - the main model file
-  - `export_sbml.m`, `export_model_metadata.m` - what the Makefile builds from
+  - `export_sbml.m` - what `make export-sbml` builds from
   - `evolve_to_diagnosis.m`, `set_healthy_populations.m` - the diagnosis-state solve
   - `trace_*.m`, `diag_*.m`, `smoke_*.m`, `toy_*.py` - mechanism traces and probes
   - `run_median_simulation.m` - reads the priors from pdac-paper via `paper_root`
