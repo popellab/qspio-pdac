@@ -69,7 +69,6 @@ scenarios/               # treatment scenario YAMLs
 tests/                   # MATLAB<->C++ parity, evolve-to-diagnosis, qualitative behaviours
 model_structure.json     # exported structure (parameters, species, rules)
 PDAC_model.sbml          # SBML export of the compiled model
-species_units.json       # species-to-unit mapping
 ```
 
 ## Requirements
