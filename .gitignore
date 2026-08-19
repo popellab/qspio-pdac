@@ -115,3 +115,8 @@ parameters/elicitation/packs.json
 parameters/omega_corr.csv
 parameters/omega_corr.npz
 .jax_cache/
+
+# LLM panel and audit run outputs. Untracked before the 2026-08-19 prune,
+# and briefly committed by a `git add -A` during it. They are process
+# artifacts of a review, not the model.
+notes/
