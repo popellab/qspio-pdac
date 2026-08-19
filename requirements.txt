@@ -1,21 +1,14 @@
 # Python requirements for QSPIO-PDAC — the model, and what builds and tests it.
 #
-# The inference stack left with workflows/ on 2026-08-19: no torch, no sbi, no
-# qsp-inference, no maple. What reads this model and fits it lives in
-# pdac-paper, which carries its own requirements. Most of this repository is
-# MATLAB and C++; thirteen Python files remain and this is what they import.
+# This repository is MATLAB and C++. Six Python files remain — the cluster
+# status report and the test suite — and this is what they import. The
+# inference stack left with workflows/ on 2026-08-19; the fit lives in
+# pdac-paper, which carries its own requirements.
 
 # SBML -> C++ ODE generation, and the MATLAB <-> C++ parity harness.
 qsp-codegen @ git+ssh://git@github.com/popellab/qsp-codegen.git@main
 # Cluster job state, read by scripts/hpc_status.py.
 qsp-hpc-tools @ git+ssh://git@github.com/popellab/qsp-hpc-tools.git@main
 
-# Numerics, for the schematic layout and the cascade summaries.
-numpy>=1.20.0
-scipy>=1.7.0
-pandas>=1.5.0
-grandalf>=0.8            # core/visualization/layout_schematic.py
-
-PyYAML>=6.0
-
+numpy>=1.20.0            # tests/scenarios/_coverage.py
 pytest>=7.0.0

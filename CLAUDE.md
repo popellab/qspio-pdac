@@ -56,8 +56,8 @@ source .venv/bin/activate  # Activate virtual environment
 
 - `core/` - Core MATLAB functionality (shared framework)
   - `modules/` - SimBiology model modules for different therapies (including GVAX)
-  - `visualization/` - Plotting and analysis functions
-  - `postprocessing/` - Analysis workflows
+  - `visualization/` - the D2 schematic source and its ELK renderer
+  - `postprocessing/` - `howManyClones` and `simulation_config`, the two the modules and tests call
   - `model_compilation/` - Model compilation utilities
   - `utils/` - Helper functions
 - `scripts/` - model assembly, export and diagnostics
@@ -98,7 +98,6 @@ to read joint reachability + pairwise tension from the prior-PC log).
 1. Modify PDAC parameters in `parameters/`
 2. Update PDAC model configuration in `scripts/immune_oncology_model_PDAC.m`
 3. Test changes with `scripts/single_patient_validation.m`
-4. Run population analysis with `scripts/PSA_script_PDAC.m`
 
 ### Adding New Therapy Modules
 1. Create new module in `core/modules/`
@@ -116,9 +115,7 @@ When adding new biological mechanisms (e.g., chemokine pathways, cell recruitmen
 5. Document in `notes/model/pdac_changelog.md` with literature references
 
 ### Visualization and Analysis
-- Core plotting functions in `core/visualization/`
-- PDAC-specific visualizations in `scripts/PSA_visualize_results.m`
-- Patient trajectory analysis in `scripts/PSA_analyze_patients.m`
+- `simbio_plot` / `figure_defaults` in `core/visualization/`, called from `TCR_module`
 - RECIST response evaluation tools
 - Survival analysis capabilities
 
@@ -222,8 +219,6 @@ See `notes/calibration/calibration_strategy.md` for calibration workflow, target
 - `model_structure.json` - Species metadata (names, compartments, units) for Pint conversions in test statistics
 
 ### Core Framework Files
-- `PSA_*.m` - Analysis functions in `core/postprocessing/` and `core/visualization/`
-- `*_plot*.m` - Visualization functions in `core/visualization/`
 - `simbio_*.m` - Model compilation utilities
 - `startup.m` - Environment configuration
 - Functions in `core/utils/` - General utilities
