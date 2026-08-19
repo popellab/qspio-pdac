@@ -61,6 +61,16 @@ BUNDLE_FILES = [
     "parameters/parameters_PDAC.m",
 ]
 
+# --mode reduction bundles the same code plus the mechanisms added in the last year
+# (the reduction audit's main scope) and the design-rationale doc, which records *why*
+# each mechanism was added — the provenance the parsimony argument turns on.
+REDUCTION_EXTRA_FILES = [
+    "core/modules/tla_module.m",
+    "core/modules/aggregate_observables_module.m",
+    "core/modules/Treg_ADCC_module.m",
+    "CLAUDE.md",
+]
+
 SYSTEM_PROMPT = (
     "You are a quantitative systems pharmacology (QSP) modeler auditing a "
     "SimBiology model of pancreatic ductal adenocarcinoma (PDAC) immunotherapy. "
@@ -107,6 +117,223 @@ you are confident, and otherwise just state the biological reasoning.
 === BUNDLED MODEL CODE ===
 
 {bundle}
+"""
+
+
+REDUCTION_SYSTEM_PROMPT = (
+    "You are a quantitative systems pharmacology (QSP) modeler performing a model "
+    "REDUCTION audit on a SimBiology model of pancreatic ductal adenocarcinoma "
+    "(PDAC) immunotherapy. You reason from the reaction-rate code and from the "
+    "supplied identifiability evidence, not from prose descriptions. You are "
+    "skeptical in both directions: a mechanism that looks redundant is a hypothesis "
+    "to falsify, not a finding. You never fabricate citations."
+)
+
+REDUCTION_PROMPT = """\
+This is a **model reduction audit** of a QSPIO-PDAC SimBiology model. The model has
+grown to 541 parameters, 333 reactions and 177 species, constrained by only **63
+observables** in the joint fit. The owner wants to cut it back.
+
+## Objective ranking (follow it strictly)
+
+1. **Conceptual parsimony (PRIMARY).** The test is: can every mechanism be defended
+   to a skeptical reviewer asking "why are there three routes to the same thing?"
+   Deleting and merging mechanisms is the goal.
+2. **Identifiability (secondary).** Fewer, better-constrained parameters.
+3. **Simulation speed is NOT a concern.** Do NOT recommend quasi-steady-state or
+   ODE-to-algebraic-rule conversions on speed grounds. Only propose them if they
+   also remove a *concept* — a parameter, a branch, a redundant axis.
+
+## What the owner already knows (given; verify only if load-bearing)
+
+- **The Zheng trial arm contrasts are statistically NOISE.** All six gvax-vs-
+  gvax+nivo contrasts are non-significant (Mann-Whitney p = 0.09-1.00). Any
+  mechanism added specifically to reproduce a gvax-vs-nivo *difference* is fitting
+  noise. This is the strongest parsimony argument available. The one genuinely
+  powered contrast is urelumab CD137 (139x, p = 0.0002).
+- **The mechanisms added over the last year DO work — do not assume otherwise.** An
+  earlier pass at this audit wrongly claimed `cd8_fc` and the urelumab CD137 fraction
+  were still missed after the mechanisms built to fix them; that was an artifact of
+  reading stale diagnostics from a different run. In the evidence below, both are
+  inside the posterior 90% CI, as are the CD4 exhaustion and M2 TAM targets. Only 5
+  of 66 observables miss, all with |z| < 1.75. **Do not build a finding on the claim
+  that a mechanism failed to fix its target unless Table 2/3 in THIS bundle shows
+  that target missing.** The reduction case here has to rest on redundancy and
+  non-identifiability, not on failure.
+- Note `cd8_fc` UNDERshoots (posterior median ~0.5x observed) while still being
+  covered. A mechanism whose target is covered but whose median is off is not
+  thereby redundant — say so if you think a route is still doing necessary work.
+- PRCC significance is computed against the *current* observable set, so a
+  mechanism can be PRCC-inert yet load-bearing for a clinical prediction. Flag when
+  you suspect this rather than recommending deletion blindly.
+- Some mechanisms are prerequisites that "buy nothing alone" but enable another
+  (e.g. a T-cell carrying-cap fix was worthless solo but enabled the PD-1 edge).
+  Solo-ablation logic misses these — watch for them.
+- Backward-compatibility shims are NOT worth preserving; the owner prefers clean
+  cutovers.
+
+## What to produce
+
+Identify mechanisms that are:
+  (A) **redundant** — another mechanism in the model produces the same effect on the
+      same observables, with no data separating them;
+  (B) **unconstrained AND inconsequential** — nothing in the target set identifies
+      them and nothing downstream depends on them;
+  (C) **over-parameterized in form** — the effect is real but the functional form
+      carries more parameters than the data can support (e.g. three separate EC50s
+      on one axis, a four-input gate constrained by one observable);
+  (D) **redundant with a better-anchored sibling** — the effect is real but another
+      mechanism with actual external data behind it already delivers it.
+
+For each finding give: a short ID, the tag (A/B/C/D), the file + the specific rate
+or rule expression you are reacting to (quote it), the evidence from the tables
+below (quote the actual numbers), **which calibration target(s) if any ONLY this
+mechanism can reach**, a concrete reduced form to replace it with, and an honest
+statement of what breaks. Mark each `REMOVE`, `MERGE`, `SIMPLIFY`, `PIN`, or `KEEP`.
+
+Be explicit when you are NOT confident — a wrong deletion is more expensive than a
+missed one. Prefer a short list of well-evidenced findings over a long speculative
+one. Rank findings by strength of the parsimony case, and end with a summary table
+(ID, tag, verdict, params/species/reactions removed, confidence) plus a suggested
+ORDER of operations (what to cut first, given some cuts interact).
+
+Return a single prose/markdown response. No LaTeX, no BibTeX, no formal reference
+list — cite inline (author, year) only where confident.
+
+=== IDENTIFIABILITY EVIDENCE ===
+
+{evidence}
+
+=== BUNDLED MODEL CODE ===
+
+{bundle}
+"""
+
+
+def build_evidence(run_dir: Path) -> str:
+    """Join the identifiability artifacts into the tables the reduction audit needs.
+
+    Reads ONLY from `run_dir` so the evidence is internally consistent. This matters:
+    `figures/sbi_multi/` accumulated July posteriors alongside June diagnostics, and
+    reading "the promoted run" pulled both, which silently mixed a fit with
+    diagnostics describing a different one.
+
+    Contraction is computed here from posterior vs prior variance at x_obs rather
+    than read from `local_calibration.csv`, because that file only exists for runs
+    that went through the Delta theta-space stage. The single-point version
+    OVER-states identification (see the `contraction_pre` / `artifact` caveat in
+    CLAUDE.md), which is the safe direction for a reduction audit: it makes
+    parameters look more identified than they are, so it cannot drive a wrong cut.
+    """
+    import pandas as pd  # local imports: only --mode reduction needs these
+    import numpy as np
+    import torch
+    import yaml
+    import glob
+    import os
+
+    prcc = pd.read_csv(REPO / "results/prcc_sensitivity/aggregate_parameter_ranking.csv")
+    pri = pd.read_csv(REPO / "parameters/pdac_priors.csv")
+
+    # Contraction at x_obs, computed in log space from artifacts already on disk.
+    names = json.loads((run_dir / "artifacts/param_names.json").read_text())
+    theta_prior = torch.load(run_dir / "artifacts/theta_train.pt").numpy()
+    post = pd.read_csv(run_dir / "posterior_samples.csv")
+    log_post = np.log(post[names].values)
+    contraction = 1.0 - log_post.var(axis=0) / theta_prior.var(axis=0)
+    loc = pd.DataFrame({"parameter": names, "contraction_at_xobs": contraction})
+
+    covered: dict[str, list[str]] = {}
+    for f in glob.glob(str(REPO / "calibration_targets/submodel_targets/*.yaml")):
+        try:
+            y = yaml.safe_load(open(f))
+        except Exception:
+            continue
+        for p in (y or {}).get("parameters", []) or []:
+            n = p if isinstance(p, str) else p.get("name")
+            covered.setdefault(n, []).append(os.path.basename(f))
+
+    m = pri.drop_duplicates("name").merge(
+        prcc, left_on="name", right_on="parameter", how="left"
+    )
+    m = m.merge(loc, on="parameter", how="left")
+    m["n_submodel_targets"] = m["name"].map(lambda n: len(covered.get(n, [])))
+    m["prcc_significant"] = (
+        m["significant"].map({True: True, "True": True}).fillna(False)
+    )
+    m["in_prcc_run"] = m["name"].isin(set(prcc["parameter"]))
+    cols = [
+        "name", "median", "units", "dist_param2", "mean_abs_prcc", "rank_prcc",
+        "in_prcc_run", "prcc_significant", "contraction_at_xobs",
+        "n_submodel_targets",
+    ]
+    tbl = m[cols].rename(columns={"dist_param2": "prior_sigma"})
+    tbl = tbl.sort_values("contraction_at_xobs", ascending=False, na_position="last")
+    n_absent = int((~m["in_prcc_run"]).sum())
+
+    diag = pd.read_csv(run_dir / "misspec_audit/diagnosis.csv")
+    pred = pd.read_csv(run_dir / "predictive_summary.csv")
+    pred["inside_90ci"] = (pred.obs_raw >= pred.post_q05_raw) & (
+        pred.obs_raw <= pred.post_q95_raw
+    )
+    pred["post_over_obs"] = pred.post_med_raw / pred.obs_raw
+    pcols = ["observable", "obs_raw", "post_med_raw", "post_q05_raw",
+             "post_q95_raw", "post_over_obs", "inside_90ci"]
+
+    return f"""\
+All three tables below come from the SAME run (`{run_dir.name}`), so they are
+internally consistent.
+
+### Table 1 — per-parameter identifiability ({len(tbl)} parameters carrying priors)
+
+`contraction_at_xobs` = 1 - var(posterior)/var(prior) in log space at the observed
+data. **This is the single-point version, which OVER-states identification** (a
+posterior can concentrate at x_obs without the parameter being genuinely identified).
+Treat it as an upper bound: if this is low, the parameter is definitely not
+identified; if it is high, it may still be an artifact. Negative values mean the
+posterior is WIDER than the prior.
+
+`rank_prcc` = sensitivity rank (1 = most sensitive); `n_submodel_targets` = how many
+external in-vitro/ex-vivo targets anchor it (0 = nothing outside the joint fit
+constrains it); `prior_sigma` = prior width (large sigma + 0 targets = a guessed
+placeholder injecting variance).
+
+**CRITICAL — do not misread blank PRCC cells.** The PRCC run predates several
+mechanisms added since. {n_absent} of these parameters were NOT IN the PRCC run at
+all (`in_prcc_run = False`). For those, a blank `rank_prcc` means **not measured**,
+NOT "measured and found inert". Never cite a blank PRCC cell as evidence that a
+mechanism is inconsequential. For those parameters, `contraction_at_xobs` and
+`n_submodel_targets` are the only identifiability evidence available.
+
+For orientation: the median `contraction_at_xobs` across all parameters is
+{float(np.median(contraction)):.3f}, and only {int((contraction > 0.5).sum())} of
+{len(contraction)} exceed 0.5. Almost nothing in
+this model is sharply identified, so "this parameter has low contraction" is a weak
+discriminator on its own — weigh redundancy and absence-of-any-observable more
+heavily than contraction alone.
+
+```csv
+{tbl.to_csv(index=False)}
+```
+
+### Table 2 — misspecification diagnosis, {len(diag)} observables
+
+`status` OUTSIDE_POSTERIOR_CI = the model misses this target. `posterior_reach_rate` =
+fraction of posterior draws that can reach the observed value. `z_residual` = signed
+miss in SDs. `top_driver` = the parameter the audit blames.
+
+```csv
+{diag.to_csv(index=False)}
+```
+
+### Table 3 — posterior predictive vs observed, all {len(pred)} observables
+
+`post_over_obs` = posterior median / observed (>1 overshoots, <1 undershoots).
+{int(pred.inside_90ci.sum())} of {len(pred)} are inside the posterior 90% CI.
+
+```csv
+{pred[pcols].to_csv(index=False)}
+```
 """
 
 
@@ -304,9 +531,24 @@ def main() -> None:
         help="Seconds between status polls in --background mode (default 30)",
     )
     ap.add_argument(
+        "--evidence-run",
+        default="figures/sbi_flat_clean",
+        help="--mode reduction: SBI run directory supplying the identifiability "
+        "evidence. All tables are read from this ONE directory so they describe the "
+        "same fit; do not point it at a directory that mixes runs.",
+    )
+    ap.add_argument(
+        "--mode",
+        default="mechanism",
+        choices=["mechanism", "reduction"],
+        help="mechanism (default): hunt code-level defects. reduction: model-reduction "
+        "audit — bundles the identifiability tables alongside the code and asks which "
+        "mechanisms can be removed, merged or simplified.",
+    )
+    ap.add_argument(
         "--out-dir",
-        default="notes/model/mechanism_audit_gpt5",
-        help="Directory for the response + prompt",
+        default=None,
+        help="Directory for the response + prompt (default: per-mode)",
     )
     ap.add_argument(
         "--dry-run",
@@ -324,9 +566,26 @@ def main() -> None:
     if args.self_test:
         sys.exit(run_self_test(args))
 
-    print("Bundling files...", file=sys.stderr)
-    bundle = build_bundle(BUNDLE_FILES)
-    prompt = AUDIT_PROMPT.format(bundle=bundle)
+    if args.out_dir is None:
+        args.out_dir = (
+            "notes/model/reduction_audit_gpt5"
+            if args.mode == "reduction"
+            else "notes/model/mechanism_audit_gpt5"
+        )
+
+    print(f"Bundling files (mode={args.mode})...", file=sys.stderr)
+    if args.mode == "reduction":
+        bundle = build_bundle(BUNDLE_FILES + REDUCTION_EXTRA_FILES)
+        run_dir = REPO / args.evidence_run
+        print(f"Building identifiability evidence from {args.evidence_run}...", file=sys.stderr)
+        evidence = build_evidence(run_dir)
+        print(f"  evidence: {len(evidence):,} bytes", file=sys.stderr)
+        system_prompt = REDUCTION_SYSTEM_PROMPT
+        prompt = REDUCTION_PROMPT.format(bundle=bundle, evidence=evidence)
+    else:
+        bundle = build_bundle(BUNDLE_FILES)
+        system_prompt = SYSTEM_PROMPT
+        prompt = AUDIT_PROMPT.format(bundle=bundle)
     approx_tokens = len(prompt) // 4
     print(
         f"Prompt: {len(prompt):,} chars (~{approx_tokens:,} tokens)", file=sys.stderr
@@ -354,7 +613,7 @@ def main() -> None:
     request = dict(
         model=args.model,
         input=[
-            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "system", "content": system_prompt},
             {"role": "user", "content": prompt},
         ],
         text={"verbosity": args.verbosity},
@@ -433,6 +692,7 @@ def main() -> None:
     log_entry = {
         "stamp": stamp,
         "started": wall_start.isoformat(timespec="seconds"),
+        "mode": args.mode,
         "model": args.model,
         "reasoning_effort_requested": args.reasoning_effort,
         "reasoning_effort_applied": eff_applied,
