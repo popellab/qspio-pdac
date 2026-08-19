@@ -7,7 +7,11 @@ function [simData, model, scenario] = run_median_simulation(scenario_yaml, varar
 % Inputs:
 %   scenario_yaml - Path to scenario YAML file, or 'baseline' for no treatment
 %   varargin      - Optional name-value pairs:
-%                   'priors_csv'  - Path to priors CSV (default: 'parameters/pdac_priors.csv')
+%                   'paper_root'  - pdac-paper checkout holding the priors and the
+%                                   submodel YAML (default: '../pdac-paper', or
+%                                   $PAPER_ROOT). Both moved there at the
+%                                   2026-08-19 split; this repo is the model.
+%                   'priors_csv'  - Path to priors CSV (default: <paper_root>/parameters/pdac_priors.csv)
 %                   'sim_time'    - Simulation time vector (default: from scenario or 0:0.5:100)
 %                   'verbose'     - Print progress messages (default: true)
 %
@@ -29,8 +33,16 @@ function [simData, model, scenario] = run_median_simulation(scenario_yaml, varar
 %% Parse inputs
 p = inputParser;
 addRequired(p, 'scenario_yaml', @ischar);
-addParameter(p, 'priors_csv', 'parameters/pdac_priors.csv', @ischar);
-addParameter(p, 'submodel_yaml', 'notes/calibration/submodel_priors.yaml', @ischar);
+% The priors and the submodel posterior live in the pdac-paper checkout since
+% the 2026-08-19 split. Resolved through one root so the pair cannot disagree
+% about which checkout they came from.
+default_paper_root = getenv('PAPER_ROOT');
+if isempty(default_paper_root)
+    default_paper_root = fullfile(fileparts(fileparts(mfilename('fullpath'))), '..', 'pdac-paper');
+end
+addParameter(p, 'paper_root', default_paper_root, @ischar);
+addParameter(p, 'priors_csv', '', @ischar);
+addParameter(p, 'submodel_yaml', '', @ischar);
 addParameter(p, 'apply_submodel', true, @islogical);
 addParameter(p, 'npe_summary', 'figures/sbi_multi/posterior_summary.csv', @ischar);
 addParameter(p, 'apply_posterior', true, @islogical);
@@ -39,8 +51,15 @@ addParameter(p, 'sim_time', [], @isnumeric);
 addParameter(p, 'verbose', true, @islogical);
 parse(p, scenario_yaml, varargin{:});
 
+paper_root = p.Results.paper_root;
 priors_csv = p.Results.priors_csv;
+if isempty(priors_csv)
+    priors_csv = fullfile(paper_root, 'parameters', 'pdac_priors.csv');
+end
 submodel_yaml = p.Results.submodel_yaml;
+if isempty(submodel_yaml)
+    submodel_yaml = fullfile(paper_root, 'parameters', 'submodel_priors.yaml');
+end
 apply_submodel = p.Results.apply_submodel;
 npe_summary = p.Results.npe_summary;
 apply_posterior = p.Results.apply_posterior;

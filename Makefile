@@ -1,7 +1,15 @@
-# PDAC QSP — post-model-change helpers.
+# QSPIO-PDAC — the model, and post-model-change helpers.
 # `make help` for the menu. See notes/model/post_change_checklist.md for rationale.
+#
+# The corpus, the priors and the campaign moved to pdac-paper on 2026-08-19, and
+# the targets that compared the two sides went with them: run `make
+# check-priors-sync`, `check-cpp-sync` and `check-observables-sync` from there.
+# PAPER_ROOT is exported for run_median_simulation.m, which reads the priors and
+# the submodel posterior and is the one thing here that looks the other way.
 
 SHELL        := /bin/bash
+PAPER_ROOT   ?= ../pdac-paper
+export PAPER_ROOT
 PY           := .venv/bin/python
 PYTEST       := .venv/bin/pytest
 EXPORT_MODEL := .venv/bin/qsp-export-model
@@ -9,16 +17,12 @@ EXPORT_MODEL := .venv/bin/qsp-export-model
 MATLAB_MODEL := scripts/immune_oncology_model_PDAC.m
 STRUCTURE    := model_structure.json
 
-# In-repo C++ layout (port from SPQSP_PDAC, see notes/calibration/cpp_qual_slow_tests_handoff.md).
+# In-repo C++ layout. The port from SPQSP_PDAC completed: the simulator builds
+# from cpp/ in this repo, and SPQSP_PDAC exists on no machine we use.
 CPP_ODE_DIR   := cpp/qsp/ode
 CPP_PARAM_XML := resources/cpp/param_all.xml
 CPP_SIM_DIR   := cpp/sim
 CPP_BUILD_DIR := $(CPP_SIM_DIR)/build
-# The Python half of the same SBML rules. eq:disc applies beta to raw species
-# upstream of h_r, so the readouts cannot be composed inside the simulator and
-# have to recompose on the inference side. Emitted from the same SBML that writes
-# $(CPP_ODE_DIR), which is what keeps the two definitions of a sum identical.
-OBSERVABLES   := core/generated/observables.py
 # ccache: cache the unchanging translation units (qsp_sim_main, QSPParam, SUNDIALS
 # glue) across rebuilds so only the regenerated ODE_system.cpp recompiles. Guarded
 # so it's a no-op where ccache isn't installed (e.g. HPC).
@@ -27,9 +31,7 @@ CCACHE_FLAGS  := $(if $(CCACHE),-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_C
 
 .PHONY: help refresh-all refresh-model-artifacts \
         model-structure audit test-fast test-slow \
-        check-priors-sync check-cpp-sync check-submodel-sync \
-        refresh-submodel-priors validate-cal-targets \
-        export-sbml refresh-cpp refresh-observables check-observables-sync parity hpc-status \
+        export-sbml refresh-cpp parity hpc-status \
         sim-cache-sentinel schematic
 
 help:
@@ -41,24 +43,20 @@ help:
 	@echo
 	@echo "  Layer 1 (Python / MATLAB)"
 	@echo "    make model-structure          -- regenerate model_structure.json (needs MATLAB)"
-	@echo "    make check-priors-sync        -- diff parameters_PDAC.m vs pdac_priors.csv"
 	@echo "    make audit                    -- scripts/parameter_audit.py"
 	@echo "    make test-fast                -- pytest -m 'not slow'"
 	@echo "    make test-slow                -- pytest -m slow"
 	@echo
-	@echo "  Layer 2 (submodel calibration)"
-	@echo "    make check-submodel-sync      -- submodel YAMLs + config reference valid params"
-	@echo "    make refresh-submodel-priors  -- regen submodel_priors.yaml (heavyweight, MCMC)"
-	@echo "    make validate-cal-targets     -- pytest tests/scenarios/test_calibration_targets.py"
-	@echo
-	@echo "  Layer 3 (C++ / HPC)"
+	@echo "  Layer 2 (C++ / HPC)"
 	@echo "    make export-sbml              -- regenerate PDAC_model.sbml (MATLAB) in this repo"
 	@echo "    make refresh-cpp              -- SBML+codegen+param XML+build (in-repo cpp/)"
-	@echo "    make refresh-observables      -- Python h_r inputs from the same SBML (inference side)"
-	@echo "    make check-observables-sync   -- verify the generated Python matches emitter+model"
-	@echo "    make check-cpp-sync           -- verify priors CSV <-> cpp XML <-> species_units.json"
 	@echo "    make parity                   -- 365-day MATLAB <-> C++ trajectory parity (needs MATLAB)"
 	@echo "    make hpc-status               -- list repos/branches HPC points at, flag drift"
+	@echo
+	@echo
+	@echo "  In pdac-paper, not here (they compare the two sides)"
+	@echo "    check-priors-sync, check-submodel-sync, check-cpp-sync,"
+	@echo "    refresh-observables, check-observables-sync"
 	@echo
 	@echo "  Utility"
 	@echo "    make sim-cache-sentinel       -- list SBI pools"
@@ -66,12 +64,11 @@ help:
 
 # ---------------- Orchestrators ----------------
 
-refresh-model-artifacts: check-priors-sync model-structure audit test-fast
+refresh-model-artifacts: model-structure audit test-fast
 	@echo
 	@echo "== Python-side refresh complete =="
 
-refresh-all: refresh-model-artifacts check-submodel-sync validate-cal-targets \
-             refresh-cpp refresh-observables check-observables-sync check-cpp-sync hpc-status
+refresh-all: refresh-model-artifacts refresh-cpp hpc-status
 	@echo
 	@echo "=============================================================="
 	@echo "== FULL REFRESH COMPLETE =="
@@ -83,8 +80,8 @@ refresh-all: refresh-model-artifacts check-submodel-sync validate-cal-targets \
 	@echo "     ensure_cpp_binary() on HPC pulls the configured branch, so"
 	@echo "     unpushed commits are invisible to the cluster."
 	@echo "  3. Verify make hpc-status shows no FAILs."
-	@echo "  4. If new params were added: consider make refresh-submodel-priors"
-	@echo "     (skipped above — it runs MCMC and takes hours)."
+	@echo "  4. If new params were added, the priors and submodel YAMLs are in"
+	@echo "     pdac-paper: run its check-priors-sync and check-submodel-sync."
 
 # ---------------- Layer 1 ----------------
 
@@ -95,12 +92,6 @@ $(STRUCTURE): $(MATLAB_MODEL) $(wildcard core/modules/*.m) parameters/parameters
 	$(EXPORT_MODEL) --matlab-model $(MATLAB_MODEL) --output $(STRUCTURE)
 	@echo ">> $(STRUCTURE) refreshed ($$(wc -l < $(STRUCTURE)) lines)."
 
-check-priors-sync:
-	@$(PY) scripts/check_priors_sync.py
-	@echo
-	@echo ">> test_prior_consistency (median==exp(mu), CSV/.m default + unit match)..."
-	@$(PYTEST) tests/scenarios/test_prior_consistency.py -q
-
 audit:
 	$(PY) scripts/parameter_audit.py
 
@@ -109,26 +100,6 @@ test-fast:
 
 test-slow:
 	$(PYTEST) tests/ -m slow
-
-# ---------------- Layer 2 ----------------
-
-check-submodel-sync:
-	@$(PY) scripts/check_submodel_sync.py
-
-refresh-submodel-priors:
-	@echo "submodel_priors.yaml regen (MCMC, ~hours)."
-	@echo "Not yet wired via Makefile — invoke the qsp-inference submodel pipeline"
-	@echo "directly once the canonical CLI is exposed. In the meantime:"
-	@echo "  $(PY) -c 'from qsp_inference.submodel.parameterizer import write_priors_yaml ...'"
-	@echo
-	@echo "Or see tests/integration/test_submodel_inference_pipeline.py for the"
-	@echo "orchestration pattern."
-	@exit 0
-
-validate-cal-targets: $(STRUCTURE)
-	$(PYTEST) tests/scenarios/test_calibration_targets.py -m slow
-
-# ---------------- Layer 3 ----------------
 
 export-sbml: PDAC_model.sbml
 
@@ -167,39 +138,7 @@ refresh-cpp: export-sbml model-structure
 	@echo "== refresh-cpp done. Binary: $(CPP_BUILD_DIR)/qsp_sim"
 	@echo "== REMINDER: commit generated files under $(CPP_ODE_DIR)/ and $(CPP_PARAM_XML)."
 
-LIVE_ARMS      := baseline_no_treatment clinical_progression gvax_neoadjuvant \
-                  gvax_nivo_neoadjuvant gvax_nivo_urelumab_neoadjuvant
-LIVE_TARGETS   := $(shell find $(addprefix calibration_targets/,$(LIVE_ARMS)) \
-                          -name '*.yaml' 2>/dev/null)
-
-refresh-observables: $(OBSERVABLES)
-
-# Depends on the targets as well as the SBML: the closure is over the symbols the
-# live targets name, so a target that starts reading a new aggregate widens both
-# it and the simulator's output contract.
-$(OBSERVABLES): PDAC_model.sbml $(LIVE_TARGETS)
-	@echo ">> emit-observables: $(CURDIR)/PDAC_model.sbml -> $(OBSERVABLES) ..."
-	$(PY) scripts/emit_observables.py --root $(CURDIR)
-	@echo ">> REMINDER: commit $(OBSERVABLES) and observables_symbols.txt."
-	@echo ">> If the state list changed, the emulator campaign is stale."
-
-# $(OBSERVABLES) depends on the SBML and the targets, but not on the emitter,
-# which lives in a sibling repo. So an emitter change leaves a stale artifact in
-# place with nothing to notice: regenerate to a scratch file and diff.
-check-observables-sync:
-	@tmp=$$(mktemp -d); \
-	$(PY) scripts/emit_observables.py --root $(CURDIR) --out $$tmp/observables.py >/dev/null; \
-	if diff -q $$tmp/observables.py $(OBSERVABLES) >/dev/null; then \
-	    echo "OK  $(OBSERVABLES) matches the current emitter and model"; \
-	    rm -rf $$tmp; \
-	else \
-	    echo "STALE  $(OBSERVABLES) differs from a fresh emit:"; \
-	    diff $$tmp/observables.py $(OBSERVABLES) | head -20; \
-	    rm -rf $$tmp; exit 1; \
-	fi
-
-check-cpp-sync:
-	$(PYTEST) tests/test_cpp_xml_sync.py -q
+# ---------------- Layer 2 (C++ / HPC) ----------------
 
 parity:
 	$(PYTEST) tests/test_cpp_matlab_parity.py -v -m slow

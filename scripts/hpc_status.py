@@ -1,8 +1,8 @@
 """Report git state of every repo/package HPC points at.
 
 Compares:
-- local git state for SPQSP_PDAC, qsp-hpc-tools, qsp-inference, maple, pdac-build
-- remote git state for the configured SPQSP_PDAC checkout on HPC
+- local git state for qsp-hpc-tools, qsp-submodel, maple, qspio-pdac, pdac-paper
+- remote git state for the configured simulator checkout on HPC
 - installed package versions in the HPC venv
 
 Flags discrepancies. No SSH credentials are read directly; the HPCJobManager
@@ -23,11 +23,15 @@ PROJECTS = HOME / "Projects"
 
 # Local checkouts we care about. Override via env var for alternate layouts.
 LOCAL_REPOS = {
-    "SPQSP_PDAC":     Path(os.environ.get("SPQSP", PROJECTS / "SPQSP_PDAC")),
+    # SPQSP_PDAC is gone, and was never here: the port into cpp/ completed, the
+    # simulator builds from this repo, and ~/Projects/SPQSP_PDAC exists on no
+    # machine we use. Its row reported "missing" on every run.
     "qsp-hpc-tools":  Path(os.environ.get("QSP_HPC_TOOLS", PROJECTS / "qsp-hpc-tools")),
-    "qsp-inference":  Path(os.environ.get("QSP_INFERENCE", PROJECTS / "qsp-inference")),
+    "qsp-submodel":   Path(os.environ.get("QSP_SUBMODEL", PROJECTS / "qsp-submodel")),
     "maple":          Path(os.environ.get("MAPLE", PROJECTS / "maple")),
-    "pdac-build":     Path(__file__).resolve().parent.parent,
+    "qspio-pdac":     Path(__file__).resolve().parent.parent,
+    "pdac-paper":     Path(os.environ.get("PAPER_ROOT",
+                                          Path(__file__).resolve().parents[2] / "pdac-paper")),
 }
 
 
@@ -58,7 +62,7 @@ def local_state(path: Path) -> dict:
 
 
 def hpc_remote_state(cfg) -> dict:
-    """One SSH call: fetch SPQSP branch/SHA and pip versions in the HPC venv."""
+    """One SSH call: fetch the simulator checkout's branch/SHA and pip versions."""
     from qsp_hpc.batch.hpc_job_manager import HPCJobManager  # noqa: E402
     mgr = HPCJobManager(config=cfg, verbose=False)
     cpp_repo = cfg.cpp_repo_path or ""
@@ -150,7 +154,7 @@ def main() -> int:
     cpp_branch = remote.get("CPP_BRANCH", "(unknown)")
     cpp_sha = remote.get("CPP_SHA", "(unknown)")
     cpp_dirty = remote.get("CPP_DIRTY", "0")
-    print(f"  SPQSP_PDAC @ HPC : {cpp_branch} @ {cpp_sha}"
+    print(f"  qspio-pdac @ HPC : {cpp_branch} @ {cpp_sha}"
           + (f"  ⚠ dirty ({cpp_dirty} files)" if cpp_dirty not in ("0", "") else ""))
     for pkg in ("qsp-hpc-tools", "qsp-inference", "maple"):
         v = remote.get(f"PIP:{pkg}", "(not installed)")
@@ -178,21 +182,25 @@ def main() -> int:
 
     if cpp_branch and cpp_branch != cfg.cpp_branch:
         problems.append(
-            f"SPQSP_PDAC on HPC is on '{cpp_branch}', credentials configure '{cfg.cpp_branch}'. "
+            f"The simulator checkout on HPC is on '{cpp_branch}', credentials "
+            f"configure '{cfg.cpp_branch}'. "
             "ensure_cpp_binary() will checkout+pull the configured branch before the next "
             "submit, overwriting any local HPC work."
         )
     if cpp_dirty not in ("0", ""):
         problems.append(
-            f"SPQSP_PDAC checkout on HPC is dirty ({cpp_dirty} files). "
+            f"The simulator checkout on HPC is dirty ({cpp_dirty} files). "
             "ensure_cpp_binary() will refuse to fast-forward."
         )
 
-    spqsp_local = local.get("SPQSP_PDAC") or {}
-    if spqsp_local.get("exists") and cpp_sha and spqsp_local.get("sha") != cpp_sha:
+    # cpp.repo_path IS this repo on the cluster, so the local side of the
+    # comparison is this checkout -- not a separate SPQSP one, which is why the
+    # old row could never disagree with anything.
+    model_local = local.get("qspio-pdac") or {}
+    if model_local.get("exists") and cpp_sha and model_local.get("sha") != cpp_sha:
         warns.append(
-            f"SPQSP_PDAC local SHA {spqsp_local['sha']} vs HPC SHA {cpp_sha}. "
-            "Run `git push` in SPQSP_PDAC if you have local commits, then next submit "
+            f"qspio-pdac local SHA {model_local['sha']} vs HPC SHA {cpp_sha}. "
+            "Run `git push` here if you have local commits, then the next submit "
             "will auto-fast-forward on HPC."
         )
 
