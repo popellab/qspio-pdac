@@ -55,8 +55,8 @@ make test-fast            # the model's own tests
 core/                    # the QSPIO framework, PDAC-specialised
   modules/               # SimBiology modules (GVAX, fibroblast, macrophage, APC, TLA/urelumab, ...)
   model_compilation/     # model assembly
-  visualization/         # the D2 schematic and its ELK renderer
-  postprocessing/        # the two helpers the modules and tests still call
+  visualization/         # the D2 schematic source and its ELK renderer
+  postprocessing/        # howManyClones and simulation_config, the two still called
 scripts/                 # assembly, export, and mechanism diagnostics
   immune_oncology_model_PDAC.m   # main model assembly
   export_sbml.m                  # SBML export
