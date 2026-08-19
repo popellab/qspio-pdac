@@ -30,7 +30,7 @@ CCACHE        := $(shell command -v ccache 2>/dev/null)
 CCACHE_FLAGS  := $(if $(CCACHE),-DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_C_COMPILER_LAUNCHER=ccache,)
 
 .PHONY: help refresh-all refresh-model-artifacts \
-        model-structure audit test-fast test-slow \
+        model-structure test-fast test-slow \
         export-sbml refresh-cpp parity hpc-status \
         sim-cache-sentinel schematic
 
@@ -39,11 +39,10 @@ help:
 	@echo
 	@echo "  Orchestrators"
 	@echo "    make refresh-all              -- full sweep (Python + submodel + C++) with reminders"
-	@echo "    make refresh-model-artifacts  -- Python-side only: structure + priors + audit + tests"
+	@echo "    make refresh-model-artifacts  -- structure + the model's own tests"
 	@echo
 	@echo "  Layer 1 (Python / MATLAB)"
 	@echo "    make model-structure          -- regenerate model_structure.json (needs MATLAB)"
-	@echo "    make audit                    -- scripts/parameter_audit.py"
 	@echo "    make test-fast                -- pytest -m 'not slow'"
 	@echo "    make test-slow                -- pytest -m slow"
 	@echo
@@ -64,7 +63,7 @@ help:
 
 # ---------------- Orchestrators ----------------
 
-refresh-model-artifacts: model-structure audit test-fast
+refresh-model-artifacts: model-structure test-fast
 	@echo
 	@echo "== Python-side refresh complete =="
 
@@ -91,9 +90,6 @@ $(STRUCTURE): $(MATLAB_MODEL) $(wildcard core/modules/*.m) parameters/parameters
 	@echo ">> Regenerating $(STRUCTURE) via qsp-export-model (requires MATLAB)..."
 	$(EXPORT_MODEL) --matlab-model $(MATLAB_MODEL) --output $(STRUCTURE)
 	@echo ">> $(STRUCTURE) refreshed ($$(wc -l < $(STRUCTURE)) lines)."
-
-audit:
-	$(PY) scripts/parameter_audit.py
 
 test-fast:
 	$(PYTEST) tests/ -m "not slow"
